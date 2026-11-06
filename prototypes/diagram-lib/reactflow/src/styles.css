@@ -1,0 +1,20 @@
+body { margin: 0; font: 12px system-ui, sans-serif; }
+.node { background: #fff; border: 1.5px solid #34495e; border-radius: 4px; box-sizing: border-box; }
+.node.req { width: 220px; height: 62px; padding: 4px 6px; }
+.node.adr { width: 280px; border-color: #8e44ad; }
+.node.adr .head, .node.adr .title { padding: 3px 6px; }
+.node .head { display: flex; gap: 4px; align-items: center; height: 20px; }
+.node .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.node.adr .head { height: 20px; background: #f4ecf7; }
+.node.adr .title { height: 18px; font-weight: 600; border-bottom: 1px solid #8e44ad; padding-bottom: 3px; }
+.badge { color: #fff; border-radius: 3px; padding: 0 4px; font-size: 10px; }
+.compartment { padding: 0 0 8px; }
+.row { position: relative; height: 22px; line-height: 22px; padding: 0 10px; border-bottom: 1px dotted #ddd; }
+.row-text { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.react-flow__handle.row-handle { width: 6px; height: 6px; background: #8e44ad; }
+.react-flow__handle { width: 7px; height: 7px; background: #7f8c8d; }
+.edge-label { position: absolute; font-size: 9px; background: rgba(255,255,255,.85); padding: 0 2px; pointer-events: none; color: #555; }
+.waypoint { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #e67e22; border: 1.5px solid #fff; cursor: move; pointer-events: all; }
+.panel { background: rgba(255,255,255,.95); padding: 6px 8px; border: 1px solid #ccc; border-radius: 4px; max-width: 560px; }
+.edge-tools { margin-top: 6px; padding-top: 4px; border-top: 1px solid #ddd; }
+textarea { display: block; margin-top: 6px; font: 10px monospace; }

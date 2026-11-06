@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<title>Prototipo JointJS – livello 2</title>
+<style>
+  body { margin: 0; font: 13px system-ui, sans-serif; display: grid; grid-template-columns: 1fr 380px; height: 100vh; }
+  #paper { overflow: auto; background: #f7f7f9; min-width: 0; min-height: 0; }
+  aside { border-left: 1px solid #ccc; padding: 8px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+  textarea { flex: 1; font: 11px ui-monospace, monospace; white-space: pre; }
+  #stats { font: 11px ui-monospace, monospace; white-space: pre-wrap; }
+  button { margin-right: 4px; }
+  #edit { border: 1px solid #ccc; border-radius: 4px; padding: 6px; background: #fafafa; }
+  #edit[hidden] { display: none; }
+  #edit label { display: inline-block; width: 120px; }
+  #edit div { margin: 3px 0; }
+  .hint { color: #666; font-size: 11px; }
+</style>
+</head>
+<body>
+<div id="paper"></div>
+<aside>
+  <div><b>Livello 2</b>: niente snodi; per ogni freccia si sceglie il lato di aggancio e il percorso.</div>
+  <div>
+    <button id="reset">Ripristina automatico</button>
+    <button id="fit">Adatta</button>
+  </div>
+  <div class="hint">Clic su una freccia per selezionarla. Trascina i nodi: le frecce si ricalcolano evitando i nodi.</div>
+  <div id="edit" hidden>
+    <div><b id="editKey"></b></div>
+    <div><label>Lato origine</label><select id="fromSide"></select></div>
+    <div><label>Lato destinazione</label><select id="toSide"></select></div>
+    <div><label>Percorso</label><select id="route"><option value="orthogonal">ortogonale (evita i nodi)</option><option value="straight">diretto</option></select></div>
+    <div><button id="resetEdge">Ripristina freccia</button></div>
+  </div>
+  <div id="stats"></div>
+  <div>Layout (formato ADR-001, senza snodi):</div>
+  <textarea id="layout" readonly></textarea>
+</aside>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

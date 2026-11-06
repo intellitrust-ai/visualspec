@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><title>Prototipo maxGraph</title>
+<style>
+ body{margin:0;font:13px system-ui;display:grid;grid-template-columns:1fr 380px;height:100vh}
+ #graph{position:relative;overflow:hidden;background:#fafafa;border-right:1px solid #ccc}
+ aside{padding:8px;display:flex;flex-direction:column;gap:6px;overflow:auto}
+ textarea{flex:1;font:11px monospace;min-height:300px}
+ .req{font:11px system-ui;line-height:1.25;text-align:left;padding:2px 4px}
+ .req b{font-size:11px}.badge{display:inline-block;border-radius:3px;padding:0 4px;margin-right:3px;font-size:10px;color:#fff}
+ .p-alta{background:#c0392b}.p-media{background:#d68910}.p-bassa{background:#7f8c8d}
+ .s-acc{background:#1e8449}.s-pro{background:#b7950b}.s-alt{background:#566573}
+</style></head>
+<body><div id="graph"></div>
+<aside>
+ <div><b>maxGraph</b> — <span id="stats"></span></div>
+ <div><button id="reset">Ripristina automatico</button> <button id="route">Percorso diretto/ortogonale (freccia selezionata)</button> <button id="copy">Copia</button></div>
+ <div style="color:#555">Freccia selezionata: trascina i quadratini per spostare snodi; i punti chiari a metà segmento aggiungono uno snodo (percorso diretto); shift+clic su uno snodo lo toglie; trascina un estremo su un punto di ancoraggio (x blu) dello stesso nodo per spostare l'ancoraggio.</div>
+ <textarea id="layout" spellcheck="false"></textarea>
+</aside>
+<script type="module" src="/src/main.ts"></script></body></html>
