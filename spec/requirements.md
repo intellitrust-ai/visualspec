@@ -36,10 +36,16 @@ Se un ADR contiene più decisioni verrà usata una rappresentazione grafica per 
 - **Priorità:** alta
 - **Stato:** ✅ accettato
 
-Ogni singolo documento ADR è scritto in formato markdown.
+Ogni singolo documento ADR è scritto in formato markdown. Il titolo del documento ADR è un titolo markdown di livello 1, 
+di solito inizia con '# ADR N' o '# Decisione N'
 Per un esempio di documento ADR, vedere la proposal.
-Se un documento ADR contiene più decisioni, ogni decisione è un titolo di livello 2 e di solito inizia con 
-'## Decisione N' o '## Decision N' oppure 'Dn' e segue un punto o un '-'. 
+Se un documento ADR contiene più decisioni, abbiamo un titolo di livello 1 che riporta il numero e titolo dell'ADR, 
+e poi le decisioni, che possono essere espresse in uno dei seguenti formati (tutti riconosciuti):
+1. un titolo di livello 2 per ogni decisione, che riporta il numero e il titolo della decisione e di solito inizia con
+   '## Decisione N' o '## Decision N' seguito da un punto o un '-';
+2. un elenco numerato ('1.', '2.', ...) all'interno di un'unica sezione '## Decisione';
+3. righe che iniziano con 'Dn' seguito da un punto o un '-' (es. 'D1.', 'D2 -') all'interno di un'unica sezione 
+   '## Decisione'.
 
 ---
 
