@@ -74,10 +74,9 @@ esse verranno visualizzate come link all'ADR che le contiene.
 - **Priorità:** alta
 - **Stato:** ✅ accettato
 
-Il posizionamento dei nodi nella vista grafica all'inizio è automatico, ma l'utente può spostare i nodi a piacere.
-Come fa il software https://github.com/archyne/archyne un file (locale alla cartella con requisiti e ADR) viene utilizzato
-per ricordare le posizioni dei nodi decise dall'utente nella vista grafica.
-Lo stesso file viene utilizzato per ricordare il formato e gli snodi delle frecce che collegano i nodi così come il loro
+Il posizionamento dei nodi nella vista grafica all'inizio è automatico, ma l'utente può spostare i nodi a piacere e il
+sistema deve ricordare le posizioni dei nodi decise dall'utente nella vista grafica tra un run e l'altro.
+Allo stesso modo occorre ricordare il formato e gli snodi delle frecce che collegano i nodi così come il loro
 punto di ancoraggio.
 
 ---
@@ -87,7 +86,7 @@ punto di ancoraggio.
 - **Stato:** ✅ accettato
 
 Il sistema non ha autenticazione, è un tool che gira localmente e legge dal disco del computer dell'utente. 
-Non richiede credenziali, non ha login, non ha account, non ha server di backend.
+Non richiede credenziali, non ha login, non ha account.
 
 ---
 

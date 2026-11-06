@@ -19,7 +19,7 @@ I singoli requisiti sono titoli markdown di livello 2, con un testo descrittivo 
 ## Requisito 1 - Il sistema prevede l'accesso con autenticazione tramite credenziali
 - **Priorità:** alta
 - **Stato:** ✅ accettato
-- Il sistema deve permettere agli utenti di autenticarsi utilizzando credenziali valide.
+Il sistema deve permettere agli utenti di autenticarsi utilizzando credenziali valide.
 Il sistema deve verificare le credenziali e consentire l'accesso solo se sono corrette.
 In caso di credenziali errate, il sistema deve mostrare un messaggio di errore appropriato.
 Il sistema deve supportare il recupero delle credenziali.
@@ -40,8 +40,10 @@ funzionalità principali.
 Ogni ADR è un documento markdown che descrive una decisione architetturale, con un titolo, un contesto, 
 le opzioni considerate e le conseguenze della decisione. Segue un esempio di ADR:
 
+File ADR-001-autenticazione.md:
+
 ```markdown
-# ADR 1 - L'autenticazione degli utenti è basata su token
+# ADR 001 - L'autenticazione degli utenti è basata su token
 
 ## Contesto
 Il sistema deve garantire l'autenticazione degli utenti in modo sicuro ed efficiente.
@@ -67,12 +69,26 @@ di autenticazione, in quanto offrono un buon equilibrio tra funzionalità, scala
 - Il sistema deve essere protetto da attacchi di tipo "man-in-the-middle" per garantire la sicurezza degli utenti
 - Il sistema deve essere protetto da attacchi di tipo "session hijacking" per garantire la sicurezza degli utenti
 - Il sistema deve essere protetto da attacchi di tipo "cross-site scripting"
+```
+
+File ADR-002-autenticazione-due-fattori.md:
+```markdown
+# ADR 002 - Il sistema deve supportare l'autenticazione a due fattori
+
+## Contesto
+**Presuppone:** il riquadro in testa ad [ADR-1](./ADR-001-autenticazione.md)
+Il sistema deve supportare l'autenticazione a due fattori per aumentare la sicurezza degli utenti.
+
+# Decisione
+Dopo aver valutato le opzioni, si è deciso di implementare l'autenticazione a due fattori come meccanismo di sicurezza 
+aggiuntivo per gli utenti, in quanto offre un buon equilibrio tra funzionalità, scalabilità, sicurezza ed efficienza.
+
 ``` 
 
 Quando l'ADR è corposo, la parte della decisione è divisa in punti:
 
 ```markdown
-## Decisione
+## Decisioni
 1. Il sistema utilizzerà l'autenticazione basata su token come meccanismo principale di autenticazione.
 2. Il sistema implementerà correttamente il meccanismo di autenticazione basato su token per garantire la sicurezza degli utenti.
 3. Il sistema sarà protetto da attacchi di tipo "man-in-the-middle" per garantire la sicurezza degli utenti.
@@ -83,13 +99,16 @@ Quando l'ADR è corposo, la parte della decisione è divisa in punti:
 Oppure è divisa in sottosezioni: 
 
 ```markdown 
-## Decisione
-D1. Il sistema utilizzerà l'autenticazione basata su token come meccanismo principale di autenticazione.
-D2 - Il sistema implementerà correttamente il meccanismo di autenticazione basato su token per garantire la sicurezza degli utenti.
-D3 - Il sistema sarà protetto da attacchi di tipo "man-in-the-middle" per garantire la sicurezza degli utenti.
-D4. Il sistema sarà protetto da attacchi di tipo "session hijacking" per garantire la sicurezza degli utenti.
-D5. Il sistema sarà protetto da attacchi di tipo "cross-site scripting" per garantire la sicurezza degli utenti.
+## Decisioni
+
+### D1. Il sistema utilizzerà l'autenticazione basata su token come meccanismo principale di autenticazione.
+### D2 - Il sistema implementerà correttamente il meccanismo di autenticazione basato su token per garantire la sicurezza degli utenti.
+### D3 - Il sistema sarà protetto da attacchi di tipo "man-in-the-middle" per garantire la sicurezza degli utenti.
+### D4. Il sistema sarà protetto da attacchi di tipo "session hijacking" per garantire la sicurezza degli utenti.
+### D5. Il sistema sarà protetto da attacchi di tipo "cross-site scripting" per garantire la sicurezza degli utenti.
 ```
+
+e una decisione nello stesso documento si cita semplicemente come 'D1' o 'D2' o 'D3', ecc. senza il numero dell'ADR.
 
 ## Problema
 
