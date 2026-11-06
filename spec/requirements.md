@@ -1,10 +1,8 @@
 # Requirements
 
 Questo documento deriva dalla [proposal](./proposal.md), che ne descrive gli obiettivi.
-Il formato dei documenti letti dall'applicazione è definito qui (Requisiti 1.1-1.3, 2.1-2.3 e 9.1-9.2); gli esempi
-della proposal lo rispettano. Il documento stesso rispetta il formato descritto nei Requisiti 1.1, 1.2 e 1.3, e può quindi essere usato come
-esempio e come caso di prova per l'applicazione.
-Valori di stato usati: 🟡 proposto, ✅ accettato, ❌ rifiutato, ⚪ deprecato.
+Il formato dei documenti letti dall'applicazione è definito in [format.md](./format.md); qui è descritto il
+comportamento dell'applicazione. Questo documento rispetta quel formato e può quindi essere usato come caso di prova.
 
 ---
 
@@ -15,61 +13,40 @@ Valori di stato usati: 🟡 proposto, ✅ accettato, ❌ rifiutato, ⚪ deprecat
 L'applicazione deve essere in grado di leggere e individuare la struttura di un documento dei requisiti scritto in
 linguaggio naturale (come esemplificato nella proposal) e deve essere in grado di visualizzare graficamente
 i diversi requisiti utilizzando rappresentazioni grafiche appropriate per facilitare la comprensione e l'analisi.
-Il formato riconosciuto è precisato nei Requisiti 1.1, 1.2 e 1.3.
+Il formato riconosciuto è quello definito in [format.md](./format.md), sezioni 2 e 3.
 
 ---
 
-## Requisito 1.1 - Il documento dei requisiti è un file markdown con un titolo di livello 2 per ogni requisito
+## Requisito 1.1 - L'applicazione riconosce la struttura del documento dei requisiti
 - **Priorità:** alta
 - **Stato:** 🟡 proposto
 
-Il documento dei requisiti è un unico file `requirements.md` in formato markdown (per la posizione vedi Requisito 8.1).
-
-- Il titolo di livello 1 è il titolo del documento. Il testo tra il titolo di livello 1 e il primo requisito è un
-  preambolo: viene mostrato come descrizione del documento, ma non genera nodi.
-- Ogni requisito inizia con un titolo di livello 2 della forma `## Requisito N - Titolo` oppure
-  `## Requirement N - Titolo`, dove il separatore tra numero e titolo può essere `-`, `.` oppure `:`.
-- `N` è un numero oppure una sequenza di numeri separati da punti (`1`, `1.2`, `3.1.4`).
-- Spazi in eccesso e un eventuale punto finale nel titolo vengono ignorati.
-- Un titolo di livello 2 che non rispetta questa forma non è un requisito: la sua sezione viene ignorata nel grafo e
-  segnalata come avviso (Requisito 14).
-- Il requisito comprende tutto il contenuto fino al titolo di livello 2 successivo. I titoli di livello 3 o inferiore
-  fanno parte della descrizione.
-- Le righe orizzontali `---` tra i requisiti sono ammesse e vengono ignorate.
-- I titoli contenuti in blocchi di codice delimitati (```` ``` ````) non vengono mai interpretati come struttura.
+L'applicazione individua i requisiti secondo [format.md](./format.md), sezioni 3.1 e 3.2.
+- Il preambolo viene mostrato come descrizione del documento e non genera nodi.
+- Una sezione di livello 2 il cui titolo non è un titolo di requisito viene ignorata nel grafo e segnalata come
+  avviso (Requisito 14).
 
 ---
 
-## Requisito 1.2 - Ogni requisito ha un blocco di attributi seguito da un testo descrittivo
+## Requisito 1.2 - L'applicazione mostra gli attributi dei requisiti
 - **Priorità:** alta
 - **Stato:** 🟡 proposto
 
-Subito dopo il titolo del requisito c'è un elenco di attributi, una riga per attributo, nella forma
-`- **Nome:** valore`. L'elenco termina alla prima riga che non ha questa forma; una riga vuota prima del testo
-descrittivo è facoltativa. Tutto ciò che segue è il testo descrittivo, in markdown.
-
-Attributi riconosciuti (nomi senza distinzione tra maiuscole e minuscole, in italiano o in inglese):
-- `Priorità` / `Priority`: `alta`, `media`, `bassa` (`high`, `medium`, `low`);
-- `Stato` / `Status`: `proposto`, `accettato`, `rifiutato`, `deprecato` (`proposed`, `accepted`, `rejected`,
-  `deprecated`), eventualmente preceduti da un'emoji. Emoji e formattazione (es. grassetto) vengono ignorate per
-  riconoscere il valore, ma il valore viene mostrato così come è scritto;
-- gli attributi di relazione definiti nel Requisito 9.2.
-
-Gli attributi con nome non riconosciuto vengono conservati e mostrati nel dettaglio del requisito.
-Un valore non riconosciuto per `Priorità` o `Stato` viene mostrato così com'è e segnalato come avviso.
+L'applicazione legge il blocco di attributi di ogni requisito ([format.md](./format.md), sezioni 2.2 e 3.3).
+- Priorità e stato vengono riconosciuti ignorando emoji e formattazione, ma sono mostrati così come sono scritti.
+- Un valore non riconosciuto per priorità o stato viene mostrato così com'è e segnalato come avviso.
+- Gli attributi con altri nomi vengono conservati e mostrati nel dettaglio del requisito.
 
 ---
 
-## Requisito 1.3 - Ogni requisito ha un identificatore stabile e i requisiti formano una gerarchia
+## Requisito 1.3 - L'applicazione usa l'identificatore e la gerarchia dei requisiti
 - **Priorità:** alta
 - **Stato:** 🟡 proposto
 
-L'identificatore di un requisito è derivato dal suo numero, nella forma `Req-N` (es. `Req-1.2`), e non dipende dal
-titolo. È usato per i riferimenti (Requisito 9) e per ricordare il layout (Requisito 5.1).
-Due requisiti con lo stesso numero sono un errore segnalato come avviso; nel grafo viene mostrato solo il primo.
-
-La numerazione definisce una gerarchia: il padre di un requisito è il requisito esistente con il prefisso di numero
-più lungo. Ad esempio `1.2` è figlio di `1` anche se `1.1` non esiste, come nell'esempio della proposal.
+L'applicazione usa l'identificatore `Req-N` ([format.md](./format.md), sezione 3.4) per i riferimenti
+(Requisito 9) e per ricordare il layout (Requisito 5.1), e ricava dalla numerazione la gerarchia dei requisiti
+(Requisito 3.2).
+Due requisiti con lo stesso numero vengono segnalati come avviso; nel grafo viene mostrato solo il primo.
 
 ---
 
@@ -81,60 +58,42 @@ L'applicazione deve essere in grado di leggere e individuare la struttura di uno
 linguaggio naturale (come esemplificato nella proposal) e deve essere in grado di visualizzare graficamente
 i diversi ADR utilizzando rappresentazioni grafiche appropriate per facilitare la comprensione e l'analisi.
 Se un ADR contiene più decisioni verrà usata una rappresentazione grafica per ogni decisione
-(vedi Requisiti 3.1 e 4). Il formato riconosciuto è precisato nei Requisiti 2.1, 2.2 e 2.3.
+(vedi Requisiti 3.1 e 4). Il formato riconosciuto è quello definito in [format.md](./format.md), sezioni 2 e 4.
 
 ---
 
-## Requisito 2.1 - Ogni ADR è un file markdown con un titolo di livello 1 e sezioni di livello 2
+## Requisito 2.1 - L'applicazione riconosce la struttura degli ADR
 - **Priorità:** alta
 - **Stato:** 🟡 proposto
 
-Ogni ADR è un file markdown distinto nella cartella degli ADR (Requisito 8.1).
+L'applicazione individua titolo, identificatore e sezioni di ogni ADR secondo [format.md](./format.md),
+sezioni 4.1 e 4.3. Vengono segnalati come avviso (Requisito 14):
+- un file senza titolo di ADR valido, che non genera nodi;
+- un numero nel titolo diverso da quello nel nome del file (vale il numero del titolo);
+- due ADR con lo stesso numero (nel grafo viene mostrato solo il primo trovato);
+- una sezione prevista mancante;
+- un ulteriore titolo di livello 1 nel file, che viene trattato come titolo di livello 2.
 
-- Il nome del file ha la forma `ADR-NNN-descrizione.md` (es. `ADR-001-autenticazione.md`).
-- Il file inizia con un titolo di livello 1 della forma `# ADR NNN - Titolo`, dove il separatore può essere `-`,
-  `.` oppure `:` e tra `ADR` e il numero può esserci uno spazio o un `-`.
-- Il numero dell'ADR è quello del titolo. Se non coincide con quello del nome del file viene segnalato un avviso.
-- L'identificatore dell'ADR è `ADR-NNN`. Il numero viene confrontato come valore numerico, quindi `ADR-1`, `ADR 1` e
-  `ADR-001` indicano lo stesso ADR.
-- Dopo il titolo può esserci un blocco di attributi (Requisito 2.3), poi le sezioni di livello 2:
-  `Contesto` / `Context`, `Opzioni considerate` / `Considered options`, `Decisione` o `Decisioni` /
-  `Decision` o `Decisions`, `Conseguenze` / `Consequences`.
-- Le sezioni mancanti vengono segnalate come avviso; le sezioni con altri nomi vengono conservate e mostrate.
-- Un ulteriore titolo di livello 1 all'interno del file viene trattato come titolo di livello 2, con un avviso.
+Le sezioni con altri nomi vengono conservate e mostrate nel dettaglio dell'ADR.
 
 ---
 
-## Requisito 2.2 - Le decisioni di un ADR sono riconosciute in tre formati
+## Requisito 2.2 - L'applicazione riconosce le decisioni di un ADR nei tre formati previsti
 - **Priorità:** alta
 - **Stato:** 🟡 proposto
 
-La sezione `Decisione` / `Decisioni` contiene una o più decisioni, espresse in uno dei seguenti formati
-(come negli esempi della proposal):
-1. **testo libero**: la sezione è un'unica decisione, con identificatore `D1`;
-2. **elenco numerato**: ogni voce di primo livello (`1.`, `2.`, ...) è una decisione, con identificatore `Dn` dove `n`
-   è il numero della voce;
-3. **sottosezioni**: ogni titolo di livello 3 della forma `### Dn. Titolo` o `### Dn - Titolo` è una decisione, che
-   comprende il testo fino al titolo di livello 3 successivo.
-
-Se la sezione contiene sottosezioni `### Dn`, vale il formato 3. Identificatori di decisione duplicati vengono
-segnalati come avviso.
-L'identificatore completo di una decisione è `ADR-NNN/Dn` (es. `ADR-001/D2`).
+L'applicazione individua le decisioni di ogni ADR e i loro identificatori in tutti e tre i formati di
+[format.md](./format.md), sezione 4.4. Identificatori di decisione duplicati vengono segnalati come avviso; viene
+mostrata solo la prima decisione con quell'identificatore.
 
 ---
 
-## Requisito 2.3 - Un ADR può avere un blocco di attributi
+## Requisito 2.3 - L'applicazione mostra gli attributi degli ADR
 - **Priorità:** media
 - **Stato:** 🟡 proposto
 
-Subito dopo il titolo di livello 1 può esserci un elenco di attributi nella stessa forma dei requisiti
-(`- **Nome:** valore`). Attributi riconosciuti:
-- `Stato` / `Status`, con gli stessi valori del Requisito 1.2;
-- `Data` / `Date`;
-- `Decisore` / `Decider`;
-- gli attributi di relazione del Requisito 9.2.
-
-Gli altri attributi vengono conservati e mostrati.
+L'applicazione legge il blocco di attributi di ogni ADR ([format.md](./format.md), sezione 4.2) con le stesse regole
+del Requisito 1.2 per lo stato e per gli attributi con altri nomi.
 
 ---
 
@@ -203,7 +162,7 @@ Il layout è ricordato separatamente per la vista principale e per ogni vista di
 - **Priorità:** alta
 - **Stato:** 🟡 proposto
 
-- Il layout è associato agli identificatori degli elementi (Requisiti 1.3, 2.1 e 2.2), non ai titoli: cambiare il
+- Il layout è associato agli identificatori degli elementi ([format.md](./format.md), sezione 5), non ai titoli: cambiare il
   titolo o il testo di un elemento non ne cambia la posizione.
 - Gli elementi nuovi vengono posizionati automaticamente senza spostare quelli già posizionati dall'utente.
 - I dati di layout degli elementi che non esistono più vengono conservati, così un elemento rimosso temporaneamente
@@ -241,16 +200,13 @@ L'applicazione alla partenza chiede all'utente di selezionare una cartella, che 
 
 ---
 
-## Requisito 8.1 - Posizione dei documenti nella cartella del progetto
+## Requisito 8.1 - L'applicazione trova i documenti nella cartella del progetto
 - **Priorità:** alta
 - **Stato:** 🟡 proposto
 
-Nella cartella del progetto l'applicazione cerca, secondo le convenzioni della proposal:
-- il documento dei requisiti `requirements.md`, prima nella cartella del progetto e poi nella sottocartella `spec/`;
-- gli ADR nei file `*.md` della cartella `spec/adr/`, oppure della cartella `adr/` accanto a `requirements.md`.
-
-Se il documento dei requisiti o la cartella degli ADR non vengono trovati, l'applicazione lo segnala e mostra
-comunque gli elementi trovati.
+Nella cartella del progetto l'applicazione cerca il documento dei requisiti e gli ADR nelle posizioni definite in
+[format.md](./format.md), sezione 1. Se il documento dei requisiti o la cartella degli ADR non vengono trovati,
+l'applicazione lo segnala e mostra comunque gli elementi trovati.
 
 ---
 
@@ -264,48 +220,25 @@ Sono ammessi riferimenti tra requisiti, tra requisito e ADR, tra ADR e tra decis
 
 ---
 
-## Requisito 9.1 - Sintassi dei riferimenti
+## Requisito 9.1 - L'applicazione riconosce i riferimenti nelle forme previste
 - **Priorità:** alta
 - **Stato:** 🟡 proposto
 
-Un riferimento può essere scritto in due modi.
-
-1. **Link markdown** `[testo](destinazione)`:
-   - una destinazione che punta al file dei requisiti con ancora `#req-N` indica il requisito `Req-N`
-     (es. `[Req-5](../requirements.md#req-5)`);
-   - una destinazione che punta al file di un ADR indica l'ADR (es. `[ADR-1](./ADR-001-autenticazione.md)`);
-     con ancora `#dn` indica la decisione `Dn` di quell'ADR;
-   - il file di destinazione è riconosciuto dal nome, indipendentemente dal percorso relativo, così un link non
-     diventa irrisolto se il percorso relativo è impreciso. Le ancore sono identificatori logici, non le ancore
-     generate dai titoli markdown.
-2. **Identificatore nel testo**, senza distinzione tra maiuscole e minuscole:
-   - `Req-N`, `Requisito N`, `Requirement N`;
-   - `ADR-NNN`, `ADR NNN`;
-   - `ADR-NNN/Dn` per una decisione di un altro ADR;
-   - `Dn` da solo, solo all'interno di un ADR, per una decisione dello stesso ADR (come indicato dalla proposal).
-
-I riferimenti dentro blocchi di codice delimitati o codice inline non vengono riconosciuti.
-Un elemento che cita se stesso non genera collegamenti.
+L'applicazione riconosce i riferimenti scritti come link markdown e come identificatori nel testo, secondo
+[format.md](./format.md), sezioni 6.1 e 6.2, ignorando quelli dentro il codice (sezione 2.1).
 
 ---
 
-## Requisito 9.2 - Le relazioni possono essere tipizzate con un attributo
+## Requisito 9.2 - L'applicazione distingue i tipi di relazione
 - **Priorità:** alta
 - **Stato:** 🟡 proposto
 
-Un attributo il cui valore contiene uno o più riferimenti (separati da virgole) è un attributo di relazione: il nome
-dell'attributo diventa il tipo della relazione, che va dall'elemento che contiene l'attributo agli elementi
-referenziati. Esempi: `- **Correlato:** [Req-5](../requirements.md#req-5)`, `**Presuppone:** [ADR-1](./ADR-001-autenticazione.md)`.
-
-- Un attributo di relazione è riconosciuto solo nel blocco di attributi dell'elemento. Un attributo in grassetto
-  scritto altrove nel testo non è un attributo, e i riferimenti che contiene sono semplici citazioni.
-- Tipi con significato noto, in italiano o in inglese: `Correlato` / `Related`, `Presuppone` / `Depends on`,
-  `Sostituisce` / `Supersedes`. Un ADR sostituito da un altro è mostrato come superato.
-- Qualunque altro nome di attributo produce comunque una relazione, etichettata con il nome dell'attributo.
-- I riferimenti trovati nel testo, fuori dagli attributi, producono una relazione generica di citazione.
-
-Il collegamento mostra il tipo della relazione con un'etichetta e uno stile diversi per ogni tipo.
-Se tra due elementi esistono sia una relazione tipizzata sia una citazione, viene mostrata solo la relazione tipizzata.
+L'applicazione ricava il tipo di ogni relazione dagli attributi di relazione ([format.md](./format.md), sezione 6.3);
+i riferimenti nel testo sono citazioni senza tipo.
+- Il collegamento mostra il tipo della relazione con un'etichetta e uno stile diversi per ogni tipo.
+- Un ADR sostituito da un altro (`Sostituisce`) è mostrato come superato.
+- Se tra due elementi esistono sia una relazione tipizzata sia una citazione, viene mostrata solo la relazione
+  tipizzata.
 
 ---
 

@@ -7,7 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 VisualSpec is at the specification stage: there is no source code, build system, or test suite yet. The only content is in `spec/`:
 
 - `spec/proposal.md`: context, problem, and proposed solution, plus illustrative examples of the input documents. It defines the goals; requirements and ADRs derive from it.
-- `spec/requirements.md`: the requirements. It is the authority on the input-document format and cross-reference rules; the proposal examples must conform to it.
+- `spec/format.md`: the authority on the input-document format (file layout, requirement and ADR structure, IDs, cross-reference syntax, typed relations). Written for document authors; the proposal examples must conform to it.
+- `spec/requirements.md`: the application's behavior, including how it reacts to non-conforming input. Format rules are not repeated here; requirements cite `format.md` sections.
 - `spec/adr/ADR-NNN-*.md`: architectural decisions.
 
 All spec documents are written in Italian. Keep new spec content (requirements, ADRs, model) in Italian, following the same conventions. The spec documents themselves must follow the formats they define (`requirements.md` and the ADRs double as test fixtures for the parser).
@@ -24,11 +25,10 @@ VisualSpec is a local, standalone, read-only web UI (no authentication, works of
 
 ## Where the contracts live
 
-Before implementing parsing, linking, or layout, read the relevant requirements rather than relying on the proposal examples alone:
+Before implementing parsing, linking, or layout, read:
 
-- Requirements document format, attributes, IDs (`Req-N`) and hierarchy: Req. 1.1–1.3.
-- ADR format, the three decision formats, IDs (`ADR-NNN`, `ADR-NNN/Dn`): Req. 2.1–2.3.
-- Where documents are looked up inside the project folder: Req. 8.1.
-- Cross-reference syntax (markdown links resolved by file name + logical anchors, textual IDs) and typed relations from attributes: Req. 9.1–9.3.
-- Tolerant parsing: malformed input produces warnings with file and line, never a failure (Req. 14).
-- Layout file format: ADR-001.
+- `spec/format.md` for what a valid document looks like: file locations (§1), attributes (§2), requirements and `Req-N` hierarchy (§3), ADRs and the three decision formats (§4), IDs (§5), references and typed relations (§6).
+- `spec/requirements.md` for behavior on top of the format: warnings for duplicates, mismatches and unresolved references (Req. 1.x, 2.x, 9.3), tolerant parsing that never fails (Req. 14), views and navigation (Req. 3–4, 10–11).
+- ADR-001 for the `visualspec.layout` file format.
+
+When the format changes, update `format.md`, keep the proposal examples conforming, and check that the spec documents themselves still conform.

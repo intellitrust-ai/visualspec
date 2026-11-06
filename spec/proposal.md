@@ -20,7 +20,7 @@ le opzioni considerate, le decisioni prese e le loro conseguenze.
 Requisiti e ADR si citano a vicenda: un ADR dice a quali requisiti risponde o da quali altri ADR dipende, una decisione
 cita altre decisioni, e così via.
 
-Il formato preciso dei documenti è definito nei requisiti. Seguono alcuni esempi indicativi.
+Il formato preciso dei documenti è definito in [format.md](./format.md). Seguono alcuni esempi indicativi.
 
 ### Esempio di documento dei requisiti
 

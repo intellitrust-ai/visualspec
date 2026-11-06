@@ -56,7 +56,7 @@ Ogni riga ha la forma `%% <vista> <tipo> <chiave> <json>`:
 - `<vista>` è `main` per la vista principale, oppure l'identificatore dell'ADR (es. `ADR-001`) per la sua vista di
   dettaglio;
 - `<tipo>` è `node` per un nodo oppure `edge` per un collegamento;
-- `<chiave>` è l'identificatore dell'elemento (Requisiti 1.3, 2.1 e 2.2) per un nodo, oppure
+- `<chiave>` è l'identificatore dell'elemento ([format.md](../format.md), sezione 5) per un nodo, oppure
   `<origine>><relazione>><destinazione>` per un collegamento (es. `ADR-001>correlato>Req-5`);
 - `<json>` è un oggetto JSON su una riga: `{"x":..,"y":..}` per un nodo; per un collegamento il percorso
   (`"route"`, es. `"straight"` o `"orthogonal"`), gli snodi (`"points"`) e i punti di ancoraggio su origine e
