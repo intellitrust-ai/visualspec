@@ -27,7 +27,7 @@ VisualSpec is a local, standalone, read-only web UI (no authentication, works of
 
 Before implementing parsing, linking, or layout, read:
 
-- `spec/format.md` for what a valid document looks like: file locations (§1), attributes (§2), requirements and `Req-N` hierarchy (§3), ADRs and the three decision formats (§4), IDs (§5), references and typed relations (§6).
+- `spec/format.md` for what a valid document looks like: file locations (§1), attributes (§2), requirements and `Req-N` hierarchy (§3), ADRs, the four decision formats and addenda (§4), IDs (§5), references and typed relations (§6).
 - `spec/requirements.md` for behavior on top of the format: warnings for duplicates, mismatches and unresolved references (Req. 1.x, 2.x, 9.3), tolerant parsing that never fails (Req. 14), views and navigation (Req. 3–4, 10–11).
 - ADR-001 for the `visualspec.layout` file format.
 

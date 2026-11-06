@@ -67,24 +67,25 @@ Se un ADR contiene più decisioni verrà usata una rappresentazione grafica per 
 - **Stato:** 🟡 proposto
 
 L'applicazione individua titolo, identificatore e sezioni di ogni ADR secondo [format.md](./format.md),
-sezioni 4.1 e 4.3. Vengono segnalati come avviso (Requisito 14):
-- un file senza titolo di ADR valido, che non genera nodi;
-- un numero nel titolo diverso da quello nel nome del file (vale il numero del titolo);
+sezioni 1, 4.1 e 4.3. I file della cartella degli ADR il cui nome non inizia con un numero di ADR vengono ignorati
+senza avvisi. Vengono segnalati come avviso (Requisito 14):
+- un file di ADR senza titolo di livello 1;
+- un numero nel titolo diverso da quello nel nome del file (vale il numero del nome del file);
 - due ADR con lo stesso numero (nel grafo viene mostrato solo il primo trovato);
-- una sezione prevista mancante;
 - un ulteriore titolo di livello 1 nel file, che viene trattato come titolo di livello 2.
 
 Le sezioni con altri nomi vengono conservate e mostrate nel dettaglio dell'ADR.
 
 ---
 
-## Requisito 2.2 - L'applicazione riconosce le decisioni di un ADR nei tre formati previsti
+## Requisito 2.2 - L'applicazione riconosce le decisioni di un ADR nei formati previsti
 - **Priorità:** alta
 - **Stato:** 🟡 proposto
 
-L'applicazione individua le decisioni di ogni ADR e i loro identificatori in tutti e tre i formati di
-[format.md](./format.md), sezione 4.4. Identificatori di decisione duplicati vengono segnalati come avviso; viene
-mostrata solo la prima decisione con quell'identificatore.
+L'applicazione individua le decisioni di ogni ADR e i loro identificatori, addendum compresi, in tutti i formati
+di [format.md](./format.md), sezione 4.4. Identificatori di decisione duplicati vengono segnalati come avviso; viene
+mostrata solo la prima decisione con quell'identificatore. Un ADR senza decisioni riconoscibili viene mostrato senza
+elenco delle decisioni, senza avvisi.
 
 ---
 

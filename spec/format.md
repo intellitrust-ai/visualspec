@@ -13,7 +13,11 @@ In una cartella di progetto:
 - il documento dei requisiti è un unico file `requirements.md`, nella cartella del progetto oppure nella sua
   sottocartella `spec/`;
 - ogni ADR è un file distinto nella cartella `adr/` accanto a `requirements.md` (quindi di solito `spec/adr/`).
-  Il nome del file ha la forma `ADR-NNN-descrizione.md`, ad esempio `ADR-001-autenticazione.md`.
+  Il nome del file inizia con il numero dell'ADR, in una di queste forme:
+  - `ADR-NNN-descrizione.md`, ad esempio `ADR-001-autenticazione.md`;
+  - `NNNN-descrizione.md`, ad esempio `0001-autenticazione.md`.
+
+  Gli altri file della cartella `adr/` (es. un registro delle modifiche) non sono ADR e vengono ignorati.
 
 ```
 progetto/
@@ -34,28 +38,47 @@ Questo permette di riportare esempi del formato dentro i documenti stessi.
 
 ### 2.2 Blocco di attributi
 
-Requisiti e ADR possono avere un blocco di attributi, subito dopo il titolo dell'elemento. Ogni attributo occupa una
-riga nella forma:
+Requisiti e ADR possono avere un blocco di attributi, subito dopo il titolo dell'elemento. Ogni attributo inizia
+una voce di elenco nella forma:
 
 ```markdown
 - **Nome:** valore
 ```
 
-Il blocco termina alla prima riga che non ha questa forma. Una riga vuota tra il blocco e il testo che segue è
+Un valore lungo può continuare sulle righe successive, rientrate di almeno due spazi:
+
+```markdown
+- **Correlato:** [ADR-0018](./0018-ciclo-vita-organizzazione.md),
+  [ADR-0013](./0013-superadmin-via-clerk-staff-org.md) (staff di piattaforma)
+```
+
+Il blocco termina alla prima riga che non è né un attributo né la continuazione di un attributo. Una riga vuota tra il blocco e il testo che segue è
 facoltativa ma consigliata. I nomi degli attributi non distinguono tra maiuscole e minuscole e possono essere scritti
 in italiano o in inglese.
 Un valore può essere preceduto da un'emoji e scritto in grassetto: emoji e formattazione non contano per riconoscerlo.
 
-### 2.3 Valori di stato
+### 2.3 Separatori nei titoli
+
+Nei titoli di requisiti, ADR e decisioni, il separatore tra numero e titolo è uno tra `-`, `–`, `—`, `.` e `:`.
+Le emoji e i marcatori tra il numero e il separatore o subito dopo il separatore (es. `### D8 🆕 — Titolo`,
+`### D3 — 🔴 Titolo`) non fanno parte del numero.
+
+### 2.4 Valori di stato
 
 L'attributo `Stato` / `Status`, comune a requisiti e ADR, ha uno di questi valori:
 
-| Italiano | Inglese | Emoji consigliata |
+| Valore | Sinonimi | Emoji consigliata |
 |---|---|---|
-| proposto | proposed | 🟡 |
-| accettato | accepted | ✅ |
+| proposto | proposed, bozza, draft | 🟡 |
+| accettato | accepted, deciso | ✅ |
+| implementato | implemented | 🟢 |
 | rifiutato | rejected | ❌ |
 | deprecato | deprecated | ⚪ |
+| superato | superseded | ⛔ |
+
+Lo stato è la prima di queste parole che compare nel valore; il testo che segue (date, motivazioni, link) è un
+commento. Ad esempio `✅ **Accettato** dal PO il 2026-10-27, da implementare` vale `accettato`.
+`implementato` e `superato` hanno senso soprattutto per gli ADR.
 
 ## 3. Documento dei requisiti
 
@@ -76,7 +99,7 @@ L'attributo `Stato` / `Status`, comune a requisiti e ADR, ha uno di questi valor
 
 - La parola iniziale è `Requisito` oppure `Requirement`.
 - `N` è un numero oppure una sequenza di numeri separati da punti: `1`, `1.2`, `3.1.4`.
-- Il separatore tra numero e titolo è `-`, `.` oppure `:`.
+- Il separatore tra numero e titolo è uno di quelli della sezione 2.3.
 - Spazi in eccesso e un eventuale punto finale del titolo non contano.
 
 ### 3.3 Attributi e testo
@@ -86,7 +109,7 @@ Dopo il titolo c'è il blocco di attributi (sezione 2.2), poi il testo descritti
 | Attributo | Valori |
 |---|---|
 | `Priorità` / `Priority` | `alta`, `media`, `bassa` (`high`, `medium`, `low`) |
-| `Stato` / `Status` | vedi sezione 2.3 |
+| `Stato` / `Status` | vedi sezione 2.4 |
 | attributi di relazione | vedi sezione 6.3 |
 
 Sono ammessi altri attributi con qualunque nome.
@@ -123,16 +146,18 @@ Le credenziali memorizzate devono essere protette da accessi non autorizzati.
 
 ### 4.1 Titolo e identificatore
 
-Ogni file ADR inizia con un unico titolo di livello 1:
+Ogni file ADR inizia con un unico titolo di livello 1, con o senza il numero dell'ADR:
 
 ```markdown
 # ADR NNN - Titolo
+# Titolo
 ```
 
-- Tra `ADR` e il numero c'è uno spazio o un `-`; il separatore tra numero e titolo è `-`, `.` oppure `:`.
-- Il numero deve coincidere con quello del nome del file.
-- L'identificatore dell'ADR è `ADR-NNN`. Il numero è un valore numerico: `ADR-1`, `ADR 1` e `ADR-001` indicano lo
-  stesso ADR.
+- Il numero dell'ADR è quello del nome del file (sezione 1). Nel titolo è facoltativo; se c'è, deve coincidere.
+- Tra `ADR` e il numero c'è uno spazio o un `-`; il separatore tra numero e titolo è uno di quelli della
+  sezione 2.3.
+- L'identificatore dell'ADR è `ADR-NNN`. Il numero è un valore numerico: `ADR-1`, `ADR 1`, `ADR-001` e `ADR-0001`
+  indicano lo stesso ADR.
 
 ### 4.2 Attributi
 
@@ -140,7 +165,7 @@ Dopo il titolo può esserci il blocco di attributi (sezione 2.2).
 
 | Attributo | Valori |
 |---|---|
-| `Stato` / `Status` | vedi sezione 2.3 |
+| `Stato` / `Status` | vedi sezione 2.4 |
 | `Data` / `Date` | data della decisione, nella forma `AAAA-MM-GG` |
 | `Decisore` / `Decider` | chi ha preso la decisione |
 | attributi di relazione | vedi sezione 6.3 |
@@ -149,20 +174,27 @@ Sono ammessi altri attributi con qualunque nome.
 
 ### 4.3 Sezioni
 
-Dopo gli attributi, l'ADR è diviso in sezioni di livello 2, nell'ordine:
+Dopo gli attributi, l'ADR è diviso in sezioni di livello 2. Le sezioni con un significato definito sono:
 
 | Sezione | Nomi ammessi |
 |---|---|
 | Contesto | `Contesto`, `Context` |
-| Opzioni considerate | `Opzioni considerate`, `Considered options` |
+| Opzioni considerate | `Opzioni`, `Opzioni considerate`, `Alternative considerate`, `Alternative scartate`, `Alternativa scartata`, `Considered options`, `Alternatives` |
 | Decisioni | `Decisione`, `Decisioni`, `Decision`, `Decisions` |
 | Conseguenze | `Conseguenze`, `Consequences` |
+| Addendum | qualunque titolo che inizia con `Addendum` |
 
-Tutte e quattro le sezioni sono previste. Sono ammesse altre sezioni di livello 2 con qualunque nome.
+- Il nome può essere preceduto da un numero (`## 1. Contesto`) e seguito da altro testo
+  (`## Decisione (proposta, non ancora vincolante)`).
+- Tutte le sezioni sono facoltative e possono comparire in qualunque ordine. Sono ammesse altre sezioni di livello 2
+  con qualunque nome.
+- Un addendum è una sezione aggiunta dopo l'accettazione dell'ADR, che lo aggiorna. Le decisioni nuove che introduce
+  si scrivono come titoli `### Dn` (sezione 4.4) e **continuano la numerazione** dell'ADR: se l'ADR ha le decisioni
+  da D1 a D7, il primo addendum inizia da D8.
 
 ### 4.4 Decisioni
 
-La sezione delle decisioni contiene una o più decisioni, scritte in uno di questi tre modi.
+Le decisioni di un ADR sono scritte in uno di questi quattro modi.
 
 **Testo libero**: la sezione intera è un'unica decisione, con identificatore `D1`.
 
@@ -179,8 +211,9 @@ Si utilizza l'autenticazione basata su token.
 2. Il secondo fattore viene richiesto prima dell'emissione del token.
 ```
 
-**Sottosezioni**: ogni titolo di livello 3 `### Dn. Titolo` oppure `### Dn - Titolo` è una decisione con
-identificatore `Dn`, che comprende il testo fino al titolo di livello 3 successivo.
+**Sottosezioni**: ogni titolo di livello 3 `### Dn - Titolo` (con uno dei separatori della sezione 2.3) è una
+decisione con identificatore `Dn`, che comprende il testo fino al titolo successivo di livello 3 o superiore.
+Le sottosezioni stanno nella sezione delle decisioni o in un addendum.
 
 ```markdown
 ## Decisioni
@@ -192,8 +225,26 @@ Il codice è generato da un'app di autenticazione.
 La richiesta avviene dopo la verifica delle credenziali.
 ```
 
-Se la sezione contiene sottosezioni `### Dn`, vale il terzo modo. Gli identificatori delle decisioni devono essere
-unici nell'ADR. L'identificatore completo di una decisione è `ADR-NNN/Dn` (es. `ADR-002/D1`).
+**Sezioni**: ogni titolo di livello 2 `## Dn - Titolo` è una decisione, che comprende il testo fino al titolo di
+livello 2 successivo. In questo caso la sezione delle decisioni non serve.
+
+```markdown
+## Contesto
+...
+
+## D1 — La linea `5.0.0-beta.x`, pinnata esatta
+...
+
+## D2 — Corpo e step sono due mondi
+...
+```
+
+Regole comuni:
+- se l'ADR contiene titoli `Dn` (di livello 2 o 3), le decisioni sono solo quelle; altrimenti valgono l'elenco
+  numerato o il testo libero della sezione delle decisioni;
+- un ADR senza decisioni riconoscibili è comunque un ADR, ma non ha un elenco di decisioni;
+- gli identificatori delle decisioni sono unici nell'intero ADR, addendum compresi;
+- l'identificatore completo di una decisione è `ADR-NNN/Dn` (es. `ADR-002/D1`).
 
 ## 5. Riepilogo degli identificatori
 
@@ -218,6 +269,7 @@ riferimenti in entrambe le direzioni tra qualunque coppia di elementi.
 [ADR-1 D2](./ADR-001-autenticazione.md#d2)
 ```
 
+- Conta solo la destinazione del link: il testo del link non viene interpretato.
 - Un link al file dei requisiti con ancora `#req-N` indica il requisito `Req-N`.
 - Un link al file di un ADR indica l'ADR; con ancora `#dn` indica la sua decisione `Dn`.
 - Il file di destinazione è riconosciuto dal nome, non dal percorso relativo.
@@ -232,8 +284,16 @@ Senza distinzione tra maiuscole e minuscole:
 |---|---|
 | `Req-N`, `Requisito N`, `Requirement N` | il requisito `Req-N` |
 | `ADR-NNN`, `ADR NNN` | l'ADR |
-| `ADR-NNN/Dn` | la decisione `Dn` di quell'ADR |
+| `ADR-NNN/Dn`, `ADR-NNN Dn` | la decisione `Dn` di quell'ADR |
 | `Dn` | la decisione `Dn` dello stesso ADR (solo all'interno di un ADR) |
+
+`Dn` da solo indica **sempre** una decisione dello stesso ADR. Per una decisione di un altro ADR va scritto
+l'identificatore completo, anche subito dopo un link: si scrive `ADR-0034 D18`, non `[ADR-0034](./0034-...md) D18`.
+Un elenco dopo un identificatore non estende l'ADR: in `ADR-0034 D10, D17` solo D10 è dell'ADR-0034, mentre D17 è
+dello stesso ADR. Si scrive `ADR-0034 D10, ADR-0034 D17`.
+Per citare un `Dn` che non è una decisione di un ADR (es. la decisione di un piano), lo si scrive come codice inline:
+`` `D11` del piano`` non è un riferimento. Allo stesso modo un numero di ADR scritto come codice inline
+(`` `0016` ``) non è un riferimento (sezione 2.1).
 
 Le forme al plurale ("Requisiti 1.1 e 1.2") non sono riconosciute: scrivere un identificatore per ogni elemento
 ("Requisito 1.1 e Requisito 1.2").
@@ -256,9 +316,11 @@ Tipi con significato definito:
 |---|---|---|
 | `Correlato` | `Related` | relazione generica tra due elementi |
 | `Presuppone` | `Depends on` | l'elemento dipende da quello citato |
-| `Sostituisce` | `Supersedes` | l'ADR sostituisce quello citato, che diventa superato |
+| `Sostituisce`, `Supera` | `Supersedes`, `Supersede` | l'ADR sostituisce quello citato, che diventa superato |
+| `Sostituito da`, `Superato da`, `Superata da` | `Superseded by` | l'ADR è sostituito da quello citato, ed è superato |
 
-È ammesso qualunque altro nome: la relazione prende quel nome.
+È ammesso qualunque altro nome: la relazione prende quel nome (es. `Discende da`, `Implementa`,
+`Superato in parte da`). Solo le relazioni della tabella rendono superato un ADR.
 
 Un attributo di relazione vale solo nel blocco di attributi: un testo in grassetto come `**Presuppone:**` scritto
 altrove non è un attributo. I riferimenti scritti nel testo, fuori dagli attributi, sono citazioni: relazioni senza
