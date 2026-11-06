@@ -9,6 +9,7 @@ VisualSpec is at the specification stage: there is no source code, build system,
 - `spec/proposal.md`: context, problem, and proposed solution, plus illustrative examples of the input documents. It defines the goals; requirements and ADRs derive from it.
 - `spec/format.md`: the authority on the input-document format (file layout, requirement and ADR structure, IDs, cross-reference syntax, typed relations). Written for document authors; the proposal examples must conform to it.
 - `spec/requirements.md`: the application's behavior, including how it reacts to non-conforming input. Format rules are not repeated here; requirements cite `format.md` sections.
+- `spec/model.md`: the conceptual model (elements, references, relations, views, layout, warnings) and the read → resolve → project → lay out pipeline. Use its vocabulary in code and ADRs.
 - `spec/adr/ADR-NNN-*.md`: architectural decisions.
 
 All spec documents are written in Italian. Keep new spec content (requirements, ADRs, model) in Italian, following the same conventions. The spec documents themselves must follow the formats they define (`requirements.md` and the ADRs double as test fixtures for the parser).
@@ -17,7 +18,7 @@ Once a tech stack is chosen, record the build/test/run commands here.
 
 ## What the tool does
 
-VisualSpec is a local, standalone, read-only web UI (no authentication, works offline) that visualizes a project folder's `requirements.md` and ADRs as a node graph, in the style of SysML requirement diagrams:
+VisualSpec is a local server plus a browser UI (ADR-002: a `visualspec [folder]` process bound to 127.0.0.1 with a session token; the domain core is independent of both file system and UI). It is standalone and read-only (no authentication, works offline) and visualizes a project folder's `requirements.md` and ADRs as a node graph, in the style of SysML requirement diagrams:
 
 - a main view with requirement nodes and ADR nodes (each ADR lists its decisions in a compartment), linked by cross-references and by the requirement hierarchy;
 - a detail view per ADR with more than one decision, one node per decision;
