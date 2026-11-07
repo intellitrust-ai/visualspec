@@ -28,9 +28,12 @@ progetto stessa se `spec/` non esiste. Le posizioni che seguono sono relative a 
 Le forme si possono usare insieme, ad esempio durante il passaggio da un file unico a una cartella: i requisiti e gli
 ADR di tutte le forme presenti vengono letti insieme.
 
+**Piani**: una cartella `plans/` con un file per piano, il cui nome inizia con l'identificatore del piano:
+`PLAN-N-descrizione.md`, ad esempio `PLAN-1-prima-versione.md` (sezione 7).
+
 **Altri documenti markdown**: tutti gli altri file `*.md` della cartella delle specifiche e delle sue sottocartelle,
 escluse quelle nascoste (il cui nome inizia con `.`). Lo sono anche i file delle cartelle `requirements/`,
-`decisions/` e `adr/` il cui nome non inizia con un identificatore, ad esempio un `model.md` con il modello di analisi
+`decisions/`, `adr/` e `plans/` il cui nome non inizia con un identificatore, ad esempio un `model.md` con il modello di analisi
 o un registro delle modifiche. Possono contenere testo libero e diagrammi (sezione 2.1); oltre a questo, la loro
 struttura non è definita da questo documento.
 
@@ -47,9 +50,12 @@ progetto/                                progetto/
     ├── model/                               │   ├── REQ-2-ricerca.md
     │   ├── analisi.mermaid                  │   ├── model.md
     │   └── design.mermaid                   │   └── dominio.mermaid
-    └── adr/                                 ├── decisions.md
-        ├── ADR-001-autenticazione.md        └── decisions/
-        └── ADR-002-due-fattori.md               └── model.md
+    ├── adr/                                 ├── decisions.md
+    │   ├── ADR-001-autenticazione.md        ├── decisions/
+    │   └── ADR-002-due-fattori.md           │   └── model.md
+    └── plans/                               └── plans/
+        └── PLAN-1-prima-versione.md             ├── PLAN-1-prima-versione.md
+                                                 └── PLAN-2-ricerca-avanzata.md
 ```
 
 ## 2. Regole comuni
@@ -93,20 +99,21 @@ Le emoji e i marcatori tra il numero e il separatore o subito dopo il separatore
 
 ### 2.4 Valori di stato
 
-L'attributo `Stato` / `Status`, comune a requisiti e ADR, ha uno di questi valori:
+L'attributo `Stato` / `Status`, comune a requisiti, ADR e piani, ha uno di questi valori:
 
 | Valore | Sinonimi | Emoji consigliata |
 |---|---|---|
 | proposto | proposed, bozza, draft | 🟡 |
 | accettato | accepted, deciso | ✅ |
-| implementato | implemented | 🟢 |
+| in corso | in progress | 🔵 |
+| implementato | implemented, completato, completed, done | 🟢 |
 | rifiutato | rejected | ❌ |
 | deprecato | deprecated | ⚪ |
 | superato | superseded | ⛔ |
 
 Lo stato è la prima di queste parole che compare nel valore; il testo che segue (date, motivazioni, link) è un
 commento. Ad esempio `✅ **Accettato** dal PO il 2026-10-27, da implementare` vale `accettato`.
-`implementato` e `superato` hanno senso soprattutto per gli ADR.
+`in corso` indica un elemento in lavorazione, ad esempio un piano di cui si sta realizzando una parte.
 
 ## 3. Requisiti
 
@@ -369,12 +376,13 @@ Si aggiunge un secondo fattore dopo la verifica delle credenziali (ADR-001 D1).
 | Requisito | `Req-N` | `Req-1.2` |
 | ADR | `ADR-NNN` | `ADR-001` |
 | Decisione | `ADR-NNN/Dn` | `ADR-002/D1` |
+| Piano | `PLAN-N` | `PLAN-1` |
 
 Gli identificatori derivano solo dai numeri: rinumerare un elemento ne cambia l'identificatore, cambiarne il titolo no.
 
 ## 6. Riferimenti
 
-Un riferimento collega l'elemento in cui è scritto (requisito, ADR o decisione) a un altro elemento. Sono ammessi
+Un riferimento collega l'elemento in cui è scritto (requisito, ADR, decisione o piano) a un altro elemento. Sono ammessi
 riferimenti in entrambe le direzioni tra qualunque coppia di elementi.
 
 ### 6.1 Link markdown
@@ -395,6 +403,7 @@ riferimenti in entrambe le direzioni tra qualunque coppia di elementi.
   il requisito figlio `Req-N.x` scritto in quel file.
 - Un link al file di un ADR indica l'ADR; con ancora `#dn` indica la sua decisione `Dn`.
 - Un link a `decisions.md` con ancora `#adr-NNN` indica l'ADR; con ancora `#adr-NNN-dn` la sua decisione `Dn`.
+- Un link al file di un piano (`PLAN-N-...md`) indica il piano.
 - Un link con la sola ancora (`#req-N`, `#adr-NNN`, `#adr-NNN-dn`, `#dn`) si riferisce al file in cui è scritto; in
   `decisions.md`, `#dn` indica la decisione `Dn` dell'ADR in cui è scritto il link.
 - Il file di destinazione è riconosciuto dal nome, non dal percorso relativo.
@@ -411,6 +420,7 @@ Senza distinzione tra maiuscole e minuscole:
 | `ADR-NNN`, `ADR NNN` | l'ADR |
 | `ADR-NNN/Dn`, `ADR-NNN Dn` | la decisione `Dn` di quell'ADR |
 | `Dn` | la decisione `Dn` dello stesso ADR (solo all'interno di un ADR) |
+| `PLAN-N`, `Piano N`, `Plan N` | il piano `PLAN-N` |
 
 `Dn` da solo indica **sempre** una decisione dello stesso ADR. Per una decisione di un altro ADR va scritto
 l'identificatore completo, anche subito dopo un link: si scrive `ADR-0034 D18`, non `[ADR-0034](./0034-...md) D18`.
@@ -435,6 +445,21 @@ virgole; l'eventuale testo intorno ai riferimenti non conta.
 - **Presuppone:** [ADR-1](./ADR-001-autenticazione.md)
 ```
 
+**Un requisito con tutti i suoi discendenti.** In un attributo di relazione, `Req-N.*` indica il requisito `Req-N`
+e tutti i suoi discendenti, a qualunque profondità (`Req-N.1`, `Req-N.2`, `Req-N.2.1`, ...): la relazione vale per
+ciascuno di essi. I discendenti sono quelli che esistono al momento della lettura, quindi un figlio aggiunto in
+seguito è compreso senza modificare l'attributo.
+
+```markdown
+- **Realizza:** Req-4.*, [ADR-4](../adr/ADR-004-diagrammi.md)
+```
+
+- La forma è solo testuale (`Req-N.*`, senza distinzione tra maiuscole e minuscole): un link indica sempre un singolo
+  elemento (sezione 6.1).
+- Vale solo negli attributi di relazione. Nel testo, fuori dagli attributi, `Req-4.*` è una citazione del solo
+  `Req-4`.
+- Se `Req-N` non esiste il riferimento non è risolto, anche se esistono requisiti con numeri che iniziano per `N`.
+
 Tipi con significato definito:
 
 | Italiano | Inglese | Significato |
@@ -442,6 +467,7 @@ Tipi con significato definito:
 | `Correlato` | `Related` | relazione generica tra due elementi |
 | `Presuppone` | `Depends on` | l'elemento dipende da quello citato |
 | `Soddisfa` | `Satisfies` | l'ADR o la decisione realizza il requisito citato |
+| `Realizza` | `Implements` | il piano realizza i requisiti, gli ADR e le decisioni citati |
 | `Deriva da` | `Derives from`, `Derived from` | il requisito è ricavato da quello citato |
 | `Raffina` | `Refines` | l'elemento precisa quello citato, senza aggiungere nuove richieste |
 | `Sostituisce`, `Supera` | `Supersedes`, `Supersede` | l'ADR sostituisce quello citato, che diventa superato |
@@ -452,3 +478,48 @@ Tipi con significato definito:
 Un attributo di relazione vale solo nel blocco di attributi: un testo in grassetto come `**Presuppone:**` scritto
 altrove non è un attributo. I riferimenti scritti nel testo, fuori dagli attributi, sono citazioni: relazioni senza
 tipo.
+
+## 7. Piani
+
+Un piano descrive come realizzare una parte del software: la prima versione, oppure un cambiamento successivo, che
+si sviluppa in un branch con le sue modifiche a requisiti e ADR e il suo piano.
+
+### 7.1 File e titolo
+
+Ogni piano è un file `PLAN-N-descrizione.md` nella cartella `plans/` (sezione 1).
+- Il numero del piano è quello del nome del file (`PLAN-1-...` è `PLAN-1`); `PLAN` può essere scritto anche `Plan` o
+  `plan`. Il numero è un valore numerico: `PLAN-1` e `PLAN-001` indicano lo stesso piano.
+- Il file inizia con un unico titolo di livello 1, con o senza il numero: `# PLAN N - Titolo` oppure `# Titolo`. Se il
+  numero c'è, deve coincidere con quello del nome del file. Tra `PLAN` e il numero c'è uno spazio o un `-`, e il
+  separatore tra numero e titolo è uno di quelli della sezione 2.3.
+
+### 7.2 Intestazione
+
+Dopo il titolo c'è il blocco di attributi (sezione 2.2), che riporta i requisiti e le decisioni coinvolti.
+
+| Attributo | Valori |
+|---|---|
+| `Stato` / `Status` | vedi sezione 2.4 |
+| `Data` / `Date` | data del piano, nella forma `AAAA-MM-GG` |
+| `Branch` | facoltativo: il branch in cui si sviluppa il cambiamento |
+| `Realizza` / `Implements` | i requisiti, gli ADR e le decisioni che il piano realizza (sezione 6.3) |
+| altri attributi di relazione | vedi sezione 6.3, ad esempio `Presuppone` per un piano che dipende da un altro |
+
+Sono ammessi altri attributi con qualunque nome.
+
+### 7.3 Contenuto
+
+Dopo l'intestazione il contenuto è libero: le sue sezioni non hanno un significato definito e non sono elementi. I
+riferimenti scritti nel testo sono citazioni del piano (sezione 6.2).
+
+```markdown
+# PLAN 2 - Ricerca avanzata
+- **Stato:** 🔵 in corso
+- **Data:** 2026-12-01
+- **Branch:** feature/ricerca-avanzata
+- **Realizza:** [Req-11](../requirements.md#req-11), [ADR-6 D2](../adr/ADR-006-lettura-dei-documenti.md#d2)
+- **Presuppone:** [PLAN-1](./PLAN-1-prima-versione.md)
+
+## Tappa 1 - Indice del testo
+...
+```

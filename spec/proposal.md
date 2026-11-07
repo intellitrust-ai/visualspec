@@ -7,6 +7,10 @@ Nell'ambito dello sviluppo del software, uno dei processi che si seguono prevede
 - la costruzione di un modello concettuale (analisi) -> diagrammi *.mermaid
 - una serie di decisioni architetturali (ADR) -> spec/adr/*.md
 - l'evoluzione del modello per incorporare le decisioni (design) -> diagrammi *.mermaid
+- un piano di implementazione -> spec/plans/PLAN-N-*.md
+
+Realizzato il software, ogni cambiamento successivo si sviluppa in un branch, con le sue modifiche ai requisiti e
+alle decisioni e il suo piano di implementazione.
 
 I requisiti e gli ADR sono documenti divisi per elementi, mentre il modello è formato da uno o più diagrammi.
 

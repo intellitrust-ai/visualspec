@@ -53,9 +53,10 @@ altri documenti markdown e i file di diagramma, il layout e gli avvisi correnti.
 **Documento**: un file del progetto letto dall'applicazione, identificato dal suo percorso relativo alla cartella.
 È uno di questi:
 - un **documento dei requisiti**: il file unico `requirements.md`, con tutti i requisiti, oppure un file della
-  cartella `requirements/`, con un solo requisito;
+  cartella `requirements/`, con un requisito e i suoi figli;
 - un **documento ADR**: un file delle cartelle `decisions/` o `adr/`, con un solo ADR, oppure il file unico
   `decisions.md`, con tutti gli ADR;
+- un **documento di piano**: un file della cartella `plans/`, con un solo piano;
 - un **altro documento markdown**, che non contiene elementi ma si consulta nella vista documento (Requisito 4.3).
 
 I documenti stanno nella cartella delle specifiche. La posizione dei documenti è definita in [format.md](./format.md), sezione 1.
@@ -81,7 +82,8 @@ Due elementi sono lo stesso elemento se e solo se hanno lo stesso identificatore
 **stato** (riconosciuti dagli attributi) e al più un **padre**: il requisito esistente con il prefisso di numero più
 lungo (format.md, sezione 3.4). La relazione padre-figlio è ricavata dai numeri, non da un riferimento.
 
-**ADR**: l'elemento che corrisponde a un documento ADR. Ha un **numero** (dal nome del file), uno **stato** e un
+**ADR**: l'elemento che corrisponde a un ADR. Ha un **numero** (dal nome del file, oppure dal titolo in
+`decisions.md`), uno **stato** e un
 insieme ordinato di **sezioni**. Un ADR è **superato** se il suo stato è `superato` oppure se è la destinazione di una
 relazione `Sostituisce` o l'origine di una relazione `Superato da` (format.md, sezione 6.3).
 
@@ -92,6 +94,11 @@ e non diventano nodi, ma vengono mostrate nel dettaglio dell'ADR.
 **Decisione**: un elemento contenuto in un ADR, con un **numero** `n` unico nell'ADR (identificatore `ADR-NNN/Dn`).
 Appartiene a una sezione (la sezione delle decisioni, un addendum, oppure è essa stessa una sezione `## Dn`).
 Un ADR può non avere decisioni riconoscibili.
+
+**Piano**: l'elemento che corrisponde a un documento di piano (format.md, sezione 7). Ha un **numero** (dal nome del
+file, identificatore `PLAN-N`), uno **stato** e un testo libero. Le relazioni della sua intestazione, in particolare
+`Realizza`, lo legano ai requisiti, agli ADR e alle decisioni che realizza; i riferimenti del testo sono sue citazioni.
+Le parti del testo (es. le tappe) non sono elementi.
 
 **Attributo**: una coppia nome-valore del blocco di attributi di un elemento. Conserva il **valore** così come è
 scritto e, per gli attributi noti (priorità, stato), il **valore riconosciuto**. Un attributo il cui valore contiene
@@ -110,6 +117,7 @@ classDiagram
   }
   class DocumentoRequisiti
   class DocumentoADR
+  class DocumentoPiano
   class DocumentoMarkdown
   class Diagramma {
     <<abstract>>
@@ -137,6 +145,10 @@ classDiagram
     stato
     superato
   }
+  class Piano {
+    numero
+    stato
+  }
   class Decisione {
     numero
   }
@@ -153,6 +165,7 @@ classDiagram
 
   Progetto "1" *-- "*" DocumentoRequisiti
   Progetto "1" *-- "*" DocumentoADR
+  Progetto "1" *-- "*" DocumentoPiano
   Progetto "1" *-- "*" DocumentoMarkdown
   Progetto "1" *-- "*" FileDiagramma
   Diagramma <|-- FileDiagramma
@@ -163,11 +176,14 @@ classDiagram
   Documento <|-- DocumentoADR
   DocumentoRequisiti "1" *-- "1..*" Requisito
   DocumentoADR "1" *-- "1..*" ADR
+  DocumentoPiano "1" *-- "1" Piano
+  Documento <|-- DocumentoPiano
   ADR "1" *-- "*" Sezione
   ADR "1" *-- "*" Decisione
   Elemento <|-- Requisito
   Elemento <|-- ADR
   Elemento <|-- Decisione
+  Elemento <|-- Piano
   Elemento "1" *-- "*" Attributo
   Requisito "0..1" -- "*" Requisito : padre
 ```
@@ -180,6 +196,9 @@ classDiagram
   diventa `ADR-NNN/D2`);
 - una **posizione** (documento e riga);
 - l'**attributo di relazione** che lo contiene, se c'è.
+
+La destinazione può essere anche un **sottoalbero** di requisiti (`Req-N.*`, solo negli attributi di relazione;
+format.md, sezione 6.3): la risoluzione lo espande in una relazione verso `Req-N` e una verso ogni suo discendente.
 
 Un riferimento è **risolto** se la destinazione è un elemento esistente, **non risolto** altrimenti
 (Requisito 9.3). Un riferimento di un elemento a se stesso viene scartato.
@@ -236,7 +255,8 @@ classDiagram
 - `Req-N` per la **vista di un file di requisito** (Requisito 4.2): un nodo per il requisito principale del file e
   uno per ogni suo figlio scritto nello stesso file;
 - `ADR-NNN` per la **vista di un ADR** (Requisito 4.1): un nodo per l'ADR e uno per ogni sua decisione;
-- `all` per la **vista d'insieme** (Requisito 3): un nodo per ogni requisito e/o per ogni ADR, secondo le opzioni
+- `PLAN-N` per la **vista di un piano** (Requisito 4.4): un nodo per il piano;
+- `all` per la **vista d'insieme** (Requisito 3): un nodo per ogni requisito, ADR e piano, secondo le opzioni
   scelte. Le decisioni non hanno nodi. Le opzioni non cambiano l'identificatore: la vista ha un solo layout.
 
 Le viste grafiche dei documenti contengono anche i nodi esterni. La vista documento (Requisito 4.3) non è una
@@ -251,7 +271,8 @@ sua decisione.
 è proiettata sui nodi che rappresentano la sua origine e la sua destinazione, oppure, se un estremo è una decisione
 senza nodo nella vista, sul nodo del suo ADR. Le relazioni dello stesso tipo proiettate sugli stessi due nodi
 formano un solo collegamento, che ne indica il numero; se riguardano decisioni di un ADR senza nodo, ne indica gli
-identificatori. I contenimenti sono la gerarchia dei requisiti e, nella vista di un ADR, il legame tra l'ADR e le sue
+identificatori. Le relazioni nate da uno stesso riferimento `Req-N.*` verso requisiti esterni sono proiettate sul nodo
+di `Req-N`, e il collegamento indica il numero dei discendenti. I contenimenti sono la gerarchia dei requisiti e, nella vista di un ADR, il legame tra l'ADR e le sue
 decisioni.
 Ogni collegamento ha una **chiave** stabile `origine>tipo>destinazione`, formata con gli identificatori dei due nodi
 e usata dal layout.

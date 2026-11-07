@@ -115,8 +115,10 @@ del Requisito 1.2 per lo stato e per gli attributi con altri nomi.
 - **Stato:** ✅ accettato
 
 Requisiti e ADR possono stare nella stessa vista grafica (vista d'insieme), con link fra i due tipi di documento.
-Due opzioni indipendenti scelgono cosa contiene: tutti i requisiti, tutti gli ADR, oppure entrambi.
-I singoli requisiti e ciascun ADR sono visualizzati come nodi; le decisioni non sono nodi di questa vista.
+Tre opzioni indipendenti scelgono cosa contiene: tutti i requisiti, tutti gli ADR, tutti i piani (Requisito 17), in
+qualunque combinazione.
+I singoli requisiti, ciascun ADR e ciascun piano sono visualizzati come nodi; le decisioni non sono nodi di questa
+vista.
 Ci sono dei link fra i nodi quando un requisito è correlato a un ADR o viceversa, secondo i riferimenti definiti nel
 Requisito 9. I riferimenti che partono da una decisione o arrivano a una decisione sono collegati al nodo del suo
 ADR. Più relazioni dello stesso tipo tra gli stessi due nodi sono mostrate come un solo collegamento, con il loro
@@ -158,11 +160,11 @@ Un progetto può avere molti ADR, anche lunghi: per questo la navigazione è org
   cartelle: i documenti dei requisiti, gli ADR, gli altri documenti markdown e i file di diagramma
   ([format.md](./format.md), sezione 1). In cima all'elenco ci sono sempre la vista dei requisiti (Requisito 4.2), se
   il progetto ha requisiti, e la vista d'insieme (Requisito 3).
-- Per ogni file di ADR e di requisito l'elenco mostra numero, titolo e stato. Sotto `decisions.md` l'elenco mostra i
+- Per ogni file di ADR, di requisito e di piano l'elenco mostra numero, titolo e stato. Sotto `decisions.md` l'elenco mostra i
   suoi ADR, ciascuno selezionabile come un file di ADR. I file con avvisi (Requisito 14) sono segnalati. L'elenco si
   può filtrare per testo.
-- Selezionando una voce si apre la sua vista. I requisiti e gli ADR, in qualunque forma siano scritti, hanno due
-  viste, tra cui l'utente passa con un selettore **Grafo / Documento**: si apre per prima la vista grafica (Requisiti
+- Selezionando una voce si apre la sua vista. I requisiti, gli ADR e i piani, in qualunque forma siano scritti, hanno
+  due viste, tra cui l'utente passa con un selettore **Grafo / Documento**: si apre per prima la vista grafica (Requisiti
   4.1 e 4.2), e la vista documento (Requisito 4.3) è a un clic. Per un file di requisito la vista grafica è quella del
   requisito e dei suoi figli (Requisito 4.2); per un ADR di `decisions.md` la vista documento mostra `decisions.md`
   nel punto in cui inizia l'ADR. Gli altri documenti markdown hanno solo la vista documento; i file di diagramma si
@@ -170,6 +172,9 @@ Un progetto può avere molti ADR, anche lunghi: per questo la navigazione è org
 - La vista grafica di un documento mostra i suoi elementi e, come **nodi esterni** di aspetto attenuato (es. grigio), gli
   elementi di altri documenti in relazione con essi, sia in uscita sia in ingresso. Un ADR esterno è un unico nodo:
   i riferimenti a una sua decisione sono collegati al suo nodo, con l'identificatore della decisione come etichetta.
+  Allo stesso modo, le relazioni nate da un unico riferimento `Req-N.*` (Requisito 9.2) verso requisiti esterni sono
+  mostrate come un solo collegamento verso il nodo di `Req-N`, con il numero dei discendenti come etichetta
+  (es. "+ 4 figli").
 - Selezionando un nodo esterno si apre la vista grafica del suo documento, centrata sull'elemento.
 - È sempre possibile tornare alla vista precedente.
 
@@ -209,6 +214,20 @@ La vista documento mostra il file markdown reso come testo formattato, nell'ordi
 - I riferimenti riconosciuti (Requisito 9.1), sia link sia identificatori nel testo, portano all'elemento citato.
 - Nei documenti dei requisiti e degli ADR, da un elemento della vista documento si passa allo stesso elemento nella
   vista grafica, e viceversa.
+
+---
+
+## Requisito 4.4 - La vista di un piano mostra ciò che il piano realizza
+- **Priorità:** media
+- **Stato:** 🟡 proposto
+
+La vista di un piano (Requisito 17) mostra il nodo del piano e, come nodi esterni, i requisiti, gli ADR e gli altri
+piani in relazione con esso: in particolare quelli che il piano realizza. Come per gli ADR esterni (Requisito 4), i
+riferimenti a una decisione sono collegati al nodo del suo ADR, con l'identificatore della decisione come etichetta,
+e un riferimento `Req-N.*` appare come un solo nodo `Req-N` con il numero dei discendenti (Requisito 4).
+
+Nelle viste dei requisiti e degli ADR, i piani che li realizzano compaiono come nodi esterni, perché la relazione
+`Realizza` è in ingresso: così da un requisito o da un ADR si vede quale piano lo realizza.
 
 ---
 
@@ -271,20 +290,21 @@ L'applicazione alla partenza chiede all'utente di selezionare una cartella, che 
 - **Priorità:** alta
 - **Stato:** 🟡 proposto
 
-Nella cartella delle specifiche del progetto l'applicazione cerca i requisiti, gli ADR, gli altri documenti markdown
-e i file di diagramma, in tutte le forme e le posizioni definite in [format.md](./format.md), sezione 1. Se non trova
-requisiti o non trova ADR in nessuna delle forme previste, lo segnala e mostra comunque gli elementi trovati. L'assenza di altri documenti e di file di diagramma
+Nella cartella delle specifiche del progetto l'applicazione cerca i requisiti, gli ADR, i piani, gli altri documenti
+markdown e i file di diagramma, in tutte le forme e le posizioni definite in [format.md](./format.md), sezione 1. Se non trova
+requisiti o non trova ADR in nessuna delle forme previste, lo segnala e mostra comunque gli elementi trovati.
+L'assenza di piani non è segnalata. L'assenza di altri documenti e di file di diagramma
 non è segnalata.
 
 ---
 
-## Requisito 9 - I riferimenti incrociati tra requisiti, ADR e decisioni sono riconosciuti
+## Requisito 9 - I riferimenti incrociati tra requisiti, ADR, decisioni e piani sono riconosciuti
 - **Priorità:** alta
 - **Stato:** 🟡 proposto
 
 La proposal chiede di mostrare in modo chiaro i rimandi tra requisiti e ADR, con link e riferimenti incrociati.
-L'applicazione riconosce i riferimenti in tutti i documenti (requisiti e ADR) e li mostra come collegamenti tra i nodi.
-Sono ammessi riferimenti tra requisiti, tra requisito e ADR, tra ADR e tra decisioni, in entrambe le direzioni.
+L'applicazione riconosce i riferimenti in tutti i documenti (requisiti, ADR e piani) e li mostra come collegamenti
+tra i nodi. Sono ammessi riferimenti tra qualunque coppia di elementi, in entrambe le direzioni.
 
 ---
 
@@ -307,6 +327,9 @@ i riferimenti nel testo sono citazioni senza tipo.
 - Un ADR sostituito da un altro (`Sostituisce`) è mostrato come superato.
 - Se tra due elementi esistono sia una relazione tipizzata sia una citazione, viene mostrata solo la relazione
   tipizzata.
+- Un riferimento `Req-N.*` in un attributo di relazione (format.md, sezione 6.3) produce una relazione verso il
+  requisito `Req-N` e una verso ciascuno dei suoi discendenti esistenti: ognuno di essi, nella propria vista, mostra
+  la relazione in ingresso.
 
 ---
 
@@ -337,9 +360,9 @@ La proposal indica come problema la difficoltà di leggere documenti lunghi e di
 - **Priorità:** media
 - **Stato:** 🟡 proposto
 
-- Ricerca testuale su identificatore, titolo e testo di requisiti, ADR e decisioni di tutto il progetto, con
+- Ricerca testuale su identificatore, titolo e testo di requisiti, ADR, decisioni e piani di tutto il progetto, con
   evidenziazione dei risultati nella vista e, nell'elenco dei file, dei documenti che ne contengono.
-- Filtri per tipo di elemento (requisito, ADR), priorità, stato e tipo di relazione, e per mostrare o nascondere i
+- Filtri per tipo di elemento (requisito, ADR, piano), priorità, stato e tipo di relazione, e per mostrare o nascondere i
   nodi esterni e le relazioni in ingresso. Gli elementi esclusi dal filtro vengono nascosti o
   attenuati, senza modificare il layout salvato.
 - Le citazioni (relazioni senza tipo, Requisito 9.2) sono nascoste per impostazione predefinita nelle viste
@@ -410,3 +433,23 @@ Il collegamento tra gli elementi dei diagrammi e i requisiti o gli ADR è fuori 
 
 La proposal indica che i documenti sono di solito molto lunghi. L'applicazione deve restare fluida (caricamento,
 spostamento dei nodi, zoom e navigazione) con almeno 300 requisiti e 50 ADR.
+
+---
+
+## Requisito 17 - L'applicazione legge i piani
+- **Priorità:** media
+- **Stato:** 🟡 proposto
+
+Il processo descritto dalla proposal prevede, dopo l'analisi e il design, un piano di implementazione, e un piano per
+ogni cambiamento successivo. L'applicazione legge i piani della cartella `plans/` secondo
+[format.md](./format.md), sezione 7, e li mostra come elementi, con le relazioni della loro intestazione (in
+particolare `Realizza`) e le citazioni del loro testo.
+
+I file della cartella `plans/` il cui nome non inizia con un numero di piano non sono piani e non producono avvisi:
+sono trattati come altri documenti markdown (Requisito 4.3). Vengono segnalati come avviso (Requisito 14):
+- un file di piano senza titolo di livello 1;
+- un numero nel titolo diverso da quello nel nome del file (vale il numero del nome del file);
+- due piani con lo stesso numero (nel grafo viene mostrato solo il primo, in ordine di nome del file).
+
+Gli attributi vengono mostrati come per gli ADR (Requisito 2.3); stato e data vengono riconosciuti, gli altri
+attributi, come `Branch`, vengono mostrati così come sono scritti.

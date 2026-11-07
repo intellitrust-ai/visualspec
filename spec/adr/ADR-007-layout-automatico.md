@@ -47,6 +47,7 @@ Impostazioni di ELK (algoritmo `layered`, percorsi ortogonali):
 - viste dei requisiti (di tutti i requisiti o di un file di requisito) e vista d'insieme: dall'alto in basso, così
   la gerarchia dei requisiti scende;
 - vista di un ADR: da sinistra a destra, con l'ADR a sinistra, le decisioni al centro e i nodi esterni a destra;
+- vista di un piano: da sinistra a destra, con il piano a sinistra e ciò che realizza a destra;
 - le citazioni non contano per il layout: sono molte e, se pesassero, disperderebbero i nodi. Contano le relazioni
   tipizzate e i contenimenti.
 

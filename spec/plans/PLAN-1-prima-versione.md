@@ -1,4 +1,8 @@
-# Piano di implementazione
+# PLAN 1 - Prima versione pubblicabile
+- **Stato:** 🔵 in corso
+- **Data:** 2026-11-07
+- **Realizza:** Req-1.*, Req-2.*, Req-3.*, Req-4.*, Req-5.*, Req-6.*, Req-7.*, Req-8.*, Req-9.*, Req-10.*, Req-11.*, Req-12.*, Req-13.*, Req-14.*, Req-15.*, Req-16.*, Req-17.*,
+  [ADR-1](../adr/ADR-001-posizionamento-nodi-tramite-annotazioni.md), [ADR-2](../adr/ADR-002-server-locale-e-browser.md), [ADR-3](../adr/ADR-003-libreria-diagrammi-jointjs.md), [ADR-4](../adr/ADR-004-diagrammi-con-archyne-incorporato.md), [ADR-5](../adr/ADR-005-typescript-node-angular-primeng.md), [ADR-6](../adr/ADR-006-lettura-dei-documenti.md), [ADR-7](../adr/ADR-007-layout-automatico.md), [ADR-8](../adr/ADR-008-aggiornamento-automatico.md), [ADR-9](../adr/ADR-009-distribuzione.md), [ADR-10](../adr/ADR-010-struttura-del-repository.md)
 
 Questo piano ordina il lavoro per passare dallo scheletro del repository (ADR-010) a una prima versione pubblicabile.
 Le tappe seguono le dipendenze tra le parti: prima il nucleo, che non dipende da nient'altro, poi il server che lo
@@ -36,8 +40,10 @@ Obiettivo: dal testo dei file al **documento letto**, con avvisi, secondo [forma
 - ADR, in un file per ADR e in `decisions.md` con i titoli abbassati di un livello: numero, attributi, sezioni con i
   sinonimi, i quattro formati di decisione, addendum che continuano la numerazione (format.md, sezione 4; Requisiti
   2.1, 2.2, 2.3).
-- Riferimenti tramite link anche verso i file di requisito e verso `decisions.md` con le sue ancore (format.md,
-  sezione 6.1).
+- Piani della cartella `plans/`: numero, intestazione con `Realizza` e gli altri attributi (format.md, sezione 7;
+  Requisito 17).
+- Riferimenti tramite link anche verso i file di requisito, verso `decisions.md` con le sue ancore e verso i piani
+  (format.md, sezione 6.1).
 - Riferimenti grezzi: link (solo la destinazione), identificatori nel testo con le regole su `Dn`, attributi di
   relazione (format.md, sezione 6), cercati solo nei token di testo e nei link (ADR-006 D1).
 - Avvisi con file e riga, lettura che non lancia mai eccezioni (Requisito 14; ADR-006 D3).
@@ -56,7 +62,7 @@ Obiettivo: dal progetto letto alle **viste** di model.md, sezione 5. Solo `core`
 - Risoluzione: normalizzazione degli identificatori, riferimenti risolti e non risolti con avvisi, relazioni
   tipizzate con i tipi noti e i sinonimi, la relazione tipizzata che nasconde la citazione, ADR superati (Requisiti
   9, 9.1, 9.2, 9.3).
-- Proiezione delle viste `requirements`, `Req-N` (un file di requisito), `ADR-NNN` e `all`: nodi esterni in ingresso e in uscita, ADR esterni come
+- Proiezione delle viste `requirements`, `Req-N` (un file di requisito), `ADR-NNN`, `PLAN-N` e `all`: nodi esterni in ingresso e in uscita, ADR esterni come
   nodo unico con l'etichetta delle decisioni, collegamenti uniti con il loro numero, contenimenti (Requisiti 3, 3.1,
   3.2, 4, 4.1, 4.2).
 - Filtri e citazioni nascoste per impostazione predefinita, insieme ai nodi esterni collegati solo da citazioni

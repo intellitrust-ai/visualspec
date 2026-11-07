@@ -57,7 +57,8 @@ sezione 1; Requisito 8.1). Se il file non esiste, viene creato al primo salvatag
 Ogni riga ha la forma `%% <vista> <tipo> <chiave> <json>`:
 - `<vista>` è l'identificatore della vista (model.md, sezione 5): `requirements` per la vista dei requisiti,
   l'identificatore del requisito principale (es. `Req-1`) per la vista di un file di requisito, l'identificatore
-  dell'ADR (es. `ADR-001`) per la vista di un ADR, `all` per la vista d'insieme;
+  dell'ADR (es. `ADR-001`) per la vista di un ADR, l'identificatore del piano (es. `PLAN-1`) per la vista di un
+  piano, `all` per la vista d'insieme;
 - `<tipo>` è `node` per un nodo oppure `edge` per un collegamento;
 - `<chiave>` è l'identificatore completo dell'elemento ([format.md](../format.md), sezione 5) per un nodo, oppure
   `<origine>><relazione>><destinazione>` con gli identificatori dei due nodi per un collegamento (es. `ADR-001>correlato>Req-5`);
