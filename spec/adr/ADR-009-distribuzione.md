@@ -1,0 +1,81 @@
+# ADR 009 - Distribuzione come pacchetto npm autosufficiente
+
+- **Stato:** 🟡 proposto
+- **Data:** 2026-11-07
+- **Correlato:** [Req-6](../requirements.md#req-6), [Req-8](../requirements.md#req-8)
+- **Presuppone:** [ADR-2](./ADR-002-server-locale-e-browser.md), [ADR-4](./ADR-004-diagrammi-con-archyne-incorporato.md), [ADR-5](./ADR-005-typescript-node-angular-primeng.md)
+
+## Contesto
+
+L'applicazione è un processo locale avviato con il comando `visualspec`, che serve il client al browser (ADR-002). È
+scritta in TypeScript e gira su Node 22 o successivo (ADR-005). Include l'editor e la libreria di disegno di archyne,
+presi dal fork del PO (ADR-004 D6).
+
+Da decidere: in che forma si distribuisce, come si installa e si aggiorna, dove si pubblica, come si includono le
+parti di archyne.
+
+Il repository di VisualSpec è oggi privato e senza licenza.
+
+## Opzioni considerate
+
+**Pacchetto npm.** Si usa con `npx` o si installa con npm. Richiede Node sulla macchina dell'utente, che però è già
+richiesto da archyne e comune tra chi lavora con documenti in un repository. Funziona uguale su tutti i sistemi.
+
+**Eseguibile unico** (Single Executable Applications di Node, o strumenti simili). Non richiede Node, ma va costruito
+e firmato per ogni sistema operativo (su macOS un eseguibile non firmato viene bloccato), e il meccanismo di Node per
+includere file nell'eseguibile è ancora poco maturo.
+
+**Immagine Docker.** Richiede di montare la cartella del progetto e di esporre la porta, non può aprire il browser
+dell'utente, e l'osservazione dei file nei volumi montati è inaffidabile (ADR-008 D1). Scomoda per uno strumento
+locale.
+
+**App desktop** (Electron, Tauri). Già scartata per ora in ADR-002; resta possibile in futuro, riusando nucleo e
+client.
+
+## Decisioni
+
+### D1. VisualSpec si distribuisce come pacchetto npm
+
+Il pacchetto contiene il comando `visualspec` e tutto ciò che serve per eseguirlo. Si usa in due modi:
+- `npx <pacchetto> [cartella]`, senza installazione;
+- come dipendenza di sviluppo del repository del progetto (`npm install --save-dev`). È il modo consigliato per un
+  gruppo: la versione è fissata nel repository insieme ai documenti e al file di layout, e tutti usano la stessa.
+
+All'avvio il comando controlla la versione di Node e, se è inferiore alla 22, si ferma con un messaggio che lo spiega.
+Le opzioni sono quelle già decise (`--port`, `--no-open`: ADR-002 D4; `--poll`: ADR-008 D1), più `--version` e
+`--help`.
+
+### D2. Il pacchetto è autosufficiente: nessuna dipendenza da installare
+
+Al momento della build:
+- il server e le sue librerie (markdown-it, chokidar, `ws`) sono riuniti in un unico file JavaScript;
+- il client Angular, con JointJS, ELK e `archyne-render`, è compilato in file statici;
+- l'applicazione compilata di archyne, presa dalla release del fork (ADR-004 D6), è copiata nel pacchetto.
+
+Il pacchetto pubblicato non ha dipendenze: l'installazione non scarica nient'altro e non dipende dalla
+disponibilità del fork di archyne su GitHub. Le licenze e le note sulle terze parti di tutte le parti incluse
+(archyne, JointJS, ELK, PrimeNG, Angular e le altre) sono raccolte in un file del pacchetto.
+
+### D3. La pubblicazione avviene da GitHub Actions a ogni tag di versione
+
+Le versioni seguono il versionamento semantico. Un tag `vX.Y.Z` avvia la build, i test e la pubblicazione del
+pacchetto. Un cambiamento del formato del file di layout (ADR-001) o dei documenti che una versione precedente non sa
+leggere è un cambiamento incompatibile, e richiede una nuova versione principale.
+
+### D4. Dove si pubblica dipende dalla visibilità del repository
+
+- Finché il repository è privato, il pacchetto si pubblica su **GitHub Packages** come `@intellitrust-ai/visualspec`.
+  Per installarlo serve un token GitHub con accesso all'organizzazione, configurato una volta in `.npmrc`.
+- Se il progetto diventa open source, con una licenza, il pacchetto si pubblica sul registro pubblico di npm come
+  `visualspec` (nome libero alla data di questo ADR), e l'installazione non richiede credenziali.
+
+## Conseguenze
+
+- Per usare VisualSpec serve Node 22 o successivo.
+- Finché il pacchetto è su GitHub Packages, ogni utente deve configurare un token: va spiegato nel README.
+- La build deve riunire tre parti (nucleo e server, client, archyne): la struttura del repository (ad esempio
+  workspace npm con nucleo, server, client e tipi condivisi, non pubblicati separatamente) si fissa all'inizio dello
+  sviluppo.
+- Le dimensioni del pacchetto sono dominate da archyne ed ELK: alcuni megabyte, accettabili per uno strumento di
+  sviluppo.
+- Una futura app desktop riuserebbe lo stesso server e lo stesso client (ADR-002 D1), cambiando solo il guscio.
