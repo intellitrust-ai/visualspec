@@ -1,0 +1,22 @@
+{
+  "name": "@visualspec/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Nucleo: lettura, risoluzione, proiezione. TypeScript puro, senza Node n\u00e9 DOM (ADR-005 D1).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.test.json"
+  },
+  "dependencies": {
+    "@visualspec/protocol": "0.0.0",
+    "markdown-it": "^15.0.3"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.2.0",
+    "@types/node": "^22.19.0"
+  }
+}

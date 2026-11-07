@@ -1,0 +1,104 @@
+import { createReadStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { extname, join, normalize, resolve, sep } from 'node:path';
+import type { HealthResponse } from '@visualspec/protocol';
+import { cookieName, cookieToken, hostAllowed, originAllowed, sameToken } from './security';
+
+export interface ServerConfig {
+  token: string;
+  version: string;
+  /** Cartella con il client compilato; se manca, il server risponde solo alle API. */
+  publicDir: string | undefined;
+}
+
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.wasm': 'application/wasm',
+};
+
+function send(
+  res: ServerResponse,
+  status: number,
+  body: string,
+  type = 'text/plain; charset=utf-8',
+) {
+  res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' });
+  res.end(body);
+}
+
+/** Avvia il server su 127.0.0.1 (ADR-002 D3) e risolve con il server e la porta effettiva. */
+export async function startServer(
+  config: ServerConfig,
+  port: number,
+): Promise<{ server: Server; port: number }> {
+  const server = createServer((req, res) => {
+    handle(req, res, config, (server.address() as AddressInfo).port).catch(() => {
+      if (!res.headersSent) send(res, 500, 'Errore interno');
+      else res.end();
+    });
+  });
+  await new Promise<void>((ok, fail) => {
+    server.once('error', fail);
+    server.listen(port, '127.0.0.1', () => ok());
+  });
+  return { server, port: (server.address() as AddressInfo).port };
+}
+
+async function handle(
+  req: IncomingMessage,
+  res: ServerResponse,
+  config: ServerConfig,
+  port: number,
+) {
+  if (!hostAllowed(req.headers.host, port) || !originAllowed(req.headers.origin, port)) {
+    return send(res, 403, 'Richiesta rifiutata');
+  }
+  const url = new URL(req.url ?? '/', `http://127.0.0.1:${port}`);
+
+  // Il browser arriva con il token nell'indirizzo: lo si salva in un cookie e lo si toglie dall'indirizzo.
+  const queryToken = url.searchParams.get('token');
+  if (queryToken !== null) {
+    if (!sameToken(queryToken, config.token)) return send(res, 403, 'Token non valido');
+    url.searchParams.delete('token');
+    res.writeHead(302, {
+      location: url.pathname + url.search,
+      'set-cookie': `${cookieName(port)}=${config.token}; HttpOnly; SameSite=Strict; Path=/`,
+      'cache-control': 'no-store',
+    });
+    return res.end();
+  }
+  if (!sameToken(cookieToken(req, port), config.token)) return send(res, 403, 'Token mancante');
+
+  if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Metodo non ammesso');
+
+  if (url.pathname === '/api/health') {
+    const body: HealthResponse = { name: 'visualspec', version: config.version };
+    return send(res, 200, JSON.stringify(body), TYPES['.json']);
+  }
+  if (url.pathname.startsWith('/api/')) return send(res, 404, 'Non trovato');
+  return serveStatic(res, config.publicDir, url.pathname);
+}
+
+/** File del client; i percorsi che non sono file restituiscono `index.html` (applicazione a pagina singola). */
+async function serveStatic(res: ServerResponse, dir: string | undefined, pathname: string) {
+  if (!dir) return send(res, 404, 'Client non incluso in questa build');
+  const root = resolve(dir);
+  const target = resolve(join(root, normalize(decodeURIComponent(pathname))));
+  if (target !== root && !target.startsWith(root + sep)) return send(res, 404, 'Non trovato');
+  let file = target;
+  const info = await stat(file).catch(() => undefined);
+  if (!info?.isFile()) file = join(root, 'index.html');
+  const type = TYPES[extname(file)] ?? 'application/octet-stream';
+  res.writeHead(200, { 'content-type': type, 'cache-control': 'no-cache' });
+  createReadStream(file).pipe(res);
+}

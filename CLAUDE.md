@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-VisualSpec is at the specification stage: there is no source code, build system, or test suite yet. The only content is in `spec/`:
+The specification in `spec/` is complete (proposal, format, requirements, model, ADR-001…010) and the code skeleton exists (ADR-010); features are not implemented yet. The specification:
 
 - `spec/proposal.md`: context, problem, and proposed solution, plus illustrative examples of the input documents. It defines the goals; requirements and ADRs derive from it.
 - `spec/format.md`: the authority on the input-document format (file layout, requirement and ADR structure, IDs, cross-reference syntax, typed relations). Written for document authors; the proposal examples must conform to it.
@@ -14,7 +14,31 @@ VisualSpec is at the specification stage: there is no source code, build system,
 
 All spec documents are written in Italian. Keep new spec content (requirements, ADRs, model) in Italian, following the same conventions. The spec documents themselves must follow the formats they define (`requirements.md` and the ADRs double as test fixtures for the parser).
 
-Record the build/test/run commands here once the code exists.
+## Repository and commands
+
+npm workspace (ADR-010), Node ≥ 22.22 (`.nvmrc`), TypeScript 6.0 (Angular 22 and typescript-eslint don't support 7 yet):
+
+- `packages/protocol` (`@visualspec/protocol`): types only, the server↔client contract.
+- `packages/core` (`@visualspec/core`): reading, resolving, projecting, HTML rendering. No Node APIs, no DOM (its tsconfig has neither; ESLint enforces it). Tests read `spec/` as fixtures.
+- `packages/server` (`visualspec`, the only published package): CLI, HTTP (token → `HttpOnly` cookie per port, Host/Origin checks), later WebSocket and file watching. Bundled by esbuild into `dist/visualspec.mjs` with the client copied to `dist/public`; no runtime dependencies (put libraries in devDependencies).
+- `packages/client` (`@visualspec/client`): Angular 22 zoneless + PrimeNG (Aura). Must not import `@visualspec/core`.
+- Internal packages export their TS sources (no per-package build). Boundaries are enforced by `eslint.config.js`.
+
+Commands (from the repo root):
+
+```sh
+npm install
+npm test                      # all unit tests (Vitest in core/server, ng test in client)
+npm test -w @visualspec/core  # one package; or: cd packages/core && npx vitest run -t "nome del test"
+npm run typecheck
+npm run lint                  # includes the package-boundary rules
+npm run format                # Prettier (spec/ and *.md are excluded)
+npm run build                 # client, then server package
+npm run test:e2e              # Playwright; needs `npm run build` and `npx playwright install chromium`
+npm start -- spec             # run the built package on the spec/ folder
+```
+
+Development: `npm start -w @visualspec/client` (client build in watch mode) and, in another terminal, `npm run dev -w visualspec -- spec` (server via tsx; it serves the client's dev build). There is no Angular dev-server proxy on purpose: the token cookie and Origin checks (ADR-002 D3) would reject it. `VISUALSPEC_TOKEN` fixes the session token; it exists only for e2e tests.
 
 ## What the tool does
 

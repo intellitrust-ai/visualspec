@@ -1,0 +1,13 @@
+{
+  "name": "@visualspec/protocol",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tipi del contratto tra server e client (ADR-006 D2). Solo tipi, nessuna logica.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  }
+}

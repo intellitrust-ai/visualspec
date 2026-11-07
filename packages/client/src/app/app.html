@@ -1,0 +1,11 @@
+<header class="top">
+  <h1>VisualSpec</h1>
+  @if (version(); as v) {
+    <p-tag severity="secondary" [value]="'v' + v" />
+  } @else if (error()) {
+    <p-tag severity="danger" value="server non raggiungibile" />
+  }
+</header>
+<main class="empty">
+  <p>Scheletro dell'applicazione: elenco dei file, viste e pannelli arriveranno qui.</p>
+</main>

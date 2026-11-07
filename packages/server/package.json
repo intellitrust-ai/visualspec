@@ -1,0 +1,35 @@
+{
+  "name": "visualspec",
+  "version": "0.0.0",
+  "description": "Visualizza requisiti, ADR e diagrammi di un progetto come grafo navigabile, nel browser.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/intellitrust-ai/visualspec.git",
+    "directory": "packages/server"
+  },
+  "bin": {
+    "visualspec": "dist/visualspec.mjs"
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "tsx src/cli/main.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "@visualspec/core": "0.0.0",
+    "@visualspec/protocol": "0.0.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15"
+  }
+}

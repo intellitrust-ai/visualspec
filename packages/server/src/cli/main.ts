@@ -1,0 +1,58 @@
+import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { startServer } from '../http/server';
+import { nodeVersionOk, parseCommand, USAGE } from './args';
+
+// Sostituita da esbuild con la versione del pacchetto (scripts/build.mjs).
+declare const __VERSION__: string | undefined;
+const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : '0.0.0-dev';
+
+function openBrowser(url: string) {
+  const [cmd, args] =
+    process.platform === 'darwin'
+      ? ['open', [url]]
+      : process.platform === 'win32'
+        ? ['cmd', ['/c', 'start', '', url]]
+        : ['xdg-open', [url]];
+  spawn(cmd, args, { stdio: 'ignore', detached: true })
+    .on('error', () => {})
+    .unref();
+}
+
+async function main() {
+  if (!nodeVersionOk(process.version)) {
+    console.error(`VisualSpec richiede Node 22.22 o successivo; questo è Node ${process.version}.`);
+    process.exit(1);
+  }
+  const command = parseCommand(process.argv.slice(2));
+  if (command.kind === 'help') return console.log(USAGE);
+  if (command.kind === 'version') return console.log(VERSION);
+  if (command.kind === 'error') {
+    console.error(`${command.message}\n\n${USAGE}`);
+    process.exit(2);
+  }
+  const { options } = command;
+
+  // Il client compilato sta accanto al file del server nel pacchetto pubblicato (ADR-009 D2); durante lo sviluppo
+  // (server eseguito con tsx da src/cli) si usa la build del client nel workspace.
+  const here = dirname(fileURLToPath(import.meta.url));
+  const publicDir = [join(here, 'public'), join(here, '../../../client/dist/client/browser')].find(
+    (d) => existsSync(d),
+  );
+  // Solo per i test end-to-end: un token fisso al posto di quello casuale.
+  const token = process.env.VISUALSPEC_TOKEN ?? randomBytes(24).toString('base64url');
+
+  const { port } = await startServer({ token, version: VERSION, publicDir }, options.port);
+  const url = `http://127.0.0.1:${port}/?token=${token}`;
+  console.log(`VisualSpec ${VERSION}: ${url}`);
+  if (options.folder) console.log(`Progetto: ${options.folder}`);
+  if (options.open) openBrowser(url);
+}
+
+main().catch((err: unknown) => {
+  console.error((err as Error).message);
+  process.exit(1);
+});

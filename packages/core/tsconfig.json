@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Niente tipi di Node né del DOM: il nucleo non può usarli (ADR-010 D2).
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src"]
+}
