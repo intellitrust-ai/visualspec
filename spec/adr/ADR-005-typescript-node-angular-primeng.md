@@ -47,7 +47,8 @@ Nucleo, server e client sono scritti in TypeScript. Il server gira su Node, in u
 termine (almeno la 22, richiesta anche da `archyne-render`).
 
 Il nucleo (lettura, risoluzione, proiezione: model.md, sezione 1) è TypeScript puro: non usa né le API di Node né il
-DOM. Così può girare sia nel server sia nel client; dove giri lo decide l'ADR sulla lettura dei documenti.
+DOM, così si prova senza file system e senza browser. Gira nel server (ADR-006 D1): il client riceve viste e
+documenti già pronti e non contiene logica del formato.
 
 ### D2. Il client usa Angular con PrimeNG
 

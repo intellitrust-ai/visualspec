@@ -47,8 +47,7 @@ L'applicazione è formata da due parti:
 La lettura dei documenti, la risoluzione dei riferimenti e il calcolo delle viste (model.md, sezione 1) stanno in un
 **nucleo** che non dipende né dal file system né dall'interfaccia. Il server lo usa attraverso un adattatore per il
 file system. In questo modo il nucleo si prova con documenti in memoria, e una futura app desktop (seconda opzione)
-può riusare nucleo e client senza riscriverli. In quale delle due parti gira il nucleo lo decide l'ADR sulla lettura
-dei documenti.
+può riusare nucleo e client senza riscriverli. Il nucleo gira nel server (ADR-006 D1).
 
 ### D2. La cartella del progetto si sceglie da riga di comando oppure dall'interfaccia
 
