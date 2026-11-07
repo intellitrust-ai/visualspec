@@ -1,0 +1,95 @@
+# ADR 007 - Layout automatico con ELK nel client, e viste fissate alla prima modifica
+
+- **Stato:** 🟡 proposto
+- **Data:** 2026-11-07
+- **Soddisfa:** [Req-5](../requirements.md#req-5), [Req-5.1](../requirements.md#req-5.1)
+- **Correlato:** [Req-3](../requirements.md#req-3), [Req-4](../requirements.md#req-4), [Req-16](../requirements.md#req-16)
+- **Presuppone:** [ADR-1](./ADR-001-posizionamento-nodi-tramite-annotazioni.md), [ADR-3](./ADR-003-libreria-diagrammi-jointjs.md), [ADR-6](./ADR-006-lettura-dei-documenti.md)
+
+## Contesto
+
+Il Requisito 5 chiede che il posizionamento dei nodi sia all'inizio automatico e poi deciso dall'utente, e che le
+scelte dell'utente siano ricordate (nel file `visualspec.layout`, ADR-001). Il Requisito 5.1 chiede che gli elementi
+nuovi siano posizionati senza spostare quelli già posizionati, e che una vista si possa riportare al layout
+automatico.
+
+Da decidere:
+- **dove** si calcola il layout automatico. La dimensione di un nodo dipende dal testo che contiene, e il testo si
+  misura con precisione solo dove viene disegnato, cioè nel browser;
+- **quando** il layout automatico viene scritto nel file. Se non si scrive mai, a ogni cambiamento dei documenti il
+  layout automatico può ricalcolarsi diverso, e i nodi che l'utente non ha spostato cambiano posto. Se si scrive
+  subito, basta aprire una vista per modificare il file del progetto, che è versionato con git;
+- **come** si posizionano gli elementi nuovi in una vista già sistemata dall'utente. I prototipi hanno mostrato che
+  ELK non tiene fermi i nodi già posizionati (ADR-003, conseguenze);
+- **come** si disegnano i collegamenti senza forma salvata, senza instradarli tutti con `manhattan`, che sul grafo
+  grande richiede 1,7 secondi solo per il primo disegno (ADR-003 D2).
+
+## Opzioni considerate
+
+**Layout nel server.** Il server conosce già la vista (ADR-006 D2), ma dovrebbe stimare la dimensione dei nodi senza
+poter misurare il testo: le stime sbagliate producono nodi sovrapposti o troppo distanti.
+
+**Layout nel client, in un web worker.** Il client misura i nodi già disegnati e passa le dimensioni a ELK, che gira
+in un web worker per non bloccare l'interfaccia (ADR-003, conseguenze).
+
+Per il salvataggio: **salvare sempre** il layout automatico, **non salvarlo mai**, oppure **salvarlo alla prima
+modifica dell'utente** (D2).
+
+## Decisioni
+
+### D1. Il layout automatico si calcola nel client, con ELK in un web worker
+
+Il client riceve la vista con il layout salvato (ADR-006 D2), disegna i nodi, ne misura le dimensioni e calcola con ELK
+le posizioni mancanti, in un web worker. Il risultato è deterministico: nodi e collegamenti sono passati a ELK ordinati
+per identificatore e per chiave, così gli stessi dati producono lo stesso layout.
+
+Impostazioni di ELK (algoritmo `layered`, percorsi ortogonali):
+- vista del documento dei requisiti e vista d'insieme: dall'alto in basso, così la gerarchia dei requisiti scende;
+- vista di un ADR: da sinistra a destra, con l'ADR a sinistra, le decisioni al centro e i nodi esterni a destra;
+- le citazioni non contano per il layout: sono molte e, se pesassero, disperderebbero i nodi. Contano le relazioni
+  tipizzate e i contenimenti.
+
+### D2. Una vista resta automatica finché l'utente non la modifica, poi viene fissata per intero
+
+- **Vista automatica**: nel file non c'è nessuna voce per la vista. A ogni apertura il layout viene calcolato da ELK
+  (D1) e non viene scritto nulla. Aprire una vista non modifica mai il file.
+- **Prima modifica**: quando l'utente sposta un nodo o modifica un collegamento in una vista automatica, la vista
+  viene **fissata**: nel file si salvano le posizioni di tutti i suoi nodi e la forma di tutti i suoi collegamenti,
+  compresi gli snodi calcolati da ELK, non solo l'elemento modificato. Da quel momento la vista non cambia più da sola.
+- **Ripristino** (Requisito 5.1): il comando toglie dal file tutte le voci della vista, che torna automatica.
+
+Così il file cambia solo per un'azione dell'utente o per un cambiamento dei documenti (D3), e una vista sistemata
+appare uguale a chiunque apra il progetto.
+
+### D3. In una vista fissata gli elementi nuovi si posizionano senza spostare gli altri
+
+Quando in una vista fissata compare un nodo senza posizione salvata (un elemento nuovo, o rinumerato), il client lo
+posiziona con un algoritmo proprio, senza ELK:
+- un requisito figlio va sotto il padre, accanto agli altri figli;
+- un nodo con collegamenti verso nodi già posizionati va vicino a loro, sul lato indicato dalla direzione della vista;
+- un nodo senza collegamenti va in una fascia sotto l'area occupata dalla vista;
+- partendo da quel punto, si cerca il primo spazio libero che non si sovrapponga ad altri nodi, con un margine.
+
+I nodi nuovi sono trattati in ordine di identificatore, così il risultato è deterministico. I loro collegamenti sono
+instradati una volta con `manhattan`. Posizioni e percorsi nuovi vengono salvati subito, perché la vista è fissata.
+
+### D4. I collegamenti hanno sempre una forma, calcolata o salvata
+
+Per rispettare ADR-003 D2 senza instradare tutto con `manhattan`:
+- in una vista automatica i collegamenti usano come snodi il percorso ortogonale calcolato da ELK;
+- in una vista fissata usano la forma salvata;
+- quando l'utente sposta un nodo, i collegamenti che lo toccano vengono instradati di nuovo con `manhattan` alla fine
+  del trascinamento, e la nuova forma viene salvata.
+
+## Conseguenze
+
+- Il file `visualspec.layout` contiene solo le viste che qualcuno ha sistemato, ma per quelle contiene tutti i nodi e
+  tutti i collegamenti: per la vista d'insieme del grafo grande, circa 350 righe di nodi e 470 di collegamenti. Resta un
+  file di testo leggibile, con differenze per riga (ADR-001).
+- Quando i documenti cambiano, in una vista fissata il file cambia per gli elementi nuovi (D3). La modifica del file
+  accompagna quella dei documenti, quindi in git compare insieme ad essa.
+- Il layout automatico dipende dalla misura del testo, quindi da caratteri e sistema: due persone possono vedere una
+  vista automatica in modo leggermente diverso. Una volta fissata, la vista è uguale per tutti.
+- Il posizionamento incrementale (D3) è codice nostro e va provato con casi dedicati: figli aggiunti, elementi senza
+  collegamenti, viste dense senza spazio libero vicino.
+- ELK (EPL-2.0) e il web worker fanno parte del client; ELK non gira nel server.

@@ -82,7 +82,8 @@ Non vincola la scelta del framework del client e non lega la vista ad archyne (A
 ### D2. Il router `manhattan` si usa solo dove serve
 
 Per contenere il costo del router `manhattan` (Requisito 16):
-- i collegamenti senza forma salvata usano il percorso calcolato dal layout automatico, salvato come snodi;
+- i collegamenti senza forma salvata usano come snodi il percorso calcolato dal layout automatico, che viene salvato
+  quando la vista è fissata (ADR-007 D2);
 - l'utente che sceglie il percorso ortogonale per un collegamento ottiene un percorso ad angoli retti che passa per i
   suoi snodi, senza ricalcolo continuo;
 - il ricalcolo che aggira i nodi (`manhattan`) avviene solo per i collegamenti toccati da un'azione dell'utente e alla
