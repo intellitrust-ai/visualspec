@@ -116,7 +116,10 @@ numero.
 - **Priorità:** alta
 - **Stato:** 🟡 proposto
 
-Come nei diagrammi dei requisiti SysML citati dalla proposal:
+La notazione è propria dell'applicazione: la proposal cita i diagrammi dei requisiti SysML come ispirazione, ma la
+notazione SysML non è adottata, perché mette in secondo piano gli identificatori e non distingue a colpo d'occhio i
+tipi di relazione. Una vista in notazione SysML potrà essere aggiunta in futuro come vista alternativa.
+- ogni nodo mostra in testa il suo identificatore, che è il modo in cui requisiti e decisioni vengono citati;
 - il nodo di un requisito mostra identificatore, titolo, priorità e stato. Priorità e stato sono resi anche in modo
   visivo (es. colore o badge), e i requisiti rifiutati o deprecati sono distinguibili a colpo d'occhio;
 - il nodo di un ADR mostra identificatore, titolo, stato e numero di decisioni;

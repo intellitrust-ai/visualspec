@@ -330,11 +330,13 @@ Tipi con significato definito:
 |---|---|---|
 | `Correlato` | `Related` | relazione generica tra due elementi |
 | `Presuppone` | `Depends on` | l'elemento dipende da quello citato |
+| `Soddisfa` | `Satisfies` | l'ADR o la decisione realizza il requisito citato |
+| `Deriva da` | `Derives from`, `Derived from` | il requisito è ricavato da quello citato |
+| `Raffina` | `Refines` | l'elemento precisa quello citato, senza aggiungere nuove richieste |
 | `Sostituisce`, `Supera` | `Supersedes`, `Supersede` | l'ADR sostituisce quello citato, che diventa superato |
 | `Sostituito da`, `Superato da`, `Superata da` | `Superseded by` | l'ADR è sostituito da quello citato, ed è superato |
 
-È ammesso qualunque altro nome: la relazione prende quel nome (es. `Discende da`, `Implementa`,
-`Superato in parte da`). Solo le relazioni della tabella rendono superato un ADR.
+È ammesso qualunque altro nome: la relazione prende quel nome (es. `Implementa`, `Superato in parte da`). Solo le relazioni della tabella rendono superato un ADR.
 
 Un attributo di relazione vale solo nel blocco di attributi: un testo in grassetto come `**Presuppone:**` scritto
 altrove non è un attributo. I riferimenti scritti nel testo, fuori dagli attributi, sono citazioni: relazioni senza
