@@ -346,7 +346,8 @@
         "Stato": "🟡 proposto",
         "Data": "2026-09-03",
         "Decisore": "PO",
-        "Correlato": "[Req-5](../requirements.md#req-5), [Req-5.1](../requirements.md#req-5.1), [Req-12](../requirements.md#req-12)"
+        "Soddisfa": "[Req-5](../requirements.md#req-5), [Req-5.1](../requirements.md#req-5.1)",
+        "Correlato": "[Req-12](../requirements.md#req-12)"
       },
       "decisions": [
         {
@@ -380,7 +381,8 @@
         "Stato": "🟡 proposto",
         "Data": "2026-11-06",
         "Decisore": "PO",
-        "Correlato": "[Req-6](../requirements.md#req-6), [Req-7](../requirements.md#req-7), [Req-8](../requirements.md#req-8), [Req-12](../requirements.md#req-12), [Req-13](../requirements.md#req-13)",
+        "Soddisfa": "[Req-6](../requirements.md#req-6), [Req-7](../requirements.md#req-7), [Req-8](../requirements.md#req-8)",
+        "Correlato": "[Req-12](../requirements.md#req-12), [Req-13](../requirements.md#req-13)",
         "Presuppone": "[ADR-1](./ADR-001-posizionamento-nodi-tramite-annotazioni.md)"
       },
       "decisions": [
@@ -424,7 +426,8 @@
       "attrs": {
         "Stato": "🟡 proposto",
         "Data": "2026-11-06",
-        "Correlato": "[Req-3](../requirements.md#req-3), [Req-4](../requirements.md#req-4), [Req-5](../requirements.md#req-5), [Req-5.1](../requirements.md#req-5.1), [Req-16](../requirements.md#req-16)",
+        "Soddisfa": "[Req-5](../requirements.md#req-5)",
+        "Correlato": "[Req-3](../requirements.md#req-3), [Req-4](../requirements.md#req-4), [Req-5.1](../requirements.md#req-5.1), [Req-16](../requirements.md#req-16)",
         "Presuppone": "[ADR-1](./ADR-001-posizionamento-nodi-tramite-annotazioni.md), [ADR-2](./ADR-002-server-locale-e-browser.md)"
       },
       "decisions": [
@@ -454,7 +457,8 @@
         "Stato": "🟡 proposto",
         "Data": "2026-11-07",
         "Decisore": "PO",
-        "Correlato": "[Req-12](../requirements.md#req-12), [Req-13](../requirements.md#req-13), [Req-4](../requirements.md#req-4), [Req-4.3](../requirements.md#req-4.3), [Req-15](../requirements.md#req-15), [ADR-3](./ADR-003-libreria-diagrammi-jointjs.md)",
+        "Soddisfa": "[Req-15](../requirements.md#req-15)",
+        "Correlato": "[Req-4](../requirements.md#req-4), [Req-4.3](../requirements.md#req-4.3), [Req-12](../requirements.md#req-12), [Req-13](../requirements.md#req-13), [ADR-3](./ADR-003-libreria-diagrammi-jointjs.md)",
         "Presuppone": "[ADR-2](./ADR-002-server-locale-e-browser.md)"
       },
       "decisions": [
@@ -661,16 +665,16 @@
       "type": "citazione"
     },
     {
-      "key": "ADR-001>correlato>Req-5",
+      "key": "ADR-001>soddisfa>Req-5",
       "from": "ADR-001",
       "to": "Req-5",
-      "type": "correlato"
+      "type": "soddisfa"
     },
     {
-      "key": "ADR-001>correlato>Req-5.1",
+      "key": "ADR-001>soddisfa>Req-5.1",
       "from": "ADR-001",
       "to": "Req-5.1",
-      "type": "correlato"
+      "type": "soddisfa"
     },
     {
       "key": "ADR-001>correlato>Req-12",
@@ -703,22 +707,22 @@
       "type": "citazione"
     },
     {
-      "key": "ADR-002>correlato>Req-6",
+      "key": "ADR-002>soddisfa>Req-6",
       "from": "ADR-002",
       "to": "Req-6",
-      "type": "correlato"
+      "type": "soddisfa"
     },
     {
-      "key": "ADR-002>correlato>Req-7",
+      "key": "ADR-002>soddisfa>Req-7",
       "from": "ADR-002",
       "to": "Req-7",
-      "type": "correlato"
+      "type": "soddisfa"
     },
     {
-      "key": "ADR-002>correlato>Req-8",
+      "key": "ADR-002>soddisfa>Req-8",
       "from": "ADR-002",
       "to": "Req-8",
-      "type": "correlato"
+      "type": "soddisfa"
     },
     {
       "key": "ADR-002>correlato>Req-12",
@@ -781,6 +785,12 @@
       "type": "citazione"
     },
     {
+      "key": "ADR-003>soddisfa>Req-5",
+      "from": "ADR-003",
+      "to": "Req-5",
+      "type": "soddisfa"
+    },
+    {
       "key": "ADR-003>correlato>Req-3",
       "from": "ADR-003",
       "to": "Req-3",
@@ -790,12 +800,6 @@
       "key": "ADR-003>correlato>Req-4",
       "from": "ADR-003",
       "to": "Req-4",
-      "type": "correlato"
-    },
-    {
-      "key": "ADR-003>correlato>Req-5",
-      "from": "ADR-003",
-      "to": "Req-5",
       "type": "correlato"
     },
     {
@@ -859,16 +863,10 @@
       "type": "citazione"
     },
     {
-      "key": "ADR-004>correlato>Req-12",
+      "key": "ADR-004>soddisfa>Req-15",
       "from": "ADR-004",
-      "to": "Req-12",
-      "type": "correlato"
-    },
-    {
-      "key": "ADR-004>correlato>Req-13",
-      "from": "ADR-004",
-      "to": "Req-13",
-      "type": "correlato"
+      "to": "Req-15",
+      "type": "soddisfa"
     },
     {
       "key": "ADR-004>correlato>Req-4",
@@ -883,9 +881,15 @@
       "type": "correlato"
     },
     {
-      "key": "ADR-004>correlato>Req-15",
+      "key": "ADR-004>correlato>Req-12",
       "from": "ADR-004",
-      "to": "Req-15",
+      "to": "Req-12",
+      "type": "correlato"
+    },
+    {
+      "key": "ADR-004>correlato>Req-13",
+      "from": "ADR-004",
+      "to": "Req-13",
       "type": "correlato"
     },
     {

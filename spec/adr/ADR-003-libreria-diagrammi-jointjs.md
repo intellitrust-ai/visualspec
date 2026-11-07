@@ -2,7 +2,8 @@
 
 - **Stato:** 🟡 proposto
 - **Data:** 2026-11-06
-- **Correlato:** [Req-3](../requirements.md#req-3), [Req-4](../requirements.md#req-4), [Req-5](../requirements.md#req-5), [Req-5.1](../requirements.md#req-5.1), [Req-16](../requirements.md#req-16)
+- **Soddisfa:** [Req-5](../requirements.md#req-5)
+- **Correlato:** [Req-3](../requirements.md#req-3), [Req-4](../requirements.md#req-4), [Req-5.1](../requirements.md#req-5.1), [Req-16](../requirements.md#req-16)
 - **Presuppone:** [ADR-1](./ADR-001-posizionamento-nodi-tramite-annotazioni.md), [ADR-2](./ADR-002-server-locale-e-browser.md)
 
 ## Contesto

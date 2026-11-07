@@ -3,7 +3,8 @@
 - **Stato:** 🟡 proposto
 - **Data:** 2026-11-06
 - **Decisore:** PO
-- **Correlato:** [Req-6](../requirements.md#req-6), [Req-7](../requirements.md#req-7), [Req-8](../requirements.md#req-8), [Req-12](../requirements.md#req-12), [Req-13](../requirements.md#req-13)
+- **Soddisfa:** [Req-6](../requirements.md#req-6), [Req-7](../requirements.md#req-7), [Req-8](../requirements.md#req-8)
+- **Correlato:** [Req-12](../requirements.md#req-12), [Req-13](../requirements.md#req-13)
 - **Presuppone:** [ADR-1](./ADR-001-posizionamento-nodi-tramite-annotazioni.md)
 
 ## Contesto

@@ -3,7 +3,8 @@
 - **Stato:** 🟡 proposto
 - **Data:** 2026-09-03
 - **Decisore:** PO
-- **Correlato:** [Req-5](../requirements.md#req-5), [Req-5.1](../requirements.md#req-5.1), [Req-12](../requirements.md#req-12)
+- **Soddisfa:** [Req-5](../requirements.md#req-5), [Req-5.1](../requirements.md#req-5.1)
+- **Correlato:** [Req-12](../requirements.md#req-12)
 
 ## Contesto
 

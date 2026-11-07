@@ -3,7 +3,8 @@
 - **Stato:** 🟡 proposto
 - **Data:** 2026-11-07
 - **Decisore:** PO
-- **Correlato:** [Req-12](../requirements.md#req-12), [Req-13](../requirements.md#req-13), [Req-4](../requirements.md#req-4), [Req-4.3](../requirements.md#req-4.3), [Req-15](../requirements.md#req-15), [ADR-3](./ADR-003-libreria-diagrammi-jointjs.md)
+- **Soddisfa:** [Req-15](../requirements.md#req-15)
+- **Correlato:** [Req-4](../requirements.md#req-4), [Req-4.3](../requirements.md#req-4.3), [Req-12](../requirements.md#req-12), [Req-13](../requirements.md#req-13), [ADR-3](./ADR-003-libreria-diagrammi-jointjs.md)
 - **Presuppone:** [ADR-2](./ADR-002-server-locale-e-browser.md)
 
 ## Contesto
