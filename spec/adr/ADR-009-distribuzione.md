@@ -14,7 +14,7 @@ presi dal fork del PO (ADR-004 D6).
 Da decidere: in che forma si distribuisce, come si installa e si aggiorna, dove si pubblica, come si includono le
 parti di archyne.
 
-Il repository di VisualSpec è oggi privato e senza licenza.
+VisualSpec sarà open source con licenza MIT (scelta del PO del 2026-11-07).
 
 ## Opzioni considerate
 
@@ -62,17 +62,22 @@ Le versioni seguono il versionamento semantico. Un tag `vX.Y.Z` avvia la build, 
 pacchetto. Un cambiamento del formato del file di layout (ADR-001) o dei documenti che una versione precedente non sa
 leggere è un cambiamento incompatibile, e richiede una nuova versione principale.
 
-### D4. Dove si pubblica dipende dalla visibilità del repository
+### D4. Il pacchetto si pubblica sul registro pubblico di npm come `visualspec`, con licenza MIT
 
-- Finché il repository è privato, il pacchetto si pubblica su **GitHub Packages** come `@intellitrust-ai/visualspec`.
-  Per installarlo serve un token GitHub con accesso all'organizzazione, configurato una volta in `.npmrc`.
-- Se il progetto diventa open source, con una licenza, il pacchetto si pubblica sul registro pubblico di npm come
-  `visualspec` (nome libero alla data di questo ADR), e l'installazione non richiede credenziali.
+Il codice di VisualSpec è distribuito con licenza MIT, e il pacchetto si pubblica sul registro pubblico di npm con il
+nome `visualspec` (libero alla data di questo ADR). L'installazione non richiede credenziali. La pubblicazione da
+GitHub Actions (D3) usa la provenienza di npm (`--provenance`), che lega ogni versione pubblicata alla build da cui
+viene.
 
 ## Conseguenze
 
 - Per usare VisualSpec serve Node 22 o successivo.
-- Finché il pacchetto è su GitHub Packages, ogni utente deve configurare un token: va spiegato nel README.
+- Prima della prima pubblicazione il repository va reso pubblico e deve contenere il file `LICENSE` con la licenza
+  MIT, e il nome `visualspec` va riservato su npm.
+- Le licenze delle parti incluse sono compatibili con la distribuzione MIT. JointJS (MPL-2.0) ed ELK (EPL-2.0) sono
+  copyleft a livello di file: si possono includere senza vincoli sul nostro codice, purché se ne indichi la licenza e
+  dove trovarne il codice sorgente, e purché eventuali modifiche ai loro file siano pubblicate. Non si prevede di
+  modificarli.
 - La build deve riunire tre parti (nucleo e server, client, archyne): la struttura del repository (ad esempio
   workspace npm con nucleo, server, client e tipi condivisi, non pubblicati separatamente) si fissa all'inizio dello
   sviluppo.
