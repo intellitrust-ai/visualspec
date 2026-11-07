@@ -1,6 +1,6 @@
 # ADR 001 - Posizionamento dei nodi tramite annotazioni
 
-- **Stato:** 🟡 proposto
+- **Stato:** ✅ accettato
 - **Data:** 2026-09-03
 - **Decisore:** PO
 - **Soddisfa:** [Req-5](../requirements.md#req-5), [Req-5.1](../requirements.md#req-5.1)

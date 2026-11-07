@@ -13,7 +13,7 @@ Alcuni passi dipendono da azioni che solo il PO può fare. Nessuna blocca le pri
 
 | Azione | Serve per | Tappa |
 |---|---|---|
-| Portare a ✅ accettato gli ADR già approvati (oggi tutti 🟡 proposto) | Sapere su quali decisioni si costruisce | subito |
+| ~~Portare a ✅ accettato gli ADR già approvati~~ fatto: ADR-001…010 accettati | Sapere su quali decisioni si costruisce | subito |
 | Creare un tag del fork di archyne con il supporto SysML e la release con i pacchetti compilati (ADR-004 D6) | Editor dei diagrammi e `archyne-render` | 7 |
 | Rendere pubblico il repository, riservare il nome `visualspec` su npm, configurare il segreto `NPM_TOKEN` | Pubblicazione | 8 |
 

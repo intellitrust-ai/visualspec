@@ -1,6 +1,6 @@
 # ADR 002 - L'applicazione è un server locale con l'interfaccia nel browser
 
-- **Stato:** 🟡 proposto
+- **Stato:** ✅ accettato
 - **Data:** 2026-11-06
 - **Decisore:** PO
 - **Soddisfa:** [Req-6](../requirements.md#req-6), [Req-7](../requirements.md#req-7), [Req-8](../requirements.md#req-8)

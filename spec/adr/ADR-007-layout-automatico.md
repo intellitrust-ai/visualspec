@@ -1,6 +1,6 @@
 # ADR 007 - Layout automatico con ELK nel client, e viste fissate alla prima modifica
 
-- **Stato:** 🟡 proposto
+- **Stato:** ✅ accettato
 - **Data:** 2026-11-07
 - **Soddisfa:** [Req-5](../requirements.md#req-5), [Req-5.1](../requirements.md#req-5.1)
 - **Correlato:** [Req-3](../requirements.md#req-3), [Req-4](../requirements.md#req-4), [Req-16](../requirements.md#req-16)

@@ -1,6 +1,6 @@
 # ADR 005 - TypeScript con Node nel server, Angular e PrimeNG nel client
 
-- **Stato:** 🟡 proposto
+- **Stato:** ✅ accettato
 - **Data:** 2026-11-07
 - **Decisore:** PO
 - **Correlato:** [Req-4](../requirements.md#req-4), [Req-4.3](../requirements.md#req-4.3), [Req-10](../requirements.md#req-10), [Req-11](../requirements.md#req-11), [Req-14](../requirements.md#req-14), [Req-16](../requirements.md#req-16)

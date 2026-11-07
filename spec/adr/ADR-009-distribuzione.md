@@ -1,6 +1,6 @@
 # ADR 009 - Distribuzione come pacchetto npm autosufficiente
 
-- **Stato:** 🟡 proposto
+- **Stato:** ✅ accettato
 - **Data:** 2026-11-07
 - **Correlato:** [Req-6](../requirements.md#req-6), [Req-8](../requirements.md#req-8)
 - **Presuppone:** [ADR-2](./ADR-002-server-locale-e-browser.md), [ADR-4](./ADR-004-diagrammi-con-archyne-incorporato.md), [ADR-5](./ADR-005-typescript-node-angular-primeng.md)

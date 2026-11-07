@@ -1,6 +1,6 @@
 # ADR 008 - Aggiornamento automatico con chokidar e WebSocket
 
-- **Stato:** 🟡 proposto
+- **Stato:** ✅ accettato
 - **Data:** 2026-11-07
 - **Soddisfa:** [Req-13](../requirements.md#req-13)
 - **Correlato:** [Req-14](../requirements.md#req-14), [Req-16](../requirements.md#req-16)

@@ -1,6 +1,6 @@
 # ADR 003 - I diagrammi sono disegnati con JointJS
 
-- **Stato:** 🟡 proposto
+- **Stato:** ✅ accettato
 - **Data:** 2026-11-06
 - **Soddisfa:** [Req-5](../requirements.md#req-5)
 - **Correlato:** [Req-3](../requirements.md#req-3), [Req-4](../requirements.md#req-4), [Req-5.1](../requirements.md#req-5.1), [Req-16](../requirements.md#req-16)

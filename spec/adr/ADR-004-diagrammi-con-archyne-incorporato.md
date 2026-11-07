@@ -1,6 +1,6 @@
 # ADR 004 - I diagrammi si visualizzano e si modificano con archyne incorporato
 
-- **Stato:** 🟡 proposto
+- **Stato:** ✅ accettato
 - **Data:** 2026-11-07
 - **Decisore:** PO
 - **Soddisfa:** [Req-15](../requirements.md#req-15)
