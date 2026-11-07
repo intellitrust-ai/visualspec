@@ -10,11 +10,11 @@ VisualSpec is at the specification stage: there is no source code, build system,
 - `spec/format.md`: the authority on the input-document format (file layout, requirement and ADR structure, IDs, cross-reference syntax, typed relations). Written for document authors; the proposal examples must conform to it.
 - `spec/requirements.md`: the application's behavior, including how it reacts to non-conforming input. Format rules are not repeated here; requirements cite `format.md` sections.
 - `spec/model.md`: the conceptual model in prose (elements, references, relations, views, layout, warnings) and the read → resolve → project → lay out pipeline, with Mermaid diagrams embedded as visual support (the prose is authoritative). Use its vocabulary in code and ADRs.
-- `spec/adr/ADR-NNN-*.md`: architectural decisions (001 layout file, 002 local server + browser, 003 JointJS for the requirement/ADR views, 004 archyne embedded for Mermaid diagrams, archyne-render for drawing them in the document view; both come from the PO fork intellitrust-ai/archyne, pinned to a tag whose GitHub release carries the `npm pack` tarballs).
+- `spec/adr/ADR-NNN-*.md`: architectural decisions (001 layout file, 002 local server + browser, 003 JointJS for the requirement/ADR views, 005 TypeScript everywhere, Node server, Angular + PrimeNG client, 004 archyne embedded for Mermaid diagrams, archyne-render for drawing them in the document view; both come from the PO fork intellitrust-ai/archyne, pinned to a tag whose GitHub release carries the `npm pack` tarballs).
 
 All spec documents are written in Italian. Keep new spec content (requirements, ADRs, model) in Italian, following the same conventions. The spec documents themselves must follow the formats they define (`requirements.md` and the ADRs double as test fixtures for the parser).
 
-Once a tech stack is chosen, record the build/test/run commands here.
+Record the build/test/run commands here once the code exists.
 
 ## What the tool does
 
@@ -30,6 +30,16 @@ Navigation is by file: a left-hand list of every `.md` and `.mermaid` under the 
 - Mermaid diagrams (`.mermaid` files and ` ```mermaid ` blocks in any `.md`; the project model, e.g. `spec/model.md`, is made of these) are opened and edited with [archyne](../archyne) embedded in an iframe via its `?embed=1` postMessage protocol (ADR-004). The UI shell is ours; archyne is not a library, embedding it needs no code changes in the fork, and nothing else in the client depends on it.
 
 The requirement/ADR canvas uses `@joint/core` (ADR-003), independent of archyne: no shared code and no required visual consistency.
+
+## Stack and the one rule that matters for performance
+
+TypeScript everywhere (ADR-005). Server on Node (LTS, ≥ 22). Client: Angular (standalone components, signals) + PrimeNG. The core (read → resolve → project) is plain TypeScript with no Node or DOM APIs, so it can run on either side and is tested in Node.
+
+**JointJS events must stay out of Angular change detection (ADR-005 D3).** Dragging a node or waypoint fires an event on every pointer move, and JointJS redraws the connected links each time; if every event also triggers Angular change detection across the shell, dragging becomes sluggish. So:
+- the app is zoneless; if anything ever requires zone.js, create the JointJS paper and register all its handlers inside `NgZone.runOutsideAngular`;
+- the component hosting JointJS never writes Angular state during a drag: update signals only on meaningful events (selection, view change, drag end), and save layout changes at drag end with the ADR-001 D3 debounce;
+- same for archyne iframe `change` messages: forward them to the server without updating the shell per message.
+- with zoneless Angular, UI must be driven by signals; a plain property mutated in an event handler won't re-render.
 
 ## Where the contracts live
 
