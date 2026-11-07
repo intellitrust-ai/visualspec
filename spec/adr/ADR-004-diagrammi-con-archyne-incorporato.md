@@ -55,15 +55,14 @@ Archyne mostra un diagramma per volta: le sue schede e il suo elenco dei documen
 
 ### D2. Archyne è incorporato in un iframe nel suo modo incorporato
 
-- Il server serve l'applicazione compilata di archyne, presa dal pacchetto npm `archyne` a una versione fissata,
-  allo stesso indirizzo del client e con lo stesso token di sessione (ADR-002 D3).
+- Il server serve l'applicazione compilata di archyne (D6), allo stesso indirizzo del client e con lo stesso token
+  di sessione (ADR-002 D3).
 - Il client la carica in un iframe con `?embed=1` e indica come unica origine ammessa la propria.
 - Il client invia il contenuto del diagramma selezionato con `load` e riceve le modifiche dell'utente con
   `change`. Prima di passare a un altro file, il client chiede il testo corrente con `getCode` e salva le modifiche
   non ancora inviate.
 
-Il fork non viene modificato. Se servisse una versione di archyne non pubblicata, si usa la build del fork al posto
-del pacchetto npm, senza cambiare il resto.
+Il protocollo è quello già presente in archyne: per incorporarlo non serve modificarne il codice.
 
 ### D3. Il server legge e scrive i diagrammi
 
@@ -97,10 +96,23 @@ richiede di cambiare solo quel componente.
 ### D5. La vista documento disegna i diagrammi con `archyne-render`
 
 Nella vista documento (Requisito 4.3) i blocchi di diagramma si disegnano con `archyne-render`, la libreria di disegno
-di archyne pubblicata su npm (MIT), usata così com'è, senza modifiche ad archyne. Legge le posizioni e gli snodi
+di archyne (MIT), presa dalla stessa versione dell'editor (D6). Legge le posizioni e gli snodi
 salvati da archyne nei commenti `%% graph:...`, quindi il diagramma appare come nell'editor. Per i tipi di diagramma
 che non sa disegnare (`canRender` restituisce falso) o in caso di errore, il diagramma si disegna con Mermaid, senza
 le posizioni salvate.
+
+### D6. Archyne viene dal fork del PO
+
+L'editor e `archyne-render` vengono dal fork `intellitrust-ai/archyne`, perché il supporto ai diagrammi dei
+requisiti SysML (`requirementDiagram`) esiste solo lì: non è nel progetto originale né nei pacchetti pubblicati su npm.
+- Ogni versione usata da VisualSpec è un tag del fork. Per quel tag si pubblica una release su GitHub con i due
+  pacchetti già compilati (`npm pack` della radice e di `packages/render`).
+- VisualSpec dipende dai due pacchetti con l'indirizzo dei file della release. npm li installa senza registro e
+  senza credenziali, perché il fork è pubblico, e il `package-lock.json` ne fissa il contenuto.
+- Durante lo sviluppo si può puntare alla copia locale del fork (`file:../archyne/packages/render` e la sua build).
+
+Se il supporto SysML entrerà nel progetto originale, si torna ai pacchetti pubblicati su npm cambiando solo le
+dipendenze.
 
 ## Conseguenze
 
@@ -108,7 +120,7 @@ le posizioni salvate.
   visiva non è richiesta.
 - Archyne ha funzioni che usano la rete (es. il download delle icone e il pannello di intelligenza artificiale).
   Restano attive: le risorse esterne sono ammesse (ADR-002 D5).
-- Il pacchetto `archyne` va incluso nella distribuzione con la sua licenza MIT e le sue note sulle terze parti.
+- I pacchetti di archyne vanno inclusi nella distribuzione con la loro licenza MIT e le note sulle terze parti.
 - Il collegamento tra il modello e i requisiti (es. un elemento del modello che cita `Req-3` e porta al requisito,
   e viceversa) non è deciso qui: dipende dalla notazione scelta per il modello e per i requisiti, da discutere.
 - Un modello con più diagrammi (es. analisi e design, o classi e stati) è un documento markdown con più blocchi,
@@ -116,9 +128,10 @@ le posizioni salvate.
 - Archyne scrive posizioni e snodi come commenti `%% graph:...` dentro il diagramma, quindi anche dentro i blocchi
   dei documenti markdown. Mermaid ignora i commenti: GitHub e le anteprime degli editor continuano a disegnare il
   diagramma.
-- La versione pubblicata di `archyne-render` (1.3.0-alpha.1) non disegna ancora i diagrammi dei requisiti SysML
-  (`requirementDiagram`), che il codice del fork supporta già: fino alla prossima versione pubblicata si disegnano
-  con Mermaid (D5). `archyne` e `archyne-render` vanno tenuti alla stessa versione.
+- Il fork va tenuto allineato con il progetto originale. Gli aggiornamenti arrivano a VisualSpec solo quando si
+  crea un nuovo tag con la sua release; l'editor e `archyne-render` cambiano sempre insieme.
+- Il supporto SysML è oggi su un ramo del fork (`custom/add-sysml-support`): i tag vanno creati da un ramo che lo
+  contiene.
 - Il numero d'ordine di un blocco cambia se l'utente aggiunge o toglie un blocco sopra di esso mentre lo modifica:
   il controllo sul testo di partenza (D3) trasforma questo caso in un conflitto, non in una scrittura nel posto
   sbagliato.
