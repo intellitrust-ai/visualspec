@@ -321,6 +321,10 @@ La proposal indica come problema la difficoltà di leggere documenti lunghi e di
 - Filtri per tipo di elemento (requisito, ADR), priorità, stato e tipo di relazione, e per mostrare o nascondere i
   nodi esterni e le relazioni in ingresso. Gli elementi esclusi dal filtro vengono nascosti o
   attenuati, senza modificare il layout salvato.
+- Le citazioni (relazioni senza tipo, Requisito 9.2) sono nascoste per impostazione predefinita nelle viste
+  grafiche, perché sono molte e affollano la vista; un'opzione le mostra. Quando sono nascoste, sono nascosti anche i
+  nodi esterni collegati solo da citazioni. Nel pannello di dettaglio (Requisito 10) le citazioni di un elemento sono
+  sempre elencate.
 
 ---
 
