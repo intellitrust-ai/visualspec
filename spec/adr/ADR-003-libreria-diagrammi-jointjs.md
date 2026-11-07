@@ -15,8 +15,8 @@ diagrammi sono:
 - **prestazioni** con almeno 300 requisiti e 50 ADR nella vista d'insieme (Requisito 16);
 - licenza open source.
 
-La libreria serve solo per le viste dei documenti e per la vista d'insieme. I diagrammi del modello si visualizzano e si
-modifica con archyne, incorporato come componente separato (ADR-004): le due parti non condividono codice e non è
+La libreria serve solo per le viste grafiche dei requisiti e degli ADR e per la vista d'insieme. I diagrammi Mermaid si
+visualizzano e si modificano con archyne, incorporato come componente separato (ADR-004): le due parti non condividono codice e non è
 richiesto che abbiano lo stesso aspetto.
 
 Per scegliere sono stati costruiti tre prototipi dello stesso scenario, in `prototypes/diagram-lib/`, con i dati

@@ -47,16 +47,20 @@ flowchart LR
 ## 2. Progetto e documenti
 
 **Progetto**: la cartella scelta dall'utente (Requisiti 7 e 8). Un solo progetto è aperto alla volta. Contiene al
-più un documento dei requisiti, zero o più documenti ADR, zero o più diagrammi del modello, il layout e gli avvisi
-correnti.
+più un documento dei requisiti, zero o più documenti ADR, zero o più altri documenti markdown, zero o più file di diagramma,
+il layout e gli avvisi correnti.
 
 **Documento**: un file del progetto letto dall'applicazione, identificato dal suo percorso relativo alla cartella.
-È un documento dei requisiti (`requirements.md`) oppure un documento ADR (un file della cartella `adr/` il cui nome
-inizia con un numero di ADR). La posizione dei documenti è definita in [format.md](./format.md), sezione 1.
+È un documento dei requisiti (`requirements.md`), un documento ADR (un file della cartella `adr/` il cui nome
+inizia con un numero di ADR) oppure un altro documento markdown, che non contiene elementi ma si consulta nella vista
+documento (Requisito 4.3). La posizione dei documenti è definita in [format.md](./format.md), sezione 1.
 
-**Diagramma**: un file `.mermaid` del progetto, parte del modello (Requisito 15). L'applicazione non lo
-interpreta: lo passa così com'è all'editor del modello e ne salva le modifiche (ADR-004). Non contiene elementi e non
-partecipa alla lettura, alla risoluzione e alla proiezione descritte in questo documento.
+**Diagramma**: un diagramma Mermaid del progetto (Requisito 15). È un **file di diagramma** (`.mermaid`) oppure
+un **blocco di diagramma** dentro un documento ([format.md](./format.md), sezione 2.1), identificato dal documento e
+dal numero d'ordine del blocco nel documento. L'applicazione non lo interpreta: lo passa così com'è all'editor dei
+diagrammi e ne salva le modifiche (ADR-004). Non contiene elementi e non partecipa alla lettura, alla risoluzione e
+alla proiezione descritte in questo documento: un blocco di diagramma è codice, e modificarlo non cambia gli
+elementi del documento che lo contiene.
 
 ## 3. Elementi
 
@@ -101,8 +105,15 @@ classDiagram
   }
   class DocumentoRequisiti
   class DocumentoADR
+  class DocumentoMarkdown
   class Diagramma {
+    <<abstract>>
+  }
+  class FileDiagramma {
     percorso
+  }
+  class BloccoDiagramma {
+    numero
   }
   class Elemento {
     <<abstract>>
@@ -137,7 +148,12 @@ classDiagram
 
   Progetto "1" *-- "0..1" DocumentoRequisiti
   Progetto "1" *-- "*" DocumentoADR
-  Progetto "1" *-- "*" Diagramma
+  Progetto "1" *-- "*" DocumentoMarkdown
+  Progetto "1" *-- "*" FileDiagramma
+  Diagramma <|-- FileDiagramma
+  Diagramma <|-- BloccoDiagramma
+  Documento "1" *-- "*" BloccoDiagramma
+  Documento <|-- DocumentoMarkdown
   Documento <|-- DocumentoRequisiti
   Documento <|-- DocumentoADR
   DocumentoRequisiti "1" *-- "*" Requisito
@@ -216,7 +232,8 @@ classDiagram
 - `all` per la **vista d'insieme** (Requisito 3): un nodo per ogni requisito e/o per ogni ADR, secondo le opzioni
   scelte. Le decisioni non hanno nodi. Le opzioni non cambiano l'identificatore: la vista ha un solo layout.
 
-Le viste dei documenti contengono anche i nodi esterni.
+Le viste grafiche dei documenti contengono anche i nodi esterni. La vista documento (Requisito 4.3) non è una
+vista di questo tipo: mostra il testo del file e non ha nodi né layout.
 
 **Nodo**: la rappresentazione di un elemento in una vista. Un **nodo esterno** rappresenta, nella vista di un
 documento, un elemento di un altro documento in relazione (in uscita o in ingresso) con un elemento della vista, e

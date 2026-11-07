@@ -1,16 +1,17 @@
-# ADR 004 - Il modello si visualizza e si modifica con archyne incorporato
+# ADR 004 - I diagrammi si visualizzano e si modificano con archyne incorporato
 
 - **Stato:** 🟡 proposto
 - **Data:** 2026-11-07
 - **Decisore:** PO
-- **Correlato:** [Req-12](../requirements.md#req-12), [Req-13](../requirements.md#req-13), [Req-4](../requirements.md#req-4), [Req-15](../requirements.md#req-15), [ADR-3](./ADR-003-libreria-diagrammi-jointjs.md)
+- **Correlato:** [Req-12](../requirements.md#req-12), [Req-13](../requirements.md#req-13), [Req-4](../requirements.md#req-4), [Req-4.3](../requirements.md#req-4.3), [Req-15](../requirements.md#req-15), [ADR-3](./ADR-003-libreria-diagrammi-jointjs.md)
 - **Presuppone:** [ADR-2](./ADR-002-server-locale-e-browser.md)
 
 ## Contesto
 
-Oltre ai requisiti e agli ADR, l'applicazione mostra e fa modificare il modello del progetto (Requisito 15): uno o
-più file `.mermaid` con diagrammi UML o SysML in sintassi Mermaid, che nascono come modello di analisi dei requisiti
-ed evolvono nel modello di design.
+Oltre ai requisiti e agli ADR, l'applicazione mostra e fa modificare i diagrammi del progetto (Requisito 15):
+diagrammi UML o SysML in sintassi Mermaid, scritti in file `.mermaid` oppure come blocchi ` ```mermaid ` dentro
+qualunque documento markdown, compresi i requisiti e gli ADR. Il modello del progetto è fatto di questi diagrammi: nasce
+come modello di analisi dei requisiti ed evolve nel modello di design.
 
 [Archyne](https://github.com/archyne/archyne) (MIT) è un editor di diagrammi Mermaid, grafico e testuale, che tiene il
 testo come fonte di verità e salva posizioni e snodi in commenti `%%`. Il PO lo usa già e ne mantiene un fork. È
@@ -41,12 +42,15 @@ Il PO ha scelto l'opzione A il 2026-11-07.
 
 ## Decisioni
 
-### D1. L'interfaccia è di VisualSpec; archyne è usato solo per il modello
+### D1. L'interfaccia è di VisualSpec; archyne è usato solo per modificare i diagrammi
 
-Il client di VisualSpec (ADR-002) contiene la navigazione tra le viste, cioè l'elenco dei file (Requisito 4). I
-diagrammi del modello sono voci dell'elenco, accanto al documento dei requisiti e agli ADR. Quando l'utente ne
-seleziona uno, l'area centrale mostra archyne su quel file, con il suo canvas, il suo pannello del testo e il suo
-ispettore. Le viste dei documenti e la vista d'insieme non usano archyne (ADR-003).
+Il client di VisualSpec (ADR-002) contiene la navigazione tra le viste, cioè l'elenco dei file (Requisito 4).
+L'area centrale mostra archyne, con il suo canvas, il suo pannello del testo e il suo ispettore, in due casi:
+- quando l'utente seleziona un file di diagramma nell'elenco;
+- quando l'utente sceglie di modificare un blocco di diagramma nella vista documento (Requisito 4.3). Chiudendo
+  l'editor si torna alla vista documento, nello stesso punto.
+
+Le viste grafiche dei requisiti e degli ADR e la vista d'insieme non usano archyne (ADR-003).
 Archyne mostra un diagramma per volta: le sue schede e il suo elenco dei documenti non si usano.
 
 ### D2. Archyne è incorporato in un iframe nel suo modo incorporato
@@ -61,27 +65,42 @@ Archyne mostra un diagramma per volta: le sue schede e il suo elenco dei documen
 Il fork non viene modificato. Se servisse una versione di archyne non pubblicata, si usa la build del fork al posto
 del pacchetto npm, senza cambiare il resto.
 
-### D3. Il server legge e scrive i file `.mermaid`
+### D3. Il server legge e scrive i diagrammi
 
-I diagrammi sono i file `*.mermaid` della cartella di `requirements.md` e delle sue sottocartelle
-([format.md](../format.md), sezione 1).
-- Il server li elenca, li legge e li invia al client.
+I diagrammi sono i file `*.mermaid` della cartella di `requirements.md` e delle sue sottocartelle, e i blocchi
+` ```mermaid ` dei documenti markdown delle stesse cartelle ([format.md](../format.md), sezioni 1 e 2.1).
+- Il server elenca i file, li legge e li invia al client. Un blocco è identificato dal documento e dal suo numero
+  d'ordine nel documento.
 - Per un nuovo diagramma il client chiede al server di creare il file, con un nome scelto dall'utente dentro le
   cartelle ammesse.
 - Il client inoltra al server le modifiche ricevute da archyne con `change`, che archyne invia già raggruppate. Il
   server scrive il testo così com'è, senza interpretarlo.
+- Per un blocco, il client non invia mai il documento intero: invia il documento, il numero del blocco, il testo che
+  il blocco aveva quando è stato aperto e il testo nuovo. Il server rilegge il documento e sostituisce il contenuto
+  del blocco solo se è ancora uguale al testo di partenza; il resto del documento, fine riga compresi, resta
+  identico byte per byte. Se il blocco è cambiato o non esiste più, il server rifiuta la scrittura e il client
+  avvisa l'utente (Requisito 13). Dopo ogni scrittura riuscita il nuovo testo diventa il testo di partenza.
 - Quando il file cambia sul disco per mano di altri, il server lo notifica (ADR-002 D6). Se non ci sono modifiche in
   attesa di salvataggio, il client lo ricarica in archyne con `load`; altrimenti avvisa l'utente, che sceglie quale
   versione tenere (Requisito 13). Il server ignora le notifiche delle proprie scritture.
 
-Sono gli unici documenti del progetto che l'applicazione modifica (Requisito 12). Il server rifiuta scritture su
-file che non abbiano estensione `.mermaid` o che stiano fuori dalle cartelle ammesse (ADR-002 D3).
+Sono le uniche parti del progetto, oltre al layout, che l'applicazione modifica (Requisito 12). Il server non
+offre altre scritture: niente scritture di un documento markdown intero, niente file con estensione diversa da
+`.mermaid`, niente fuori dalle cartelle ammesse (ADR-002 D3).
 
-### D4. Il contratto con archyne è solo il protocollo e il file
+### D4. Il contratto con archyne è solo il protocollo e il testo del diagramma
 
 Il resto dell'applicazione non dipende da archyne: lo conosce solo il componente che ospita l'iframe, attraverso
-il protocollo di D2, e il server, che legge e scrive un file di testo. Sostituire archyne con un altro editor
+il protocollo di D2, mentre il server legge e scrive solo testo. Sostituire archyne con un altro editor
 richiede di cambiare solo quel componente.
+
+### D5. La vista documento disegna i diagrammi con `archyne-render`
+
+Nella vista documento (Requisito 4.3) i blocchi di diagramma si disegnano con `archyne-render`, la libreria di disegno
+di archyne pubblicata su npm (MIT), usata così com'è, senza modifiche ad archyne. Legge le posizioni e gli snodi
+salvati da archyne nei commenti `%% graph:...`, quindi il diagramma appare come nell'editor. Per i tipi di diagramma
+che non sa disegnare (`canRender` restituisce falso) o in caso di errore, il diagramma si disegna con Mermaid, senza
+le posizioni salvate.
 
 ## Conseguenze
 
@@ -92,5 +111,14 @@ richiede di cambiare solo quel componente.
 - Il pacchetto `archyne` va incluso nella distribuzione con la sua licenza MIT e le sue note sulle terze parti.
 - Il collegamento tra il modello e i requisiti (es. un elemento del modello che cita `Req-3` e porta al requisito,
   e viceversa) non è deciso qui: dipende dalla notazione scelta per il modello e per i requisiti, da discutere.
-- Un file Mermaid contiene un solo diagramma: un modello con più diagrammi (es. analisi e design, o classi e
-  stati) è formato da più file, che l'utente organizza in cartelle a piacere.
+- Un modello con più diagrammi (es. analisi e design, o classi e stati) è un documento markdown con più blocchi,
+  come `model.md`, oppure più file di diagramma, che l'utente organizza in cartelle a piacere.
+- Archyne scrive posizioni e snodi come commenti `%% graph:...` dentro il diagramma, quindi anche dentro i blocchi
+  dei documenti markdown. Mermaid ignora i commenti: GitHub e le anteprime degli editor continuano a disegnare il
+  diagramma.
+- La versione pubblicata di `archyne-render` (1.3.0-alpha.1) non disegna ancora i diagrammi dei requisiti SysML
+  (`requirementDiagram`), che il codice del fork supporta già: fino alla prossima versione pubblicata si disegnano
+  con Mermaid (D5). `archyne` e `archyne-render` vanno tenuti alla stessa versione.
+- Il numero d'ordine di un blocco cambia se l'utente aggiunge o toglie un blocco sopra di esso mentre lo modifica:
+  il controllo sul testo di partenza (D3) trasforma questo caso in un conflitto, non in una scrittura nel posto
+  sbagliato.

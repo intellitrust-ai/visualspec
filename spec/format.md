@@ -17,15 +17,19 @@ In una cartella di progetto:
   - `ADR-NNN-descrizione.md`, ad esempio `ADR-001-autenticazione.md`;
   - `NNNN-descrizione.md`, ad esempio `0001-autenticazione.md`.
 
-  Gli altri file della cartella `adr/` (es. un registro delle modifiche) non sono ADR e vengono ignorati.
-- i diagrammi del modello sono i file `*.mermaid` nella cartella di `requirements.md` e nelle sue sottocartelle,
-  escluse quelle nascoste (il cui nome inizia con `.`). Ognuno contiene un diagramma in sintassi
+  Gli altri file della cartella `adr/` (es. un registro delle modifiche) non sono ADR: sono altri documenti
+  markdown, come quelli del punto seguente.
+- gli altri documenti markdown sono tutti i file `*.md` nella cartella di `requirements.md` e nelle sue
+  sottocartelle, escluse quelle nascoste (il cui nome inizia con `.`). Possono contenere testo libero e diagrammi
+  (sezione 2.1); oltre a questo, la loro struttura non è definita da questo documento.
+- i file di diagramma sono i file `*.mermaid` nelle stesse cartelle. Ognuno contiene un diagramma in sintassi
   [Mermaid](https://mermaid.js.org/); il contenuto non è definito da questo documento.
 
 ```
 progetto/
 └── spec/
     ├── requirements.md
+    ├── model.md
     ├── model/
     │   ├── analisi.mermaid
     │   └── design.mermaid
@@ -41,6 +45,10 @@ progetto/
 Tutti i documenti sono in markdown. Il contenuto dei blocchi di codice delimitati (```` ``` ````) e del codice inline
 (`` `...` ``) non viene mai interpretato: titoli, attributi e riferimenti scritti lì sono solo testo.
 Questo permette di riportare esempi del formato dentro i documenti stessi.
+
+Un blocco di codice delimitato la cui info string è `mermaid` (```` ```mermaid ````) è un **diagramma**: in qualunque
+documento markdown, compresi il documento dei requisiti e gli ADR, l'applicazione lo disegna e permette di
+modificarlo. Anche il suo contenuto non viene interpretato come parte del formato.
 
 ### 2.2 Blocco di attributi
 

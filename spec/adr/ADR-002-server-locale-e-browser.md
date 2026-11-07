@@ -12,7 +12,7 @@ La proposal chiede un'interfaccia web. I requisiti chiedono inoltre che l'applic
 - giri in locale e senza account, preferendo le risorse locali (Requisito 6);
 - chieda all'avvio la cartella del progetto e permetta di cambiarla (Requisiti 7 e 8);
 - legga i documenti del progetto e ne osservi le modifiche (Requisito 13);
-- scriva nella cartella del progetto il file `visualspec.layout` (Requisito 12, ADR-001) e i diagrammi del modello
+- scriva nella cartella del progetto il file `visualspec.layout` (Requisito 12, ADR-001) e i diagrammi
   (Requisito 15).
 
 Un'interfaccia web nel browser non può fare da sola le ultime due cose in modo affidabile. Serve quindi decidere chi
@@ -66,8 +66,8 @@ stessa macchina. Per questo:
   del client deve presentarlo, altrimenti viene rifiutata;
 - il server rifiuta le richieste con un'intestazione `Host` o `Origin` diversa dalla propria, per difendersi dagli
   attacchi di DNS rebinding;
-- il server legge solo i documenti del progetto e scrive solo `visualspec.layout` e i diagrammi del modello
-  (ADR-004): non espone percorsi arbitrari.
+- il server legge solo i documenti del progetto e scrive solo `visualspec.layout`, i file di diagramma e il
+  contenuto dei blocchi di diagramma dei documenti (ADR-004 D3): non espone percorsi arbitrari.
   L'unica eccezione è il selettore di cartelle, che restituisce solo nomi di cartelle.
 
 ### D4. Porta e browser
@@ -79,7 +79,7 @@ con il token. L'opzione `--port` fissa la porta, l'opzione `--no-open` non apre 
 
 Le risorse del client che possono essere locali (codice, stili, caratteri, icone) sono incluse nell'applicazione e
 servite dal server. Servizi e risorse esterne o in cloud sono ammessi dove servono (Requisito 6), ad esempio quelli
-usati dall'editor del modello (ADR-004).
+usati dall'editor dei diagrammi (ADR-004).
 
 ### D6. Il client e il server comunicano con richieste HTTP e un canale di notifiche
 

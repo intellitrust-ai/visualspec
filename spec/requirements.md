@@ -67,8 +67,8 @@ Se un ADR contiene più decisioni verrà usata una rappresentazione grafica per 
 - **Stato:** 🟡 proposto
 
 L'applicazione individua titolo, identificatore e sezioni di ogni ADR secondo [format.md](./format.md),
-sezioni 1, 4.1 e 4.3. I file della cartella degli ADR il cui nome non inizia con un numero di ADR vengono ignorati
-senza avvisi. Vengono segnalati come avviso (Requisito 14):
+sezioni 1, 4.1 e 4.3. I file della cartella degli ADR il cui nome non inizia con un numero di ADR non sono ADR e
+non producono avvisi: sono trattati come altri documenti markdown (Requisito 4.3). Vengono segnalati come avviso (Requisito 14):
 - un file di ADR senza titolo di livello 1;
 - un numero nel titolo diverso da quello nel nome del file (vale il numero del nome del file);
 - due ADR con lo stesso numero (nel grafo viene mostrato solo il primo trovato);
@@ -140,13 +140,18 @@ riferimenti.
 
 Un progetto può avere molti ADR, anche lunghi: per questo la navigazione è organizzata per file.
 - Una volta scelta la cartella, a sinistra c'è sempre l'elenco dei file del progetto riconosciuti: il documento dei
-  requisiti, gli ADR e i diagrammi del modello (Requisito 15). Per ogni ADR l'elenco mostra numero, titolo e stato.
-  I file con avvisi (Requisito 14) sono segnalati. L'elenco si può filtrare per testo.
+  requisiti, gli ADR, gli altri documenti markdown e i file di diagramma ([format.md](./format.md), sezione 1).
+  Per ogni ADR l'elenco mostra numero, titolo e stato. I file con avvisi (Requisito 14) sono segnalati. L'elenco si
+  può filtrare per testo.
 - Selezionando un file si apre la sua vista. Dall'elenco si apre anche la vista d'insieme (Requisito 3).
-- La vista di un documento mostra i suoi elementi e, come **nodi esterni** di aspetto attenuato (es. grigio), gli
+- Il documento dei requisiti e gli ADR hanno due viste, tra cui l'utente passa con un selettore **Grafo / Documento**:
+  si apre per prima la vista grafica (Requisiti 4.1 e 4.2), e la vista documento (Requisito 4.3) è a un clic. Gli
+  altri documenti markdown hanno solo la vista documento; i file di diagramma si aprono nell'editor dei diagrammi
+  (Requisito 15).
+- La vista grafica di un documento mostra i suoi elementi e, come **nodi esterni** di aspetto attenuato (es. grigio), gli
   elementi di altri documenti in relazione con essi, sia in uscita sia in ingresso. Un ADR esterno è un unico nodo:
   i riferimenti a una sua decisione sono collegati al suo nodo, con l'identificatore della decisione come etichetta.
-- Selezionando un nodo esterno si apre la vista del suo documento, centrata sull'elemento.
+- Selezionando un nodo esterno si apre la vista grafica del suo documento, centrata sull'elemento.
 - È sempre possibile tornare alla vista precedente.
 
 ---
@@ -167,6 +172,19 @@ requisiti e gli altri ADR in relazione con l'ADR o con le sue decisioni (Requisi
 
 La vista del documento dei requisiti mostra un nodo per ogni requisito, con la gerarchia (Requisito 3.2). I nodi
 esterni sono gli ADR in relazione con i requisiti, in particolare quelli che li citano (Requisito 4).
+
+---
+
+## Requisito 4.3 - La vista documento mostra un file markdown con i suoi diagrammi
+- **Priorità:** alta
+- **Stato:** 🟡 proposto
+
+La vista documento mostra il file markdown reso come testo formattato, nell'ordine del file.
+- I diagrammi ([format.md](./format.md), sezione 2.1) sono disegnati al loro posto. Ciascuno ha un comando per
+  modificarlo nell'editor dei diagrammi (Requisito 15).
+- I riferimenti riconosciuti (Requisito 9.1), sia link sia identificatori nel testo, portano all'elemento citato.
+- Nel documento dei requisiti e negli ADR, da un elemento della vista documento si passa allo stesso elemento nella
+  vista grafica, e viceversa.
 
 ---
 
@@ -229,11 +247,10 @@ L'applicazione alla partenza chiede all'utente di selezionare una cartella, che 
 - **Priorità:** alta
 - **Stato:** 🟡 proposto
 
-Nella cartella del progetto l'applicazione cerca il documento dei requisiti, gli ADR e i diagrammi del modello nelle
-posizioni definite in
-[format.md](./format.md), sezione 1. Se il documento dei requisiti o la cartella degli ADR non vengono trovati,
-l'applicazione lo segnala e mostra comunque gli elementi trovati. L'assenza di diagrammi del modello non è
-segnalata (Requisito 15).
+Nella cartella del progetto l'applicazione cerca il documento dei requisiti, gli ADR, gli altri documenti markdown e
+i file di diagramma nelle posizioni definite in [format.md](./format.md), sezione 1. Se il documento dei requisiti o la cartella degli ADR non vengono trovati,
+l'applicazione lo segnala e mostra comunque gli elementi trovati. L'assenza di altri documenti e di file di diagramma
+non è segnalata.
 
 ---
 
@@ -308,10 +325,11 @@ La proposal indica come problema la difficoltà di leggere documenti lunghi e di
 - **Priorità:** alta
 - **Stato:** 🟡 proposto
 
-Per i requisiti e gli ADR l'applicazione è uno strumento di consultazione: non modifica mai il documento dei
-requisiti né gli ADR. Nella cartella del progetto scrive solo:
+Per i requisiti e gli ADR l'applicazione è uno strumento di consultazione: non modifica mai il testo del documento
+dei requisiti, degli ADR e degli altri documenti markdown. Nella cartella del progetto scrive solo:
 - il layout delle viste (Requisito 5, ADR-001);
-- i diagrammi del modello, quando l'utente li crea o li modifica (Requisito 15).
+- i diagrammi, quando l'utente li crea o li modifica (Requisito 15): i file di diagramma e il contenuto dei blocchi
+  di diagramma dei documenti markdown. Il resto del documento che contiene un blocco resta identico.
 
 ---
 
@@ -322,8 +340,10 @@ requisiti né gli ADR. Nella cartella del progetto scrive solo:
 I documenti vengono modificati mentre l'applicazione è aperta. Quando un documento del progetto viene creato,
 modificato o eliminato sul disco, l'applicazione rilegge i documenti e aggiorna le viste senza perdere il layout
 (Requisito 5.1), la vista corrente e l'elemento selezionato, se esiste ancora.
-Lo stesso vale per i diagrammi del modello (Requisito 15): se l'utente ha modifiche non ancora salvate quando il
-file aperto cambia sul disco, l'applicazione lo avvisa e gli fa scegliere quale versione tenere.
+Lo stesso vale per i diagrammi (Requisito 15): se l'utente ha modifiche non ancora salvate quando il diagramma
+aperto cambia sul disco, l'applicazione lo avvisa e gli fa scegliere quale versione tenere. Per un blocco di
+diagramma conta il blocco: modifiche ad altre parti del documento non creano conflitto, ma se il blocco è cambiato
+o non si ritrova più nel documento la modifica non viene salvata e l'utente viene avvisato.
 
 ---
 
@@ -338,18 +358,21 @@ Ogni anomalia (sezione non riconosciuta, identificatore duplicato, riferimento n
 
 ---
 
-## Requisito 15 - L'utente può visualizzare e modificare i diagrammi del modello
+## Requisito 15 - L'utente può visualizzare e modificare i diagrammi
 - **Priorità:** media
 - **Stato:** 🟡 proposto
 
-Il modello del progetto è formato da uno o più diagrammi UML o SysML in sintassi Mermaid, ciascuno in un file
-`.mermaid` ([format.md](./format.md), sezione 1). Nasce come modello di analisi dei requisiti ed evolve nel modello di
-design.
-- I diagrammi compaiono nell'elenco dei file (Requisito 4). Selezionandone uno, l'applicazione lo apre in un editor
-  in cui l'utente lo modifica sia graficamente sia come testo; le modifiche vengono salvate nel file.
-- Dall'elenco dei file l'utente può creare un nuovo diagramma.
+I diagrammi del progetto sono diagrammi in sintassi Mermaid, ad esempio UML o SysML: i file di diagramma
+(`.mermaid`) e i blocchi di diagramma dentro qualunque documento markdown ([format.md](./format.md), sezioni 1 e
+2.1). Il modello del progetto è fatto di diagrammi: nasce come modello di analisi dei requisiti ed evolve nel modello
+di design, e può essere un documento markdown con testo e diagrammi (es. `model.md`) oppure un insieme di file di
+diagramma.
+- Un file di diagramma si apre dall'elenco dei file (Requisito 4); un blocco di diagramma si apre dalla vista
+  documento (Requisito 4.3). In entrambi i casi l'applicazione lo apre in un editor in cui l'utente lo modifica sia
+  graficamente sia come testo, e le modifiche vengono salvate dove il diagramma si trova.
+- Dall'elenco dei file l'utente può creare un nuovo file di diagramma.
 
-Il collegamento tra gli elementi del modello e i requisiti o gli ADR è fuori dall'ambito di questo requisito.
+Il collegamento tra gli elementi dei diagrammi e i requisiti o gli ADR è fuori dall'ambito di questo requisito.
 
 ---
 
