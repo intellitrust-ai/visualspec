@@ -26,13 +26,18 @@ PrimeNG, ESLint con i confini tra pacchetti, Vitest, Playwright, CI e pubblicazi
 
 Obiettivo: dal testo dei file al **documento letto**, con avvisi, secondo [format.md](./format.md). Solo `core`.
 
-- Scoperta dei file: dato l'elenco dei percorsi, riconoscere documento dei requisiti, ADR, altri markdown e file di
+- Scoperta dei file: dato l'elenco dei percorsi, trovare la cartella delle specifiche e riconoscere requisiti
+  (`requirements.md`, `requirements/REQ-*.md`), ADR (`decisions.md`, `decisions/`, `adr/`), altri markdown e file di
   diagramma (format.md, sezione 1; Requisito 8.1). Funzione pura: l'elenco lo fornirà il server.
 - Regole comuni: blocchi di attributi con righe di continuazione, separatori, valori di stato (format.md, sezione 2).
-- Documento dei requisiti: titoli, identificatori, gerarchia per prefisso, attributi; avvisi per duplicati e titoli
-  non riconosciuti (format.md, sezione 3; Requisiti 1.1, 1.2, 1.3).
-- ADR: numero dal nome del file, attributi, sezioni con i sinonimi, i quattro formati di decisione, addendum che
-  continuano la numerazione (format.md, sezione 4; Requisiti 2.1, 2.2, 2.3).
+- Requisiti, nel file unico e in un file per requisito: titoli, identificatori con i numeri normalizzati, gerarchia
+  per prefisso anche tra file diversi, attributi; avvisi per duplicati tra forme e titoli non riconosciuti
+  (format.md, sezione 3; Requisiti 1.1, 1.2, 1.3).
+- ADR, in un file per ADR e in `decisions.md` con i titoli abbassati di un livello: numero, attributi, sezioni con i
+  sinonimi, i quattro formati di decisione, addendum che continuano la numerazione (format.md, sezione 4; Requisiti
+  2.1, 2.2, 2.3).
+- Riferimenti tramite link anche verso i file di requisito e verso `decisions.md` con le sue ancore (format.md,
+  sezione 6.1).
 - Riferimenti grezzi: link (solo la destinazione), identificatori nel testo con le regole su `Dn`, attributi di
   relazione (format.md, sezione 6), cercati solo nei token di testo e nei link (ADR-006 D1).
 - Avvisi con file e riga, lettura che non lancia mai eccezioni (Requisito 14; ADR-006 D3).
@@ -51,7 +56,7 @@ Obiettivo: dal progetto letto alle **viste** di model.md, sezione 5. Solo `core`
 - Risoluzione: normalizzazione degli identificatori, riferimenti risolti e non risolti con avvisi, relazioni
   tipizzate con i tipi noti e i sinonimi, la relazione tipizzata che nasconde la citazione, ADR superati (Requisiti
   9, 9.1, 9.2, 9.3).
-- Proiezione delle viste `requirements`, `ADR-NNN` e `all`: nodi esterni in ingresso e in uscita, ADR esterni come
+- Proiezione delle viste `requirements`, `Req-N` (un file di requisito), `ADR-NNN` e `all`: nodi esterni in ingresso e in uscita, ADR esterni come
   nodo unico con l'etichetta delle decisioni, collegamenti uniti con il loro numero, contenimenti (Requisiti 3, 3.1,
   3.2, 4, 4.1, 4.2).
 - Filtri e citazioni nascoste per impostazione predefinita, insieme ai nodi esterni collegati solo da citazioni

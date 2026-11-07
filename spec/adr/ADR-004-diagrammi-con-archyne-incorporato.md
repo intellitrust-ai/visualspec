@@ -67,7 +67,7 @@ Il protocollo è quello già presente in archyne: per incorporarlo non serve mod
 
 ### D3. Il server legge e scrive i diagrammi
 
-I diagrammi sono i file `*.mermaid` della cartella di `requirements.md` e delle sue sottocartelle, e i blocchi
+I diagrammi sono i file `*.mermaid` della cartella delle specifiche e delle sue sottocartelle, e i blocchi
 ` ```mermaid ` dei documenti markdown delle stesse cartelle ([format.md](../format.md), sezioni 1 e 2.1).
 - Il server elenca i file, li legge e li invia al client. Un blocco è identificato dal documento e dal suo numero
   d'ordine nel documento.

@@ -1,6 +1,6 @@
 # Formato dei documenti
 
-Questo documento definisce il formato del documento dei requisiti e degli ADR letti da VisualSpec.
+Questo documento definisce il formato dei requisiti e degli ADR letti da VisualSpec.
 È rivolto a chi scrive i documenti; il comportamento dell'applicazione, compreso quello davanti a documenti non
 conformi, è descritto in [requirements.md](./requirements.md).
 Gli esempi completi sono nella [proposal](./proposal.md).
@@ -9,33 +9,47 @@ Versione del formato: 1.
 
 ## 1. Organizzazione dei file
 
-In una cartella di progetto:
-- il documento dei requisiti è un unico file `requirements.md`, nella cartella del progetto oppure nella sua
-  sottocartella `spec/`;
-- ogni ADR è un file distinto nella cartella `adr/` accanto a `requirements.md` (quindi di solito `spec/adr/`).
-  Il nome del file inizia con il numero dell'ADR, in una di queste forme:
+I documenti stanno nella **cartella delle specifiche**: la sottocartella `spec/` del progetto, oppure la cartella del
+progetto stessa se `spec/` non esiste. Le posizioni che seguono sono relative a questa cartella.
+
+**Requisiti**, in una o in entrambe queste forme:
+- un unico file `requirements.md`, con tutti i requisiti (sezione 3);
+- una cartella `requirements/` con un file per ogni requisito insieme ai suoi figli, il cui nome inizia con
+  l'identificatore del requisito: `REQ-N-descrizione.md`, ad esempio `REQ-1-autenticazione.md`, che contiene anche
+  `Req-1.1`, `Req-1.2` e così via (sezione 3.6).
+
+**ADR**, in una o più di queste forme:
+- un unico file `decisions.md`, con tutti gli ADR (sezione 4.5);
+- una cartella `decisions/` oppure `adr/` con un file per ADR, il cui nome inizia con il numero dell'ADR in una di
+  queste forme:
   - `ADR-NNN-descrizione.md`, ad esempio `ADR-001-autenticazione.md`;
   - `NNNN-descrizione.md`, ad esempio `0001-autenticazione.md`.
 
-  Gli altri file della cartella `adr/` (es. un registro delle modifiche) non sono ADR: sono altri documenti
-  markdown, come quelli del punto seguente.
-- gli altri documenti markdown sono tutti i file `*.md` nella cartella di `requirements.md` e nelle sue
-  sottocartelle, escluse quelle nascoste (il cui nome inizia con `.`). Possono contenere testo libero e diagrammi
-  (sezione 2.1); oltre a questo, la loro struttura non è definita da questo documento.
-- i file di diagramma sono i file `*.mermaid` nelle stesse cartelle. Ognuno contiene un diagramma in sintassi
-  [Mermaid](https://mermaid.js.org/); il contenuto non è definito da questo documento.
+Le forme si possono usare insieme, ad esempio durante il passaggio da un file unico a una cartella: i requisiti e gli
+ADR di tutte le forme presenti vengono letti insieme.
+
+**Altri documenti markdown**: tutti gli altri file `*.md` della cartella delle specifiche e delle sue sottocartelle,
+escluse quelle nascoste (il cui nome inizia con `.`). Lo sono anche i file delle cartelle `requirements/`,
+`decisions/` e `adr/` il cui nome non inizia con un identificatore, ad esempio un `model.md` con il modello di analisi
+o un registro delle modifiche. Possono contenere testo libero e diagrammi (sezione 2.1); oltre a questo, la loro
+struttura non è definita da questo documento.
+
+**File di diagramma**: i file `*.mermaid` nelle stesse cartelle. Ognuno contiene un diagramma in sintassi
+[Mermaid](https://mermaid.js.org/); il contenuto non è definito da questo documento.
+
+Due esempi:
 
 ```
-progetto/
-└── spec/
-    ├── requirements.md
-    ├── model.md
-    ├── model/
-    │   ├── analisi.mermaid
-    │   └── design.mermaid
-    └── adr/
-        ├── ADR-001-autenticazione.md
-        └── ADR-002-autenticazione-due-fattori.md
+progetto/                                progetto/
+└── spec/                                └── spec/
+    ├── requirements.md                      ├── requirements/
+    ├── model.md                             │   ├── REQ-1-autenticazione.md
+    ├── model/                               │   ├── REQ-2-ricerca.md
+    │   ├── analisi.mermaid                  │   ├── model.md
+    │   └── design.mermaid                   │   └── dominio.mermaid
+    └── adr/                                 ├── decisions.md
+        ├── ADR-001-autenticazione.md        └── decisions/
+        └── ADR-002-due-fattori.md               └── model.md
 ```
 
 ## 2. Regole comuni
@@ -47,7 +61,7 @@ Tutti i documenti sono in markdown. Il contenuto dei blocchi di codice delimitat
 Questo permette di riportare esempi del formato dentro i documenti stessi.
 
 Un blocco di codice delimitato la cui info string è `mermaid` (```` ```mermaid ````) è un **diagramma**: in qualunque
-documento markdown, compresi il documento dei requisiti e gli ADR, l'applicazione lo disegna e permette di
+documento markdown, compresi i documenti dei requisiti e degli ADR, l'applicazione lo disegna e permette di
 modificarlo. Anche il suo contenuto non viene interpretato come parte del formato.
 
 ### 2.2 Blocco di attributi
@@ -94,9 +108,12 @@ Lo stato è la prima di queste parole che compare nel valore; il testo che segue
 commento. Ad esempio `✅ **Accettato** dal PO il 2026-10-27, da implementare` vale `accettato`.
 `implementato` e `superato` hanno senso soprattutto per gli ADR.
 
-## 3. Documento dei requisiti
+## 3. Requisiti
 
-### 3.1 Struttura
+I requisiti si scrivono tutti in un unico file `requirements.md` (sezioni da 3.1 a 3.5), oppure uno per file
+nella cartella `requirements/` (sezione 3.6). Identificatori e gerarchia sono gli stessi nelle due forme.
+
+### 3.1 Struttura del file unico
 
 - Il documento inizia con un titolo di livello 1, il titolo del documento.
 - Il testo tra il titolo di livello 1 e il primo requisito è un preambolo, che descrive il documento.
@@ -131,7 +148,11 @@ Sono ammessi altri attributi con qualunque nome.
 ### 3.4 Identificatore e gerarchia
 
 L'identificatore di un requisito è `Req-N`, dove `N` è il numero del titolo (es. `Req-1.2`). Non dipende dal titolo,
-che può quindi cambiare senza effetti sui riferimenti. Ogni numero deve essere unico nel documento.
+che può quindi cambiare senza effetti sui riferimenti. Ogni numero deve essere unico nel progetto, anche tra file e
+forme diverse.
+
+Ogni parte del numero è un valore numerico: `1.2`, `01.02` e `001.2` sono lo stesso numero, quindi `Req-1.2`,
+`REQ-01.02` e `Requisito 1.2` indicano lo stesso requisito.
 
 La numerazione definisce una gerarchia: il padre di un requisito è il requisito esistente con il prefisso di numero
 più lungo. `1.2` è figlio di `1` anche se `1.1` non esiste.
@@ -156,7 +177,49 @@ Il sistema deve permettere agli utenti di autenticarsi utilizzando credenziali v
 Le credenziali memorizzate devono essere protette da accessi non autorizzati.
 ```
 
+### 3.6 Un file per requisito, con i suoi figli
+
+Nella cartella `requirements/` ogni file `REQ-N-descrizione.md` contiene il requisito `Req-N` e i suoi figli, a
+qualunque profondità (`Req-N.1`, `Req-N.2`, `Req-N.2.1`, ...). È lo stesso rapporto che c'è tra un ADR e le sue
+decisioni: i figli di un requisito vivono nel file del padre.
+- Il numero del requisito principale è quello del nome del file (`REQ-1-...` è `Req-1`); `REQ` può essere scritto
+  anche `Req` o `req`.
+- Il file inizia con un unico titolo di livello 1, il titolo del requisito principale, con o senza il numero:
+  `# Requisito N - Titolo` oppure `# Titolo`. Se il numero c'è, deve coincidere con quello del nome del file.
+- Seguono il blocco di attributi e il testo del requisito principale (sezione 3.3).
+- Ogni figlio inizia con un titolo di livello 2 nella forma della sezione 3.2 (`## Requisito N.1 - Titolo`) e
+  comprende tutto il contenuto fino al titolo di livello 2 successivo, con il suo blocco di attributi e il suo testo.
+  Come nel file unico, ogni titolo di livello 2 deve essere un requisito, e i titoli di livello 3 o inferiore fanno
+  parte del testo.
+- Il numero di ogni figlio deve iniziare con il numero del requisito principale: in `REQ-1-...md` non può stare
+  `Req-2.1`.
+
+La gerarchia si ricava dai numeri come nel file unico (sezione 3.4).
+
+```markdown
+# Requisito 1 - Il sistema prevede l'accesso con autenticazione tramite credenziali
+- **Priorità:** alta
+- **Stato:** ✅ accettato
+
+Il sistema deve permettere agli utenti di autenticarsi utilizzando credenziali valide.
+
+## Requisito 1.1 - Il sistema blocca l'accesso dopo ripetuti tentativi falliti
+- **Priorità:** media
+- **Stato:** 🟡 proposto
+
+Dopo cinque tentativi falliti l'accesso resta bloccato per quindici minuti.
+
+## Requisito 1.2 - Il sistema deve garantire la sicurezza delle credenziali memorizzate
+- **Priorità:** alta
+- **Stato:** 🟡 proposto
+
+Le credenziali memorizzate devono essere protette da accessi non autorizzati.
+```
+
 ## 4. ADR
+
+Gli ADR si scrivono uno per file nella cartella `decisions/` o `adr/` (sezioni da 4.1 a 4.4), oppure tutti in un unico
+file `decisions.md` (sezione 4.5).
 
 ### 4.1 Titolo e identificatore
 
@@ -260,6 +323,45 @@ Regole comuni:
 - gli identificatori delle decisioni sono unici nell'intero ADR, addendum compresi;
 - l'identificatore completo di una decisione è `ADR-NNN/Dn` (es. `ADR-002/D1`).
 
+### 4.5 Tutti gli ADR in un unico file
+
+Il file `decisions.md` è organizzato come il file unico dei requisiti (sezione 3.1):
+- inizia con un titolo di livello 1, il titolo del documento, seguito da un eventuale preambolo;
+- ogni ADR inizia con un titolo di livello 2 e comprende tutto il contenuto fino al titolo di livello 2 successivo.
+  Ogni titolo di livello 2 deve essere un ADR;
+- il titolo di un ADR contiene sempre il numero, perché non c'è un nome di file da cui ricavarlo:
+  `## ADR NNN - Titolo` (con le regole della sezione 4.1 su `ADR`, numero e separatore);
+- gli ADR possono essere separati da righe orizzontali `---`.
+
+Dentro un ADR valgono le sezioni 4.2, 4.3 e 4.4 con **tutti i titoli abbassati di un livello**: le sezioni sono
+titoli di livello 3 (`### Contesto`, `### Decisioni`), le decisioni scritte come sottosezioni sono titoli di livello 4
+(`#### D1 - ...`) e quelle scritte come sezioni sono titoli di livello 3 (`### D1 - ...`).
+
+```markdown
+# Decisioni architetturali
+
+## ADR 001 - Autenticazione tramite token
+- **Stato:** ✅ accettato
+- **Soddisfa:** [Req-1](./requirements.md#req-1)
+
+### Contesto
+Il sistema deve autenticare gli utenti (Requisito 1).
+
+### Decisioni
+
+#### D1. Si usa l'autenticazione basata su token
+I token hanno una scadenza breve.
+
+---
+
+## ADR 002 - Autenticazione a due fattori
+- **Stato:** 🟡 proposto
+- **Presuppone:** [ADR-1](#adr-1)
+
+### Decisione
+Si aggiunge un secondo fattore dopo la verifica delle credenziali (ADR-001 D1).
+```
+
 ## 5. Riepilogo degli identificatori
 
 | Elemento | Identificatore | Esempio |
@@ -279,13 +381,22 @@ riferimenti in entrambe le direzioni tra qualunque coppia di elementi.
 
 ```markdown
 [Req-5](../requirements.md#req-5)
+[Req-5](../requirements/REQ-5-ricerca.md)
+[Req-5.2](../requirements/REQ-5-ricerca.md#req-5.2)
 [ADR-1](./ADR-001-autenticazione.md)
 [ADR-1 D2](./ADR-001-autenticazione.md#d2)
+[ADR-1](../decisions.md#adr-1)
+[ADR-1 D2](../decisions.md#adr-1-d2)
 ```
 
 - Conta solo la destinazione del link: il testo del link non viene interpretato.
-- Un link al file dei requisiti con ancora `#req-N` indica il requisito `Req-N`.
+- Un link a `requirements.md` con ancora `#req-N` indica il requisito `Req-N`.
+- Un link al file di un requisito (`REQ-N-...md`) indica il suo requisito principale; con ancora `#req-N.x` indica
+  il requisito figlio `Req-N.x` scritto in quel file.
 - Un link al file di un ADR indica l'ADR; con ancora `#dn` indica la sua decisione `Dn`.
+- Un link a `decisions.md` con ancora `#adr-NNN` indica l'ADR; con ancora `#adr-NNN-dn` la sua decisione `Dn`.
+- Un link con la sola ancora (`#req-N`, `#adr-NNN`, `#adr-NNN-dn`, `#dn`) si riferisce al file in cui è scritto; in
+  `decisions.md`, `#dn` indica la decisione `Dn` dell'ADR in cui è scritto il link.
 - Il file di destinazione è riconosciuto dal nome, non dal percorso relativo.
 - Le ancore sono identificatori logici, non le ancore che i visualizzatori markdown generano dai titoli: in un
   visualizzatore markdown il link apre il file giusto, ma non salta all'elemento.

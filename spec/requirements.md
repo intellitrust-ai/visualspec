@@ -13,18 +13,24 @@ comportamento dell'applicazione. Questo documento rispetta quel formato e può q
 L'applicazione deve essere in grado di leggere e individuare la struttura di un documento dei requisiti scritto in
 linguaggio naturale (come esemplificato nella proposal) e deve essere in grado di visualizzare graficamente
 i diversi requisiti utilizzando rappresentazioni grafiche appropriate per facilitare la comprensione e l'analisi.
-Il formato riconosciuto è quello definito in [format.md](./format.md), sezioni 2 e 3.
+I requisiti possono essere scritti in un unico documento o in un file per requisito. Il formato riconosciuto è quello
+definito in [format.md](./format.md), sezioni 1, 2 e 3.
 
 ---
 
-## Requisito 1.1 - L'applicazione riconosce la struttura del documento dei requisiti
+## Requisito 1.1 - L'applicazione riconosce la struttura dei documenti dei requisiti
 - **Priorità:** alta
 - **Stato:** 🟡 proposto
 
-L'applicazione individua i requisiti secondo [format.md](./format.md), sezioni 3.1 e 3.2.
-- Il preambolo viene mostrato come descrizione del documento e non genera nodi.
-- Una sezione di livello 2 il cui titolo non è un titolo di requisito viene ignorata nel grafo e segnalata come
+L'applicazione individua i requisiti secondo [format.md](./format.md), sezioni 3.1, 3.2 e 3.6.
+- Nel file unico `requirements.md`, il preambolo viene mostrato come descrizione del documento e non genera nodi, e
+  una sezione di livello 2 il cui titolo non è un titolo di requisito viene ignorata nel grafo e segnalata come
   avviso (Requisito 14).
+- Nella cartella `requirements/` ogni file contiene un requisito e i suoi figli. Vengono segnalati come avviso: un
+  file di requisito senza titolo di livello 1; un numero nel titolo di livello 1 diverso da quello nel nome del file
+  (vale il numero del nome del file); un ulteriore titolo di livello 1 nel file (trattato come titolo di livello 2);
+  un titolo di livello 2 che non è un titolo di requisito (ignorato nel grafo); un figlio il cui numero non inizia
+  con quello del requisito principale del file (viene letto comunque, con la gerarchia ricavata dal suo numero).
 
 ---
 
@@ -46,7 +52,9 @@ L'applicazione legge il blocco di attributi di ogni requisito ([format.md](./for
 L'applicazione usa l'identificatore `Req-N` ([format.md](./format.md), sezione 3.4) per i riferimenti
 (Requisito 9) e per ricordare il layout (Requisito 5.1), e ricava dalla numerazione la gerarchia dei requisiti
 (Requisito 3.2).
-Due requisiti con lo stesso numero vengono segnalati come avviso; nel grafo viene mostrato solo il primo.
+Due requisiti con lo stesso numero, nello stesso file o in file diversi, vengono segnalati come avviso; nel grafo
+viene mostrato solo il primo, cercando prima in `requirements.md` e poi nei file di `requirements/` in ordine di
+nome.
 
 ---
 
@@ -57,7 +65,7 @@ Due requisiti con lo stesso numero vengono segnalati come avviso; nel grafo vien
 L'applicazione deve essere in grado di leggere e individuare la struttura di uno o più documenti ADR scritti in
 linguaggio naturale (come esemplificato nella proposal) e deve essere in grado di visualizzare graficamente
 i diversi ADR utilizzando rappresentazioni grafiche appropriate per facilitare la comprensione e l'analisi.
-Se un ADR contiene più decisioni verrà usata una rappresentazione grafica per ogni decisione
+Gli ADR possono essere scritti in un file per ADR o tutti in un unico documento. Se un ADR contiene più decisioni verrà usata una rappresentazione grafica per ogni decisione
 (vedi Requisiti 3.1 e 4). Il formato riconosciuto è quello definito in [format.md](./format.md), sezioni 2 e 4.
 
 ---
@@ -67,12 +75,16 @@ Se un ADR contiene più decisioni verrà usata una rappresentazione grafica per 
 - **Stato:** 🟡 proposto
 
 L'applicazione individua titolo, identificatore e sezioni di ogni ADR secondo [format.md](./format.md),
-sezioni 1, 4.1 e 4.3. I file della cartella degli ADR il cui nome non inizia con un numero di ADR non sono ADR e
-non producono avvisi: sono trattati come altri documenti markdown (Requisito 4.3). Vengono segnalati come avviso (Requisito 14):
+sezioni 1, 4.1, 4.3 e 4.5. I file delle cartelle `decisions/` e `adr/` il cui nome non inizia con un numero di ADR non
+sono ADR e non producono avvisi: sono trattati come altri documenti markdown (Requisito 4.3). Vengono segnalati come
+avviso (Requisito 14):
 - un file di ADR senza titolo di livello 1;
 - un numero nel titolo diverso da quello nel nome del file (vale il numero del nome del file);
-- due ADR con lo stesso numero (nel grafo viene mostrato solo il primo trovato);
-- un ulteriore titolo di livello 1 nel file, che viene trattato come titolo di livello 2.
+- un ulteriore titolo di livello 1 in un file di ADR, che viene trattato come titolo di livello 2;
+- in `decisions.md`, un titolo di livello 2 che non è il titolo di un ADR con il suo numero, che viene ignorato nel
+  grafo;
+- due ADR con lo stesso numero, nella stessa forma o in forme diverse: nel grafo viene mostrato solo il primo,
+  cercando prima in `decisions.md`, poi nella cartella `decisions/` e poi in `adr/`, in ordine di nome.
 
 Le sezioni con altri nomi vengono conservate e mostrate nel dettaglio dell'ADR.
 
@@ -83,7 +95,7 @@ Le sezioni con altri nomi vengono conservate e mostrate nel dettaglio dell'ADR.
 - **Stato:** 🟡 proposto
 
 L'applicazione individua le decisioni di ogni ADR e i loro identificatori, addendum compresi, in tutti i formati
-di [format.md](./format.md), sezione 4.4. Identificatori di decisione duplicati vengono segnalati come avviso; viene
+di [format.md](./format.md), sezioni 4.4 e 4.5. Identificatori di decisione duplicati vengono segnalati come avviso; viene
 mostrata solo la prima decisione con quell'identificatore. Un ADR senza decisioni riconoscibili viene mostrato senza
 decisioni, senza avvisi.
 
@@ -131,7 +143,7 @@ tipi di relazione. Una vista in notazione SysML potrà essere aggiunta in futuro
 - **Priorità:** media
 - **Stato:** 🟡 proposto
 
-Nella vista del documento dei requisiti (Requisito 4.2) e nella vista d'insieme, la relazione padre-figlio tra
+Nelle viste dei requisiti (Requisito 4.2) e nella vista d'insieme, la relazione padre-figlio tra
 requisiti (Requisito 1.3) è mostrata come collegamento di contenimento, con uno stile distinto da quello dei
 riferimenti.
 
@@ -142,15 +154,19 @@ riferimenti.
 - **Stato:** 🟡 proposto
 
 Un progetto può avere molti ADR, anche lunghi: per questo la navigazione è organizzata per file.
-- Una volta scelta la cartella, a sinistra c'è sempre l'elenco dei file del progetto riconosciuti: il documento dei
-  requisiti, gli ADR, gli altri documenti markdown e i file di diagramma ([format.md](./format.md), sezione 1).
-  Per ogni ADR l'elenco mostra numero, titolo e stato. I file con avvisi (Requisito 14) sono segnalati. L'elenco si
+- Una volta scelta la cartella, a sinistra c'è sempre l'elenco dei file del progetto riconosciuti, organizzato per
+  cartelle: i documenti dei requisiti, gli ADR, gli altri documenti markdown e i file di diagramma
+  ([format.md](./format.md), sezione 1). In cima all'elenco ci sono sempre la vista dei requisiti (Requisito 4.2), se
+  il progetto ha requisiti, e la vista d'insieme (Requisito 3).
+- Per ogni file di ADR e di requisito l'elenco mostra numero, titolo e stato. Sotto `decisions.md` l'elenco mostra i
+  suoi ADR, ciascuno selezionabile come un file di ADR. I file con avvisi (Requisito 14) sono segnalati. L'elenco si
   può filtrare per testo.
-- Selezionando un file si apre la sua vista. Dall'elenco si apre anche la vista d'insieme (Requisito 3).
-- Il documento dei requisiti e gli ADR hanno due viste, tra cui l'utente passa con un selettore **Grafo / Documento**:
-  si apre per prima la vista grafica (Requisiti 4.1 e 4.2), e la vista documento (Requisito 4.3) è a un clic. Gli
-  altri documenti markdown hanno solo la vista documento; i file di diagramma si aprono nell'editor dei diagrammi
-  (Requisito 15).
+- Selezionando una voce si apre la sua vista. I requisiti e gli ADR, in qualunque forma siano scritti, hanno due
+  viste, tra cui l'utente passa con un selettore **Grafo / Documento**: si apre per prima la vista grafica (Requisiti
+  4.1 e 4.2), e la vista documento (Requisito 4.3) è a un clic. Per un file di requisito la vista grafica è quella del
+  requisito e dei suoi figli (Requisito 4.2); per un ADR di `decisions.md` la vista documento mostra `decisions.md`
+  nel punto in cui inizia l'ADR. Gli altri documenti markdown hanno solo la vista documento; i file di diagramma si
+  aprono nell'editor dei diagrammi (Requisito 15).
 - La vista grafica di un documento mostra i suoi elementi e, come **nodi esterni** di aspetto attenuato (es. grigio), gli
   elementi di altri documenti in relazione con essi, sia in uscita sia in ingresso. Un ADR esterno è un unico nodo:
   i riferimenti a una sua decisione sono collegati al suo nodo, con l'identificatore della decisione come etichetta.
@@ -169,12 +185,17 @@ requisiti e gli altri ADR in relazione con l'ADR o con le sue decisioni (Requisi
 
 ---
 
-## Requisito 4.2 - La vista del documento dei requisiti mostra i requisiti e la loro gerarchia
+## Requisito 4.2 - Le viste dei requisiti mostrano i requisiti e la loro gerarchia
 - **Priorità:** alta
 - **Stato:** 🟡 proposto
 
-La vista del documento dei requisiti mostra un nodo per ogni requisito, con la gerarchia (Requisito 3.2). I nodi
-esterni sono gli ADR in relazione con i requisiti, in particolare quelli che li citano (Requisito 4).
+La vista dei requisiti mostra un nodo per ogni requisito del progetto, in qualunque forma sia scritto, con la
+gerarchia (Requisito 3.2). I nodi esterni sono gli ADR in relazione con i requisiti, in particolare quelli che li
+citano (Requisito 4).
+
+La vista di un file di requisito (cartella `requirements/`) mostra il requisito principale del file e i suoi figli,
+legati dalla gerarchia, come la vista di un ADR mostra le sue decisioni (Requisito 4.1). I nodi esterni sono gli
+altri requisiti e gli ADR in relazione con i requisiti del file.
 
 ---
 
@@ -186,7 +207,7 @@ La vista documento mostra il file markdown reso come testo formattato, nell'ordi
 - I diagrammi ([format.md](./format.md), sezione 2.1) sono disegnati al loro posto. Ciascuno ha un comando per
   modificarlo nell'editor dei diagrammi (Requisito 15).
 - I riferimenti riconosciuti (Requisito 9.1), sia link sia identificatori nel testo, portano all'elemento citato.
-- Nel documento dei requisiti e negli ADR, da un elemento della vista documento si passa allo stesso elemento nella
+- Nei documenti dei requisiti e degli ADR, da un elemento della vista documento si passa allo stesso elemento nella
   vista grafica, e viceversa.
 
 ---
@@ -250,9 +271,9 @@ L'applicazione alla partenza chiede all'utente di selezionare una cartella, che 
 - **Priorità:** alta
 - **Stato:** 🟡 proposto
 
-Nella cartella del progetto l'applicazione cerca il documento dei requisiti, gli ADR, gli altri documenti markdown e
-i file di diagramma nelle posizioni definite in [format.md](./format.md), sezione 1. Se il documento dei requisiti o la cartella degli ADR non vengono trovati,
-l'applicazione lo segnala e mostra comunque gli elementi trovati. L'assenza di altri documenti e di file di diagramma
+Nella cartella delle specifiche del progetto l'applicazione cerca i requisiti, gli ADR, gli altri documenti markdown
+e i file di diagramma, in tutte le forme e le posizioni definite in [format.md](./format.md), sezione 1. Se non trova
+requisiti o non trova ADR in nessuna delle forme previste, lo segnala e mostra comunque gli elementi trovati. L'assenza di altri documenti e di file di diagramma
 non è segnalata.
 
 ---

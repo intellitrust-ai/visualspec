@@ -44,7 +44,8 @@ le posizioni mancanti, in un web worker. Il risultato è deterministico: nodi e 
 per identificatore e per chiave, così gli stessi dati producono lo stesso layout.
 
 Impostazioni di ELK (algoritmo `layered`, percorsi ortogonali):
-- vista del documento dei requisiti e vista d'insieme: dall'alto in basso, così la gerarchia dei requisiti scende;
+- viste dei requisiti (di tutti i requisiti o di un file di requisito) e vista d'insieme: dall'alto in basso, così
+  la gerarchia dei requisiti scende;
 - vista di un ADR: da sinistra a destra, con l'ADR a sinistra, le decisioni al centro e i nodi esterni a destra;
 - le citazioni non contano per il layout: sono molte e, se pesassero, disperderebbero i nodi. Contano le relazioni
   tipizzate e i contenimenti.

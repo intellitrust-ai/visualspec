@@ -49,14 +49,15 @@ versionabile, non è condivisibile e si perde cambiando browser o macchina.
 
 ### D1. Il layout è salvato come annotazioni in un file di testo dedicato nella cartella del progetto
 
-Il file si chiama `visualspec.layout` e si trova nella stessa cartella del documento dei requisiti
-(Requisito 8.1). Se il file non esiste, viene creato al primo salvataggio del layout.
+Il file si chiama `visualspec.layout` e si trova nella cartella delle specifiche ([format.md](../format.md),
+sezione 1; Requisito 8.1). Se il file non esiste, viene creato al primo salvataggio del layout.
 
 ### D2. Ogni annotazione occupa una riga e descrive un solo elemento di una vista
 
 Ogni riga ha la forma `%% <vista> <tipo> <chiave> <json>`:
-- `<vista>` è l'identificatore della vista (model.md, sezione 5): `requirements` per il documento dei requisiti,
-  l'identificatore dell'ADR (es. `ADR-001`) per la vista di un ADR, `all` per la vista d'insieme;
+- `<vista>` è l'identificatore della vista (model.md, sezione 5): `requirements` per la vista dei requisiti,
+  l'identificatore del requisito principale (es. `Req-1`) per la vista di un file di requisito, l'identificatore
+  dell'ADR (es. `ADR-001`) per la vista di un ADR, `all` per la vista d'insieme;
 - `<tipo>` è `node` per un nodo oppure `edge` per un collegamento;
 - `<chiave>` è l'identificatore completo dell'elemento ([format.md](../format.md), sezione 5) per un nodo, oppure
   `<origine>><relazione>><destinazione>` con gli identificatori dei due nodi per un collegamento (es. `ADR-001>correlato>Req-5`);

@@ -45,7 +45,7 @@ la riconnessione va scritta da noi.
 
 ### D1. Il server osserva la cartella dei documenti con chokidar
 
-Il server osserva con chokidar la cartella di `requirements.md` e le sue sottocartelle, escluse quelle nascoste
+Il server osserva con chokidar la cartella delle specifiche e le sue sottocartelle, escluse quelle nascoste
 ([format.md](../format.md), sezione 1). Considera i file `.md`, `.mermaid` e `visualspec.layout`.
 - Gli eventi ravvicinati sono raggruppati: il server aspetta che i file restino fermi per un breve intervallo (circa
   200 ms) e poi li tratta insieme. Un `git checkout` che cambia molti file produce un solo aggiornamento.

@@ -25,7 +25,7 @@ modello, che però non interpreta.
 
 ```mermaid
 flowchart LR
-  Documenti[("Documenti del progetto<br>requirements.md, adr/*.md")]
+  Documenti[("Documenti del progetto<br>requisiti, ADR, altri markdown")]
   Lettura["1. Lettura"]
   Grezzi["Elementi e riferimenti grezzi"]
   Risoluzione["2. Risoluzione"]
@@ -46,14 +46,19 @@ flowchart LR
 
 ## 2. Progetto e documenti
 
-**Progetto**: la cartella scelta dall'utente (Requisiti 7 e 8). Un solo progetto è aperto alla volta. Contiene al
-più un documento dei requisiti, zero o più documenti ADR, zero o più altri documenti markdown, zero o più file di diagramma,
-il layout e gli avvisi correnti.
+**Progetto**: la cartella scelta dall'utente (Requisiti 7 e 8). Un solo progetto è aperto alla volta. Contiene la
+cartella delle specifiche ([format.md](./format.md), sezione 1) con i documenti dei requisiti, i documenti ADR, gli
+altri documenti markdown e i file di diagramma, il layout e gli avvisi correnti.
 
 **Documento**: un file del progetto letto dall'applicazione, identificato dal suo percorso relativo alla cartella.
-È un documento dei requisiti (`requirements.md`), un documento ADR (un file della cartella `adr/` il cui nome
-inizia con un numero di ADR) oppure un altro documento markdown, che non contiene elementi ma si consulta nella vista
-documento (Requisito 4.3). La posizione dei documenti è definita in [format.md](./format.md), sezione 1.
+È uno di questi:
+- un **documento dei requisiti**: il file unico `requirements.md`, con tutti i requisiti, oppure un file della
+  cartella `requirements/`, con un solo requisito;
+- un **documento ADR**: un file delle cartelle `decisions/` o `adr/`, con un solo ADR, oppure il file unico
+  `decisions.md`, con tutti gli ADR;
+- un **altro documento markdown**, che non contiene elementi ma si consulta nella vista documento (Requisito 4.3).
+
+I documenti stanno nella cartella delle specifiche. La posizione dei documenti è definita in [format.md](./format.md), sezione 1.
 
 **Diagramma**: un diagramma Mermaid del progetto (Requisito 15). È un **file di diagramma** (`.mermaid`) oppure
 un **blocco di diagramma** dentro un documento ([format.md](./format.md), sezione 2.1), identificato dal documento e
@@ -146,7 +151,7 @@ classDiagram
     valoreRiconosciuto
   }
 
-  Progetto "1" *-- "0..1" DocumentoRequisiti
+  Progetto "1" *-- "*" DocumentoRequisiti
   Progetto "1" *-- "*" DocumentoADR
   Progetto "1" *-- "*" DocumentoMarkdown
   Progetto "1" *-- "*" FileDiagramma
@@ -156,8 +161,8 @@ classDiagram
   Documento <|-- DocumentoMarkdown
   Documento <|-- DocumentoRequisiti
   Documento <|-- DocumentoADR
-  DocumentoRequisiti "1" *-- "*" Requisito
-  DocumentoADR "1" *-- "1" ADR
+  DocumentoRequisiti "1" *-- "1..*" Requisito
+  DocumentoADR "1" *-- "1..*" ADR
   ADR "1" *-- "*" Sezione
   ADR "1" *-- "*" Decisione
   Elemento <|-- Requisito
@@ -227,7 +232,9 @@ classDiagram
 ## 5. Viste
 
 **Vista**: una rappresentazione grafica di una parte degli elementi. Ha un identificatore:
-- `requirements` per la **vista del documento dei requisiti** (Requisito 4.2): un nodo per ogni requisito;
+- `requirements` per la **vista dei requisiti** (Requisito 4.2): un nodo per ogni requisito del progetto;
+- `Req-N` per la **vista di un file di requisito** (Requisito 4.2): un nodo per il requisito principale del file e
+  uno per ogni suo figlio scritto nello stesso file;
 - `ADR-NNN` per la **vista di un ADR** (Requisito 4.1): un nodo per l'ADR e uno per ogni sua decisione;
 - `all` per la **vista d'insieme** (Requisito 3): un nodo per ogni requisito e/o per ogni ADR, secondo le opzioni
   scelte. Le decisioni non hanno nodi. Le opzioni non cambiano l'identificatore: la vista ha un solo layout.
