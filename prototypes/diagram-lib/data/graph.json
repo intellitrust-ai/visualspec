@@ -1,5 +1,5 @@
 {
-  "source": "../../../spec",
+  "source": "../../spec",
   "elements": [
     {
       "id": "Req-1",
@@ -91,7 +91,7 @@
       "id": "Req-3",
       "kind": "requirement",
       "number": "3",
-      "title": "Una vista grafica unica visualizza i requisiti e i documenti ADR",
+      "title": "Una vista d'insieme visualizza i requisiti e i documenti ADR",
       "attrs": {
         "Priorità": "alta",
         "Stato": "✅ accettato"
@@ -112,7 +112,7 @@
       "id": "Req-3.2",
       "kind": "requirement",
       "number": "3.2",
-      "title": "La gerarchia dei requisiti è visibile nella vista principale",
+      "title": "La gerarchia dei requisiti è visibile",
       "attrs": {
         "Priorità": "media",
         "Stato": "🟡 proposto"
@@ -123,11 +123,44 @@
       "id": "Req-4",
       "kind": "requirement",
       "number": "4",
-      "title": "Ogni ADR con più decisioni ha una vista di dettaglio dedicata",
+      "title": "Ogni documento del progetto ha una vista dedicata, scelta da un elenco dei file",
       "attrs": {
         "Priorità": "alta",
         "Stato": "🟡 proposto"
       }
+    },
+    {
+      "id": "Req-4.1",
+      "kind": "requirement",
+      "number": "4.1",
+      "title": "La vista di un ADR mostra le sue decisioni",
+      "attrs": {
+        "Priorità": "alta",
+        "Stato": "🟡 proposto"
+      },
+      "parent": "Req-4"
+    },
+    {
+      "id": "Req-4.2",
+      "kind": "requirement",
+      "number": "4.2",
+      "title": "La vista del documento dei requisiti mostra i requisiti e la loro gerarchia",
+      "attrs": {
+        "Priorità": "alta",
+        "Stato": "🟡 proposto"
+      },
+      "parent": "Req-4"
+    },
+    {
+      "id": "Req-4.3",
+      "kind": "requirement",
+      "number": "4.3",
+      "title": "La vista documento mostra un file markdown con i suoi diagrammi",
+      "attrs": {
+        "Priorità": "alta",
+        "Stato": "🟡 proposto"
+      },
+      "parent": "Req-4"
     },
     {
       "id": "Req-5",
@@ -258,7 +291,7 @@
       "id": "Req-12",
       "kind": "requirement",
       "number": "12",
-      "title": "L'applicazione non modifica i documenti",
+      "title": "L'applicazione non modifica i requisiti e gli ADR",
       "attrs": {
         "Priorità": "alta",
         "Stato": "🟡 proposto"
@@ -288,9 +321,9 @@
       "id": "Req-15",
       "kind": "requirement",
       "number": "15",
-      "title": "Il modello concettuale è fuori dall'ambito dell'applicazione",
+      "title": "L'utente può visualizzare e modificare i diagrammi",
       "attrs": {
-        "Priorità": "bassa",
+        "Priorità": "media",
         "Stato": "🟡 proposto"
       }
     },
@@ -374,12 +407,86 @@
         {
           "id": "ADR-002/D5",
           "n": 5,
-          "title": "Nessuna risorsa esterna"
+          "title": "Le risorse sono locali quando possibile"
         },
         {
           "id": "ADR-002/D6",
           "n": 6,
           "title": "Il client e il server comunicano con richieste HTTP e un canale di notifiche"
+        }
+      ]
+    },
+    {
+      "id": "ADR-003",
+      "kind": "adr",
+      "number": "003",
+      "title": "I diagrammi sono disegnati con JointJS",
+      "attrs": {
+        "Stato": "🟡 proposto",
+        "Data": "2026-11-06",
+        "Correlato": "[Req-3](../requirements.md#req-3), [Req-4](../requirements.md#req-4), [Req-5](../requirements.md#req-5), [Req-5.1](../requirements.md#req-5.1), [Req-16](../requirements.md#req-16)",
+        "Presuppone": "[ADR-1](./ADR-001-posizionamento-nodi-tramite-annotazioni.md), [ADR-2](./ADR-002-server-locale-e-browser.md)"
+      },
+      "decisions": [
+        {
+          "id": "ADR-003/D1",
+          "n": 1,
+          "title": "La vista grafica usa JointJS core"
+        },
+        {
+          "id": "ADR-003/D2",
+          "n": 2,
+          "title": "Il router  si usa solo dove serve"
+        },
+        {
+          "id": "ADR-003/D3",
+          "n": 3,
+          "title": "La libreria resta dietro un confine"
+        }
+      ]
+    },
+    {
+      "id": "ADR-004",
+      "kind": "adr",
+      "number": "004",
+      "title": "I diagrammi si visualizzano e si modificano con archyne incorporato",
+      "attrs": {
+        "Stato": "🟡 proposto",
+        "Data": "2026-11-07",
+        "Decisore": "PO",
+        "Correlato": "[Req-12](../requirements.md#req-12), [Req-13](../requirements.md#req-13), [Req-4](../requirements.md#req-4), [Req-4.3](../requirements.md#req-4.3), [Req-15](../requirements.md#req-15), [ADR-3](./ADR-003-libreria-diagrammi-jointjs.md)",
+        "Presuppone": "[ADR-2](./ADR-002-server-locale-e-browser.md)"
+      },
+      "decisions": [
+        {
+          "id": "ADR-004/D1",
+          "n": 1,
+          "title": "L'interfaccia è di VisualSpec; archyne è usato solo per modificare i diagrammi"
+        },
+        {
+          "id": "ADR-004/D2",
+          "n": 2,
+          "title": "Archyne è incorporato in un iframe nel suo modo incorporato"
+        },
+        {
+          "id": "ADR-004/D3",
+          "n": 3,
+          "title": "Il server legge e scrive i diagrammi"
+        },
+        {
+          "id": "ADR-004/D4",
+          "n": 4,
+          "title": "Il contratto con archyne è solo il protocollo e il testo del diagramma"
+        },
+        {
+          "id": "ADR-004/D5",
+          "n": 5,
+          "title": "La vista documento disegna i diagrammi con "
+        },
+        {
+          "id": "ADR-004/D6",
+          "n": 6,
+          "title": "Archyne viene dal fork del PO"
         }
       ]
     }
@@ -410,6 +517,12 @@
       "type": "citazione"
     },
     {
+      "key": "Req-2.1>citazione>Req-4.3",
+      "from": "Req-2.1",
+      "to": "Req-4.3",
+      "type": "citazione"
+    },
+    {
       "key": "Req-2.1>citazione>Req-14",
       "from": "Req-2.1",
       "to": "Req-14",
@@ -428,9 +541,69 @@
       "type": "citazione"
     },
     {
+      "key": "Req-3.2>citazione>Req-4.2",
+      "from": "Req-3.2",
+      "to": "Req-4.2",
+      "type": "citazione"
+    },
+    {
       "key": "Req-3.2>citazione>Req-1.3",
       "from": "Req-3.2",
       "to": "Req-1.3",
+      "type": "citazione"
+    },
+    {
+      "key": "Req-4>citazione>Req-14",
+      "from": "Req-4",
+      "to": "Req-14",
+      "type": "citazione"
+    },
+    {
+      "key": "Req-4>citazione>Req-3",
+      "from": "Req-4",
+      "to": "Req-3",
+      "type": "citazione"
+    },
+    {
+      "key": "Req-4>citazione>Req-4.3",
+      "from": "Req-4",
+      "to": "Req-4.3",
+      "type": "citazione"
+    },
+    {
+      "key": "Req-4>citazione>Req-15",
+      "from": "Req-4",
+      "to": "Req-15",
+      "type": "citazione"
+    },
+    {
+      "key": "Req-4.1>citazione>Req-4",
+      "from": "Req-4.1",
+      "to": "Req-4",
+      "type": "citazione"
+    },
+    {
+      "key": "Req-4.2>citazione>Req-3.2",
+      "from": "Req-4.2",
+      "to": "Req-3.2",
+      "type": "citazione"
+    },
+    {
+      "key": "Req-4.2>citazione>Req-4",
+      "from": "Req-4.2",
+      "to": "Req-4",
+      "type": "citazione"
+    },
+    {
+      "key": "Req-4.3>citazione>Req-15",
+      "from": "Req-4.3",
+      "to": "Req-15",
+      "type": "citazione"
+    },
+    {
+      "key": "Req-4.3>citazione>Req-9.1",
+      "from": "Req-4.3",
+      "to": "Req-9.1",
       "type": "citazione"
     },
     {
@@ -458,9 +631,33 @@
       "type": "citazione"
     },
     {
+      "key": "Req-12>citazione>Req-15",
+      "from": "Req-12",
+      "to": "Req-15",
+      "type": "citazione"
+    },
+    {
       "key": "Req-13>citazione>Req-5.1",
       "from": "Req-13",
       "to": "Req-5.1",
+      "type": "citazione"
+    },
+    {
+      "key": "Req-13>citazione>Req-15",
+      "from": "Req-13",
+      "to": "Req-15",
+      "type": "citazione"
+    },
+    {
+      "key": "Req-15>citazione>Req-4",
+      "from": "Req-15",
+      "to": "Req-4",
+      "type": "citazione"
+    },
+    {
+      "key": "Req-15>citazione>Req-4.3",
+      "from": "Req-15",
+      "to": "Req-4.3",
       "type": "citazione"
     },
     {
@@ -542,15 +739,33 @@
       "type": "presuppone"
     },
     {
+      "key": "ADR-002>citazione>Req-15",
+      "from": "ADR-002",
+      "to": "Req-15",
+      "type": "citazione"
+    },
+    {
       "key": "ADR-002/D2>citazione>Req-7",
       "from": "ADR-002/D2",
       "to": "Req-7",
       "type": "citazione"
     },
     {
+      "key": "ADR-002/D3>citazione>ADR-004/D3",
+      "from": "ADR-002/D3",
+      "to": "ADR-004/D3",
+      "type": "citazione"
+    },
+    {
       "key": "ADR-002/D5>citazione>Req-6",
       "from": "ADR-002/D5",
       "to": "Req-6",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-002/D5>citazione>ADR-004",
+      "from": "ADR-002/D5",
+      "to": "ADR-004",
       "type": "citazione"
     },
     {
@@ -563,6 +778,216 @@
       "key": "ADR-002>citazione>ADR-002/D3",
       "from": "ADR-002",
       "to": "ADR-002/D3",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-003>correlato>Req-3",
+      "from": "ADR-003",
+      "to": "Req-3",
+      "type": "correlato"
+    },
+    {
+      "key": "ADR-003>correlato>Req-4",
+      "from": "ADR-003",
+      "to": "Req-4",
+      "type": "correlato"
+    },
+    {
+      "key": "ADR-003>correlato>Req-5",
+      "from": "ADR-003",
+      "to": "Req-5",
+      "type": "correlato"
+    },
+    {
+      "key": "ADR-003>correlato>Req-5.1",
+      "from": "ADR-003",
+      "to": "Req-5.1",
+      "type": "correlato"
+    },
+    {
+      "key": "ADR-003>correlato>Req-16",
+      "from": "ADR-003",
+      "to": "Req-16",
+      "type": "correlato"
+    },
+    {
+      "key": "ADR-003>presuppone>ADR-001",
+      "from": "ADR-003",
+      "to": "ADR-001",
+      "type": "presuppone"
+    },
+    {
+      "key": "ADR-003>presuppone>ADR-002",
+      "from": "ADR-003",
+      "to": "ADR-002",
+      "type": "presuppone"
+    },
+    {
+      "key": "ADR-003>citazione>ADR-004",
+      "from": "ADR-003",
+      "to": "ADR-004",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-003/D1>citazione>Req-5",
+      "from": "ADR-003/D1",
+      "to": "Req-5",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-003/D1>citazione>ADR-004",
+      "from": "ADR-003/D1",
+      "to": "ADR-004",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-003/D2>citazione>Req-16",
+      "from": "ADR-003/D2",
+      "to": "Req-16",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-003/D3>citazione>ADR-001",
+      "from": "ADR-003/D3",
+      "to": "ADR-001",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-003>citazione>ADR-003/D2",
+      "from": "ADR-003",
+      "to": "ADR-003/D2",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-004>correlato>Req-12",
+      "from": "ADR-004",
+      "to": "Req-12",
+      "type": "correlato"
+    },
+    {
+      "key": "ADR-004>correlato>Req-13",
+      "from": "ADR-004",
+      "to": "Req-13",
+      "type": "correlato"
+    },
+    {
+      "key": "ADR-004>correlato>Req-4",
+      "from": "ADR-004",
+      "to": "Req-4",
+      "type": "correlato"
+    },
+    {
+      "key": "ADR-004>correlato>Req-4.3",
+      "from": "ADR-004",
+      "to": "Req-4.3",
+      "type": "correlato"
+    },
+    {
+      "key": "ADR-004>correlato>Req-15",
+      "from": "ADR-004",
+      "to": "Req-15",
+      "type": "correlato"
+    },
+    {
+      "key": "ADR-004>correlato>ADR-003",
+      "from": "ADR-004",
+      "to": "ADR-003",
+      "type": "correlato"
+    },
+    {
+      "key": "ADR-004>presuppone>ADR-002",
+      "from": "ADR-004",
+      "to": "ADR-002",
+      "type": "presuppone"
+    },
+    {
+      "key": "ADR-004/D1>citazione>ADR-002",
+      "from": "ADR-004/D1",
+      "to": "ADR-002",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-004/D1>citazione>Req-4",
+      "from": "ADR-004/D1",
+      "to": "Req-4",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-004/D1>citazione>Req-4.3",
+      "from": "ADR-004/D1",
+      "to": "Req-4.3",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-004/D1>citazione>ADR-003",
+      "from": "ADR-004/D1",
+      "to": "ADR-003",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-004/D2>citazione>ADR-004/D6",
+      "from": "ADR-004/D2",
+      "to": "ADR-004/D6",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-004/D2>citazione>ADR-002/D3",
+      "from": "ADR-004/D2",
+      "to": "ADR-002/D3",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-004/D3>citazione>Req-13",
+      "from": "ADR-004/D3",
+      "to": "Req-13",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-004/D3>citazione>ADR-002/D6",
+      "from": "ADR-004/D3",
+      "to": "ADR-002/D6",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-004/D3>citazione>Req-12",
+      "from": "ADR-004/D3",
+      "to": "Req-12",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-004/D3>citazione>ADR-002/D3",
+      "from": "ADR-004/D3",
+      "to": "ADR-002/D3",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-004/D4>citazione>ADR-004/D2",
+      "from": "ADR-004/D4",
+      "to": "ADR-004/D2",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-004/D5>citazione>Req-4.3",
+      "from": "ADR-004/D5",
+      "to": "Req-4.3",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-004/D5>citazione>ADR-004/D6",
+      "from": "ADR-004/D5",
+      "to": "ADR-004/D6",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-004>citazione>ADR-002/D5",
+      "from": "ADR-004",
+      "to": "ADR-002/D5",
+      "type": "citazione"
+    },
+    {
+      "key": "ADR-004>citazione>ADR-004/D3",
+      "from": "ADR-004",
+      "to": "ADR-004/D3",
       "type": "citazione"
     },
     {
@@ -611,6 +1036,24 @@
       "key": "Req-3>contenimento>Req-3.2",
       "from": "Req-3",
       "to": "Req-3.2",
+      "type": "contenimento"
+    },
+    {
+      "key": "Req-4>contenimento>Req-4.1",
+      "from": "Req-4",
+      "to": "Req-4.1",
+      "type": "contenimento"
+    },
+    {
+      "key": "Req-4>contenimento>Req-4.2",
+      "from": "Req-4",
+      "to": "Req-4.2",
+      "type": "contenimento"
+    },
+    {
+      "key": "Req-4>contenimento>Req-4.3",
+      "from": "Req-4",
+      "to": "Req-4.3",
       "type": "contenimento"
     },
     {

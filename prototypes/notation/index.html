@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<title>Prototipo notazione</title>
+<style>
+  body { margin: 0; font: 13px system-ui, sans-serif; display: grid; grid-template-rows: auto 1fr; height: 100vh; }
+  header { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 6px 10px; border-bottom: 1px solid #ccc; background: #fafafa; }
+  header label { white-space: nowrap; }
+  #wrap { overflow: auto; background: #fff; min-width: 0; min-height: 0; }
+  .sim { color: #a15c00; }
+</style>
+</head>
+<body>
+<header>
+  <b id="title"></b>
+  <label>Vista <select id="view"></select></label>
+  <span id="allOpts"><label><input type="checkbox" id="showReq" checked> requisiti</label> <label><input type="checkbox" id="showAdr" checked> ADR</label></span>
+  <label>Notazione <select id="notation"><option value="plain">semplice</option><option value="sysml">SysML</option></select></label>
+  <label><input type="checkbox" id="cit" checked> citazioni</label>
+  <label><input type="checkbox" id="fit" checked> adatta alla finestra</label>
+  <label class="sim" id="satLabel"><input type="checkbox" id="sat"> Correlato ADR→requisito come «satisfy» (simulazione)</label>
+</header>
+<div id="wrap"><div id="paper"></div></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
