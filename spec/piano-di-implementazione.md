@@ -1,0 +1,170 @@
+# Piano di implementazione
+
+Questo piano ordina il lavoro per passare dallo scheletro del repository (ADR-010) a una prima versione pubblicabile.
+Le tappe seguono le dipendenze tra le parti: prima il nucleo, che non dipende da nient'altro, poi il server che lo
+espone, poi il client che lo mostra, infine le funzioni che scrivono (layout, diagrammi) e la distribuzione.
+
+Ogni tappa termina con il codice provato e i documenti aggiornati (vedi "Regole comuni"). Le dimensioni sono relative
+(S piccola, M media, L grande) e servono solo a confrontare le tappe tra loro.
+
+## Prima di iniziare: azioni del PO
+
+Alcuni passi dipendono da azioni che solo il PO può fare. Nessuna blocca le prime tappe.
+
+| Azione | Serve per | Tappa |
+|---|---|---|
+| Portare a ✅ accettato gli ADR già approvati (oggi tutti 🟡 proposto) | Sapere su quali decisioni si costruisce | subito |
+| Creare un tag del fork di archyne con il supporto SysML e la release con i pacchetti compilati (ADR-004 D6) | Editor dei diagrammi e `archyne-render` | 7 |
+| Rendere pubblico il repository, riservare il nome `visualspec` su npm, configurare il segreto `NPM_TOKEN` | Pubblicazione | 8 |
+
+## Tappa 0 - Scheletro ✅
+
+Fatta: workspace, quattro pacchetti, server con token e controlli di Host e Origin, client Angular senza zone.js con
+PrimeNG, ESLint con i confini tra pacchetti, Vitest, Playwright, CI e pubblicazione (ADR-010).
+
+## Tappa 1 - Lettura dei documenti (nucleo) · L
+
+Obiettivo: dal testo dei file al **documento letto**, con avvisi, secondo [format.md](./format.md). Solo `core`.
+
+- Scoperta dei file: dato l'elenco dei percorsi, riconoscere documento dei requisiti, ADR, altri markdown e file di
+  diagramma (format.md, sezione 1; Requisito 8.1). Funzione pura: l'elenco lo fornirà il server.
+- Regole comuni: blocchi di attributi con righe di continuazione, separatori, valori di stato (format.md, sezione 2).
+- Documento dei requisiti: titoli, identificatori, gerarchia per prefisso, attributi; avvisi per duplicati e titoli
+  non riconosciuti (format.md, sezione 3; Requisiti 1.1, 1.2, 1.3).
+- ADR: numero dal nome del file, attributi, sezioni con i sinonimi, i quattro formati di decisione, addendum che
+  continuano la numerazione (format.md, sezione 4; Requisiti 2.1, 2.2, 2.3).
+- Riferimenti grezzi: link (solo la destinazione), identificatori nel testo con le regole su `Dn`, attributi di
+  relazione (format.md, sezione 6), cercati solo nei token di testo e nei link (ADR-006 D1).
+- Avvisi con file e riga, lettura che non lancia mai eccezioni (Requisito 14; ADR-006 D3).
+
+Verifica:
+- casi di prova: i documenti di `spec/`, gli esempi della proposal estratti dai blocchi di codice, un caso costruito
+  per ogni avviso (ADR-006 D5);
+- un risultato atteso salvato per `spec/` (test di non regressione);
+- lettura degli ADR di SAFE come prova realistica, in sola lettura e solo se presenti sulla macchina: non si
+  copiano nel repository.
+
+## Tappa 2 - Risoluzione e proiezione (nucleo) · M
+
+Obiettivo: dal progetto letto alle **viste** di model.md, sezione 5. Solo `core`.
+
+- Risoluzione: normalizzazione degli identificatori, riferimenti risolti e non risolti con avvisi, relazioni
+  tipizzate con i tipi noti e i sinonimi, la relazione tipizzata che nasconde la citazione, ADR superati (Requisiti
+  9, 9.1, 9.2, 9.3).
+- Proiezione delle viste `requirements`, `ADR-NNN` e `all`: nodi esterni in ingresso e in uscita, ADR esterni come
+  nodo unico con l'etichetta delle decisioni, collegamenti uniti con il loro numero, contenimenti (Requisiti 3, 3.1,
+  3.2, 4, 4.1, 4.2).
+- Filtri e citazioni nascoste per impostazione predefinita, insieme ai nodi esterni collegati solo da citazioni
+  (Requisito 11).
+- Ricerca testuale su identificatore, titolo e testo (Requisito 11).
+- I tipi delle viste entrano in `protocol`: sono il contratto della tappa 3.
+
+Verifica: test di proiezione su `spec/` (per esempio la vista di ADR-004 confrontata con quella del prototipo
+`prototypes/notation`) e sul grafo sintetico di 350 elementi, misurandone il tempo (Requisito 16).
+
+## Tappa 3 - Server in sola lettura · M
+
+Obiettivo: il server legge una cartella e risponde alle richieste di ADR-006 D2.
+
+- Adattatore per il file system: elenco dei file, lettura UTF-8 con il BOM ignorato (ADR-006 D4), nessun percorso
+  fuori dal progetto (ADR-002 D3).
+- Selettore delle cartelle quando il comando è avviato senza cartella (ADR-002 D2).
+- API: elenco dei file con stati e avvisi, vista, documento in HTML (riferimenti marcati, segnaposto numerati dei
+  diagrammi, testo Mermaid dei blocchi), dettaglio di un elemento, ricerca.
+- Rendering HTML nel nucleo, con la stessa configurazione di markdown-it della lettura (ADR-006 D1).
+
+Verifica: test delle API su cartelle temporanee; prove di sicurezza (percorsi fuori dal progetto, token, Host,
+Origin); end-to-end con `spec/` come progetto.
+
+## Tappa 4 - Client: guscio e vista grafica · L
+
+Obiettivo: consultare il progetto nel browser, in sola lettura.
+
+- Guscio con PrimeNG: elenco dei file a sinistra (Requisito 4), selettore Grafo / Documento, apertura della vista
+  d'insieme con le sue opzioni.
+- Componente JointJS dietro il confine di ADR-003 D3, con la notazione semplice valutata nel prototipo
+  (Requisito 3.1): identificatore in testa, stato a colori, tipi di relazione distinti dal colore e dall'etichetta
+  (Requisito 9.2).
+- Layout automatico con ELK in un web worker, viste automatiche non salvate (ADR-007 D1 e D2).
+- Navigazione: clic su un nodo esterno, ritorno alla vista precedente, evidenziazione dei nodi collegati (Requisiti 4
+  e 10).
+
+**Controllo delle prestazioni, da fare appena la vista grafica disegna il grafo grande.** Trascinare il nodo più
+collegato del grafo sintetico con il pannello di dettaglio aperto. L'obiettivo è 60 fotogrammi al secondo, con i
+collegamenti instradati come in ADR-003 D2 e gli eventi di JointJS fuori dal rilevamento dei cambiamenti di Angular
+(ADR-005 D3). Se non si raggiunge, si rivedono questi ADR prima di proseguire.
+
+Verifica: test dei componenti; end-to-end di navigazione su `spec/`; la misura di prestazioni registrata in un test
+Playwright ripetibile.
+
+## Tappa 5 - Client: vista documento, dettaglio, ricerca e filtri · M
+
+- Vista documento: HTML ricevuto dal server, ripulito prima dell'inserimento (ADR-005), riferimenti cliccabili,
+  passaggio tra vista documento e vista grafica sullo stesso elemento (Requisito 4.3). I diagrammi qui sono ancora
+  segnaposto con il testo Mermaid: si disegnano nella tappa 7.
+- Pannello di dettaglio con testo, attributi, relazioni in ingresso e in uscita e citazioni sempre elencate
+  (Requisiti 10 e 11).
+- Ricerca, filtri, elenco degli avvisi con passaggio all'elemento coinvolto (Requisiti 11 e 14).
+
+Verifica: end-to-end dei percorsi principali di consultazione.
+
+## Tappa 6 - Layout salvato e modifica delle frecce · L
+
+- File `visualspec.layout`: lettura tollerante con avvisi, scrittura deterministica e raggruppata, voci orfane
+  conservate e comando per eliminarle (ADR-001; Requisito 5.1).
+- Vista fissata per intero alla prima modifica, ripristino del layout automatico (ADR-007 D2).
+- Posizionamento incrementale degli elementi nuovi in una vista fissata (ADR-007 D3).
+- Modifica delle frecce, livello 1: snodi, ancoraggi, percorso diretto od ortogonale, `manhattan` solo alla fine del
+  trascinamento (ADR-003 D2; ADR-007 D4; Requisito 5).
+
+Verifica: test del formato del file; casi dedicati al posizionamento incrementale (figli aggiunti, nodi isolati,
+viste dense); end-to-end che sposta un nodo, riavvia il server e ritrova la posizione.
+
+## Tappa 7 - Aggiornamento automatico e diagrammi · L
+
+Aggiornamento automatico (ADR-008):
+- osservazione con chokidar, raggruppamento degli eventi, opzione `--poll`;
+- riconoscimento delle proprie scritture tramite l'impronta del contenuto;
+- WebSocket con token e controllo di Origin, messaggi `progetto`, `layout`, `diagramma`;
+- il client richiede di nuovo solo ciò che mostra e mantiene vista e selezione (Requisito 13).
+
+Diagrammi (ADR-004; Requisito 15), dopo la release del fork:
+- archyne servito dal server e incorporato in un iframe con il suo protocollo di messaggi;
+- file `.mermaid`: apertura, salvataggio, creazione;
+- blocchi nei documenti: scrittura per blocco con il controllo sul testo di partenza, fine riga preservati, conflitti
+  (ADR-004 D3; ADR-006 D4);
+- disegno dei diagrammi nella vista documento con `archyne-render` (ADR-004 D5).
+
+Verifica: end-to-end con modifiche ai file durante l'uso, con più schede aperte, e con conflitti su un blocco; test
+che una scrittura di blocco lascia il resto del file identico byte per byte.
+
+## Tappa 8 - Prima versione pubblicata · S
+
+- File delle licenze di terze parti nel pacchetto (ADR-009 D2), README per npm.
+- Verifica finale delle prestazioni con il grafo grande e con gli ADR di SAFE (Requisito 16).
+- Prova della pipeline di pubblicazione e prima versione `0.1.0` su npm (ADR-009 D3 e D4).
+
+## Cosa si può fare in parallelo
+
+- Le tappe 1 e 2 (nucleo) e la parte del guscio della tappa 4 sono indipendenti, se il client lavora su risposte di
+  prova costruite con i tipi di `protocol`.
+- La preparazione della release del fork di archyne può avvenire in qualunque momento prima della tappa 7.
+- L'aggiornamento automatico (prima metà della tappa 7) dipende solo dalla tappa 3 e può essere anticipato.
+
+## Rischi principali
+
+| Rischio | Dove emerge | Come si affronta |
+|---|---|---|
+| Trascinamento lento sul grafo grande | Tappa 4 | Misura appena possibile; regole di ADR-003 D2 e ADR-005 D3; se non bastano, si rivedono gli ADR |
+| Il posizionamento incrementale produce viste disordinate | Tappa 6 | Casi di prova dedicati; ripristino del layout automatico sempre disponibile |
+| Comportamenti di archyne incorporato non previsti (rete, gestione dei file) | Tappa 7 | Prova rapida dell'iframe appena esiste la release del fork, prima del resto della tappa |
+| Documenti reali che il formato non prevede | Tappa 1 | Prova con gli ADR di SAFE; le differenze si discutono e finiscono in format.md |
+| Dipendenze in rapida evoluzione (Angular, PrimeNG, TypeScript 7) | Sempre | Versioni fissate nel `package-lock.json`, aggiornamenti pianificati (ADR-005) |
+
+## Regole comuni a ogni tappa
+
+- Test unitari per ogni regola nuova, e almeno un percorso end-to-end per ogni funzione visibile all'utente.
+- `npm run lint`, `npm run typecheck`, `npm test` e `npm run test:e2e` verdi prima di chiudere la tappa.
+- Se l'implementazione mostra che un requisito o un ADR va cambiato, si cambia prima il documento e poi il codice
+  (CLAUDE.md). I requisiti realizzati passano a 🟢 implementato.
+- I documenti di `spec/` restano conformi al formato: sono anche casi di prova.
