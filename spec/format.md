@@ -18,11 +18,17 @@ In una cartella di progetto:
   - `NNNN-descrizione.md`, ad esempio `0001-autenticazione.md`.
 
   Gli altri file della cartella `adr/` (es. un registro delle modifiche) non sono ADR e vengono ignorati.
+- i diagrammi del modello sono i file `*.mermaid` nella cartella di `requirements.md` e nelle sue sottocartelle,
+  escluse quelle nascoste (il cui nome inizia con `.`). Ognuno contiene un diagramma in sintassi
+  [Mermaid](https://mermaid.js.org/); il contenuto non è definito da questo documento.
 
 ```
 progetto/
 └── spec/
     ├── requirements.md
+    ├── model/
+    │   ├── analisi.mermaid
+    │   └── design.mermaid
     └── adr/
         ├── ADR-001-autenticazione.md
         └── ADR-002-autenticazione-due-fattori.md

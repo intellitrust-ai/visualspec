@@ -4,11 +4,11 @@
 
 Nell'ambito dello sviluppo del software, uno dei processi che si seguono prevede:
 - la definizione dei requisiti -> requirements.md
-- la costruzione di un modello concettuale (analisi) -> model.md
+- la costruzione di un modello concettuale (analisi) -> diagrammi *.mermaid
 - una serie di decisioni architetturali (ADR) -> spec/adr/*.md
-- l'evoluzione del modello per incorporare le decisioni -> model.md
+- l'evoluzione del modello per incorporare le decisioni (design) -> diagrammi *.mermaid
 
-I requisiti e gli ADR sono documenti divisi per elementi, mentre il modello è un documento unico.
+I requisiti e gli ADR sono documenti divisi per elementi, mentre il modello è formato da uno o più diagrammi.
 
 Il documento dei requisiti è scritto in linguaggio naturale, e di solito è molto lungo.
 È diviso in elementi, ognuno dei quali è un requisito con un identificatore, un titolo, una serie di attributi
@@ -146,3 +146,5 @@ in maniera visuale come fa ad esempio il tool di visualizzazione dei modelli Sys
 Se ci sono rimandi tra requisiti e ADR, il tool li mostrerà in maniera chiara, con link e riferimenti incrociati.
 Inoltre, il tool permetterà di visualizzare le relazioni tra i requisiti e gli ADR, in modo da facilitare la comprensione
 del contesto e delle decisioni prese.
+Il tool permetterà anche di visualizzare e modificare il modello, con i suoi diagrammi UML o SysML (file .mermaid),
+così che requisiti, decisioni e modello siano consultabili nello stesso strumento.

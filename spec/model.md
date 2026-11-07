@@ -11,8 +11,8 @@ VisualSpec trasforma i documenti di un progetto in viste grafiche, in quattro pa
 1. **lettura**: i documenti vengono letti e scomposti in elementi (requisiti, ADR, decisioni) e in riferimenti
    grezzi, cioè i punti del testo che citano un altro elemento;
 2. **risoluzione**: i riferimenti vengono collegati agli elementi che indicano e diventano relazioni;
-3. **proiezione**: elementi e relazioni diventano nodi e collegamenti di una vista (la vista principale o la vista di
-   dettaglio di un ADR);
+3. **proiezione**: elementi e relazioni diventano nodi e collegamenti di una vista (la vista di un documento o la
+   vista d'insieme);
 4. **disposizione**: a ogni nodo e collegamento viene applicato il layout salvato, oppure un layout automatico se non
    ce n'è uno.
 
@@ -20,106 +20,43 @@ Ogni anomalia incontrata in questi passi produce un avviso. Quando un documento 
 ripetuti; il layout salvato resta valido perché è legato agli identificatori degli elementi.
 
 I documenti sono di sola lettura (Requisito 12): elementi, riferimenti, relazioni e viste sono interamente ricavati
-dai documenti. L'unico stato che l'applicazione conserva e scrive è il layout.
+dai documenti. L'unico stato che l'applicazione conserva e scrive è il layout; scrive inoltre i diagrammi del
+modello, che però non interpreta.
 
 ```mermaid
-classDiagram
-direction LR
+flowchart LR
+  Documenti[("Documenti del progetto<br>requirements.md, adr/*.md")]
+  Lettura["1. Lettura"]
+  Grezzi["Elementi e riferimenti grezzi"]
+  Risoluzione["2. Risoluzione"]
+  Relazioni["Elementi e relazioni"]
+  Proiezione["3. Proiezione"]
+  Viste["Nodi e collegamenti di una vista"]
+  Disposizione["4. Disposizione"]
+  Layout[("visualspec.layout")]
+  Disegno["Vista disegnata"]
+  Avvisi["Avvisi"]
 
-class Progetto {
-  cartella
-}
-class Documento {
-  <<astratto>>
-  percorso
-}
-class DocumentoRequisiti
-class DocumentoADR
-class Elemento {
-  <<astratto>>
-  identificatore
-  titolo
-  testo
-  origine
-}
-class Requisito {
-  numero
-  priorità
-  stato
-}
-class ADR {
-  numero
-  stato
-  superato
-}
-class Decisione {
-  numero
-}
-class Sezione {
-  tipo
-  titolo
-  testo
-}
-class Attributo {
-  nome
-  valore
-  valoreRiconosciuto
-}
-class Riferimento {
-  forma
-  destinazione
-  posizione
-}
-class Relazione {
-  tipo
-}
-class Vista {
-  identificatore
-}
-class Nodo
-class Collegamento
-class Layout
-class Avviso {
-  tipo
-  messaggio
-  posizione
-}
-
-Progetto "1" *-- "0..1" DocumentoRequisiti
-Progetto "1" *-- "*" DocumentoADR
-Progetto "1" *-- "1" Layout
-Progetto "1" *-- "*" Avviso
-Documento <|-- DocumentoRequisiti
-Documento <|-- DocumentoADR
-DocumentoRequisiti "1" *-- "*" Requisito
-DocumentoADR "1" *-- "1" ADR
-ADR "1" *-- "*" Sezione
-ADR "1" *-- "*" Decisione
-Elemento <|-- Requisito
-Elemento <|-- ADR
-Elemento <|-- Decisione
-Elemento "1" *-- "*" Attributo
-Elemento "1" *-- "*" Riferimento
-Requisito "0..1" -- "*" Requisito : padre
-Riferimento "*" --> "0..1" Elemento : risolto in
-Relazione "*" --> "1" Elemento : origine
-Relazione "*" --> "1" Elemento : destinazione
-Relazione "1" o-- "1..*" Riferimento : derivata da
-Vista "1" *-- "*" Nodo
-Vista "1" *-- "*" Collegamento
-Nodo "*" --> "1" Elemento : rappresenta
-Collegamento "*" --> "1" Relazione : rappresenta
-Layout "1" *-- "*" Vista : disposizione di
+  Documenti --> Lettura --> Grezzi --> Risoluzione --> Relazioni --> Proiezione --> Viste --> Disposizione --> Disegno
+  Layout --> Disposizione
+  Disposizione -. "spostamenti dell'utente" .-> Layout
+  Lettura -.-> Avvisi
+  Risoluzione -.-> Avvisi
 ```
 
 ## 2. Progetto e documenti
 
 **Progetto**: la cartella scelta dall'utente (Requisiti 7 e 8). Un solo progetto è aperto alla volta. Contiene al
-più un documento dei requisiti, zero o più documenti ADR, il layout e gli avvisi correnti.
+più un documento dei requisiti, zero o più documenti ADR, zero o più diagrammi del modello, il layout e gli avvisi
+correnti.
 
 **Documento**: un file del progetto letto dall'applicazione, identificato dal suo percorso relativo alla cartella.
 È un documento dei requisiti (`requirements.md`) oppure un documento ADR (un file della cartella `adr/` il cui nome
 inizia con un numero di ADR). La posizione dei documenti è definita in [format.md](./format.md), sezione 1.
+
+**Diagramma**: un file `.mermaid` del progetto, parte del modello (Requisito 15). L'applicazione non lo
+interpreta: lo passa così com'è all'editor del modello e ne salva le modifiche (ADR-004). Non contiene elementi e non
+partecipa alla lettura, alla risoluzione e alla proiezione descritte in questo documento.
 
 ## 3. Elementi
 
@@ -151,6 +88,69 @@ Un ADR può non avere decisioni riconoscibili.
 scritto e, per gli attributi noti (priorità, stato), il **valore riconosciuto**. Un attributo il cui valore contiene
 riferimenti è un **attributo di relazione**.
 
+```mermaid
+classDiagram
+  direction LR
+
+  class Progetto {
+    cartella
+  }
+  class Documento {
+    <<abstract>>
+    percorso
+  }
+  class DocumentoRequisiti
+  class DocumentoADR
+  class Diagramma {
+    percorso
+  }
+  class Elemento {
+    <<abstract>>
+    identificatore
+    titolo
+    testo
+    posizione
+  }
+  class Requisito {
+    numero
+    priorità
+    stato
+  }
+  class ADR {
+    numero
+    stato
+    superato
+  }
+  class Decisione {
+    numero
+  }
+  class Sezione {
+    tipo
+    titolo
+    testo
+  }
+  class Attributo {
+    nome
+    valore
+    valoreRiconosciuto
+  }
+
+  Progetto "1" *-- "0..1" DocumentoRequisiti
+  Progetto "1" *-- "*" DocumentoADR
+  Progetto "1" *-- "*" Diagramma
+  Documento <|-- DocumentoRequisiti
+  Documento <|-- DocumentoADR
+  DocumentoRequisiti "1" *-- "*" Requisito
+  DocumentoADR "1" *-- "1" ADR
+  ADR "1" *-- "*" Sezione
+  ADR "1" *-- "*" Decisione
+  Elemento <|-- Requisito
+  Elemento <|-- ADR
+  Elemento <|-- Decisione
+  Elemento "1" *-- "*" Attributo
+  Requisito "0..1" -- "*" Requisito : padre
+```
+
 ## 4. Riferimenti e relazioni
 
 **Riferimento**: un punto del testo o di un attributo di un elemento che cita un altro elemento. Ha:
@@ -174,20 +174,63 @@ Regole:
 - la gerarchia dei requisiti non è una relazione di questo tipo: è un **contenimento**, rappresentato a parte
   (Requisito 3.2).
 
+```mermaid
+classDiagram
+  direction LR
+
+  class Elemento {
+    <<abstract>>
+    identificatore
+  }
+  class Riferimento {
+    forma
+    destinazione
+    posizione
+    attributoDiRelazione
+  }
+  class Relazione {
+    tipo
+  }
+  class Contenimento
+  class Avviso {
+    tipo
+    messaggio
+    posizione
+  }
+
+  Elemento "1" *-- "*" Riferimento : contiene
+  Riferimento "*" --> "0..1" Elemento : risolto in
+  Relazione "*" --> "1" Elemento : origine
+  Relazione "*" --> "1" Elemento : destinazione
+  Relazione "1" o-- "1..*" Riferimento : derivata da
+  Contenimento "*" --> "1" Elemento : contenitore
+  Contenimento "*" --> "1" Elemento : contenuto
+  Avviso "*" --> "0..1" Elemento : riguarda
+```
+
 ## 5. Viste
 
 **Vista**: una rappresentazione grafica di una parte degli elementi. Ha un identificatore:
-- `main` per la **vista principale** (Requisito 3), che contiene un nodo per ogni requisito e per ogni ADR;
-- `ADR-NNN` per la **vista di dettaglio** di un ADR con più di una decisione (Requisito 4), che contiene un nodo per
-  ogni decisione dell'ADR e un nodo di collegamento per ogni elemento esterno in relazione con una di esse.
+- `requirements` per la **vista del documento dei requisiti** (Requisito 4.2): un nodo per ogni requisito;
+- `ADR-NNN` per la **vista di un ADR** (Requisito 4.1): un nodo per l'ADR e uno per ogni sua decisione;
+- `all` per la **vista d'insieme** (Requisito 3): un nodo per ogni requisito e/o per ogni ADR, secondo le opzioni
+  scelte. Le decisioni non hanno nodi. Le opzioni non cambiano l'identificatore: la vista ha un solo layout.
 
-**Nodo**: la rappresentazione di un elemento in una vista. Nella vista principale il nodo di un ADR ha un
-**compartimento** con una riga per ogni sua decisione (Requisito 3.1). Un **nodo di collegamento** rappresenta, in
-una vista di dettaglio, un elemento che appartiene a un'altra vista, e porta a quella vista.
+Le viste dei documenti contengono anche i nodi esterni.
 
-**Collegamento**: la rappresentazione di una relazione o di un contenimento in una vista. Nella vista principale un
-collegamento che riguarda una decisione si aggancia alla riga della decisione nel compartimento del nodo dell'ADR.
-Ogni collegamento ha una **chiave** stabile `origine>tipo>destinazione`, usata dal layout.
+**Nodo**: la rappresentazione di un elemento in una vista. Un **nodo esterno** rappresenta, nella vista di un
+documento, un elemento di un altro documento in relazione (in uscita o in ingresso) con un elemento della vista, e
+porta alla vista del suo documento. Un ADR esterno è sempre un unico nodo, anche quando la relazione riguarda una
+sua decisione.
+
+**Collegamento**: la rappresentazione in una vista di una o più relazioni, oppure di un contenimento. Ogni relazione
+è proiettata sui nodi che rappresentano la sua origine e la sua destinazione, oppure, se un estremo è una decisione
+senza nodo nella vista, sul nodo del suo ADR. Le relazioni dello stesso tipo proiettate sugli stessi due nodi
+formano un solo collegamento, che ne indica il numero; se riguardano decisioni di un ADR senza nodo, ne indica gli
+identificatori. I contenimenti sono la gerarchia dei requisiti e, nella vista di un ADR, il legame tra l'ADR e le sue
+decisioni.
+Ogni collegamento ha una **chiave** stabile `origine>tipo>destinazione`, formata con gli identificatori dei due nodi
+e usata dal layout.
 
 ## 6. Layout
 
@@ -199,6 +242,69 @@ vista contiene:
 Il layout può contenere voci di elementi o collegamenti che non esistono più: vengono conservate finché l'utente non
 le elimina (Requisito 5.1). I nodi senza posizione salvata ricevono una posizione automatica, senza spostare gli altri.
 
+```mermaid
+classDiagram
+  direction LR
+
+  class Vista {
+    identificatore
+  }
+  class TipoVista {
+    <<enumeration>>
+    requirements
+    ADR-NNN
+    all
+  }
+  class Nodo {
+    esterno
+  }
+  class Collegamento {
+    chiave
+    tipo
+    numero
+    decisioni
+  }
+  class Elemento {
+    <<abstract>>
+  }
+  class Relazione
+  class Contenimento
+  class Layout
+  class LayoutVista
+  class PosizioneNodo {
+    x
+    y
+  }
+  class FormaCollegamento {
+    percorso
+    snodi
+    ancoraggi
+  }
+  class StatoConsultazione {
+    vistaCorrente
+    opzioniVistaInsieme
+    cronologia
+    elementoSelezionato
+    ricerca
+    filtri
+  }
+
+  Vista ..> TipoVista
+  Vista "1" *-- "*" Nodo
+  Vista "1" *-- "*" Collegamento
+  Nodo "*" --> "1" Elemento : rappresenta
+  Collegamento "*" --> "2" Nodo : estremi
+  Collegamento "*" --> "0..*" Relazione : rappresenta
+  Collegamento "*" --> "0..1" Contenimento : rappresenta
+  Layout "1" *-- "*" LayoutVista
+  LayoutVista "1" *-- "*" PosizioneNodo
+  LayoutVista "1" *-- "*" FormaCollegamento
+  LayoutVista ..> Vista : identificatore
+  PosizioneNodo ..> Nodo : identificatore elemento
+  FormaCollegamento ..> Collegamento : chiave
+  StatoConsultazione --> Vista : vistaCorrente
+```
+
 ## 7. Avvisi
 
 **Avviso**: un'anomalia rilevata durante la lettura o la risoluzione (Requisito 14). Ha un **tipo** (es. sezione non
@@ -209,7 +315,8 @@ vengono salvati.
 ## 8. Stato della consultazione
 
 Ciò che l'utente sta guardando non fa parte dei documenti né del layout, e non viene salvato:
-- la **vista corrente** e la cronologia di navigazione tra le viste (Requisito 4);
+- la **vista corrente** (un documento, un diagramma o la vista d'insieme con le sue opzioni) e la cronologia di
+  navigazione tra le viste (Requisito 4);
 - l'**elemento selezionato** (Requisito 10);
 - la **ricerca** e i **filtri** attivi (Requisito 11).
 

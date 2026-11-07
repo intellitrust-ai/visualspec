@@ -9,10 +9,11 @@
 ## Contesto
 
 La proposal chiede un'interfaccia web. I requisiti chiedono inoltre che l'applicazione:
-- giri in locale, senza account e senza rete (Requisito 6);
+- giri in locale e senza account, preferendo le risorse locali (Requisito 6);
 - chieda all'avvio la cartella del progetto e permetta di cambiarla (Requisiti 7 e 8);
 - legga i documenti del progetto e ne osservi le modifiche (Requisito 13);
-- scriva nella cartella del progetto il file `visualspec.layout` (Requisito 12, ADR-001).
+- scriva nella cartella del progetto il file `visualspec.layout` (Requisito 12, ADR-001) e i diagrammi del modello
+  (Requisito 15).
 
 Un'interfaccia web nel browser non può fare da sola le ultime due cose in modo affidabile. Serve quindi decidere chi
 accede al file system e come l'interfaccia ci parla.
@@ -65,7 +66,8 @@ stessa macchina. Per questo:
   del client deve presentarlo, altrimenti viene rifiutata;
 - il server rifiuta le richieste con un'intestazione `Host` o `Origin` diversa dalla propria, per difendersi dagli
   attacchi di DNS rebinding;
-- il server legge solo i documenti del progetto e scrive solo `visualspec.layout`: non espone percorsi arbitrari.
+- il server legge solo i documenti del progetto e scrive solo `visualspec.layout` e i diagrammi del modello
+  (ADR-004): non espone percorsi arbitrari.
   L'unica eccezione è il selettore di cartelle, che restituisce solo nomi di cartelle.
 
 ### D4. Porta e browser
@@ -73,10 +75,11 @@ stessa macchina. Per questo:
 Per impostazione predefinita il server usa una porta libera scelta dal sistema e apre il browser sull'indirizzo
 con il token. L'opzione `--port` fissa la porta, l'opzione `--no-open` non apre il browser e stampa l'indirizzo.
 
-### D5. Nessuna risorsa esterna
+### D5. Le risorse sono locali quando possibile
 
-Tutte le risorse del client (codice, stili, caratteri, icone) sono incluse nell'applicazione e servite dal server.
-Nessuna richiesta parte verso la rete (Requisito 6).
+Le risorse del client che possono essere locali (codice, stili, caratteri, icone) sono incluse nell'applicazione e
+servite dal server. Servizi e risorse esterne o in cloud sono ammessi dove servono (Requisito 6), ad esempio quelli
+usati dall'editor del modello (ADR-004).
 
 ### D6. Il client e il server comunicano con richieste HTTP e un canale di notifiche
 

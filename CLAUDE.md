@@ -9,8 +9,8 @@ VisualSpec is at the specification stage: there is no source code, build system,
 - `spec/proposal.md`: context, problem, and proposed solution, plus illustrative examples of the input documents. It defines the goals; requirements and ADRs derive from it.
 - `spec/format.md`: the authority on the input-document format (file layout, requirement and ADR structure, IDs, cross-reference syntax, typed relations). Written for document authors; the proposal examples must conform to it.
 - `spec/requirements.md`: the application's behavior, including how it reacts to non-conforming input. Format rules are not repeated here; requirements cite `format.md` sections.
-- `spec/model.md`: the conceptual model (elements, references, relations, views, layout, warnings) and the read → resolve → project → lay out pipeline. Use its vocabulary in code and ADRs.
-- `spec/adr/ADR-NNN-*.md`: architectural decisions.
+- `spec/model.md`: the conceptual model in prose (elements, references, relations, views, layout, warnings) and the read → resolve → project → lay out pipeline, with Mermaid diagrams embedded as visual support (the prose is authoritative). Use its vocabulary in code and ADRs.
+- `spec/adr/ADR-NNN-*.md`: architectural decisions (001 layout file, 002 local server + browser, 003 JointJS for the requirement/ADR views, 004 archyne embedded for the model).
 
 All spec documents are written in Italian. Keep new spec content (requirements, ADRs, model) in Italian, following the same conventions. The spec documents themselves must follow the formats they define (`requirements.md` and the ADRs double as test fixtures for the parser).
 
@@ -18,11 +18,18 @@ Once a tech stack is chosen, record the build/test/run commands here.
 
 ## What the tool does
 
-VisualSpec is a local server plus a browser UI (ADR-002: a `visualspec [folder]` process bound to 127.0.0.1 with a session token; the domain core is independent of both file system and UI). It is standalone and read-only (no authentication, works offline) and visualizes a project folder's `requirements.md` and ADRs as a node graph, in the style of SysML requirement diagrams:
+VisualSpec is a local server plus a browser UI (ADR-002: a `visualspec [folder]` process bound to 127.0.0.1 with a session token; the domain core is independent of both file system and UI). It is standalone (no authentication; local resources preferred, external/cloud services allowed) and visualizes a project folder's `requirements.md` and ADRs as a node graph, in the style of SysML requirement diagrams. Requirements and ADRs are read-only; the tool writes only `visualspec.layout` and the `.mermaid` model diagrams.
 
-- a main view with requirement nodes and ADR nodes (each ADR lists its decisions in a compartment), linked by cross-references and by the requirement hierarchy;
-- a detail view per ADR with more than one decision, one node per decision;
-- a user-editable layout persisted per view, keyed by element IDs, in a `visualspec.layout` annotation file (ADR-001).
+Navigation is by file: a left-hand list of the project's recognized files (`requirements.md`, ADRs, `*.mermaid` diagrams); selecting one opens its view (Req. 4):
+
+- requirements view (`requirements`): one node per requirement plus the hierarchy as containment;
+- ADR view (`ADR-NNN`): the ADR node plus one node per decision (contained by the ADR);
+- in both, elements of other documents related in either direction are shown as greyed *external nodes* that open their own document's view; an external ADR is always a single node, decision references are labelled on the link;
+- an overview (`all`, Req. 3) toggled from the list, with all requirements and/or all ADRs; ADRs are simple nodes (no decision rows), and same-type relations between the same two nodes merge into one link with a count;
+- a user-editable layout persisted per view, keyed by element IDs, in a `visualspec.layout` annotation file (ADR-001);
+- `*.mermaid` files (anywhere under the `requirements.md` folder, hidden folders excluded) are the project model (UML/SysML), opened and edited with [archyne](../archyne) embedded in an iframe via its `?embed=1` postMessage protocol (ADR-004). The UI shell is ours; archyne is not a library, its fork is not modified, and nothing else in the client depends on it.
+
+The requirement/ADR canvas uses `@joint/core` (ADR-003), independent of archyne: no shared code and no required visual consistency.
 
 ## Where the contracts live
 

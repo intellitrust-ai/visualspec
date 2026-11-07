@@ -8,7 +8,7 @@
 ## Contesto
 
 Il Requisito 5 chiede di ricordare tra un run e l'altro le posizioni dei nodi scelte dall'utente, il formato e gli
-snodi delle frecce e i loro punti di ancoraggio, separatamente per la vista principale e per ogni vista di dettaglio.
+snodi delle frecce e i loro punti di ancoraggio, separatamente per ogni vista (model.md, sezione 5).
 Il Requisito 5.1 chiede che questi dati siano legati agli identificatori degli elementi e che resistano
 all'evoluzione dei documenti. Il Requisito 12 vieta di modificare i documenti dei requisiti e degli ADR.
 
@@ -34,7 +34,8 @@ I dati di layout fanno parte del progetto, quindi devono poter essere versionati
 **Annotazioni dentro i documenti markdown**: commenti HTML (`<!-- ... -->`) nel documento dei requisiti e negli ADR,
 come fa archyne con il file mermaid. Il layout resta vicino agli elementi, ma ogni spostamento di un nodo modifica i
 documenti dell'utente, in contrasto con il Requisito 12, e mescola dati di presentazione con il contenuto. Il layout
-della vista principale, che riguarda elementi di file diversi, non ha inoltre un file naturale in cui stare.
+della vista d'insieme, e quello dei nodi esterni nelle viste dei documenti, riguardano elementi di file diversi e non
+hanno inoltre un file naturale in cui stare.
 
 **Annotazioni in un file di testo dedicato nella cartella del progetto**: stesso stile di annotazioni di archyne, ma in
 un file separato. I documenti non vengono toccati, il file è versionabile e le modifiche producono differenze
@@ -53,11 +54,11 @@ Il file si chiama `visualspec.layout` e si trova nella stessa cartella del docum
 ### D2. Ogni annotazione occupa una riga e descrive un solo elemento di una vista
 
 Ogni riga ha la forma `%% <vista> <tipo> <chiave> <json>`:
-- `<vista>` è `main` per la vista principale, oppure l'identificatore dell'ADR (es. `ADR-001`) per la sua vista di
-  dettaglio;
+- `<vista>` è l'identificatore della vista (model.md, sezione 5): `requirements` per il documento dei requisiti,
+  l'identificatore dell'ADR (es. `ADR-001`) per la vista di un ADR, `all` per la vista d'insieme;
 - `<tipo>` è `node` per un nodo oppure `edge` per un collegamento;
-- `<chiave>` è l'identificatore dell'elemento ([format.md](../format.md), sezione 5) per un nodo, oppure
-  `<origine>><relazione>><destinazione>` per un collegamento (es. `ADR-001>correlato>Req-5`);
+- `<chiave>` è l'identificatore completo dell'elemento ([format.md](../format.md), sezione 5) per un nodo, oppure
+  `<origine>><relazione>><destinazione>` con gli identificatori dei due nodi per un collegamento (es. `ADR-001>correlato>Req-5`);
 - `<json>` è un oggetto JSON su una riga: `{"x":..,"y":..}` per un nodo; per un collegamento il percorso
   (`"route"`, es. `"straight"` o `"orthogonal"`), gli snodi (`"points"`) e i punti di ancoraggio su origine e
   destinazione (`"from"`, `"to"`).
@@ -66,10 +67,12 @@ Esempio:
 
 ```
 %% visualspec:layout v1
-%% main node Req-1 {"x":0,"y":0}
-%% main node ADR-001 {"x":320,"y":40}
-%% main edge ADR-001>correlato>Req-5 {"route":"orthogonal","points":[[200,60]],"from":"left","to":"right"}
-%% ADR-001 node D1 {"x":0,"y":0}
+%% all node Req-1 {"x":0,"y":0}
+%% all node ADR-001 {"x":320,"y":40}
+%% all edge ADR-001>correlato>Req-5 {"route":"orthogonal","points":[[200,60]],"from":"left","to":"right"}
+%% ADR-001 node ADR-001/D1 {"x":0,"y":0}
+%% ADR-001 node Req-5 {"x":400,"y":0}
+%% requirements node Req-1 {"x":0,"y":0}
 ```
 
 La prima riga indica la versione del formato. Le righe che non iniziano con `%%` vengono ignorate.

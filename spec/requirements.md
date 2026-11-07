@@ -85,7 +85,7 @@ Le sezioni con altri nomi vengono conservate e mostrate nel dettaglio dell'ADR.
 L'applicazione individua le decisioni di ogni ADR e i loro identificatori, addendum compresi, in tutti i formati
 di [format.md](./format.md), sezione 4.4. Identificatori di decisione duplicati vengono segnalati come avviso; viene
 mostrata solo la prima decisione con quell'identificatore. Un ADR senza decisioni riconoscibili viene mostrato senza
-elenco delle decisioni, senza avvisi.
+decisioni, senza avvisi.
 
 ---
 
@@ -98,14 +98,17 @@ del Requisito 1.2 per lo stato e per gli attributi con altri nomi.
 
 ---
 
-## Requisito 3 - Una vista grafica unica visualizza i requisiti e i documenti ADR
+## Requisito 3 - Una vista d'insieme visualizza i requisiti e i documenti ADR
 - **Priorità:** alta
 - **Stato:** ✅ accettato
 
-Requisiti e ADR stanno nella stessa vista grafica (vista principale), con link fra i due tipi di documento.
-I singoli requisiti e ciascun ADR sono visualizzati come nodi.
+Requisiti e ADR possono stare nella stessa vista grafica (vista d'insieme), con link fra i due tipi di documento.
+Due opzioni indipendenti scelgono cosa contiene: tutti i requisiti, tutti gli ADR, oppure entrambi.
+I singoli requisiti e ciascun ADR sono visualizzati come nodi; le decisioni non sono nodi di questa vista.
 Ci sono dei link fra i nodi quando un requisito è correlato a un ADR o viceversa, secondo i riferimenti definiti nel
-Requisito 9.
+Requisito 9. I riferimenti che partono da una decisione o arrivano a una decisione sono collegati al nodo del suo
+ADR. Più relazioni dello stesso tipo tra gli stessi due nodi sono mostrate come un solo collegamento, con il loro
+numero.
 
 ---
 
@@ -116,34 +119,54 @@ Requisito 9.
 Come nei diagrammi dei requisiti SysML citati dalla proposal:
 - il nodo di un requisito mostra identificatore, titolo, priorità e stato. Priorità e stato sono resi anche in modo
   visivo (es. colore o badge), e i requisiti rifiutati o deprecati sono distinguibili a colpo d'occhio;
-- il nodo di un ADR mostra identificatore, titolo, stato e un compartimento con l'elenco delle sue decisioni
-  (identificatore e titolo o inizio del testo). In questo modo ogni decisione ha una rappresentazione anche nella
-  vista principale.
-
-I riferimenti che puntano a una decisione o partono da una decisione sono collegati, nella vista principale, alla
-riga della decisione nel compartimento del nodo dell'ADR.
+- il nodo di un ADR mostra identificatore, titolo, stato e numero di decisioni;
+- il nodo di una decisione mostra identificatore e titolo, o l'inizio del testo se non ha titolo.
 
 ---
 
-## Requisito 3.2 - La gerarchia dei requisiti è visibile nella vista principale
+## Requisito 3.2 - La gerarchia dei requisiti è visibile
 - **Priorità:** media
 - **Stato:** 🟡 proposto
 
-La relazione padre-figlio tra requisiti (Requisito 1.3) è mostrata come collegamento di contenimento, con uno stile
-distinto da quello dei riferimenti.
+Nella vista del documento dei requisiti (Requisito 4.2) e nella vista d'insieme, la relazione padre-figlio tra
+requisiti (Requisito 1.3) è mostrata come collegamento di contenimento, con uno stile distinto da quello dei
+riferimenti.
 
 ---
 
-## Requisito 4 - Ogni ADR con più decisioni ha una vista di dettaglio dedicata
+## Requisito 4 - Ogni documento del progetto ha una vista dedicata, scelta da un elenco dei file
 - **Priorità:** alta
 - **Stato:** 🟡 proposto
 
-Per ogni ADR con più di una decisione è disponibile una vista di dettaglio dedicata, che permette di visualizzare le
-decisioni in modo più chiaro e di navigare tra di esse in modo più efficiente.
-- La vista di dettaglio mostra le decisioni come nodi, collegati dai riferimenti tra decisioni dello stesso ADR.
-- I requisiti, gli ADR e le decisioni di altri ADR referenziati sono mostrati come nodi di collegamento, che portano
-  all'elemento referenziato (nella vista principale o nella vista di dettaglio dell'altro ADR).
-- La vista di dettaglio si apre dal nodo dell'ADR nella vista principale ed è sempre possibile tornare indietro.
+Un progetto può avere molti ADR, anche lunghi: per questo la navigazione è organizzata per file.
+- Una volta scelta la cartella, a sinistra c'è sempre l'elenco dei file del progetto riconosciuti: il documento dei
+  requisiti, gli ADR e i diagrammi del modello (Requisito 15). Per ogni ADR l'elenco mostra numero, titolo e stato.
+  I file con avvisi (Requisito 14) sono segnalati. L'elenco si può filtrare per testo.
+- Selezionando un file si apre la sua vista. Dall'elenco si apre anche la vista d'insieme (Requisito 3).
+- La vista di un documento mostra i suoi elementi e, come **nodi esterni** di aspetto attenuato (es. grigio), gli
+  elementi di altri documenti in relazione con essi, sia in uscita sia in ingresso. Un ADR esterno è un unico nodo:
+  i riferimenti a una sua decisione sono collegati al suo nodo, con l'identificatore della decisione come etichetta.
+- Selezionando un nodo esterno si apre la vista del suo documento, centrata sull'elemento.
+- È sempre possibile tornare alla vista precedente.
+
+---
+
+## Requisito 4.1 - La vista di un ADR mostra le sue decisioni
+- **Priorità:** alta
+- **Stato:** 🟡 proposto
+
+La vista di un ADR mostra il nodo dell'ADR e un nodo per ogni sua decisione, legata all'ADR da un collegamento di
+contenimento. I riferimenti tra decisioni dello stesso ADR sono collegamenti tra i loro nodi. I nodi esterni sono i
+requisiti e gli altri ADR in relazione con l'ADR o con le sue decisioni (Requisito 4).
+
+---
+
+## Requisito 4.2 - La vista del documento dei requisiti mostra i requisiti e la loro gerarchia
+- **Priorità:** alta
+- **Stato:** 🟡 proposto
+
+La vista del documento dei requisiti mostra un nodo per ogni requisito, con la gerarchia (Requisito 3.2). I nodi
+esterni sono gli ADR in relazione con i requisiti, in particolare quelli che li citano (Requisito 4).
 
 ---
 
@@ -155,7 +178,7 @@ Il posizionamento dei nodi nella vista grafica all'inizio è automatico, ma l'ut
 sistema deve ricordare le posizioni dei nodi decise dall'utente nella vista grafica tra un run e l'altro.
 Allo stesso modo occorre ricordare il formato e gli snodi delle frecce che collegano i nodi così come il loro
 punto di ancoraggio.
-Il layout è ricordato separatamente per la vista principale e per ogni vista di dettaglio.
+Il layout è ricordato separatamente per ogni vista: la vista d'insieme e la vista di ogni documento.
 
 ---
 
@@ -178,7 +201,8 @@ Il layout è ricordato separatamente per la vista principale e per ogni vista di
 
 Il sistema non ha autenticazione, è un tool che gira localmente e legge dal disco del computer dell'utente.
 Non richiede credenziali, non ha login, non ha account.
-Funziona senza connessione di rete e non invia a servizi esterni il contenuto dei documenti.
+Ciò che ha senso e può essere locale è locale, ma l'applicazione può usare anche servizi e risorse esterne o in
+cloud.
 L'interfaccia è un'interfaccia web, come indicato dalla proposal.
 
 ---
@@ -205,9 +229,11 @@ L'applicazione alla partenza chiede all'utente di selezionare una cartella, che 
 - **Priorità:** alta
 - **Stato:** 🟡 proposto
 
-Nella cartella del progetto l'applicazione cerca il documento dei requisiti e gli ADR nelle posizioni definite in
+Nella cartella del progetto l'applicazione cerca il documento dei requisiti, gli ADR e i diagrammi del modello nelle
+posizioni definite in
 [format.md](./format.md), sezione 1. Se il documento dei requisiti o la cartella degli ADR non vengono trovati,
-l'applicazione lo segnala e mostra comunque gli elementi trovati.
+l'applicazione lo segnala e mostra comunque gli elementi trovati. L'assenza di diagrammi del modello non è
+segnalata (Requisito 15).
 
 ---
 
@@ -262,7 +288,7 @@ La proposal indica come problema la difficoltà di leggere documenti lunghi e di
   i suoi attributi e l'elenco delle relazioni in ingresso e in uscita, con il loro tipo.
 - Ogni relazione nel pannello porta all'elemento collegato, centrandolo nella vista.
 - Selezionando un nodo vengono evidenziati i nodi collegati direttamente.
-- Dal pannello si può aprire la vista di dettaglio di un ADR (Requisito 4).
+- Dal pannello si può aprire la vista del documento che contiene l'elemento (Requisito 4).
 
 ---
 
@@ -270,19 +296,22 @@ La proposal indica come problema la difficoltà di leggere documenti lunghi e di
 - **Priorità:** media
 - **Stato:** 🟡 proposto
 
-- Ricerca testuale su identificatore, titolo e testo di requisiti, ADR e decisioni, con evidenziazione dei risultati
-  nella vista.
-- Filtri per tipo di elemento (requisito, ADR), priorità e stato. Gli elementi esclusi dal filtro vengono nascosti o
+- Ricerca testuale su identificatore, titolo e testo di requisiti, ADR e decisioni di tutto il progetto, con
+  evidenziazione dei risultati nella vista e, nell'elenco dei file, dei documenti che ne contengono.
+- Filtri per tipo di elemento (requisito, ADR), priorità, stato e tipo di relazione, e per mostrare o nascondere i
+  nodi esterni e le relazioni in ingresso. Gli elementi esclusi dal filtro vengono nascosti o
   attenuati, senza modificare il layout salvato.
 
 ---
 
-## Requisito 12 - L'applicazione non modifica i documenti
+## Requisito 12 - L'applicazione non modifica i requisiti e gli ADR
 - **Priorità:** alta
 - **Stato:** 🟡 proposto
 
-L'applicazione è uno strumento di consultazione: non modifica mai il documento dei requisiti né gli ADR.
-L'unico dato che scrive nella cartella del progetto è il layout delle viste (Requisito 5, ADR-001).
+Per i requisiti e gli ADR l'applicazione è uno strumento di consultazione: non modifica mai il documento dei
+requisiti né gli ADR. Nella cartella del progetto scrive solo:
+- il layout delle viste (Requisito 5, ADR-001);
+- i diagrammi del modello, quando l'utente li crea o li modifica (Requisito 15).
 
 ---
 
@@ -293,6 +322,8 @@ L'unico dato che scrive nella cartella del progetto è il layout delle viste (Re
 I documenti vengono modificati mentre l'applicazione è aperta. Quando un documento del progetto viene creato,
 modificato o eliminato sul disco, l'applicazione rilegge i documenti e aggiorna le viste senza perdere il layout
 (Requisito 5.1), la vista corrente e l'elemento selezionato, se esiste ancora.
+Lo stesso vale per i diagrammi del modello (Requisito 15): se l'utente ha modifiche non ancora salvate quando il
+file aperto cambia sul disco, l'applicazione lo avvisa e gli fa scegliere quale versione tenere.
 
 ---
 
@@ -307,12 +338,18 @@ Ogni anomalia (sezione non riconosciuta, identificatore duplicato, riferimento n
 
 ---
 
-## Requisito 15 - Il modello concettuale è fuori dall'ambito dell'applicazione
-- **Priorità:** bassa
+## Requisito 15 - L'utente può visualizzare e modificare i diagrammi del modello
+- **Priorità:** media
 - **Stato:** 🟡 proposto
 
-La proposal cita il modello concettuale (`model.md`) come parte del processo, ma l'applicazione legge e visualizza
-solo il documento dei requisiti e gli ADR. Il file `model.md` viene ignorato.
+Il modello del progetto è formato da uno o più diagrammi UML o SysML in sintassi Mermaid, ciascuno in un file
+`.mermaid` ([format.md](./format.md), sezione 1). Nasce come modello di analisi dei requisiti ed evolve nel modello di
+design.
+- I diagrammi compaiono nell'elenco dei file (Requisito 4). Selezionandone uno, l'applicazione lo apre in un editor
+  in cui l'utente lo modifica sia graficamente sia come testo; le modifiche vengono salvate nel file.
+- Dall'elenco dei file l'utente può creare un nuovo diagramma.
+
+Il collegamento tra gli elementi del modello e i requisiti o gli ADR è fuori dall'ambito di questo requisito.
 
 ---
 
