@@ -84,8 +84,7 @@ usati dall'editor dei diagrammi (ADR-004).
 ### D6. Il client e il server comunicano con richieste HTTP e un canale di notifiche
 
 Il client chiede al server i dati del progetto e gli invia le modifiche del layout con richieste HTTP. Il server
-avvisa il client dei cambiamenti dei documenti con un canale di notifiche. Il protocollo del canale (es. Server-Sent
-Events o WebSocket) lo decide l'ADR sull'aggiornamento automatico.
+avvisa il client dei cambiamenti dei documenti con un canale di notifiche. Il canale è un WebSocket (ADR-008 D3).
 
 ## Conseguenze
 
