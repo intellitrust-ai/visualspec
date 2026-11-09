@@ -1,0 +1,68 @@
+import { parseNumber } from './ids';
+import type { DiscoveredFile } from './types';
+
+/**
+ * Riconosce i file del progetto (format.md, sezione 1; Requisito 8.1). Riceve tutti i percorsi del progetto, relativi
+ * alla sua cartella e separati da `/`, e restituisce quelli della cartella delle specifiche con il loro tipo.
+ */
+export function discoverFiles(paths: string[]): { specRoot: string; files: DiscoveredFile[] } {
+  const specRoot = paths.some((p) => p.startsWith('spec/')) ? 'spec' : '';
+  const prefix = specRoot ? `${specRoot}/` : '';
+  const files: DiscoveredFile[] = [];
+  for (const path of [...paths].sort()) {
+    if (!path.startsWith(prefix)) continue;
+    const rel = path.slice(prefix.length);
+    const parts = rel.split('/');
+    if (parts.some((p) => p.startsWith('.'))) continue; // cartelle e file nascosti
+    const file = classify(parts);
+    if (file) files.push({ path, ...file });
+  }
+  return { specRoot, files };
+}
+
+const REQ_FILE = /^req-(\d+(?:\.\d+)*)(?=-|$)/i;
+const ADR_FILE = /^(?:adr-)?(\d+)(?=-|$)/i;
+const PLAN_FILE = /^plan-(\d+)(?=-|$)/i;
+
+function classify(parts: string[]): Omit<DiscoveredFile, 'path'> | undefined {
+  const name = parts[parts.length - 1]!;
+  const dir = parts.length === 2 ? parts[0]!.toLowerCase() : parts.length === 1 ? '' : undefined;
+  const lower = name.toLowerCase();
+  if (lower.endsWith('.mermaid')) return { kind: 'diagram' };
+  if (dir === '' && lower === 'visualspec.layout') return { kind: 'layout' };
+  if (!lower.endsWith('.md')) return undefined;
+  const stem = name.slice(0, -3);
+
+  if (dir === '' && lower === 'requirements.md') return { kind: 'requirements' };
+  if (dir === '' && lower === 'decisions.md') return { kind: 'decisions' };
+  let m: RegExpExecArray | null;
+  if (dir === 'requirements' && (m = REQ_FILE.exec(stem))) {
+    return { kind: 'requirement-file', number: parseNumber(m[1]!) };
+  }
+  if ((dir === 'decisions' || dir === 'adr') && (m = ADR_FILE.exec(stem))) {
+    return { kind: 'adr-file', number: [Number.parseInt(m[1]!, 10)] };
+  }
+  if (dir === 'plans' && (m = PLAN_FILE.exec(stem))) {
+    return { kind: 'plan-file', number: [Number.parseInt(m[1]!, 10)] };
+  }
+  return { kind: 'markdown' };
+}
+
+/** Ordine in cui si cercano gli elementi, per decidere quale vale tra due duplicati (Requisiti 1.3, 2.1, 17). */
+export function readingOrder(f: DiscoveredFile): number {
+  const dir = f.path.split('/').slice(-2, -1)[0]?.toLowerCase();
+  switch (f.kind) {
+    case 'requirements':
+      return 0;
+    case 'requirement-file':
+      return 1;
+    case 'decisions':
+      return 2;
+    case 'adr-file':
+      return dir === 'decisions' ? 3 : 4;
+    case 'plan-file':
+      return 5;
+    default:
+      return 6;
+  }
+}

@@ -1,0 +1,113 @@
+import { discoverFiles, readingOrder } from './discover';
+import { readDocument } from './document';
+import { isPrefix } from './ids';
+import type { DocumentRead, Element, ProjectRead, RequirementElement, Warning } from './types';
+
+export interface ProjectFile {
+  /** Percorso relativo alla cartella del progetto, con `/`. */
+  path: string;
+  /** Testo del file; serve solo per i documenti markdown. */
+  text?: string;
+}
+
+const READ_KINDS = new Set([
+  'requirements',
+  'requirement-file',
+  'decisions',
+  'adr-file',
+  'plan-file',
+  'markdown',
+]);
+
+/**
+ * Legge il progetto: riconosce i file, legge ogni documento, toglie i duplicati tra documenti (vale il primo
+ * nell'ordine dei Requisiti 1.3, 2.1 e 17) e ricava la gerarchia dei requisiti (format.md, sezione 3.4).
+ */
+export function readProject(input: ProjectFile[]): ProjectRead {
+  const { specRoot, files } = discoverFiles(input.map((f) => f.path));
+  const texts = new Map(input.map((f) => [f.path, f.text]));
+  const documents: DocumentRead[] = [];
+  for (const f of files) {
+    if (!READ_KINDS.has(f.kind)) continue;
+    documents.push(readDocument(f, texts.get(f.path) ?? ''));
+  }
+
+  const warnings: Warning[] = [];
+  const elements = new Map<string, Element>();
+  const ordered = [...documents].sort(
+    (a, b) => order(files, a) - order(files, b) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0),
+  );
+  for (const d of ordered) {
+    for (const e of d.elements) {
+      const first = elements.get(e.id);
+      if (!first) {
+        elements.set(e.id, e);
+        continue;
+      }
+      if (e.kind === 'decision') continue; // segnalato con il suo ADR
+      const kind =
+        e.kind === 'requirement'
+          ? 'requisito-duplicato'
+          : e.kind === 'adr'
+            ? 'adr-duplicato'
+            : 'piano-duplicato';
+      warnings.push({
+        kind,
+        message: `${e.id} è già definito in ${first.path} (riga ${first.line}): vale quello`,
+        path: e.path,
+        line: e.line,
+        element: e.id,
+      });
+    }
+  }
+  // Le decisioni di un ADR duplicato appartengono all'ADR scartato: si tolgono anche loro.
+  for (const [id, e] of elements) {
+    if (e.kind === 'decision' && elements.get(e.adr)?.path !== e.path) elements.delete(id);
+  }
+
+  assignParents(elements);
+
+  const all = [...elements.values()];
+  if (!all.some((e) => e.kind === 'requirement')) {
+    warnings.push({
+      kind: 'requisiti-mancanti',
+      message: 'Nessun requisito trovato nella cartella delle specifiche',
+      path: '',
+    });
+  }
+  if (!all.some((e) => e.kind === 'adr')) {
+    warnings.push({
+      kind: 'adr-mancanti',
+      message: 'Nessun ADR trovato nella cartella delle specifiche',
+      path: '',
+    });
+  }
+  return { specRoot, files, documents, elements, warnings };
+}
+
+function order(files: ReturnType<typeof discoverFiles>['files'], d: DocumentRead) {
+  const f = files.find((x) => x.path === d.path);
+  return f ? readingOrder(f) : 9;
+}
+
+/** Il padre di un requisito è il requisito esistente con il prefisso di numero più lungo. */
+function assignParents(elements: Map<string, Element>) {
+  const reqs = [...elements.values()].filter(
+    (e): e is RequirementElement => e.kind === 'requirement',
+  );
+  for (const r of reqs) {
+    let parent: RequirementElement | undefined;
+    for (const c of reqs) {
+      if (isPrefix(c.number, r.number) && (!parent || c.number.length > parent.number.length))
+        parent = c;
+    }
+    if (parent) r.parent = parent.id;
+    else delete r.parent;
+  }
+}
+
+/** Tutti gli avvisi del progetto: quelli dei documenti e quelli della lettura del progetto. */
+export const allWarnings = (p: ProjectRead): Warning[] => [
+  ...p.documents.flatMap((d) => d.warnings),
+  ...p.warnings,
+];

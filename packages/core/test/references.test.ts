@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { createMarkdown, linkTarget } from '../src';
+import { inlineReferences, type RefContext } from '../src/read/references';
+
+const md = createMarkdown();
+const inAdr: RefContext = { fileKind: 'adr-file', adr: 34 };
+
+/** Riferimenti del primo paragrafo di `text`. */
+function refs(text: string, ctx: RefContext = inAdr) {
+  const inline = md.parse(text, {}).find((t) => t.type === 'inline')!;
+  return inlineReferences(inline, ctx).map(
+    (r) => (r.subtree ? `${r.target}.*` : r.target) + (r.form === 'link' ? '@link' : ''),
+  );
+}
+
+describe('identificatori nel testo (format.md, sezione 6.2)', () => {
+  it('riconosce tutte le forme, senza distinguere maiuscole e minuscole', () => {
+    expect(refs('Req-1.2, requisito 3, Requirement 4 e REQ-001.02')).toEqual([
+      'Req-1.2',
+      'Req-3',
+      'Req-4',
+      'Req-1.2',
+    ]);
+    expect(refs('ADR-1, ADR 0016 e adr-002')).toEqual(['ADR-001', 'ADR-016', 'ADR-002']);
+    expect(refs('ADR-0034/D2, ADR-0034 D18')).toEqual(['ADR-034/D2', 'ADR-034/D18']);
+    expect(refs('PLAN-1, Piano 2, Plan 3')).toEqual(['PLAN-1', 'PLAN-2', 'PLAN-3']);
+  });
+
+  it('`Dn` da solo è sempre una decisione dello stesso ADR, anche dopo un identificatore', () => {
+    expect(refs('vedi D3')).toEqual(['ADR-034/D3']);
+    expect(refs('ADR-0018 D10, D17')).toEqual(['ADR-018/D10', 'ADR-034/D17']);
+    expect(refs('vedi D3', { fileKind: 'requirements' })).toEqual([]);
+  });
+
+  it('non riconosce il plurale né il codice inline', () => {
+    expect(refs('Requisiti 1.1 e 1.2')).toEqual([]);
+    expect(refs('`D11` del piano e `0016`, ma Req-5')).toEqual(['Req-5']);
+  });
+
+  it('un punto finale non fa parte del numero', () => {
+    expect(refs('come dice il Requisito 3.')).toEqual(['Req-3']);
+  });
+
+  it('un riferimento può andare a capo', () => {
+    expect(refs('come deciso in ADR-004\nD3, il server scrive')).toEqual(['ADR-004/D3']);
+  });
+
+  it('il testo di un link non è interpretato, conta la destinazione', () => {
+    expect(refs('[Req-9](../requirements.md#req-5)')).toEqual(['Req-5@link']);
+    expect(refs('[vedi](https://example.com/ADR-001-x.md)')).toEqual([]);
+  });
+
+  it('segna `Req-N.*` come sottoalbero', () => {
+    expect(refs('Req-4.*, Req-5')).toEqual(['Req-4.*', 'Req-5']);
+  });
+
+  it('riporta la riga di ogni riferimento', () => {
+    const inline = md
+      .parse('Testo\n\nprima riga\nseconda Req-2\nterza Req-3', {})
+      .filter((t) => t.type === 'inline')[1]!;
+    expect(inlineReferences(inline, inAdr).map((r) => [r.target, r.line])).toEqual([
+      ['Req-2', 4],
+      ['Req-3', 5],
+    ]);
+  });
+});
+
+describe('link (format.md, sezione 6.1)', () => {
+  const ctx: RefContext = { fileKind: 'markdown' };
+  it.each([
+    ['../requirements.md#req-5', 'Req-5'],
+    ['../requirements.md', undefined],
+    ['../requirements/REQ-5-ricerca.md', 'Req-5'],
+    ['../requirements/REQ-5-ricerca.md#req-5.2', 'Req-5.2'],
+    ['./ADR-001-autenticazione.md', 'ADR-001'],
+    ['./0001-autenticazione.md#d2', 'ADR-001/D2'],
+    ['../decisions.md#adr-1', 'ADR-001'],
+    ['../decisions.md#adr-1-d2', 'ADR-001/D2'],
+    ['./PLAN-1-prima-versione.md', 'PLAN-1'],
+    ['./format.md#5-riepilogo', undefined],
+    ['mailto:a@b.it', undefined],
+  ])('%s → %s', (href, target) => {
+    expect(linkTarget(href, ctx)).toBe(target);
+  });
+
+  it('la sola ancora si riferisce al file in cui è scritta', () => {
+    expect(linkTarget('#d2', { fileKind: 'decisions', adr: 3 })).toBe('ADR-003/D2');
+    expect(linkTarget('#adr-2', { fileKind: 'decisions', adr: 3 })).toBe('ADR-002');
+    expect(linkTarget('#req-1.1', { fileKind: 'requirement-file', requirement: [1] })).toBe(
+      'Req-1.1',
+    );
+  });
+});

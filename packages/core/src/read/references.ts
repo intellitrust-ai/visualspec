@@ -1,0 +1,130 @@
+import type { Token } from 'markdown-it';
+import { adrId, decisionId, parseNumber, planId, reqId } from './ids';
+import type { RawReference } from './types';
+
+/** Dove si trova il testo: serve a risolvere `Dn` e i link con la sola ancora (format.md, sezioni 6.1 e 6.2). */
+export interface RefContext {
+  /** Tipo del file in cui è scritto il riferimento. */
+  fileKind:
+    'requirements' | 'requirement-file' | 'decisions' | 'adr-file' | 'plan-file' | 'markdown';
+  /** Numero dell'ADR in cui è scritto il testo, se è dentro un ADR. */
+  adr?: number;
+  /** Numero del requisito principale, in un file di requisito. */
+  requirement?: number[];
+  /** Numero del piano, in un file di piano. */
+  plan?: number;
+}
+
+// Forme degli identificatori nel testo (format.md, sezione 6.2), in un'unica espressione che si legge da sinistra.
+const ID_RE =
+  /\b(?:ADR[-\s](\d+)(?:\s*\/\s*|\s+)D(\d+)(?!\d)|ADR[-\s](\d+)(?!\d)|(?:Req-|Requisito\s+|Requirement\s+)(\d+(?:\.\d+)*)(\.\*)?|(?:PLAN-|Piano\s+|Plan\s+)(\d+)(?!\d)|D(\d+)(?!\d))/giu;
+
+/** Riferimenti negli identificatori di un testo semplice. `lineOf` dà la riga di una posizione nel testo. */
+function scanText(text: string, lineOf: (i: number) => number, ctx: RefContext): RawReference[] {
+  const refs: RawReference[] = [];
+  for (const m of text.matchAll(ID_RE)) {
+    const line = lineOf(m.index);
+    const push = (target: string, subtree = false) =>
+      refs.push({ form: 'text', target, subtree, line });
+    if (m[1] && m[2]) push(decisionId(+m[1], +m[2]));
+    else if (m[3]) push(adrId(+m[3]));
+    else if (m[4]) push(reqId(parseNumber(m[4])), m[5] !== undefined);
+    else if (m[6]) push(planId(+m[6]));
+    else if (m[7] && ctx.adr !== undefined) push(decisionId(ctx.adr, +m[7])); // `Dn` vale solo dentro un ADR
+  }
+  return refs;
+}
+
+const REQ_ANCHOR = /^req-(\d+(?:\.\d+)*)$/;
+const ADR_ANCHOR = /^adr-(\d+)(?:-d(\d+))?$/;
+const D_ANCHOR = /^d(\d+)$/;
+
+/** Destinazione di un link (format.md, sezione 6.1); `undefined` se non indica un elemento. */
+export function linkTarget(href: string, ctx: RefContext): string | undefined {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//')) return undefined; // http:, mailto:, ...
+  const hash = href.indexOf('#');
+  const pathPart = hash < 0 ? href : href.slice(0, hash);
+  const anchor = hash < 0 ? '' : decodeURIComponent(href.slice(hash + 1)).toLowerCase();
+  let file: string;
+  try {
+    file = decodeURIComponent(pathPart.split('/').pop() ?? '');
+  } catch {
+    file = pathPart.split('/').pop() ?? '';
+  }
+  const lower = file.toLowerCase();
+  let m: RegExpExecArray | null;
+
+  if (lower === '') return anchorInSameFile(anchor, ctx);
+  if (lower === 'requirements.md') {
+    const r = REQ_ANCHOR.exec(anchor);
+    return r ? reqId(parseNumber(r[1]!)) : undefined;
+  }
+  if ((m = /^req-(\d+(?:\.\d+)*)(?=[-.])/i.exec(lower)) && lower.endsWith('.md')) {
+    const a = REQ_ANCHOR.exec(anchor);
+    return reqId(parseNumber(a ? a[1]! : m[1]!));
+  }
+  if (lower === 'decisions.md') {
+    if (!(m = ADR_ANCHOR.exec(anchor))) return undefined;
+    return m[2] ? decisionId(+m[1]!, +m[2]) : adrId(+m[1]!);
+  }
+  if ((m = /^plan-(\d+)(?=[-.])/i.exec(lower)) && lower.endsWith('.md')) return planId(+m[1]!);
+  if ((m = /^(?:adr-)?(\d+)(?=[-.])/i.exec(lower)) && lower.endsWith('.md')) {
+    const d = D_ANCHOR.exec(anchor);
+    return d ? decisionId(+m[1]!, +d[1]!) : adrId(+m[1]!);
+  }
+  return undefined;
+}
+
+function anchorInSameFile(anchor: string, ctx: RefContext): string | undefined {
+  let m: RegExpExecArray | null;
+  if ((m = REQ_ANCHOR.exec(anchor))) return reqId(parseNumber(m[1]!));
+  if ((m = ADR_ANCHOR.exec(anchor))) return m[2] ? decisionId(+m[1]!, +m[2]) : adrId(+m[1]!);
+  if ((m = D_ANCHOR.exec(anchor)) && ctx.adr !== undefined) return decisionId(ctx.adr, +m[1]!);
+  return undefined;
+}
+
+/**
+ * Riferimenti in un token inline: link (solo la destinazione) e identificatori nei testi. Il codice inline e il testo
+ * dei link non sono interpretati (format.md, sezioni 2.1 e 6.1). Il testo continua da una riga all'altra, così
+ * `ADR-004` a fine riga seguito da `D3` all'inizio della successiva è un unico riferimento.
+ */
+export function inlineReferences(inline: Token, ctx: RefContext): RawReference[] {
+  const refs: RawReference[] = [];
+  const startLine = (inline.map?.[0] ?? 0) + 1;
+  let line = startLine;
+  let run = '';
+  let breaks: { at: number; line: number }[] = [];
+  let inLink = 0;
+  const flush = () => {
+    if (run) {
+      const b = breaks;
+      refs.push(...scanText(run, (i) => b.filter((x) => x.at <= i).pop()?.line ?? startLine, ctx));
+    }
+    run = '';
+    breaks = [{ at: 0, line }];
+  };
+  breaks = [{ at: 0, line }];
+  for (const c of inline.children ?? []) {
+    if (c.type === 'softbreak' || c.type === 'hardbreak') {
+      line++;
+      if (!inLink) {
+        run += ' ';
+        breaks.push({ at: run.length, line });
+      }
+    } else if (c.type === 'link_open') {
+      flush();
+      const target = linkTarget(String(c.attrGet('href') ?? ''), ctx);
+      if (target) refs.push({ form: 'link', target, subtree: false, line });
+      inLink++;
+    } else if (c.type === 'link_close') {
+      inLink = Math.max(0, inLink - 1);
+      flush();
+    } else if (c.type === 'text' && !inLink) {
+      run += c.content;
+    } else if (c.type === 'code_inline' || c.type === 'image') {
+      flush();
+    }
+  }
+  flush();
+  return refs;
+}

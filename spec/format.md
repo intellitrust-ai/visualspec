@@ -324,8 +324,8 @@ livello 2 successivo. In questo caso la sezione delle decisioni non serve.
 ```
 
 Regole comuni:
-- se l'ADR contiene titoli `Dn` (di livello 2 o 3), le decisioni sono solo quelle; altrimenti valgono l'elenco
-  numerato o il testo libero della sezione delle decisioni;
+- se l'ADR contiene titoli `Dn` fuori dagli addendum, le decisioni sono solo quelle; altrimenti valgono l'elenco
+  numerato o il testo libero della sezione delle decisioni, più le decisioni degli addendum;
 - un ADR senza decisioni riconoscibili è comunque un ADR, ma non ha un elenco di decisioni;
 - gli identificatori delle decisioni sono unici nell'intero ADR, addendum compresi;
 - l'identificatore completo di una decisione è `ADR-NNN/Dn` (es. `ADR-002/D1`).

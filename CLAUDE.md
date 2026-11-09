@@ -20,7 +20,7 @@ All spec documents are written in Italian. Keep new spec content (requirements, 
 npm workspace (ADR-010), Node ≥ 22.22 (`.nvmrc`), TypeScript 6.0 (Angular 22 and typescript-eslint don't support 7 yet):
 
 - `packages/protocol` (`@visualspec/protocol`): types only, the server↔client contract.
-- `packages/core` (`@visualspec/core`): reading, resolving, projecting, HTML rendering. No Node APIs, no DOM (its tsconfig has neither; ESLint enforces it). Tests read `spec/` as fixtures.
+- `packages/core` (`@visualspec/core`): reading, resolving, projecting, HTML rendering. No Node APIs, no DOM (its tsconfig has neither; ESLint enforces it). Reading lives in `src/read/`: `discoverFiles` → `readDocument` (pure, never throws, one per file) → `readProject` (cross-file duplicates, hierarchy). Structure always comes from markdown-it tokens (top-level headings, `- **Name:** value` blocks), never from raw text, so code is never interpreted. Tests read `spec/` and the proposal's examples as fixtures, and snapshot the result.
 - `packages/server` (`visualspec`, the only published package): CLI, HTTP (token → `HttpOnly` cookie per port, Host/Origin checks), later WebSocket and file watching. Bundled by esbuild into `dist/visualspec.mjs` with the client copied to `dist/public`; no runtime dependencies (put libraries in devDependencies).
 - `packages/client` (`@visualspec/client`): Angular 22 zoneless + PrimeNG (Aura). Must not import `@visualspec/core`.
 - Internal packages export their TS sources (no per-package build). Boundaries are enforced by `eslint.config.js`.
@@ -36,6 +36,8 @@ npm run lint                  # includes the package-boundary rules
 npm run format                # Prettier (spec/ and *.md are excluded)
 npm run build                 # client, then server package
 npm run test:e2e              # Playwright; needs `npm run build` and `npx playwright install chromium`
+cd packages/core && npx vitest run -u     # accept a change in the spec/ regression snapshot (fixtures.test.ts)
+SAFE_DOCS=/path/to/docs npx vitest run test/safe.test.ts   # optional read-only check on another project's documents
 npm start -- spec             # run the built package on the spec/ folder
 ```
 

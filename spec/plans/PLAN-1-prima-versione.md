@@ -26,7 +26,9 @@ Alcuni passi dipendono da azioni che solo il PO può fare. Nessuna blocca le pri
 Fatta: workspace, quattro pacchetti, server con token e controlli di Host e Origin, client Angular senza zone.js con
 PrimeNG, ESLint con i confini tra pacchetti, Vitest, Playwright, CI e pubblicazione (ADR-010).
 
-## Tappa 1 - Lettura dei documenti (nucleo) · L
+## Tappa 1 - Lettura dei documenti (nucleo) · L ✅
+
+Fatta: `packages/core/src/read/`, con i test in `packages/core/test/`.
 
 Obiettivo: dal testo dei file al **documento letto**, con avvisi, secondo [format.md](./format.md). Solo `core`.
 

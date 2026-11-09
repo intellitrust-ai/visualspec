@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { allWarnings, readProject, type RequirementElement } from '../src';
+
+describe('readProject', () => {
+  it("unisce le forme e, tra duplicati, tiene il primo nell'ordine previsto (Requisiti 1.3 e 2.1)", () => {
+    const p = readProject([
+      {
+        path: 'spec/requirements/REQ-1-file.md',
+        text: '# Requisito 1 - Dal file\n\n## Requisito 1.1 - Figlio\n',
+      },
+      {
+        path: 'spec/requirements.md',
+        text: '# R\n\n## Requisito 1 - Dal file unico\n\n## Requisito 2 - Altro\n',
+      },
+      { path: 'spec/adr/ADR-001-a.md', text: '# ADR 1 - Da adr/\n\n## Decisioni\n\n### D1 - X\n' },
+      {
+        path: 'spec/decisions/ADR-001-a.md',
+        text: '# ADR 1 - Da decisions/\n\n## Decisione\nY.\n',
+      },
+      { path: 'spec/decisions.md', text: '# D\n\n## ADR 001 - Da decisions.md\n' },
+    ]);
+    expect(p.elements.get('Req-1')!.title).toBe('Dal file unico');
+    expect(p.elements.get('ADR-001')!.title).toBe('Da decisions.md');
+    expect(p.elements.has('ADR-001/D1')).toBe(false); // le decisioni degli ADR scartati non restano
+    expect(p.warnings.map((w) => [w.kind, w.path])).toEqual([
+      ['requisito-duplicato', 'spec/requirements/REQ-1-file.md'],
+      ['adr-duplicato', 'spec/decisions/ADR-001-a.md'],
+      ['adr-duplicato', 'spec/adr/ADR-001-a.md'],
+    ]);
+  });
+
+  it('ricava la gerarchia anche tra file diversi (format.md, sezione 3.4)', () => {
+    const p = readProject([
+      { path: 'spec/requirements.md', text: '## Requisito 1 - A\n\n## Requisito 1.2.3 - B\n' },
+      { path: 'spec/requirements/REQ-1.2-c.md', text: '# C\n' },
+    ]);
+    const parent = (id: string) => (p.elements.get(id) as RequirementElement).parent;
+    expect([parent('Req-1'), parent('Req-1.2'), parent('Req-1.2.3')]).toEqual([
+      undefined,
+      'Req-1',
+      'Req-1.2',
+    ]);
+  });
+
+  it("segnala l'assenza di requisiti o di ADR (Requisito 8.1), non quella di piani o diagrammi", () => {
+    expect(
+      allWarnings(readProject([{ path: 'README.md', text: '# x' }])).map((w) => w.kind),
+    ).toEqual(['requisiti-mancanti', 'adr-mancanti']);
+  });
+});
