@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-The specification in `spec/` is complete (proposal, format, requirements, model, ADR-001…010) and the code skeleton exists (ADR-010); features are not implemented yet. The specification:
+The specification in `spec/` is complete (proposal, format, requirements, model, ADR-001…010) and the code skeleton exists (ADR-010). PLAN-1 stages 1–3 are done: the core reads, resolves, projects and renders documents, and the server answers the read-only JSON API. The client is still the skeleton (stage 4 is next). The specification:
 
 - `spec/proposal.md`: context, problem, and proposed solution, plus illustrative examples of the input documents. It defines the goals; requirements and ADRs derive from it.
 - `spec/format.md`: the authority on the input-document format (file layout, requirement and ADR structure, IDs, cross-reference syntax, typed relations). Written for document authors; the proposal examples must conform to it.

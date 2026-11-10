@@ -15,9 +15,12 @@ const STATUSES: readonly StatusFilter[] = [
   'nessuno',
 ];
 
+/** Altri nomi accettati per un parametro; se compaiono entrambi vale il nome principale. */
+const SYNONYMS: Partial<Record<keyof ViewOptions, string>> = { adrs: 'decisions' };
+
 export function viewOptions(params: URLSearchParams): ViewOptions {
   const options: ViewOptions = {};
-  const flag = (name: keyof ViewOptions) => {
+  const flag = (name: string) => {
     const v = params.get(name);
     if (v === '1' || v === 'true') return true;
     if (v === '0' || v === 'false') return false;
@@ -43,7 +46,8 @@ export function viewOptions(params: URLSearchParams): ViewOptions {
     'external',
     'incoming',
   ] as const) {
-    const v = flag(name);
+    const synonym = SYNONYMS[name];
+    const v = flag(name) ?? (synonym ? flag(synonym) : undefined);
     if (v !== undefined) options[name] = v;
   }
   const relationTypes = list('relationTypes');

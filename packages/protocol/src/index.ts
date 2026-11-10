@@ -304,6 +304,7 @@ export interface SearchResponse {
 /**
  * `GET /api/view?id=...` restituisce una `View`. Le opzioni (`ViewOptions`) sono parametri dell'indirizzo:
  * - booleani `requirements`, `adrs`, `plans`, `citations`, `external`, `incoming` con valore `1` o `0`;
+ *   `decisions` è un sinonimo di `adrs` (se compaiono entrambi vale `adrs`);
  * - elenchi `relationTypes`, `kinds`, `priorities`, `statuses` con i valori separati da virgole; un elenco vuoto
  *   (`kinds=`) non sceglie niente, un parametro assente non filtra.
  */
