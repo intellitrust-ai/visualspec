@@ -55,8 +55,10 @@ export type WarningKind =
   | 'adr-duplicato'
   | 'decisione-duplicata'
   | 'piano-duplicato'
+  | 'elenco-non-continuo'
   | 'requisiti-mancanti'
-  | 'adr-mancanti';
+  | 'adr-mancanti'
+  | 'errore-interno';
 
 export interface Warning {
   kind: WarningKind;

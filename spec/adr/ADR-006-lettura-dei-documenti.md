@@ -56,7 +56,9 @@ Il PO ha scelto di tenere tutto nel server il 2026-11-07.
 
 Il nucleo (ADR-005 D1) gira solo nel server e contiene un'unica configurazione di markdown-it, usata sia per
 costruire il modello sia per produrre l'HTML:
-- CommonMark, con l'HTML grezzo disattivato (`html: false`): l'HTML scritto nei documenti viene mostrato come testo;
+- CommonMark con le estensioni per tabelle e testo barrato (come su GitHub), con l'HTML grezzo disattivato
+  (`html: false`): l'HTML scritto nei documenti viene mostrato come testo. I documenti delle specifiche usano molte
+  tabelle, che senza l'estensione sarebbero mostrate come testo con i caratteri `|`;
 - titoli, blocchi di attributi, decisioni e riferimenti si ricavano dai token, mai dal testo grezzo. I riferimenti si
   cercano solo nei token di testo e nelle destinazioni dei link, quindi il codice (blocchi e inline) è escluso per
   costruzione;

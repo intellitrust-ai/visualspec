@@ -54,6 +54,10 @@ describe('identificatori nel testo (format.md, sezione 6.2)', () => {
     expect(refs('Req-4.*, Req-5')).toEqual(['Req-4.*', 'Req-5']);
   });
 
+  it('ignora gli indirizzi scritti per esteso nel testo', () => {
+    expect(refs('Vedi https://example.com/adr-12/req-4 e Req-5')).toEqual(['Req-5']);
+  });
+
   it('riporta la riga di ogni riferimento', () => {
     const inline = md
       .parse('Testo\n\nprima riga\nseconda Req-2\nterza Req-3', {})
@@ -73,7 +77,12 @@ describe('link (format.md, sezione 6.1)', () => {
     ['../requirements/REQ-5-ricerca.md', 'Req-5'],
     ['../requirements/REQ-5-ricerca.md#req-5.2', 'Req-5.2'],
     ['./ADR-001-autenticazione.md', 'ADR-001'],
-    ['./0001-autenticazione.md#d2', 'ADR-001/D2'],
+    ['./ADR-001-autenticazione.md#d2', 'ADR-001/D2'],
+    // `NNNN-...md` è un ADR solo in una cartella `decisions/` o `adr/`.
+    ['../adr/0001-autenticazione.md', 'ADR-001'],
+    ['../decisions/0001-autenticazione.md#d2', 'ADR-001/D2'],
+    ['./0001-autenticazione.md#d2', undefined],
+    ['../docs/01-introduzione.md', undefined],
     ['../decisions.md#adr-1', 'ADR-001'],
     ['../decisions.md#adr-1-d2', 'ADR-001/D2'],
     ['./PLAN-1-prima-versione.md', 'PLAN-1'],
@@ -83,11 +92,20 @@ describe('link (format.md, sezione 6.1)', () => {
     expect(linkTarget(href, ctx)).toBe(target);
   });
 
+  it('la cartella di un file `NNNN-...md` si ricava dal file in cui è scritto il link', () => {
+    const inAdrFolder: RefContext = { fileKind: 'adr-file', adr: 1, path: 'spec/adr/ADR-001-a.md' };
+    expect(linkTarget('./0018-ciclo-vita.md', inAdrFolder)).toBe('ADR-018');
+    expect(linkTarget('0018-ciclo-vita.md#d3', inAdrFolder)).toBe('ADR-018/D3');
+    expect(linkTarget('../docs/0018-note.md', inAdrFolder)).toBe(undefined);
+    const inSpec: RefContext = { fileKind: 'requirements', path: 'spec/requirements.md' };
+    expect(linkTarget('./adr/0018-ciclo-vita.md', inSpec)).toBe('ADR-018');
+    expect(linkTarget('./0018-ciclo-vita.md', inSpec)).toBe(undefined);
+    expect(linkTarget('./ADR-0018-ciclo-vita.md', inSpec)).toBe('ADR-018');
+  });
+
   it('la sola ancora si riferisce al file in cui è scritta', () => {
     expect(linkTarget('#d2', { fileKind: 'decisions', adr: 3 })).toBe('ADR-003/D2');
     expect(linkTarget('#adr-2', { fileKind: 'decisions', adr: 3 })).toBe('ADR-002');
-    expect(linkTarget('#req-1.1', { fileKind: 'requirement-file', requirement: [1] })).toBe(
-      'Req-1.1',
-    );
+    expect(linkTarget('#req-1.1', { fileKind: 'requirement-file' })).toBe('Req-1.1');
   });
 });

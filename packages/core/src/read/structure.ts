@@ -28,6 +28,12 @@ export function parseDocument(text: string): Parsed {
   const normalized = normalizeText(text);
   const tokens = md.parse(normalized, {});
   const lines = normalized.split('\n');
+  // Gli `inline` delle celle di tabella non hanno righe di origine: prendono quella della riga della tabella.
+  let rowMap: [number, number] | null = null;
+  for (const t of tokens) {
+    if (t.type === 'tr_open') rowMap = t.map;
+    else if (t.type === 'inline' && !t.map && rowMap) t.map = [rowMap[0], rowMap[1]];
+  }
   const headings: Heading[] = [];
   tokens.forEach((t, index) => {
     if (t.type !== 'heading_open' || t.level !== 0 || !t.map) return;
@@ -67,17 +73,17 @@ export function attributeBlock(p: Parsed, heading: Heading, ctx: RefContext): At
     const [start, end] = t.map;
     const m = ATTRIBUTE.exec(p.lines[start] ?? '');
     if (!m) break;
-    let name = m[1]!.trim();
+    // Solo `**Nome:** valore` (format.md, sezione 2.2): `**Nome**: testo` è un elenco con etichette, non un attributo.
+    if (!m[1]!.trim().endsWith(':')) break;
+    const name = m[1]!.trim().slice(0, -1).trim();
     let value = m[2]!;
-    if (name.endsWith(':')) name = name.slice(0, -1).trim();
-    else if (value.startsWith(':')) value = value.slice(1);
-    else break; // `**testo**` senza i due punti: non è un attributo
     const attrLines = [start];
     let ended = false;
     for (let k = start + 1; k < end; k++) {
       const l = p.lines[k] ?? '';
       if (/^\s{2,}\S/.test(l)) {
-        value += ' ' + l.trim();
+        // Una voce di elenco annidata continua il valore: conta il suo testo, non il marcatore.
+        value += ' ' + l.trim().replace(/^[-*+]\s+/, '');
         attrLines.push(k);
       } else {
         ended = l.trim() !== ''; // una riga non rientrata chiude il blocco
@@ -85,11 +91,16 @@ export function attributeBlock(p: Parsed, heading: Heading, ctx: RefContext): At
       }
     }
     attrLines.forEach((l) => block.lines.add(l));
-    const inline = p.tokens.slice(i, i + 6).find((x) => x.type === 'inline');
+    // I riferimenti di tutti i testi della voce, compresi quelli delle voci annidate, sulle righe dell'attributo.
     const lineSet = new Set(attrLines.map((l) => l + 1));
-    const references = inline
-      ? inlineReferences(inline, ctx).filter((r) => lineSet.has(r.line))
-      : [];
+    const references: RawReference[] = [];
+    for (let j = i + 1; j < p.tokens.length; j++) {
+      const x = p.tokens[j]!;
+      if (x.type === 'list_item_close' && x.level === t.level) break;
+      if (x.type === 'inline') {
+        references.push(...inlineReferences(x, ctx).filter((r) => lineSet.has(r.line)));
+      }
+    }
     block.attributes.push({ name, value: value.trim(), line: start + 1, references });
     if (ended) break;
   }

@@ -46,6 +46,28 @@ Altro testo con Req-4.
     expect([r.status, r.priority]).toEqual(['accettato', 'alta']);
   });
 
+  it('trova le citazioni nelle celle delle tabelle, con la loro riga', () => {
+    const r2 = doc(
+      'requirements',
+      '# R\n\n## Requisito 1 - A\n\n| a | b |\n|---|---|\n| Req-2 | ADR-3 |\n',
+    ).elements[0]!;
+    expect(r2.references.map((x) => [x.target, x.line])).toEqual([
+      ['Req-2', 7],
+      ['ADR-003', 7],
+    ]);
+  });
+
+  it('un attributo può continuare con un elenco annidato', () => {
+    const r2 = doc(
+      'requirements',
+      '# R\n\n## Requisito 1 - A\n- **Correlato:**\n  - Req-2\n  - [ADR-3](./adr/ADR-003-c.md)\n\nTesto.\n',
+    ).elements[0]!;
+    expect(r2.attributes.map((a) => [a.value, a.references.map((x) => x.target)])).toEqual([
+      ['Req-2 [ADR-3](./adr/ADR-003-c.md)', ['Req-2', 'ADR-003']],
+    ]);
+    expect(r2.references).toEqual([]);
+  });
+
   it('i riferimenti degli attributi non sono citazioni; il codice non conta', () => {
     expect(r.attributes[2]!.references.map((x) => x.target)).toEqual(['ADR-001', 'ADR-002']);
     expect(r.attributes[3]!.references).toEqual([]);
@@ -154,6 +176,31 @@ describe('file di ADR (format.md, sezioni 4.1-4.4)', () => {
     expect(decisions(d)).toEqual([['ADR-005/D1', 'Si usano i token.']]);
   });
 
+  it('elenco numerato interrotto: continua solo se riprende la numerazione (format.md, sezione 4.4)', () => {
+    const d = adr(
+      '# T\n\n## Decisioni\n1. Primo.\n\n```ts\ncodice\n```\n\n2. Secondo.\n3. Terzo.\n\n```ts\nx\n```\n\n1. Altro elenco.\n',
+    );
+    expect(decisions(d)).toEqual([
+      ['ADR-005/D1', 'Primo.'],
+      ['ADR-005/D2', 'Secondo.'],
+      ['ADR-005/D3', 'Terzo.'],
+    ]);
+    expect(d.warnings.map((w) => [w.kind, w.line])).toEqual([['elenco-non-continuo', 17]]);
+  });
+
+  it('le decisioni scritte come titolo possono avere attributi (format.md, sezioni 2.2 e 4.4)', () => {
+    const d = adr(
+      '# T\n\n## Decisioni\n\n### D1 - Uno\n- **Soddisfa:** [Req-1](../requirements.md#req-1)\n\nVedi Req-2.\n\n### D2 - Due\n- **Etichetta**: non è un attributo, cita Req-3\n',
+    );
+    const [d1, d2] = d.elements.filter((e): e is DecisionElement => e.kind === 'decision');
+    expect(d1!.attributes.map((a) => [a.name, a.references.map((r) => r.target)])).toEqual([
+      ['Soddisfa', ['Req-1']],
+    ]);
+    expect(d1!.references.map((r) => r.target)).toEqual(['Req-2']);
+    expect(d2!.attributes).toEqual([]);
+    expect(d2!.references.map((r) => r.target)).toEqual(['Req-3']);
+  });
+
   it('elenco numerato: ogni voce è una decisione', () => {
     expect(decisions(adr('# T\n\n## Decisioni\n1. Primo.\n2. Secondo.\n'))).toEqual([
       ['ADR-005/D1', 'Primo.'],
@@ -186,6 +233,13 @@ describe('file di ADR (format.md, sezioni 4.1-4.4)', () => {
     expect(d.elements.find((e) => e.id === 'ADR-005/D3')!.references.map((r) => r.target)).toEqual([
       'ADR-005/D1',
     ]);
+  });
+
+  it('un link a `./NNNN-...md` scritto in un ADR di `adr/` indica un ADR (format.md, sezione 6.1)', () => {
+    const d = adr(
+      '# T\n- **Correlato:** [ADR-0018](./0018-ciclo-vita.md), [nota](../docs/0019-x.md)\n',
+    );
+    expect(d.elements[0]!.attributes[0]!.references.map((r) => r.target)).toEqual(['ADR-018']);
   });
 
   it("i riferimenti fuori dalle decisioni appartengono all'ADR", () => {

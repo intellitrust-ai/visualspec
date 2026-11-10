@@ -29,6 +29,28 @@ describe('readProject', () => {
     ]);
   });
 
+  it('tra piani duplicati tiene il primo in ordine di nome (Requisito 17)', () => {
+    const p = readProject([
+      { path: 'spec/plans/PLAN-1-b.md', text: '# PLAN 1 - Secondo\n' },
+      { path: 'spec/plans/PLAN-01-a.md', text: '# PLAN 1 - Primo\n' },
+    ]);
+    expect(p.elements.get('PLAN-1')!.title).toBe('Primo');
+    expect(p.warnings.filter((w) => w.kind === 'piano-duplicato').map((w) => w.path)).toEqual([
+      'spec/plans/PLAN-1-b.md',
+    ]);
+  });
+
+  it('toglie le decisioni di un ADR duplicato anche nello stesso decisions.md', () => {
+    const p = readProject([
+      {
+        path: 'spec/decisions.md',
+        text: '# D\n\n## ADR 1 - A\n### Decisioni\n1. uno\n\n## ADR 1 - B\n### Decisioni\n1. uno\n2. due\n',
+      },
+    ]);
+    expect([...p.elements.keys()]).toEqual(['ADR-001', 'ADR-001/D1']);
+    expect(p.elements.get('ADR-001/D1')!.line).toBe(5);
+  });
+
   it('ricava la gerarchia anche tra file diversi (format.md, sezione 3.4)', () => {
     const p = readProject([
       { path: 'spec/requirements.md', text: '## Requisito 1 - A\n\n## Requisito 1.2.3 - B\n' },

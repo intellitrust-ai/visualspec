@@ -72,6 +72,8 @@ export function readDecisionsFile(p: Parsed, path: string, warnings: Warning[]) 
 }
 
 interface DecisionPart {
+  /** Titolo che apre la decisione, per le decisioni scritte come titolo: dopo può esserci un blocco di attributi. */
+  heading?: Heading;
   number: number;
   title: string;
   summary?: string;
@@ -93,7 +95,7 @@ function readAdr(
   warnings: Warning[],
 ): (AdrElement | DecisionElement)[] {
   const id = adrId(number);
-  const ctx: RefContext = { fileKind, adr: number };
+  const ctx: RefContext = { fileKind, adr: number, path };
   const sectionLevel = base + 1;
   const subLevel = base + 2;
 
@@ -108,6 +110,7 @@ function readAdr(
       if (d) {
         current = undefined;
         headingDecisions.push({
+          heading: h,
           number: +d.number,
           title: d.title,
           line: h.line + 1,
@@ -129,6 +132,7 @@ function readAdr(
       const d = decisionTitle(h.text);
       if (d) {
         headingDecisions.push({
+          heading: h,
           number: +d.number,
           title: d.title,
           line: h.line + 1,
@@ -148,7 +152,10 @@ function readAdr(
     parts = headingDecisions;
   } else {
     const section = sections.find((s) => s.type === 'decisioni');
-    parts = [...(section ? bodyDecisions(p, section) : []), ...headingDecisions];
+    parts = [
+      ...(section ? bodyDecisions(p, section, path, id, warnings) : []),
+      ...headingDecisions,
+    ];
   }
 
   const decisions: DecisionElement[] = [];
@@ -166,7 +173,7 @@ function readAdr(
       continue;
     }
     seen.add(d.number);
-    const h: Heading = { level: 0, line: d.lineStart, index: -1, text: '' };
+    const h: Heading = d.heading ?? { level: 0, line: d.lineStart, index: -1, text: '' };
     const body = readBody(p, h, d.lineEnd, ctx, path, did, warnings);
     decisions.push({
       kind: 'decision',
@@ -179,7 +186,7 @@ function readAdr(
       line: d.line,
       lineStart: d.lineStart,
       lineEnd: d.lineEnd,
-      attributes: [],
+      attributes: body.attributes,
       references: body.references,
     });
   }
@@ -213,39 +220,42 @@ function endIn(inner: Heading[], h: Heading, end: number): number {
   return end;
 }
 
-/** Decisioni nel corpo della sezione delle decisioni: le voci del primo elenco numerato, oppure il testo libero. */
-function bodyDecisions(p: Parsed, s: Section): DecisionPart[] {
-  const blocks = p.tokens.filter(
-    (t) => t.level === 0 && t.map && t.map[0] > s.lineStart && t.map[0] < s.lineEnd,
-  );
-  const listIndex = p.tokens.findIndex(
-    (t) =>
-      t.type === 'ordered_list_open' &&
-      t.level === 0 &&
-      t.map &&
-      t.map[0] > s.lineStart &&
-      t.map[0] < s.lineEnd,
-  );
-  if (listIndex >= 0) {
-    const parts: DecisionPart[] = [];
-    for (let i = listIndex + 1; i < p.tokens.length; i++) {
-      const t = p.tokens[i]!;
-      if (t.type === 'ordered_list_close' && t.level === 0) break;
-      if (t.type !== 'list_item_open' || t.level !== 1 || !t.map) continue;
-      const n = Number.parseInt(t.info, 10) || parts.length + 1;
-      const first = p.tokens.slice(i, i + 4).find((x) => x.type === 'inline');
-      parts.push({
-        number: n,
-        title: '',
-        summary: summary(first),
-        line: t.map[0] + 1,
-        lineStart: t.map[0],
-        lineEnd: t.map[1],
+/**
+ * Decisioni nel corpo della sezione delle decisioni: le voci degli elenchi numerati, oppure il testo libero. Un elenco
+ * interrotto (ad esempio da un blocco di codice) continua solo se riprende la numerazione (format.md, sezione 4.4).
+ */
+function bodyDecisions(
+  p: Parsed,
+  s: Section,
+  path: string,
+  adr: string,
+  warnings: Warning[],
+): DecisionPart[] {
+  const inSection = (t: Token) =>
+    t.level === 0 && !!t.map && t.map[0] > s.lineStart && t.map[0] < s.lineEnd;
+  const parts: DecisionPart[] = [];
+  let lists = 0;
+  for (let i = 0; i < p.tokens.length; i++) {
+    const open = p.tokens[i]!;
+    if (open.type !== 'ordered_list_open' || !inSection(open)) continue;
+    const items = listItems(p, i);
+    lists++;
+    const last = parts[parts.length - 1];
+    if (last && items[0]?.number !== last.number + 1) {
+      warnings.push({
+        kind: 'elenco-non-continuo',
+        message: `L'elenco numerato non riprende la numerazione delle decisioni (dopo D${last.number}): le sue voci non sono decisioni`,
+        path,
+        line: open.map![0] + 1,
+        element: adr,
       });
+      continue;
     }
-    return parts;
+    parts.push(...items);
   }
-  const content = blocks.filter((t) => t.type !== 'heading_open');
+  if (lists > 0) return parts;
+
+  const content = p.tokens.filter((t) => inSection(t) && t.type !== 'heading_open');
   if (content.length === 0) return [];
   const first = p.tokens.find(
     (t) => t.type === 'inline' && t.map && t.map[0] > s.lineStart && t.map[0] < s.lineEnd,
@@ -260,6 +270,29 @@ function bodyDecisions(p: Parsed, s: Section): DecisionPart[] {
       lineEnd: s.lineEnd,
     },
   ];
+}
+
+/** Voci di primo livello dell'elenco numerato che si apre al token `start`, con il numero scritto in ogni voce. */
+function listItems(p: Parsed, start: number): DecisionPart[] {
+  const parts: DecisionPart[] = [];
+  const first = Number(p.tokens[start]!.attrGet('start') ?? 1);
+  for (let i = start + 1; i < p.tokens.length; i++) {
+    const t = p.tokens[i]!;
+    if (t.type === 'ordered_list_close' && t.level === 0) break;
+    if (t.type !== 'list_item_open' || t.level !== 1 || !t.map) continue;
+    const written = Number.parseInt(t.info, 10);
+    const n = Number.isNaN(written) ? first + parts.length : written;
+    const inline = p.tokens.slice(i, i + 4).find((x) => x.type === 'inline');
+    parts.push({
+      number: n,
+      title: '',
+      summary: summary(inline),
+      line: t.map[0] + 1,
+      lineStart: t.map[0],
+      lineEnd: t.map[1],
+    });
+  }
+  return parts;
 }
 
 function summary(inline: Token | undefined): string | undefined {

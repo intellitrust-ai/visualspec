@@ -1,5 +1,6 @@
 import { isPrefix, parseNumber, reqId } from './ids';
-import { readBody } from './elements';
+import { readBody, type Body } from './elements';
+import type { RefContext } from './references';
 import { endOf, type Heading, type Parsed } from './structure';
 import { requirementTitle } from './text';
 import type { RequirementElement, Warning } from './types';
@@ -10,7 +11,7 @@ export function readRequirementsFile(p: Parsed, path: string, warnings: Warning[
   const elements: RequirementElement[] = [];
   const level2 = p.headings.filter((h) => h.level === 2);
   for (const h of level2) {
-    const r = readRequirement(p, h, path, warnings, { fileKind: 'requirements' });
+    const r = readRequirement(p, h, path, warnings, { fileKind: 'requirements', path });
     if (r) elements.push(r);
   }
   return { title, elements: dedupe(elements, path, warnings) };
@@ -27,7 +28,7 @@ export function readRequirementFile(
   warnings: Warning[],
 ) {
   const id = reqId(number);
-  const ctx = { fileKind: 'requirement-file' as const, requirement: number };
+  const ctx: RefContext = { fileKind: 'requirement-file', path };
   const headings = levelOneExtrasAsTwo(p, path, warnings, id);
   const elements: RequirementElement[] = [];
 
@@ -59,17 +60,7 @@ export function readRequirementFile(
   const mainHeading: Heading = h1 ?? { level: 1, line: 0, index: -1, text: '' };
   const end = firstChild?.line ?? p.lineCount;
   const body = readBody(p, mainHeading, end, ctx, path, id, warnings, { priority: true });
-  elements.push({
-    kind: 'requirement',
-    id,
-    number,
-    title,
-    path,
-    line: mainHeading.line + 1,
-    lineStart: mainHeading.line,
-    lineEnd: end,
-    ...body,
-  });
+  elements.push(requirement(id, number, title, path, mainHeading.line, end, body));
 
   const level2 = headings.filter((h) => h.level === 2);
   for (const h of level2) {
@@ -94,7 +85,7 @@ function readRequirement(
   h: Heading,
   path: string,
   warnings: Warning[],
-  ctx: { fileKind: 'requirements' | 'requirement-file'; requirement?: number[] },
+  ctx: RefContext,
   headings = p.headings,
 ): RequirementElement | undefined {
   const t = requirementTitle(h.text);
@@ -111,16 +102,31 @@ function readRequirement(
   const id = reqId(number);
   const end = endOf(p, headings, headings.indexOf(h));
   const body = readBody(p, h, end, ctx, path, id, warnings, { priority: true });
+  return requirement(id, number, t.title, path, h.line, end, body);
+}
+
+function requirement(
+  id: string,
+  number: number[],
+  title: string,
+  path: string,
+  lineStart: number,
+  lineEnd: number,
+  body: Body,
+): RequirementElement {
   return {
     kind: 'requirement',
     id,
     number,
-    title: t.title,
+    title,
     path,
-    line: h.line + 1,
-    lineStart: h.line,
-    lineEnd: end,
-    ...body,
+    line: lineStart + 1,
+    lineStart,
+    lineEnd,
+    attributes: body.attributes,
+    references: body.references,
+    ...(body.status ? { status: body.status } : {}),
+    ...(body.priority ? { priority: body.priority } : {}),
   };
 }
 

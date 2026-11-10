@@ -96,7 +96,8 @@ Le sezioni con altri nomi vengono conservate e mostrate nel dettaglio dell'ADR.
 
 L'applicazione individua le decisioni di ogni ADR e i loro identificatori, addendum compresi, in tutti i formati
 di [format.md](./format.md), sezioni 4.4 e 4.5. Identificatori di decisione duplicati vengono segnalati come avviso; viene
-mostrata solo la prima decisione con quell'identificatore. Un ADR senza decisioni riconoscibili viene mostrato senza
+mostrata solo la prima decisione con quell'identificatore. Un elenco numerato della sezione delle decisioni che non
+riprende la numerazione dell'elenco precedente viene segnalato come avviso, e le sue voci non sono decisioni. Un ADR senza decisioni riconoscibili viene mostrato senza
 decisioni, senza avvisi.
 
 ---

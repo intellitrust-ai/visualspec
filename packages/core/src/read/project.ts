@@ -34,8 +34,10 @@ export function readProject(input: ProjectFile[]): ProjectRead {
 
   const warnings: Warning[] = [];
   const elements = new Map<string, Element>();
+  const rank = new Map(files.map((f) => [f.path, readingOrder(f)]));
   const ordered = [...documents].sort(
-    (a, b) => order(files, a) - order(files, b) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0),
+    (a, b) =>
+      rank.get(a.path)! - rank.get(b.path)! || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0),
   );
   for (const d of ordered) {
     for (const e of d.elements) {
@@ -60,9 +62,12 @@ export function readProject(input: ProjectFile[]): ProjectRead {
       });
     }
   }
-  // Le decisioni di un ADR duplicato appartengono all'ADR scartato: si tolgono anche loro.
+  // Le decisioni di un ADR duplicato appartengono all'ADR scartato, anche nello stesso file: si tolgono anche loro.
   for (const [id, e] of elements) {
-    if (e.kind === 'decision' && elements.get(e.adr)?.path !== e.path) elements.delete(id);
+    if (e.kind !== 'decision') continue;
+    const adr = elements.get(e.adr);
+    const inAdr = adr?.path === e.path && e.lineStart >= adr.lineStart && e.lineEnd <= adr.lineEnd;
+    if (!inAdr) elements.delete(id);
   }
 
   assignParents(elements);
@@ -83,11 +88,6 @@ export function readProject(input: ProjectFile[]): ProjectRead {
     });
   }
   return { specRoot, files, documents, elements, warnings };
-}
-
-function order(files: ReturnType<typeof discoverFiles>['files'], d: DocumentRead) {
-  const f = files.find((x) => x.path === d.path);
-  return f ? readingOrder(f) : 9;
 }
 
 /** Il padre di un requisito è il requisito esistente con il prefisso di numero più lungo. */

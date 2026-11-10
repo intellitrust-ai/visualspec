@@ -72,7 +72,8 @@ modificarlo. Anche il suo contenuto non viene interpretato come parte del format
 
 ### 2.2 Blocco di attributi
 
-Requisiti e ADR possono avere un blocco di attributi, subito dopo il titolo dell'elemento. Ogni attributo inizia
+Requisiti, ADR, piani e decisioni scritte come titolo (sezione 4.4) possono avere un blocco di attributi, subito
+dopo il titolo dell'elemento. Ogni attributo inizia
 una voce di elenco nella forma:
 
 ```markdown
@@ -288,6 +289,9 @@ Si utilizza l'autenticazione basata su token.
 ```
 
 **Elenco numerato**: ogni voce di primo livello è una decisione; la voce `n.` ha identificatore `Dn`.
+L'elenco può essere interrotto da altro contenuto, ad esempio un blocco di codice non rientrato: un elenco numerato
+successivo nella stessa sezione continua le decisioni se la sua prima voce riprende la numerazione (dopo `2.` viene
+`3.`); un elenco che non la riprende non contiene decisioni.
 
 ```markdown
 ## Decisioni
@@ -328,6 +332,9 @@ Regole comuni:
   numerato o il testo libero della sezione delle decisioni, più le decisioni degli addendum;
 - un ADR senza decisioni riconoscibili è comunque un ADR, ma non ha un elenco di decisioni;
 - gli identificatori delle decisioni sono unici nell'intero ADR, addendum compresi;
+- una decisione scritta come titolo (sottosezione o sezione) può avere, subito dopo il titolo, un blocco di attributi
+  (sezione 2.2), ad esempio con le relazioni della decisione (`- **Soddisfa:** [Req-1](...)`); le decisioni scritte
+  come voce di elenco o come testo libero non hanno attributi;
 - l'identificatore completo di una decisione è `ADR-NNN/Dn` (es. `ADR-002/D1`).
 
 ### 4.5 Tutti gli ADR in un unico file
@@ -401,12 +408,16 @@ riferimenti in entrambe le direzioni tra qualunque coppia di elementi.
 - Un link a `requirements.md` con ancora `#req-N` indica il requisito `Req-N`.
 - Un link al file di un requisito (`REQ-N-...md`) indica il suo requisito principale; con ancora `#req-N.x` indica
   il requisito figlio `Req-N.x` scritto in quel file.
-- Un link al file di un ADR indica l'ADR; con ancora `#dn` indica la sua decisione `Dn`.
+- Un link al file di un ADR indica l'ADR; con ancora `#dn` indica la sua decisione `Dn`. Un file nella forma
+  `ADR-NNN-...md` è un ADR ovunque si trovi; un file nella forma `NNNN-...md` è un ADR solo se sta in una cartella
+  `decisions/` o `adr/`, ricavata dal percorso del link a partire dal file in cui è scritto: `./0018-...md` scritto in
+  un ADR di `adr/`, oppure `../adr/0018-...md`. Un link a `../docs/01-introduzione.md` non è un riferimento.
 - Un link a `decisions.md` con ancora `#adr-NNN` indica l'ADR; con ancora `#adr-NNN-dn` la sua decisione `Dn`.
 - Un link al file di un piano (`PLAN-N-...md`) indica il piano.
 - Un link con la sola ancora (`#req-N`, `#adr-NNN`, `#adr-NNN-dn`, `#dn`) si riferisce al file in cui è scritto; in
   `decisions.md`, `#dn` indica la decisione `Dn` dell'ADR in cui è scritto il link.
-- Il file di destinazione è riconosciuto dal nome, non dal percorso relativo.
+- Il file di destinazione è riconosciuto dal nome, non dal percorso relativo; del percorso conta solo la cartella
+  che contiene i file di ADR nella forma `NNNN-...md`.
 - Le ancore sono identificatori logici, non le ancore che i visualizzatori markdown generano dai titoli: in un
   visualizzatore markdown il link apre il file giusto, ma non salta all'elemento.
 

@@ -33,15 +33,7 @@ export function readPlanFile(p: Parsed, path: string, number: number, warnings: 
     }
   }
   const open: Heading = h1 ?? { level: 1, line: 0, index: -1, text: '' };
-  const body = readBody(
-    p,
-    open,
-    p.lineCount,
-    { fileKind: 'plan-file', plan: number },
-    path,
-    id,
-    warnings,
-  );
+  const body = readBody(p, open, p.lineCount, { fileKind: 'plan-file', path }, path, id, warnings);
   const plan: PlanElement = {
     kind: 'plan',
     id,

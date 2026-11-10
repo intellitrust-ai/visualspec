@@ -9,10 +9,8 @@ export interface RefContext {
     'requirements' | 'requirement-file' | 'decisions' | 'adr-file' | 'plan-file' | 'markdown';
   /** Numero dell'ADR in cui è scritto il testo, se è dentro un ADR. */
   adr?: number;
-  /** Numero del requisito principale, in un file di requisito. */
-  requirement?: number[];
-  /** Numero del piano, in un file di piano. */
-  plan?: number;
+  /** Percorso del file in cui è scritto il riferimento: serve a trovare la cartella di destinazione di un link. */
+  path?: string;
 }
 
 // Forme degli identificatori nel testo (format.md, sezione 6.2), in un'unica espressione che si legge da sinistra.
@@ -20,9 +18,14 @@ const ID_RE =
   /\b(?:ADR[-\s](\d+)(?:\s*\/\s*|\s+)D(\d+)(?!\d)|ADR[-\s](\d+)(?!\d)|(?:Req-|Requisito\s+|Requirement\s+)(\d+(?:\.\d+)*)(\.\*)?|(?:PLAN-|Piano\s+|Plan\s+)(\d+)(?!\d)|D(\d+)(?!\d))/giu;
 
 /** Riferimenti negli identificatori di un testo semplice. `lineOf` dà la riga di una posizione nel testo. */
+// Un indirizzo scritto per esteso nel testo (`https://...`), senza link: non contiene riferimenti.
+const URL_RE = /\b[a-z][a-z0-9+.-]*:\/\/\S*/giu;
+
 function scanText(text: string, lineOf: (i: number) => number, ctx: RefContext): RawReference[] {
   const refs: RawReference[] = [];
-  for (const m of text.matchAll(ID_RE)) {
+  // Gli indirizzi diventano spazi della stessa lunghezza, così le posizioni (e le righe) restano quelle del testo.
+  const scanned = text.replace(URL_RE, (u) => ' '.repeat(u.length));
+  for (const m of scanned.matchAll(ID_RE)) {
     const line = lineOf(m.index);
     const push = (target: string, subtree = false) =>
       refs.push({ form: 'text', target, subtree, line });
@@ -68,11 +71,39 @@ export function linkTarget(href: string, ctx: RefContext): string | undefined {
     return m[2] ? decisionId(+m[1]!, +m[2]) : adrId(+m[1]!);
   }
   if ((m = /^plan-(\d+)(?=[-.])/i.exec(lower)) && lower.endsWith('.md')) return planId(+m[1]!);
-  if ((m = /^(?:adr-)?(\d+)(?=[-.])/i.exec(lower)) && lower.endsWith('.md')) {
+  // `ADR-NNN-...md` ovunque; `NNNN-...md` solo in una cartella `decisions/` o `adr/`, che altrimenti non si
+  // distinguerebbe da altri file numerati.
+  const adrFile =
+    /^adr-(\d+)(?=[-.])/i.exec(lower) ??
+    (ADR_FOLDERS.has(targetFolder(pathPart, ctx) ?? '') ? /^(\d+)(?=[-.])/.exec(lower) : null);
+  if ((m = adrFile) && lower.endsWith('.md')) {
     const d = D_ANCHOR.exec(anchor);
     return d ? decisionId(+m[1]!, +d[1]!) : adrId(+m[1]!);
   }
   return undefined;
+}
+
+const ADR_FOLDERS = new Set(['decisions', 'adr']);
+
+/**
+ * Nome (in minuscolo) della cartella che contiene la destinazione di un link, risolto a partire dalla cartella del
+ * file in cui è scritto; `undefined` se non si può ricavare.
+ */
+function targetFolder(pathPart: string, ctx: RefContext): string | undefined {
+  const segments = pathPart.split('/').slice(0, -1);
+  const dir = pathPart.startsWith('/') ? [] : (ctx.path?.split('/').slice(0, -1) ?? []);
+  for (const s of segments) {
+    if (s === '' || s === '.') continue;
+    if (s === '..') dir.pop();
+    else dir.push(s);
+  }
+  const folder = dir[dir.length - 1];
+  if (folder === undefined) return undefined;
+  try {
+    return decodeURIComponent(folder).toLowerCase();
+  } catch {
+    return folder.toLowerCase();
+  }
 }
 
 function anchorInSameFile(anchor: string, ctx: RefContext): string | undefined {
