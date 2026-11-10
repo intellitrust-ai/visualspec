@@ -1,20 +1,11 @@
 import type { DetailAttribute, DiagramBlock, DocumentResponse } from '@visualspec/protocol';
-import { findDiagramBlocks } from '../diagrams';
-import { normalizeText } from '../markdown';
+import { isDiagramFence } from '../diagrams';
 import type { RefContext } from '../read/references';
 import { attributeBlock, parseDocument } from '../read/structure';
-import type { DocumentRead, Element } from '../read/types';
+import { READ_KINDS } from '../read/project';
+import type { DiscoveredFile, DocumentRead, Element } from '../read/types';
 import type { ResolvedProject } from '../resolve/types';
 import { renderInline, renderMarkdown, type RenderOptions } from './html';
-
-const MARKDOWN_KINDS = new Set([
-  'requirements',
-  'requirement-file',
-  'decisions',
-  'adr-file',
-  'plan-file',
-  'markdown',
-]);
 
 /**
  * Il documento in HTML per la vista documento (Requisito 4.3; ADR-006 D2). `undefined` se il percorso non è un
@@ -28,7 +19,7 @@ export function renderDocument(
   const options = renderOptions(project, path);
   if (!options) return undefined;
   const elementsAt = new Map<number, string>();
-  for (const e of documentOf(project, path)?.elements ?? []) {
+  for (const e of indexOf(project).documents.get(path)?.elements ?? []) {
     if (project.elements.get(e.id) === e) elementsAt.set(e.lineStart, e.id);
   }
   return { path, ...renderMarkdown(text, { ...options, elementsAt }) };
@@ -52,8 +43,11 @@ export function renderElement(
     const block = attributeBlock(p, heading, options.ctxAt(heading.line));
     start = Math.max(heading.line, ...block.lines) + 1;
   }
-  const lines = normalizeText(text).split('\n').slice(start, e.lineEnd);
-  const diagramOffset = findDiagramBlocks(text).filter((b) => b.startLine < start).length;
+  const lines = p.lines.slice(start, e.lineEnd);
+  // Una decisione scritta come voce di un elenco numerato (format.md, sezione 4.4): il suo testo è il contenuto della
+  // voce, senza il numero, che il titolo dell'elemento già indica.
+  if (!heading && e.kind === 'decision') unwrapListItem(lines);
+  const diagramOffset = p.tokens.filter((t) => isDiagramFence(t) && t.map![0] < start).length;
   const body = renderMarkdown(lines.join('\n'), {
     ...options,
     ctxAt: (line) => options.ctxAt(line + start),
@@ -67,16 +61,53 @@ export function renderElement(
   return { ...body, attributes };
 }
 
-const documentOf = (project: ResolvedProject, path: string): DocumentRead | undefined =>
-  project.read.documents.find((d) => d.path === path);
+/** Il numero e il rientro di una voce di elenco numerato: `1. `, `  2) `. */
+const LIST_MARKER = /^(\s{0,3}\d{1,9}[.)])(\s+|$)/;
+
+/** Toglie il numero dalla prima riga di una voce di elenco e il rientro corrispondente dalle righe che la continuano. */
+function unwrapListItem(lines: string[]) {
+  const m = LIST_MARKER.exec(lines[0] ?? '');
+  if (!m) return;
+  // Con più di quattro spazi dopo il numero il contenuto è rientrato di uno solo (CommonMark, voci di elenco).
+  const width = m[1]!.length + (m[2]!.length > 4 || m[2]!.length === 0 ? 1 : m[2]!.length);
+  lines[0] = lines[0]!.slice(m[0].length);
+  for (let i = 1; i < lines.length; i++) {
+    const indent = /^ */.exec(lines[i]!)![0].length;
+    lines[i] = lines[i]!.slice(Math.min(indent, width));
+  }
+}
+
+/** Indici di un progetto risolto per il rendering, calcolati una volta per progetto. */
+interface RenderIndex {
+  files: Map<string, DiscoveredFile>;
+  paths: ReadonlySet<string>;
+  documents: Map<string, DocumentRead>;
+}
+
+const indexes = new WeakMap<ResolvedProject, RenderIndex>();
+
+function indexOf(project: ResolvedProject): RenderIndex {
+  let index = indexes.get(project);
+  if (!index) {
+    const files = new Map(project.read.files.map((f) => [f.path, f]));
+    index = {
+      files,
+      paths: new Set(files.keys()),
+      documents: new Map(project.read.documents.map((d) => [d.path, d])),
+    };
+    indexes.set(project, index);
+  }
+  return index;
+}
 
 /** Le opzioni di rendering di un documento del progetto; `undefined` se non è un documento markdown. */
 function renderOptions(project: ResolvedProject, path: string): RenderOptions | undefined {
-  const file = project.read.files.find((f) => f.path === path);
-  if (!file || !MARKDOWN_KINDS.has(file.kind)) return undefined;
+  const index = indexOf(project);
+  const file = index.files.get(path);
+  if (!file || !READ_KINDS.has(file.kind)) return undefined;
   const fileKind = file.kind as RefContext['fileKind'];
   // `Dn` si risolve nell'ADR che contiene il testo (format.md, sezione 6.2): in `decisions.md` dipende dalla riga.
-  const adrs = (documentOf(project, path)?.elements ?? []).filter((e) => e.kind === 'adr');
+  const adrs = (index.documents.get(path)?.elements ?? []).filter((e) => e.kind === 'adr');
   const ctxAt = (line: number): RefContext => {
     if (file.kind === 'adr-file') return { fileKind, adr: file.number![0]!, path };
     const adr = adrs.find((a) => line >= a.lineStart && line < a.lineEnd);
@@ -86,6 +117,6 @@ function renderOptions(project: ResolvedProject, path: string): RenderOptions | 
     path,
     ctxAt,
     exists: (id) => project.elements.has(id),
-    files: new Set(project.read.files.map((f) => f.path)),
+    files: index.paths,
   };
 }

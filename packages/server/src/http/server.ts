@@ -3,7 +3,7 @@ import { stat } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, normalize, resolve, sep } from 'node:path';
-import { handleApi, type AppState } from './api';
+import { handleApi, sendJson, type AppState } from './api';
 import { cookieName, cookieToken, hostAllowed, originAllowed, sameToken } from './security';
 
 export interface ServerConfig {
@@ -42,9 +42,12 @@ export async function startServer(
   port: number,
 ): Promise<{ server: Server; port: number }> {
   const server = createServer((req, res) => {
-    handle(req, res, config, (server.address() as AddressInfo).port).catch(() => {
-      if (!res.headersSent) send(res, 500, 'Errore interno');
-      else res.end();
+    handle(req, res, config, (server.address() as AddressInfo).port).catch((e: unknown) => {
+      console.error('visualspec: errore interno', e);
+      if (res.headersSent) return res.end();
+      // Le API rispondono sempre in JSON, anche per gli errori interni (`ErrorResponse`).
+      if (req.url?.startsWith('/api/')) return sendJson(res, 500, { error: 'Errore interno' });
+      send(res, 500, 'Errore interno');
     });
   });
   await new Promise<void>((ok, fail) => {

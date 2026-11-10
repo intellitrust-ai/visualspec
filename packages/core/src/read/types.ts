@@ -49,6 +49,7 @@ export type WarningKind =
   | 'adr-mancanti'
   | 'riferimento-non-risolto'
   | 'codifica-non-valida'
+  | 'file-non-leggibile'
   | 'errore-interno';
 
 export interface Warning {

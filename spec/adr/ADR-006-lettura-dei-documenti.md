@@ -104,6 +104,8 @@ dalle due parti, che contiene solo tipi e nessuna logica.
 
 - I file sono letti come UTF-8. Un BOM iniziale viene ignorato; una sequenza non valida produce un avviso, e il
   carattere viene sostituito.
+- Un file che non si riesce a leggere (permessi, file rimosso durante la lettura) produce un avviso e resta
+  nell'elenco senza elementi: il resto del progetto si apre comunque (Requisito 14).
 - Per la lettura i fine riga `\r\n` sono trattati come `\n`, e i numeri di riga restano quelli del file.
 - Per la scrittura di un blocco (ADR-004 D3) il server lavora sul testo originale: sostituisce le righe del blocco
   indicate dalla `map` e usa per le righe nuove lo stesso fine riga del file, così il resto resta identico byte per

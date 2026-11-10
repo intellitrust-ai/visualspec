@@ -132,53 +132,101 @@ function anchorInSameFile(anchor: string, ctx: RefContext): string | undefined {
 }
 
 /**
- * Riferimenti in un token inline: link (solo la destinazione) e identificatori nei testi. Il codice inline e il testo
- * dei link non sono interpretati (format.md, sezioni 2.1 e 6.1). Il testo continua da una riga all'altra, così
- * `ADR-004` a fine riga seguito da `D3` all'inizio della successiva è un unico riferimento.
+ * Un tratto di testo continuo di un token inline, come lo legge la ricerca degli identificatori. Il testo continua
+ * attraverso gli a capo e la formattazione (enfasi, grassetto): così `ADR-004` a fine riga seguito da `D3` all'inizio
+ * della successiva, o `ADR-004 **D3**`, è un unico riferimento. Il codice inline, le immagini e i link lo interrompono.
  */
-export function inlineReferences(inline: Token, ctx: RefContext): RawReference[] {
-  const refs: RawReference[] = [];
-  const startLine = (inline.map?.[0] ?? 0) + 1;
-  let line = startLine;
-  let run = '';
-  let breaks: { at: number; line: number }[] = [];
+export interface TextRun {
+  text: string;
+  /** I figli dell'inline che compongono il tratto, nell'ordine, con la posizione e la lunghezza nel testo. */
+  pieces: { child: number; at: number; length: number }[];
+  /** Riga (da 1) delle posizioni del testo: ogni voce vale dalla posizione `at` in poi. */
+  breaks: { at: number; line: number }[];
+}
+
+/** Il contributo di un figlio al testo del tratto: `undefined` se il figlio interrompe il tratto. */
+function contribution(c: Token): string | undefined {
+  if (c.type === 'text') return c.content;
+  if (c.type === 'softbreak' || c.type === 'hardbreak') return ' ';
+  // In `Req-1.*, Req-2.*` markdown-it legge i due `*` come enfasi: il carattere torna nel testo, così il
+  // sottoalbero si riconosce come è scritto (format.md, sezione 6.3).
+  if ((c.type === 'em_open' || c.type === 'em_close') && c.markup === '*') return '*';
+  if (
+    c.type === 'code_inline' ||
+    c.type === 'image' ||
+    c.type === 'link_open' ||
+    c.type === 'link_close'
+  ) {
+    return undefined;
+  }
+  return ''; // altra formattazione: non interrompe il testo
+}
+
+/**
+ * I tratti di testo e i link di un token inline. È l'unica lettura del testo inline: la usano sia la lettura dei
+ * riferimenti sia il rendering HTML, così il documento mostra come riferimento ciò che la lettura ha registrato
+ * (ADR-006 D1). Il testo dei link non è interpretato (format.md, sezione 6.1).
+ */
+export function inlineRuns(inline: Token): {
+  runs: TextRun[];
+  links: { child: number; line: number }[];
+} {
+  const runs: TextRun[] = [];
+  const links: { child: number; line: number }[] = [];
+  let line = (inline.map?.[0] ?? 0) + 1;
+  let run: TextRun = { text: '', pieces: [], breaks: [{ at: 0, line }] };
   let inLink = 0;
   const flush = () => {
-    if (run) {
-      const b = breaks;
-      refs.push(...scanText(run, (i) => b.filter((x) => x.at <= i).pop()?.line ?? startLine, ctx));
-    }
-    run = '';
-    breaks = [{ at: 0, line }];
+    if (run.pieces.length) runs.push(run);
+    run = { text: '', pieces: [], breaks: [{ at: 0, line }] };
   };
-  breaks = [{ at: 0, line }];
-  for (const c of inline.children ?? []) {
-    if (c.type === 'softbreak' || c.type === 'hardbreak') {
-      line++;
-      if (!inLink) {
-        run += ' ';
-        breaks.push({ at: run.length, line });
-      }
-    } else if (c.type === 'link_open') {
-      flush();
-      const target = linkTarget(String(c.attrGet('href') ?? ''), ctx);
-      if (target) refs.push({ form: 'link', target, subtree: false, line });
-      inLink++;
-    } else if (c.type === 'link_close') {
-      inLink = Math.max(0, inLink - 1);
-      flush();
-    } else if (c.type === 'text' && !inLink) {
-      run += c.content;
-    } else if ((c.type === 'em_open' || c.type === 'em_close') && c.markup === '*' && !inLink) {
-      // In `Req-1.*, Req-2.*` markdown-it legge i due `*` come enfasi: il carattere torna nel testo, così il
-      // sottoalbero si riconosce come è scritto (format.md, sezione 6.3).
-      run += '*';
-    } else if (c.type === 'code_inline' || c.type === 'image') {
-      flush();
+  (inline.children ?? []).forEach((c, child) => {
+    const isBreak = c.type === 'softbreak' || c.type === 'hardbreak';
+    if (inLink) {
+      if (isBreak) line++;
+      else if (c.type === 'link_open') inLink++;
+      else if (c.type === 'link_close' && --inLink === 0) flush();
+      return;
     }
-  }
+    const text = contribution(c);
+    if (text === undefined) {
+      flush();
+      if (c.type === 'link_open') {
+        links.push({ child, line });
+        inLink++;
+      }
+      return;
+    }
+    run.pieces.push({ child, at: run.text.length, length: text.length });
+    run.text += text;
+    if (isBreak) {
+      line++;
+      run.breaks.push({ at: run.text.length, line });
+    }
+  });
   flush();
-  return refs;
+  return { runs, links };
+}
+
+/**
+ * Riferimenti in un token inline: link (solo la destinazione) e identificatori nei testi. Il codice inline e il testo
+ * dei link non sono interpretati (format.md, sezioni 2.1 e 6.1).
+ */
+export function inlineReferences(inline: Token, ctx: RefContext): RawReference[] {
+  const children = inline.children ?? [];
+  const { runs, links } = inlineRuns(inline);
+  const refs: { child: number; ref: RawReference }[] = [];
+  for (const l of links) {
+    const target = linkTarget(String(children[l.child]!.attrGet('href') ?? ''), ctx);
+    if (target)
+      refs.push({ child: l.child, ref: { form: 'link', target, subtree: false, line: l.line } });
+  }
+  for (const r of runs) {
+    const lineOf = (i: number) => r.breaks.filter((x) => x.at <= i).pop()!.line;
+    for (const ref of scanText(r.text, lineOf, ctx)) refs.push({ child: r.pieces[0]!.child, ref });
+  }
+  // Nell'ordine del testo: i link e i tratti si alternano.
+  return refs.sort((a, b) => a.child - b.child).map((r) => r.ref);
 }
 
 /** Identificatori scritti in un testo semplice, normalizzati (format.md, sezione 6.2); `Dn` da solo è escluso. */

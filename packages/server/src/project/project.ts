@@ -30,9 +30,11 @@ export class Project {
     const path = resolve(folder);
     const info = await stat(path).catch(() => undefined);
     if (!info?.isDirectory()) throw new ProjectError(`Non è una cartella: ${path}`);
-    const paths = await listFiles(path);
-    const files: ProjectFile[] = await Promise.all(
-      paths.map((p) => (p.toLowerCase().endsWith('.md') ? readText(path, p) : { path: p })),
+    const listed = await listFiles(path);
+    const files = await mapLimited(listed, READ_CONCURRENCY, (f) =>
+      f.path.toLowerCase().endsWith('.md')
+        ? readText(f)
+        : Promise.resolve<ProjectFile>({ path: f.path }),
     );
     const texts = new Map(files.flatMap((f) => (f.text !== undefined ? [[f.path, f.text]] : [])));
     return new Project(path, texts, resolveProject(readProject(files)));
@@ -42,6 +44,27 @@ export class Project {
   text(path: string): string | undefined {
     return this.texts.get(path);
   }
+}
+
+/** Letture contemporanee all'apertura: abbastanza per non aspettare il disco, poche per non esaurire i descrittori. */
+const READ_CONCURRENCY = 32;
+
+/** `fn` su ogni elemento, con al più `limit` chiamate in corso; i risultati nell'ordine degli elementi. */
+async function mapLimited<T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]!);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
 }
 
 /** Un errore da mostrare all'utente, non un errore interno. */

@@ -9,7 +9,7 @@ import type {
   SearchResponse,
   View,
 } from '@visualspec/protocol';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { AppState } from '../src/http/api';
 import { startServer } from '../src/http/server';
 import { Project } from '../src/project/project';
@@ -198,6 +198,52 @@ describe('progetto e selettore delle cartelle (ADR-002 D2; Requisito 7)', () => 
       expect(view.nodes.map((n) => n.id)).toEqual(['Req-5']);
     } finally {
       state.project = await Project.open(root);
+    }
+  });
+
+  it("vale l'ultima cartella scelta, anche se la precedente finisce di aprirsi dopo", async () => {
+    const a = tempFolder({ 'requirements.md': '# Requisiti\n\n## Requisito 1 - A\n' });
+    const b = tempFolder({ 'requirements.md': '# Requisiti\n\n## Requisito 2 - B\n' });
+    const real = Project.open.bind(Project);
+    let releaseA!: () => void;
+    const slowA = new Promise<void>((ok) => (releaseA = ok));
+    const spy = vi.spyOn(Project, 'open').mockImplementation(async (folder: string) => {
+      if (folder === a) await slowA;
+      return real(folder);
+    });
+    try {
+      const first = post('/api/project', { folder: a });
+      await new Promise((ok) => setTimeout(ok, 20)); // la richiesta per A è arrivata
+      expect((await post('/api/project', { folder: b })).status).toBe(200);
+      releaseA();
+      const late = await first;
+      expect(late.status).toBe(409);
+      expect(late.headers['content-type']).toContain('application/json');
+      expect((await json<ProjectInfo>('/api/project')).folder).toBe(b);
+    } finally {
+      spy.mockRestore();
+      state.project = await Project.open(root);
+    }
+  });
+});
+
+describe('errori interni', () => {
+  it('le API rispondono in JSON anche per un errore interno', async () => {
+    const saved = state.project;
+    state.project = {
+      get resolved(): never {
+        throw new Error('guasto');
+      },
+    } as unknown as Project;
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const res = await get('/api/files');
+      expect(res.status).toBe(500);
+      expect(res.headers['content-type']).toContain('application/json');
+      expect(JSON.parse(res.body)).toEqual({ error: 'Errore interno' });
+    } finally {
+      error.mockRestore();
+      state.project = saved;
     }
   });
 });

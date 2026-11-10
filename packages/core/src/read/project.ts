@@ -10,9 +10,12 @@ export interface ProjectFile {
   text?: string;
   /** Il file conteneva sequenze UTF-8 non valide, sostituite nel testo (ADR-006 D4). */
   invalidEncoding?: boolean;
+  /** Il file non si è potuto leggere: il motivo (ADR-006 D4). Il documento resta senza elementi. */
+  unreadable?: string;
 }
 
-const READ_KINDS = new Set([
+/** Tipi di file markdown che si leggono come documenti (format.md, sezione 1). */
+export const READ_KINDS: ReadonlySet<string> = new Set([
   'requirements',
   'requirement-file',
   'decisions',
@@ -32,6 +35,21 @@ export function readProject(input: ProjectFile[]): ProjectRead {
   for (const f of files) {
     if (!READ_KINDS.has(f.kind)) continue;
     const file = inputs.get(f.path);
+    if (file?.unreadable !== undefined) {
+      documents.push({
+        path: f.path,
+        kind: f.kind,
+        elements: [],
+        warnings: [
+          {
+            kind: 'file-non-leggibile',
+            message: `Il file non si può leggere: ${file.unreadable}`,
+            path: f.path,
+          },
+        ],
+      });
+      continue;
+    }
     const doc = readDocument(f, file?.text ?? '');
     if (file?.invalidEncoding) {
       doc.warnings.unshift({

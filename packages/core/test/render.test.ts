@@ -90,6 +90,39 @@ describe('documento in HTML (Requisito 4.3; ADR-006 D1 e D2)', () => {
     expect(html).toContain('data-ref="ADR-001/D1">ADR-001\nD1</a>');
   });
 
+  it('un riferimento che attraversa la formattazione o un a capo forzato è uno solo, come nella lettura', () => {
+    const files: ProjectFile[] = [
+      {
+        path: 'spec/adr/ADR-001-x.md',
+        text: '# ADR 001 - X\n\n## Decisioni\n\n### D3 - Tre\n\nVedi ADR-004 **D3** e *ADR-004 D2*.\nPoi ADR-004\\\nD1.\n',
+      },
+      {
+        path: 'spec/plans/PLAN-1-p.md',
+        text: '# PLAN 1 - P\n\nRealizza Req-1.*, Req-2.* e *poi* altro.\n',
+      },
+    ];
+    const p = resolveProject(readProject(files));
+    const read = p.read.documents.flatMap((d) =>
+      d.elements.flatMap((e) => e.references.map((r) => r.target)),
+    );
+    expect(read).toEqual(['ADR-004/D3', 'ADR-004/D2', 'ADR-004/D1', 'Req-1', 'Req-2']);
+
+    const adr = renderDocument(p, files[0]!.path, files[0]!.text!)!.html;
+    expect([...new Set(refs(adr))]).toEqual(['ADR-004/D3', 'ADR-004/D2', 'ADR-004/D1']);
+    expect(adr).toContain(
+      '<a href="#" class="vs-ref vs-unresolved" data-ref="ADR-004/D3">ADR-004 </a><strong><a href="#" class="vs-ref vs-unresolved" data-ref="ADR-004/D3">D3</a></strong>',
+    );
+    expect(adr).toContain(
+      '<em><a href="#" class="vs-ref vs-unresolved" data-ref="ADR-004/D2">ADR-004 D2</a></em>',
+    );
+    expect(adr).toContain('data-ref="ADR-004/D1">ADR-004</a><br />');
+
+    // `Req-1.*` resta scritto com'è: i due `*` non diventano enfasi.
+    const plan = renderDocument(p, files[1]!.path, files[1]!.text!)!.html;
+    expect(plan).toContain('data-ref="Req-1">Req-1.*</a>, <a');
+    expect(plan).toContain('data-ref="Req-2">Req-2.*</a> e <em>poi</em> altro');
+  });
+
   it("l'HTML scritto nei documenti resta testo; i link esterni si aprono in un'altra scheda", () => {
     const { html } = doc('spec/requirements.md');
     expect(html).toContain('&lt;b&gt;non HTML&lt;/b&gt;');
@@ -189,6 +222,25 @@ describe('dettaglio di un elemento (Requisito 10)', () => {
     expect(d.diagrams.map((x) => x.index)).toEqual([1]);
     expect(d.html).toContain('data-diagram="1"');
     expect(d.attributes.map((a) => a.name)).toEqual(['Soddisfa']);
+  });
+
+  it('una decisione scritta come voce di elenco: il contenuto della voce, senza il numero', () => {
+    const files: ProjectFile[] = [
+      {
+        path: 'spec/adr/ADR-005-x.md',
+        text: '# ADR 005 - X\n\n## Decisioni\n\n1. Usare token brevi, vedi D2.\n\n   Secondo paragrafo.\n   - un punto\n2. Rinnovarli.\n',
+      },
+    ];
+    const p = resolveProject(readProject(files));
+    const d = elementDetail(p, 'ADR-005/D1', files[0]!.text!)!;
+    expect(d.summary).toBe('Usare token brevi, vedi D2.');
+    expect(d.html).not.toContain('<ol');
+    expect(d.html).not.toContain('<li>Usare');
+    expect(d.html).toContain(
+      '<p>Usare token brevi, vedi <a href="#" class="vs-ref" data-ref="ADR-005/D2">D2</a>.</p>',
+    );
+    expect(d.html).toContain('<p>Secondo paragrafo.</p>\n<ul>\n<li>un punto</li>');
+    expect(elementDetail(p, 'ADR-005/D2', files[0]!.text!)!.html).toBe('<p>Rinnovarli.</p>\n');
   });
 
   it('un ADR: decisioni, sezioni e stato', () => {

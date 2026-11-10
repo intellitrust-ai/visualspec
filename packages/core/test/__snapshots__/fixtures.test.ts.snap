@@ -824,6 +824,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
   {
     "attributes": [],
     "citations": [
+      "Req-14",
       "ADR-004/D3",
     ],
     "id": "ADR-006/D4",
@@ -834,7 +835,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "attributes": [],
     "citations": [],
     "id": "ADR-006/D5",
-    "line": 112,
+    "line": 114,
     "title": "I documenti di spec/ e gli esempi della proposal sono i casi di prova",
   },
   {

@@ -1,5 +1,5 @@
 import { lstat, readdir, readFile, realpath, stat } from 'node:fs/promises';
-import { join, relative, sep } from 'node:path';
+import { join, sep } from 'node:path';
 import type { ProjectFile } from '@visualspec/core';
 
 /**
@@ -17,56 +17,78 @@ const skipDir = (name: string) => name.startsWith('.') || name === 'node_modules
 export const inside = (root: string, child: string) =>
   child === root || child.startsWith(root.endsWith(sep) ? root : root + sep);
 
+/** Un file del progetto: il percorso con cui il progetto lo vede e il file sul disco, già controllato. */
+export interface ListedFile {
+  /** Percorso relativo alla cartella del progetto, separato da `/`; attraverso i collegamenti è quello del link. */
+  path: string;
+  /** Percorso reale sul disco, dentro il progetto. */
+  disk: string;
+}
+
 /**
- * I percorsi dei file del progetto, relativi alla cartella e separati da `/`. Si percorre solo la cartella delle
- * specifiche: `spec/` se esiste, altrimenti la cartella del progetto.
+ * I file del progetto, in ordine di percorso. Si percorre solo la cartella delle specifiche: `spec/` se esiste,
+ * altrimenti la cartella del progetto. Un file o una cartella raggiunti tramite un collegamento simbolico hanno il
+ * percorso del collegamento, così restano dove l'autore li ha messi (format.md, sezione 1).
  */
-export async function listFiles(folder: string): Promise<string[]> {
+export async function listFiles(folder: string): Promise<ListedFile[]> {
   const root = await realpath(folder);
   const spec = join(root, 'spec');
-  const start = (await stat(spec).catch(() => undefined))?.isDirectory() ? spec : root;
-  const out: string[] = [];
+  const start = (await stat(spec).catch(() => undefined))?.isDirectory() ? 'spec' : '';
+  const out: ListedFile[] = [];
   const visited = new Set<string>();
 
-  const walk = async (dir: string) => {
-    if (visited.has(dir)) return; // collegamenti che tornano su una cartella già vista
-    visited.add(dir);
-    const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+  /** `disk` è il percorso reale della cartella, `logical` il suo percorso nel progetto. */
+  const walk = async (disk: string, logical: string) => {
+    if (visited.has(disk)) return; // collegamenti che tornano su una cartella già vista
+    visited.add(disk);
+    const entries = await readdir(disk, { withFileTypes: true }).catch(() => []);
     for (const entry of entries) {
       if (entry.name.startsWith('.')) continue;
-      let path = join(dir, entry.name);
+      let real = join(disk, entry.name);
+      const path = logical ? `${logical}/${entry.name}` : entry.name;
       let isDir = entry.isDirectory();
       let isFile = entry.isFile();
       if (entry.isSymbolicLink()) {
-        const real = await realpath(path).catch(() => undefined);
-        if (!real || !inside(root, real)) continue;
-        const info = await stat(real).catch(() => undefined);
+        const target = await realpath(real).catch(() => undefined);
+        if (!target || !inside(root, target)) continue;
+        const info = await stat(target).catch(() => undefined);
         isDir = !!info?.isDirectory();
         isFile = !!info?.isFile();
-        if (isDir) path = real;
+        real = target;
       }
-      if (isDir && !skipDir(entry.name)) await walk(path);
-      else if (isFile && RELEVANT.test(entry.name)) {
-        out.push(relative(root, join(dir, entry.name)).split(sep).join('/'));
-      }
+      if (isDir && !skipDir(entry.name)) await walk(real, path);
+      else if (isFile && RELEVANT.test(entry.name)) out.push({ path, disk: real });
     }
   };
-  await walk(start);
-  return out.sort();
+  await walk(start ? spec : root, start);
+  return out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 }
 
 /**
- * Testo di un file in UTF-8 (ADR-006 D4): il BOM iniziale si toglie, le sequenze non valide si sostituiscono e il
- * file viene segnalato.
+ * Testo di un file elencato da `listFiles`, in UTF-8 (ADR-006 D4): il BOM iniziale si toglie, le sequenze non valide
+ * si sostituiscono e il file viene segnalato. Un file che non si legge non è un errore: resta con il motivo.
  */
-export async function readText(folder: string, path: string): Promise<ProjectFile> {
-  const bytes = await readFile(await safePath(folder, path));
+export async function readText(file: ListedFile): Promise<ProjectFile> {
+  let bytes: Buffer;
   try {
-    return { path, text: new TextDecoder('utf-8', { fatal: true }).decode(bytes) };
+    bytes = await readFile(file.disk);
+  } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code ?? '';
+    return { path: file.path, unreadable: REASONS[code] ?? (code || (e as Error).message) };
+  }
+  try {
+    return { path: file.path, text: new TextDecoder('utf-8', { fatal: true }).decode(bytes) };
   } catch {
-    return { path, text: new TextDecoder('utf-8').decode(bytes), invalidEncoding: true };
+    return { path: file.path, text: new TextDecoder('utf-8').decode(bytes), invalidEncoding: true };
   }
 }
+
+const REASONS: Record<string, string> = {
+  EACCES: 'permesso negato',
+  EPERM: 'permesso negato',
+  ENOENT: 'il file non esiste più',
+  EISDIR: 'è una cartella',
+};
 
 /** Il percorso sul disco di un file del progetto; errore se è fuori dal progetto, anche tramite collegamenti. */
 export async function safePath(folder: string, path: string): Promise<string> {

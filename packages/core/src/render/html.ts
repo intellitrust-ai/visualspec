@@ -2,7 +2,7 @@ import type { DiagramBlock } from '@visualspec/protocol';
 import type { Token } from 'markdown-it';
 import { isDiagramFence } from '../diagrams';
 import { createMarkdown } from '../markdown';
-import { identifierMatches, linkTarget, type RefContext } from '../read/references';
+import { identifierMatches, inlineRuns, linkTarget, type RefContext } from '../read/references';
 import { parseDocument } from '../read/structure';
 
 /**
@@ -80,50 +80,93 @@ export function renderInline(text: string, ctx: RefContext, options: RenderOptio
 
 /**
  * Marca i riferimenti di un token inline: i link che indicano un elemento e gli identificatori nei testi fuori dai
- * link (format.md, sezioni 6.1 e 6.2). Un testo che continua sulla riga successiva si legge come uno solo, come
- * nella lettura, così `ADR-004` a fine riga seguito da `D3` è un unico riferimento.
+ * link (format.md, sezioni 6.1 e 6.2). I tratti di testo sono quelli della lettura (`inlineRuns`), così ciò che si
+ * marca è ciò che la lettura ha registrato: `ADR-004` a fine riga seguito da `D3`, o `ADR-004 **D3**`, è un unico
+ * riferimento. Un riferimento che attraversa la formattazione o un a capo diventa più link con la stessa destinazione.
  */
 function markInline(inline: Token, ctx: RefContext, options: RenderOptions) {
   const children = inline.children ?? [];
-  const out: Token[] = [];
-  let run: Token[] = [];
-  let inLink = 0;
+  const { runs, links } = inlineRuns(inline);
+  for (const l of links) decorateLink(children[l.child]!, ctx, options);
 
-  const flush = () => {
-    if (!run.length) return;
-    const text = run.map((t) => (t.type === 'text' ? t.content : '\n')).join('');
-    const matches = identifierMatches(text, ctx);
-    if (!matches.length) out.push(...run);
-    let at = 0;
-    for (const m of matches) {
-      if (m.index > at) out.push(textToken(text.slice(at, m.index)));
-      out.push(
-        referenceOpen(m.target, options),
-        textToken(text.slice(m.index, m.index + m.length)),
-        new TokenClass('link_close', 'a', -1),
-      );
-      at = m.index + m.length;
+  // Per ogni figlio di un tratto, i riferimenti che lo coprono (posizioni relative al figlio).
+  const covered = new Map<number, { from: number; to: number; target: string; match: number }[]>();
+  let match = 0;
+  for (const r of runs) {
+    for (const m of identifierMatches(r.text, ctx)) {
+      match++;
+      for (const p of r.pieces) {
+        const from = Math.max(m.index, p.at);
+        const to = Math.min(m.index + m.length, p.at + p.length);
+        if (from >= to) continue;
+        const list = covered.get(p.child) ?? [];
+        list.push({ from: from - p.at, to: to - p.at, target: m.target, match });
+        covered.set(p.child, list);
+      }
     }
-    if (matches.length && at < text.length) out.push(textToken(text.slice(at)));
-    run = [];
-  };
-
-  for (const c of children) {
-    if (!inLink && (c.type === 'text' || c.type === 'softbreak')) {
-      run.push(c);
-      continue;
-    }
-    flush();
-    if (c.type === 'link_open') {
-      inLink++;
-      decorateLink(c, ctx, options);
-    } else if (c.type === 'link_close') {
-      inLink = Math.max(0, inLink - 1);
-    }
-    out.push(c);
   }
-  flush();
+  if (!covered.size) return;
+
+  // Un `*` letto come enfasi dentro un riferimento (`Req-1.*`) torna testo, come nella lettura, insieme all'altro
+  // `*` della coppia, così l'HTML resta ben formato.
+  const literal = new Set<number>();
+  const partner = emphasisPairs(children);
+  for (const i of covered.keys()) {
+    const c = children[i]!;
+    if (c.type !== 'em_open' && c.type !== 'em_close') continue;
+    literal.add(i);
+    const other = partner.get(i);
+    if (other !== undefined) literal.add(other);
+  }
+
+  const out: Token[] = [];
+  /** La chiusura di ogni link prodotto, con il riferimento a cui appartiene. */
+  const closes = new Map<Token, number>();
+  children.forEach((c, i) => {
+    const marks = covered.get(i);
+    const isLiteral = literal.has(i);
+    if (!marks && !isLiteral) {
+      out.push(c);
+      return;
+    }
+    const content =
+      c.type === 'text' ? c.content : c.type === 'softbreak' ? '\n' : isLiteral ? '*' : undefined;
+    if (content === undefined) {
+      out.push(c); // `hardbreak`: resta com'è, il riferimento continua dopo
+      return;
+    }
+    let at = 0;
+    for (const m of marks ?? []) {
+      if (m.from > at) out.push(textToken(content.slice(at, m.from)));
+      const piece = textToken(content.slice(m.from, m.to));
+      const last = out[out.length - 1];
+      if (m.from === 0 && last && closes.get(last) === m.match) {
+        out.splice(out.length - 1, 0, piece); // continua il link della parte precedente
+      } else {
+        const close = new TokenClass('link_close', 'a', -1);
+        closes.set(close, m.match);
+        out.push(referenceOpen(m.target, options), piece, close);
+      }
+      at = m.to;
+    }
+    if (at < content.length) out.push(textToken(content.slice(at)));
+  });
   inline.children = out;
+}
+
+/** Le coppie di enfasi con `*` tra i figli di un inline: per ogni apertura la chiusura, e viceversa. */
+function emphasisPairs(children: Token[]): Map<number, number> {
+  const pairs = new Map<number, number>();
+  const open: number[] = [];
+  children.forEach((c, i) => {
+    if (c.markup !== '*') return;
+    if (c.type === 'em_open') open.push(i);
+    else if (c.type === 'em_close') {
+      const o = open.pop();
+      if (o !== undefined) pairs.set(o, i).set(i, o);
+    }
+  });
+  return pairs;
 }
 
 function textToken(content: string): Token {

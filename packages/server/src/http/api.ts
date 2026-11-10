@@ -17,6 +17,11 @@ export interface AppState {
   project: Project | undefined;
   /** Cartella da cui parte il selettore delle cartelle: quella in cui è stato avviato il comando. */
   cwd: string;
+  /**
+   * Numero dell'ultima richiesta di apertura o di chiusura del progetto: un'apertura che finisce dopo una richiesta
+   * più recente non cambia il progetto aperto, così vale l'ultima scelta dell'utente.
+   */
+  openRequest?: number;
 }
 
 /** Le richieste che riguardano il progetto aperto, e le altre. */
@@ -61,15 +66,22 @@ export async function handleApi(
       if (typeof body?.folder !== 'string' || !body.folder) {
         return fail(res, 400, 'Indicare la cartella del progetto');
       }
+      const request = (state.openRequest = (state.openRequest ?? 0) + 1);
+      let project: Project;
       try {
-        state.project = await Project.open(body.folder);
+        project = await Project.open(body.folder);
       } catch (e) {
         if (e instanceof ProjectError) return fail(res, 400, e.message);
         throw e;
       }
-      return sendJson(res, 200, projectInfo(state.project));
+      if (state.openRequest !== request) {
+        return fail(res, 409, "Apertura annullata: nel frattempo è stata scelta un'altra cartella");
+      }
+      state.project = project;
+      return sendJson(res, 200, projectInfo(project));
     }
     case 'DELETE /api/project':
+      state.openRequest = (state.openRequest ?? 0) + 1;
       state.project = undefined;
       return sendJson(res, 200, projectInfo(undefined));
     case 'GET /api/folders':
