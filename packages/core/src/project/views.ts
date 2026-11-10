@@ -11,9 +11,8 @@ export function viewIds(project: ResolvedProject): ViewId[] {
   if (els.some((e) => e.kind === 'requirement')) ids.push('requirements');
   ids.push('all');
   for (const f of project.read.files) {
-    if (f.kind === 'requirement-file' && project.elements.get(reqId(f.number!))?.path === f.path) {
-      ids.push(reqId(f.number!));
-    }
+    const view = requirementFileView(project, f.path);
+    if (view) ids.push(view);
   }
   for (const e of els) if (e.kind === 'adr' || e.kind === 'plan') ids.push(e.id);
   return ids;
@@ -22,10 +21,8 @@ export function viewIds(project: ResolvedProject): ViewId[] {
 /** La vista del documento che contiene un elemento: quella che si apre dal suo nodo esterno (Requisito 4). */
 export function viewOf(project: ResolvedProject, e: Element): ViewId {
   switch (e.kind) {
-    case 'requirement': {
-      const f = fileOf(project, e.path);
-      return f?.kind === 'requirement-file' ? reqId(f.number!) : 'requirements';
-    }
+    case 'requirement':
+      return requirementFileView(project, e.path) ?? 'requirements';
     case 'decision':
       return e.adr;
     default:
@@ -33,8 +30,26 @@ export function viewOf(project: ResolvedProject, e: Element): ViewId {
   }
 }
 
-const fileOf = (project: ResolvedProject, path: string): DiscoveredFile | undefined =>
-  project.read.files.find((f) => f.path === path);
+/**
+ * La vista del file di requisito `path`: `Req-N`, solo se Req-N è letto da quel file. Se Req-N è un duplicato
+ * scartato (vince la sua prima forma), il file non ha una vista propria e i suoi requisiti stanno nella vista dei
+ * requisiti.
+ */
+function requirementFileView(project: ResolvedProject, path: string): ViewId | undefined {
+  const f = fileOf(project, path);
+  if (f?.kind !== 'requirement-file') return undefined;
+  const id = reqId(f.number!);
+  return project.elements.get(id)?.path === path ? id : undefined;
+}
+
+const filesByPath = new WeakMap<DiscoveredFile[], Map<string, DiscoveredFile>>();
+
+function fileOf(project: ResolvedProject, path: string): DiscoveredFile | undefined {
+  const files = project.read.files;
+  let byPath = filesByPath.get(files);
+  if (!byPath) filesByPath.set(files, (byPath = new Map(files.map((f) => [f.path, f]))));
+  return byPath.get(path);
+}
 
 /**
  * Proietta il progetto risolto su una vista (model.md, sezione 5): nodi interni ed esterni, collegamenti uniti per
@@ -139,8 +154,9 @@ export function projectView(
     count: relations.size,
     ...(collapsed.size ? { descendants: collapsed.size } : {}),
   }));
-  result = hideCitationsUnderTypedRelations(result);
+  // Prima i filtri: una citazione è nascosta solo da un collegamento tipizzato che resta nella vista.
   result = filterLinks(result, nodes, options);
+  result = hideCitationsUnderTypedLinks(result);
 
   // I nodi esterni rimasti senza collegamenti escono dalla vista (model.md, sezione 5).
   const linked = new Set(result.flatMap((l) => [l.from, l.to]));
@@ -178,8 +194,7 @@ function internalElements(
   if (e.kind === 'plan') return new Set([id]);
   if (e.kind === 'requirement') {
     // La vista di un file di requisito: esiste solo se Req-N viene da un file di `requirements/`.
-    const f = fileOf(project, e.path);
-    if (f?.kind !== 'requirement-file' || reqId(f.number!) !== id) return undefined;
+    if (requirementFileView(project, e.path) !== id) return undefined;
     return ids((x) => x.kind === 'requirement' && x.path === e.path);
   }
   return undefined;
@@ -209,8 +224,11 @@ function node(project: ResolvedProject, e: Element, external: boolean): ViewNode
   return n;
 }
 
-/** Tra due nodi, un collegamento tipizzato nasconde la citazione, in qualunque direzione (Requisito 9.2). */
-function hideCitationsUnderTypedRelations(links: ViewLink[]): ViewLink[] {
+/**
+ * Tra due nodi, un collegamento tipizzato nasconde la citazione, in qualunque direzione (Requisito 9.2). Il
+ * confronto è tra i nodi, non tra gli elementi che rappresentano (model.md, sezione 5).
+ */
+function hideCitationsUnderTypedLinks(links: ViewLink[]): ViewLink[] {
   const pair = (l: ViewLink) => [l.from, l.to].sort().join('\n');
   const typed = new Set(links.filter((l) => l.type !== CITATION).map(pair));
   return links.filter((l) => l.type !== CITATION || !typed.has(pair(l)));

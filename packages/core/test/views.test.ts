@@ -251,3 +251,48 @@ describe('citazioni e filtri (Requisito 11)', () => {
     ]);
   });
 });
+
+describe('vista di un nodo esterno', () => {
+  it('un file di requisito il cui Req-N è un duplicato scartato non ha una vista propria', () => {
+    const p = resolveProject(
+      readProject([
+        { path: 'spec/requirements.md', text: '# Requisiti\n\n## Requisito 3 - Primo\n' },
+        {
+          path: 'spec/requirements/REQ-3-doppio.md',
+          text: '# Requisito 3 - Doppio\n\n## Requisito 3.1 - Figlio\n',
+        },
+        {
+          path: 'spec/adr/ADR-001-x.md',
+          text: '# ADR 001 - X\n- **Soddisfa:** Req-3.1\n',
+        },
+      ]),
+    );
+    expect(viewIds(p)).toEqual(['requirements', 'all', 'ADR-001']);
+    expect(projectView(p, 'Req-3')).toBeUndefined();
+    const external = projectView(p, 'ADR-001')!.nodes.find((n) => n.id === 'Req-3.1')!;
+    expect(external.view).toBe('requirements');
+  });
+});
+
+describe('citazioni nascoste dai collegamenti tipizzati (model.md, sezione 5)', () => {
+  const p = resolveProject(
+    readProject([
+      { path: 'spec/requirements.md', text: '# Requisiti\n\n## Requisito 1 - Uno\n' },
+      {
+        path: 'spec/adr/ADR-001-x.md',
+        text: '# ADR 001 - X\n\n## Decisioni\n\n### D1 - Uno\n- **Correlato:** Req-1\n\n### D2 - Due\nCita Req-1.\n',
+      },
+    ]),
+  );
+  const v = (options: ViewOptions) => links(projectView(p, 'requirements', options)!);
+
+  it('il confronto è tra i nodi: la citazione di D2 è nascosta dalla relazione di D1 sullo stesso nodo', () => {
+    expect(v({ citations: true })).toEqual(['ADR-001>correlato>Req-1 [ADR-001/D1]']);
+  });
+
+  it('un collegamento tipizzato tolto da un filtro non nasconde la citazione', () => {
+    expect(v({ citations: true, relationTypes: ['citazione'] })).toEqual([
+      'ADR-001>citazione>Req-1 [ADR-001/D2]',
+    ]);
+  });
+});

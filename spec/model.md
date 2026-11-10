@@ -210,7 +210,9 @@ la stessa destinazione e lo stesso tipo. Il **tipo** è il nome dell'attributo d
 Regole:
 - l'origine di una relazione è l'elemento più specifico che contiene il riferimento: una decisione se il riferimento
   è nel testo di una decisione, altrimenti l'ADR o il requisito;
-- tra due elementi, una relazione tipizzata nasconde una citazione (Requisito 9.2);
+- una relazione tipizzata nasconde una citazione tra gli stessi elementi (Requisito 9.2). La regola si applica nelle
+  viste, ai collegamenti tra due nodi (sezione 5): le relazioni restano tutte, e il dettaglio di un elemento elenca
+  sempre le sue citazioni;
 - la gerarchia dei requisiti non è una relazione di questo tipo: è un **contenimento**, rappresentato a parte
   (Requisito 3.2).
 
@@ -279,6 +281,13 @@ e usata dal layout. Nella chiave il tipo è scritto senza spazi: per i tipi noti
 (`correlato`, `presuppone`, `soddisfa`, `realizza`, `deriva-da`, `raffina`, `sostituisce`, `sostituito-da`), qualunque
 sinonimo sia stato usato; per gli altri è il nome dell'attributo in minuscolo, con gli spazi sostituiti da `-`; le
 citazioni sono `citazione` e i contenimenti `contenimento`.
+
+Tra due nodi, un collegamento tipizzato nasconde il collegamento di citazione, in qualunque direzione
+(Requisito 9.2). Il confronto è tra i nodi, non tra gli elementi: se D1 di un ADR esterno ha una relazione `Correlato`
+verso un requisito e D2 dello stesso ADR lo cita soltanto, entrambe sono proiettate sul nodo dell'ADR e la
+citazione è nascosta, perché il collegamento tipizzato mostra già il legame tra i due nodi. Conta solo un collegamento
+tipizzato che resta nella vista dopo i filtri (sotto): se un filtro sui tipi di relazione lo toglie, la citazione
+torna visibile, quando le citazioni sono mostrate.
 
 **Opzioni della vista** (Requisiti 3 e 11): la vista d'insieme sceglie quali tipi di elementi contiene; tutte le
 viste ricevono i filtri della consultazione. I filtri sui collegamenti (citazioni, nascoste per impostazione
