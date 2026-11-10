@@ -104,19 +104,16 @@ PrimeNG come strumento di sviluppo senza una licenza OEM.
 Sono state considerate le alternative con licenza MIT (Angular CDK con componenti nostri, Angular Material). Il PO
 ha scelto il 2026-11-10 di restare con PrimeNG, con una chiave di licenza.
 
-### D4. PrimeNG si usa con una chiave di licenza fornita al momento della build
+### D4. PrimeNG si usa con una chiave di licenza scritta nel client
 
-- La chiave è passata a `providePrimeNG` (opzione `license`) e arriva dalla variabile d'ambiente `PRIMEUI_LICENSE`
-  al momento della build del client: in locale la imposta chi sviluppa, nella pipeline di pubblicazione è un segreto
-  di GitHub Actions, come `NPM_TOKEN` (ADR-009). Non si scrive nel repository.
-- Senza la variabile il client funziona, ma mostra l'avviso della licenza: va bene in sviluppo e nei test, non in una
-  versione pubblicata. La pipeline di pubblicazione si ferma se la variabile manca.
-- Ottenere la chiave, rinnovarla ogni anno e verificare che la licenza scelta permetta di includere PrimeNG nel
-  pacchetto npm di VisualSpec (ADR-009) sono azioni del PO.
+- La chiave è una licenza Community di tipo `dev`, già in possesso del PO, valida fino al 2027-10-27. È scritta in
+  `packages/client/src/app/license.ts` e passata a `providePrimeNG` (opzione `license`).
+- Rinnovare la chiave prima della scadenza e verificare che la licenza permetta di includere PrimeNG nel pacchetto
+  npm di VisualSpec (ADR-009), che è uno strumento ridistribuito, sono azioni del PO.
 
 Conseguenze:
-- La chiave finisce nel codice del client pubblicato, quindi è leggibile da chiunque installi il pacchetto: è il
-  funzionamento previsto dalla verifica di PrimeUI, che avviene offline.
+- La chiave è nel repository e nel codice del client pubblicato, quindi è leggibile da chiunque: è il funzionamento
+  previsto dalla verifica di PrimeUI, che avviene offline e non usa segreti.
 - Se la chiave scade, le copie già installate possono mostrare l'avviso: ogni versione pubblicata deve contenere una
   chiave valida per tutto il periodo in cui si prevede che venga usata, e il rinnovo va pianificato.
 - Il confine tra il guscio e i componenti resta stretto: se in futuro la licenza diventasse un problema, il guscio

@@ -3,8 +3,8 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "node scripts/ng.mjs build --watch --configuration development",
-    "build": "node scripts/ng.mjs build",
+    "start": "ng build --watch --configuration development",
+    "build": "ng build",
     "test": "ng test --watch=false",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json"
   },

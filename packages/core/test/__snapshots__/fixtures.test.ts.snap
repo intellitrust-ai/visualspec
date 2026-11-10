@@ -770,11 +770,10 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "attributes": [],
     "citations": [
       "ADR-009",
-      "ADR-009",
     ],
     "id": "ADR-005/D4",
     "line": 107,
-    "title": "PrimeNG si usa con una chiave di licenza fornita al momento della build",
+    "title": "PrimeNG si usa con una chiave di licenza scritta nel client",
   },
   {
     "attributes": [
@@ -1136,6 +1135,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-002/D3",
       "ADR-002/D2",
       "ADR-006/D1",
+      "ADR-005",
       "Req-4",
       "ADR-003/D3",
       "Req-3.1",
@@ -1145,6 +1145,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-005/D3",
       "ADR-005",
       "Req-4.3",
+      "ADR-005/D3",
       "ADR-001",
       "Req-5.1",
       "ADR-007/D2",

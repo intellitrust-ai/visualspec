@@ -20,7 +20,7 @@ Alcuni passi dipendono da azioni che solo il PO può fare. Nessuna blocca le pri
 | ~~Portare a ✅ accettato gli ADR già approvati~~ fatto: ADR-001…010 accettati | Sapere su quali decisioni si costruisce | subito |
 | Creare un tag del fork di archyne con il supporto SysML e la release con i pacchetti compilati (ADR-004 D6) | Editor dei diagrammi e `archyne-render` | 7 |
 | Rendere pubblico il repository, riservare il nome `visualspec` su npm, configurare il segreto `NPM_TOKEN` | Pubblicazione | 8 |
-| Ottenere la chiave della licenza PrimeUI (Community), verificare che permetta di includere PrimeNG nel pacchetto, configurare il segreto `PRIMEUI_LICENSE` e pianificarne il rinnovo annuale ([ADR-5](../adr/ADR-005-typescript-node-angular-primeng.md) D4) | Client senza l'avviso della licenza, pubblicazione | 4, 8 |
+| ~~Ottenere la chiave della licenza PrimeUI~~ fatto: chiave Community valida fino al 2027-10-27. Restano da verificare che permetta di includere PrimeNG nel pacchetto npm e da pianificare il rinnovo ([ADR-5](../adr/ADR-005-typescript-node-angular-primeng.md) D4) | Pubblicazione | 8 |
 
 ## Tappa 0 - Scheletro ✅
 
