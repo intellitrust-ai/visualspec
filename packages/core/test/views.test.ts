@@ -238,15 +238,44 @@ describe('citazioni e filtri (Requisito 11)', () => {
     ]);
   });
 
-  it('i filtri sugli elementi marcano i nodi senza toglierli', () => {
+  it('i filtri sugli elementi marcano i nodi senza toglierli (Requisito 11)', () => {
+    const out = (v: View) => v.nodes.filter((n) => n.filteredOut).map((n) => n.id);
+    // Senza `nessuna` e `nessuno` sono esclusi gli elementi senza priorità o senza stato riconosciuti;
+    // gli ADR e i piani non hanno priorità, quindi il filtro per priorità non li riguarda.
     const v = view('requirements', { priorities: ['alta', 'media'], statuses: ['accettato'] });
-    const out = v.nodes.filter((n) => n.filteredOut).map((n) => n.id);
-    // Req-1.1 ha priorità media ma nessuno stato; gli ADR e i piani non hanno priorità ma vengono filtrati per stato.
-    expect(out).toEqual(['Req-1.1', 'Req-1.2', 'Req-2', 'Req-3', 'Req-3.1', 'PLAN-1']);
+    expect(out(v)).toEqual(['Req-1.1', 'Req-1.2', 'Req-2', 'Req-3', 'Req-3.1', 'PLAN-1']);
     expect(v.nodes).toHaveLength(8);
-    const kinds = view('ADR-001', { kinds: ['adr'] });
-    expect(kinds.nodes.filter((n) => !n.filteredOut).map((n) => n.id)).toEqual([
+    // Il valore "non indicato" li comprende.
+    const notSet = view('requirements', {
+      priorities: ['alta', 'media', 'nessuna'],
+      statuses: ['accettato', 'nessuno'],
+    });
+    expect(out(notSet)).toEqual(['Req-1.2']);
+  });
+
+  it('nel filtro per tipo ADR e decisioni sono un tipo solo; una decisione ha lo stato del suo ADR (Requisito 11)', () => {
+    // Solo l'ADR della vista, le sue decisioni e l'ADR esterno: i requisiti e il piano esterni non contano qui.
+    const adrs = (v: View) =>
+      v.nodes
+        .filter((n) => n.id.startsWith('ADR-'))
+        .map((n) => `${n.id}${n.filteredOut ? ' -' : ''}`);
+    expect(adrs(view('ADR-001', { kinds: ['decision'] }))).toEqual([
       'ADR-001',
+      'ADR-001/D1',
+      'ADR-001/D2',
+      'ADR-002',
+    ]);
+    expect(adrs(view('ADR-001', { kinds: ['requirement'] }))).toEqual([
+      'ADR-001 -',
+      'ADR-001/D1 -',
+      'ADR-001/D2 -',
+      'ADR-002 -',
+    ]);
+    // ADR-001 è accettato, ADR-002 superato: le decisioni di ADR-001 seguono il loro ADR.
+    expect(adrs(view('ADR-001', { statuses: ['superato'] }))).toEqual([
+      'ADR-001 -',
+      'ADR-001/D1 -',
+      'ADR-001/D2 -',
       'ADR-002',
     ]);
   });

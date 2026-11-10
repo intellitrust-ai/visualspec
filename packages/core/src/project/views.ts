@@ -161,7 +161,9 @@ export function projectView(
   // I nodi esterni rimasti senza collegamenti escono dalla vista (model.md, sezione 5).
   const linked = new Set(result.flatMap((l) => [l.from, l.to]));
   const finalNodes = [...nodes.values()].filter((n) => !n.external || linked.has(n.id));
-  for (const n of finalNodes) if (!passesElementFilters(n, options)) n.filteredOut = true;
+  for (const n of finalNodes) {
+    if (!passesElementFilters(elements.get(n.id)!, options, elements)) n.filteredOut = true;
+  }
 
   return { id, nodes: sortNodes(finalNodes, elements), links: [...containments, ...result] };
 }
@@ -252,19 +254,20 @@ function filterLinks(
   );
 }
 
-/** Filtri sugli elementi: tipo, priorità (solo requisiti) e stato (tranne le decisioni, che non ne hanno). */
-function passesElementFilters(n: ViewNode, o: ViewOptions): boolean {
-  if (o.kinds && !o.kinds.includes(n.kind)) return false;
-  if (
-    o.priorities &&
-    n.kind === 'requirement' &&
-    !(n.priority && o.priorities.includes(n.priority))
-  ) {
-    return false;
+/**
+ * Filtri sugli elementi (Requisito 11): per il tipo, ADR e decisioni sono un tipo solo (`decision`); per lo stato una
+ * decisione vale come il suo ADR; la priorità riguarda solo i requisiti. `nessuna` e `nessuno` scelgono gli elementi
+ * senza un valore riconosciuto.
+ */
+function passesElementFilters(e: Element, o: ViewOptions, elements: Map<string, Element>): boolean {
+  const owner = e.kind === 'decision' ? elements.get(e.adr) : e;
+  if (!owner || owner.kind === 'decision') return true;
+  const kind = owner.kind === 'adr' ? 'decision' : owner.kind;
+  if (o.kinds && !o.kinds.includes(kind)) return false;
+  if (o.priorities && owner.kind === 'requirement') {
+    if (!o.priorities.includes(owner.priority ?? 'nessuna')) return false;
   }
-  if (o.statuses && n.kind !== 'decision' && !(n.status && o.statuses.includes(n.status))) {
-    return false;
-  }
+  if (o.statuses && !o.statuses.includes(owner.status ?? 'nessuno')) return false;
   return true;
 }
 

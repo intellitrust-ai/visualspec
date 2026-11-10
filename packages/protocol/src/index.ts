@@ -91,11 +91,25 @@ export interface ViewOptions {
   incoming?: boolean;
   /** Solo i collegamenti di questi tipi; i contenimenti restano sempre. */
   relationTypes?: string[];
-  /** Filtri sugli elementi: i nodi che non li rispettano sono marcati con `filteredOut`. */
-  kinds?: ElementKind[];
-  priorities?: Priority[];
-  statuses?: Status[];
+  /**
+   * Filtri sugli elementi (Requisito 11): i nodi che non li rispettano sono marcati con `filteredOut`. Una decisione
+   * vale come il suo ADR per lo stato, e ADR e decisioni sono un tipo solo; la priorità riguarda solo i requisiti.
+   */
+  kinds?: FilterKind[];
+  priorities?: PriorityFilter[];
+  statuses?: StatusFilter[];
 }
+
+/**
+ * I tipi di elemento del filtro (Requisito 11): `decision` comprende gli ADR e le loro decisioni, che nel filtro
+ * sono un tipo solo.
+ */
+export type FilterKind = 'requirement' | 'decision' | 'plan';
+
+/** Valori del filtro per priorità; `nessuna` è "non indicato": requisiti senza una priorità riconosciuta. */
+export type PriorityFilter = Priority | 'nessuna';
+/** Valori del filtro per stato; `nessuno` è "non indicato": elementi senza uno stato riconosciuto. */
+export type StatusFilter = Status | 'nessuno';
 
 /** Un risultato della ricerca testuale (Requisito 11). */
 export interface SearchResult {

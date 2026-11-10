@@ -75,8 +75,8 @@ Obiettivo: dal progetto letto alle **viste** di model.md, sezione 5. Solo `core`
 - Ricerca testuale su identificatore, titolo e testo (Requisito 11).
 - I tipi delle viste entrano in `protocol`: sono il contratto della tappa 3.
 
-Verifica: test di proiezione su `spec/` (per esempio la vista di ADR-004 confrontata con quella del prototipo
-`prototypes/notation`) e sul grafo sintetico di 350 elementi, misurandone il tempo (Requisito 16).
+Verifica: test di proiezione su `spec/` (le viste di ADR-004 e di PLAN-1 come test di non regressione) e sul grafo
+sintetico di 350 elementi, misurandone il tempo (Requisito 16).
 
 ## Tappa 3 - Server in sola lettura · M
 

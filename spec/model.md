@@ -294,7 +294,9 @@ viste ricevono i filtri della consultazione. I filtri sui collegamenti (citazion
 predefinita; relazioni in ingresso; tipi di relazione; nodi esterni) tolgono collegamenti dalla vista, e con essi i
 nodi esterni che restano senza collegamenti. I filtri sugli elementi (tipo, priorità, stato) non tolgono nodi: li
 marcano come esclusi, e il client li nasconde o li attenua. Nessun filtro cambia l'identificatore della vista né il
-suo layout.
+suo layout. Nel filtro per tipo gli ADR e le loro decisioni sono un tipo solo, *decisione*; nel filtro per stato
+una decisione vale come il suo ADR. I filtri per priorità e per stato hanno anche il valore **non indicato**, per gli
+elementi senza un valore riconosciuto; la priorità riguarda solo i requisiti.
 
 ## 6. Layout
 
