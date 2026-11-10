@@ -13,7 +13,8 @@ export function discoverFiles(paths: string[]): { specRoot: string; files: Disco
     if (!path.startsWith(prefix)) continue;
     const rel = path.slice(prefix.length);
     const parts = rel.split('/');
-    if (parts.some((p) => p.startsWith('.'))) continue; // cartelle e file nascosti
+    // Cartelle e file nascosti, e le dipendenze (format.md, sezione 1).
+    if (parts.some((p) => p.startsWith('.') || p === 'node_modules')) continue;
     const file = classify(parts);
     if (file) files.push({ path, ...file });
   }

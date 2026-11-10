@@ -22,20 +22,37 @@ const ID_RE =
 const URL_RE = /\b[a-z][a-z0-9+.-]*:\/\/\S*/giu;
 
 function scanText(text: string, lineOf: (i: number) => number, ctx: RefContext): RawReference[] {
-  const refs: RawReference[] = [];
+  return identifierMatches(text, ctx).map(({ index, target, subtree }) => ({
+    form: 'text',
+    target,
+    subtree,
+    line: lineOf(index),
+  }));
+}
+
+/** Un identificatore trovato in un testo, con la sua posizione: serve anche a marcarlo nell'HTML (ADR-006 D1). */
+export interface IdentifierMatch {
+  index: number;
+  length: number;
+  target: string;
+  subtree: boolean;
+}
+
+/** Gli identificatori di un testo semplice (format.md, sezione 6.2), con posizione e lunghezza. */
+export function identifierMatches(text: string, ctx: RefContext): IdentifierMatch[] {
+  const out: IdentifierMatch[] = [];
   // Gli indirizzi diventano spazi della stessa lunghezza, così le posizioni (e le righe) restano quelle del testo.
   const scanned = text.replace(URL_RE, (u) => ' '.repeat(u.length));
   for (const m of scanned.matchAll(ID_RE)) {
-    const line = lineOf(m.index);
     const push = (target: string, subtree = false) =>
-      refs.push({ form: 'text', target, subtree, line });
+      out.push({ index: m.index, length: m[0].length, target, subtree });
     if (m[1] && m[2]) push(decisionId(+m[1], +m[2]));
     else if (m[3]) push(adrId(+m[3]));
     else if (m[4]) push(reqId(parseNumber(m[4])), m[5] !== undefined);
     else if (m[6]) push(planId(+m[6]));
     else if (m[7] && ctx.adr !== undefined) push(decisionId(ctx.adr, +m[7])); // `Dn` vale solo dentro un ADR
   }
-  return refs;
+  return out;
 }
 
 const REQ_ANCHOR = /^req-(\d+(?:\.\d+)*)$/;

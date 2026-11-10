@@ -2,20 +2,9 @@
 // Convenzione sulle righe: `line` è da 1 (come la mostra un editor), `lineStart`/`lineEnd` sono da 0 con la fine
 // esclusa (come la `map` di markdown-it).
 
-import type { Priority, Status } from '@visualspec/protocol';
+import type { FileKind, Priority, Status } from '@visualspec/protocol';
 
-export type { Priority, Status };
-
-/** Come un file è stato riconosciuto (format.md, sezione 1). */
-export type FileKind =
-  | 'requirements' // requirements.md
-  | 'requirement-file' // requirements/REQ-N-*.md
-  | 'decisions' // decisions.md
-  | 'adr-file' // decisions/ o adr/, un ADR per file
-  | 'plan-file' // plans/PLAN-N-*.md
-  | 'markdown' // altro documento markdown
-  | 'diagram' // *.mermaid
-  | 'layout'; // visualspec.layout
+export type { FileKind, Priority, Status };
 
 export interface DiscoveredFile {
   /** Percorso relativo alla cartella del progetto, con `/`. */
@@ -59,6 +48,7 @@ export type WarningKind =
   | 'requisiti-mancanti'
   | 'adr-mancanti'
   | 'riferimento-non-risolto'
+  | 'codifica-non-valida'
   | 'errore-interno';
 
 export interface Warning {

@@ -18,6 +18,7 @@ describe('discoverFiles (format.md, sezione 1)', () => {
       'spec/model/analisi.mermaid',
       'spec/visualspec.layout',
       'spec/.bozze/segreto.md',
+      'spec/node_modules/pacchetto/README.md',
       'spec/immagine.png',
     ]);
     expect(specRoot).toBe('spec');

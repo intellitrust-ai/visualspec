@@ -8,6 +8,8 @@ export interface ProjectFile {
   path: string;
   /** Testo del file; serve solo per i documenti markdown. */
   text?: string;
+  /** Il file conteneva sequenze UTF-8 non valide, sostituite nel testo (ADR-006 D4). */
+  invalidEncoding?: boolean;
 }
 
 const READ_KINDS = new Set([
@@ -25,11 +27,20 @@ const READ_KINDS = new Set([
  */
 export function readProject(input: ProjectFile[]): ProjectRead {
   const { specRoot, files } = discoverFiles(input.map((f) => f.path));
-  const texts = new Map(input.map((f) => [f.path, f.text]));
+  const inputs = new Map(input.map((f) => [f.path, f]));
   const documents: DocumentRead[] = [];
   for (const f of files) {
     if (!READ_KINDS.has(f.kind)) continue;
-    documents.push(readDocument(f, texts.get(f.path) ?? ''));
+    const file = inputs.get(f.path);
+    const doc = readDocument(f, file?.text ?? '');
+    if (file?.invalidEncoding) {
+      doc.warnings.unshift({
+        kind: 'codifica-non-valida',
+        message: 'Il file contiene sequenze UTF-8 non valide: i caratteri sono stati sostituiti',
+        path: f.path,
+      });
+    }
+    documents.push(doc);
   }
 
   const warnings: Warning[] = [];

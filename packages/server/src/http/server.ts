@@ -3,14 +3,14 @@ import { stat } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, normalize, resolve, sep } from 'node:path';
-import type { HealthResponse } from '@visualspec/protocol';
+import { handleApi, type AppState } from './api';
 import { cookieName, cookieToken, hostAllowed, originAllowed, sameToken } from './security';
 
 export interface ServerConfig {
   token: string;
-  version: string;
   /** Cartella con il client compilato; se manca, il server risponde solo alle API. */
   publicDir: string | undefined;
+  state: AppState;
 }
 
 const TYPES: Record<string, string> = {
@@ -79,13 +79,8 @@ async function handle(
   }
   if (!sameToken(cookieToken(req, port), config.token)) return send(res, 403, 'Token mancante');
 
+  if (url.pathname.startsWith('/api/')) return handleApi(req, res, url, config.state);
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Metodo non ammesso');
-
-  if (url.pathname === '/api/health') {
-    const body: HealthResponse = { name: 'visualspec', version: config.version };
-    return send(res, 200, JSON.stringify(body), TYPES['.json']);
-  }
-  if (url.pathname.startsWith('/api/')) return send(res, 404, 'Non trovato');
   return serveStatic(res, config.publicDir, url.pathname);
 }
 

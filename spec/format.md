@@ -32,7 +32,8 @@ ADR di tutte le forme presenti vengono letti insieme.
 `PLAN-N-descrizione.md`, ad esempio `PLAN-1-prima-versione.md` (sezione 7).
 
 **Altri documenti markdown**: tutti gli altri file `*.md` della cartella delle specifiche e delle sue sottocartelle,
-escluse quelle nascoste (il cui nome inizia con `.`). Lo sono anche i file delle cartelle `requirements/`,
+escluse quelle nascoste (il cui nome inizia con `.`) e le cartelle `node_modules`, che contengono le dipendenze di un
+progetto e non i suoi documenti. Lo sono anche i file delle cartelle `requirements/`,
 `decisions/`, `adr/` e `plans/` il cui nome non inizia con un identificatore, ad esempio un `model.md` con il modello di analisi
 o un registro delle modifiche. Possono contenere testo libero e diagrammi (sezione 2.1); oltre a questo, la loro
 struttura non è definita da questo documento.

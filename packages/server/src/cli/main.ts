@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer } from '../http/server';
+import { Project } from '../project/project';
 import { nodeVersionOk, parseCommand, USAGE } from './args';
 
 // Sostituita da esbuild con la versione del pacchetto (scripts/build.mjs).
@@ -45,10 +46,18 @@ async function main() {
   // Solo per i test end-to-end: un token fisso al posto di quello casuale.
   const token = process.env.VISUALSPEC_TOKEN ?? randomBytes(24).toString('base64url');
 
-  const { port } = await startServer({ token, version: VERSION, publicDir }, options.port);
+  // Con la cartella sulla riga di comando il progetto si apre subito; senza, lo si sceglie dall'interfaccia (ADR-002 D2).
+  const project = options.folder ? await Project.open(options.folder) : undefined;
+  const state = { version: VERSION, project, cwd: process.cwd() };
+  const { port } = await startServer({ token, publicDir, state }, options.port);
   const url = `http://127.0.0.1:${port}/?token=${token}`;
   console.log(`VisualSpec ${VERSION}: ${url}`);
-  if (options.folder) console.log(`Progetto: ${options.folder}`);
+  if (project) {
+    const { elements, warnings } = project.resolved;
+    console.log(
+      `Progetto: ${project.folder} (${elements.size} elementi, ${warnings.length} avvisi)`,
+    );
+  }
   if (options.open) openBrowser(url);
 }
 

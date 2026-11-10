@@ -78,7 +78,11 @@ Obiettivo: dal progetto letto alle **viste** di model.md, sezione 5. Solo `core`
 Verifica: test di proiezione su `spec/` (le viste di ADR-004 e di PLAN-1 come test di non regressione) e sul grafo
 sintetico di 350 elementi, misurandone il tempo (Requisito 16).
 
-## Tappa 3 - Server in sola lettura · M
+## Tappa 3 - Server in sola lettura · M ✅
+
+Fatta: il rendering HTML in `packages/core/src/render/`, il dettaglio e l'elenco dei file in
+`packages/core/src/project/`, l'adattatore, il progetto e il selettore in `packages/server/src/project/`, le API in
+`packages/server/src/http/api.ts`, i tipi delle risposte in `packages/protocol`, l'end-to-end in `e2e/api.spec.ts`.
 
 Obiettivo: il server legge una cartella e risponde alle richieste di ADR-006 D2.
 

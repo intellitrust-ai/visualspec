@@ -12,7 +12,10 @@ let port: number;
 beforeAll(async () => {
   const publicDir = mkdtempSync(join(tmpdir(), 'visualspec-public-'));
   writeFileSync(join(publicDir, 'index.html'), '<!doctype html><title>VisualSpec</title>');
-  ({ server, port } = await startServer({ token: TOKEN, version: '1.2.3', publicDir }, 0));
+  ({ server, port } = await startServer(
+    { token: TOKEN, publicDir, state: { version: '1.2.3', project: undefined, cwd: publicDir } },
+    0,
+  ));
 });
 afterAll(() => new Promise<void>((ok) => server.close(() => ok())));
 

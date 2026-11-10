@@ -123,3 +123,188 @@ export interface SearchResult {
   /** Il testo intorno a ciò che è stato trovato, per i risultati nel testo. */
   excerpt?: string;
 }
+
+// ---------- Avvisi e file (Requisiti 4 e 14)
+
+/** Come un file è stato riconosciuto (format.md, sezione 1). */
+export type FileKind =
+  | 'requirements' // requirements.md
+  | 'requirement-file' // requirements/REQ-N-*.md
+  | 'decisions' // decisions.md
+  | 'adr-file' // decisions/ o adr/, un ADR per file
+  | 'plan-file' // plans/PLAN-N-*.md
+  | 'markdown' // altro documento markdown
+  | 'diagram' // *.mermaid
+  | 'layout'; // visualspec.layout
+
+/** Un avviso della lettura o della risoluzione (Requisito 14). */
+export interface Warning {
+  /** Tipo dell'avviso, es. `requisito-duplicato`, `riferimento-non-risolto`. */
+  kind: string;
+  message: string;
+  /** Percorso del file, relativo alla cartella del progetto; vuoto per gli avvisi sul progetto intero. */
+  path: string;
+  /** Riga, da 1. */
+  line?: number;
+  /** Identificatore dell'elemento coinvolto, se c'è. */
+  element?: string;
+}
+
+/** Un elemento come voce dell'elenco dei file: numero (nell'identificatore), titolo e stato (Requisito 4). */
+export interface FileElement {
+  id: string;
+  title: string;
+  status?: Status;
+  /** Vista grafica che si apre selezionando la voce. */
+  view: ViewId;
+  /** Riga da 1 in cui inizia l'elemento nel file: la vista documento parte da lì. */
+  line: number;
+}
+
+/** Un file dell'elenco a sinistra (Requisito 4). */
+export interface FileEntry {
+  /** Percorso relativo alla cartella del progetto, con `/`. */
+  path: string;
+  kind: FileKind;
+  /** Titolo del documento: quello dell'elemento principale, oppure il titolo di livello 1. */
+  title?: string;
+  /** L'elemento del file (file di requisito, di ADR, di piano), se è stato letto. */
+  element?: FileElement;
+  /** Gli ADR di `decisions.md`, ciascuno selezionabile come un file di ADR. */
+  adrs?: FileElement[];
+  /** Vista grafica del file, se ne ha una; altrimenti il file ha solo la vista documento o l'editor dei diagrammi. */
+  view?: ViewId;
+  warnings: Warning[];
+}
+
+/** Risposta di `GET /api/files`. */
+export interface FilesResponse {
+  /** Le viste in cima all'elenco: `requirements` (se il progetto ha requisiti) e `all` (Requisito 4). */
+  views: ViewId[];
+  files: FileEntry[];
+  /** Avvisi che riguardano il progetto intero, non un file. */
+  warnings: Warning[];
+}
+
+// ---------- Progetto e selettore delle cartelle (ADR-002 D2)
+
+/** Risposta di `GET /api/project`, `POST /api/project` e `DELETE /api/project`. */
+export interface ProjectInfo {
+  /** Percorso assoluto della cartella del progetto aperto; `null` se nessun progetto è aperto. */
+  folder: string | null;
+  /** Nome della cartella, da mostrare. */
+  name?: string;
+  /** Cartella delle specifiche, relativa al progetto: `spec` oppure `''` (format.md, sezione 1). */
+  specRoot?: string;
+}
+
+/** Corpo di `POST /api/project`: apre il progetto nella cartella indicata (Requisito 7). */
+export interface OpenProjectRequest {
+  folder: string;
+}
+
+/** Risposta di `GET /api/folders?path=...`: le sottocartelle di una cartella, solo i nomi (ADR-002 D3). */
+export interface FolderListing {
+  /** Percorso assoluto della cartella elencata. */
+  path: string;
+  /** Cartella che la contiene; `null` per la radice. */
+  parent: string | null;
+  /** Nomi delle sottocartelle non nascoste, in ordine alfabetico. */
+  folders: string[];
+  /** La cartella ha una sottocartella `spec/`: probabilmente è un progetto. */
+  hasSpec: boolean;
+}
+
+/** Risposta di un errore delle API: lo stato HTTP indica il tipo, il messaggio è da mostrare. */
+export interface ErrorResponse {
+  error: string;
+}
+
+// ---------- Documenti e dettaglio (ADR-006 D2; Requisiti 4.3 e 10)
+
+/**
+ * Risposta di `GET /api/document?path=...`: il documento in HTML per la vista documento (Requisito 4.3).
+ *
+ * Nell'HTML:
+ * - un riferimento (link o identificatore nel testo) è `<a class="vs-ref" data-ref="ID">`, con la classe
+ *   `vs-unresolved` se l'elemento non esiste;
+ * - un link a un altro file del progetto è `<a data-path="spec/...">`, e un link esterno si apre in un'altra scheda;
+ * - il titolo o la voce che apre un elemento ha `data-element="ID"`: la vista documento ci passa dalla vista grafica;
+ * - ogni blocco di diagramma è `<div class="vs-diagram" data-diagram="N">`, con dentro il testo Mermaid in un
+ *   `<pre>` finché il diagramma non viene disegnato al suo posto.
+ */
+export interface DocumentResponse {
+  path: string;
+  html: string;
+  diagrams: DiagramBlock[];
+}
+
+/** Una relazione nel pannello di dettaglio: l'altro elemento, il tipo e dove è scritta (Requisito 10). */
+export interface DetailRelation {
+  /** Tipo normalizzato (`correlato`, ..., `citazione`) e nome da mostrare, come in `ViewLink`. */
+  type: string;
+  label: string;
+  /** L'altro elemento della relazione: la destinazione per quelle in uscita, l'origine per quelle in ingresso. */
+  element: { id: string; kind: ElementKind; title: string; view: ViewId };
+  /** I punti dei documenti in cui la relazione è scritta. */
+  sources: { path: string; line: number; attribute?: string }[];
+  /** La relazione nasce da `Req-N.*`: l'identificatore di `Req-N` (format.md, sezione 6.3). */
+  subtree?: string;
+}
+
+/** Un attributo nel pannello di dettaglio. */
+export interface DetailAttribute {
+  name: string;
+  /** Valore così come è scritto. */
+  value: string;
+  /** Valore in HTML, con i riferimenti marcati come nei documenti. */
+  html: string;
+}
+
+/** Risposta di `GET /api/element?id=...`: il dettaglio di un elemento (Requisito 10). */
+export interface ElementDetail {
+  id: string;
+  kind: ElementKind;
+  title: string;
+  summary?: string;
+  status?: Status;
+  priority?: Priority;
+  date?: string;
+  superseded?: boolean;
+  path: string;
+  /** Riga da 1 in cui inizia l'elemento. */
+  line: number;
+  /** La vista grafica del documento che contiene l'elemento. */
+  view: ViewId;
+  /** Requisito padre, figli diretti, ADR di una decisione, decisioni di un ADR. */
+  parent?: string;
+  children?: string[];
+  adr?: string;
+  decisions?: string[];
+  /** Sezioni di un ADR, nell'ordine del documento. */
+  sections?: { type: string; title: string; line: number }[];
+  attributes: DetailAttribute[];
+  /** Testo dell'elemento in HTML, senza il titolo e senza gli attributi; come `DocumentResponse.html`. */
+  html: string;
+  diagrams: DiagramBlock[];
+  /** Relazioni in uscita e in ingresso, citazioni comprese (Requisito 11). */
+  outgoing: DetailRelation[];
+  incoming: DetailRelation[];
+  /** Riferimenti scritti nell'elemento verso elementi che non esistono (Requisito 9.3). */
+  unresolved: { target: string; path: string; line: number; attribute?: string }[];
+  warnings: Warning[];
+}
+
+/** Risposta di `GET /api/search?q=...` (Requisito 11). */
+export interface SearchResponse {
+  query: string;
+  results: SearchResult[];
+}
+
+/**
+ * `GET /api/view?id=...` restituisce una `View`. Le opzioni (`ViewOptions`) sono parametri dell'indirizzo:
+ * - booleani `requirements`, `adrs`, `plans`, `citations`, `external`, `incoming` con valore `1` o `0`;
+ * - elenchi `relationTypes`, `kinds`, `priorities`, `statuses` con i valori separati da virgole; un elenco vuoto
+ *   (`kinds=`) non sceglie niente, un parametro assente non filtra.
+ */
+export type ViewResponse = View;
