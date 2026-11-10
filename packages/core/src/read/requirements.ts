@@ -1,7 +1,7 @@
 import { isPrefix, parseNumber, reqId } from './ids';
 import { readBody, type Body } from './elements';
 import type { RefContext } from './references';
-import { endOf, type Heading, type Parsed } from './structure';
+import { endOf, linesText, type Heading, type Parsed } from './structure';
 import { requirementTitle } from './text';
 import type { RequirementElement, Warning } from './types';
 
@@ -60,7 +60,8 @@ export function readRequirementFile(
   const mainHeading: Heading = h1 ?? { level: 1, line: 0, index: -1, text: '' };
   const end = firstChild?.line ?? p.lineCount;
   const body = readBody(p, mainHeading, end, ctx, path, id, warnings, { priority: true });
-  elements.push(requirement(id, number, title, path, mainHeading.line, end, body));
+  const text = linesText(p, h1 ? h1.line + 1 : 0, end);
+  elements.push(requirement(id, number, title, path, mainHeading.line, end, text, body));
 
   const level2 = headings.filter((h) => h.level === 2);
   for (const h of level2) {
@@ -102,7 +103,7 @@ function readRequirement(
   const id = reqId(number);
   const end = endOf(p, headings, headings.indexOf(h));
   const body = readBody(p, h, end, ctx, path, id, warnings, { priority: true });
-  return requirement(id, number, t.title, path, h.line, end, body);
+  return requirement(id, number, t.title, path, h.line, end, linesText(p, h.line + 1, end), body);
 }
 
 function requirement(
@@ -112,6 +113,7 @@ function requirement(
   path: string,
   lineStart: number,
   lineEnd: number,
+  text: string,
   body: Body,
 ): RequirementElement {
   return {
@@ -123,6 +125,7 @@ function requirement(
     line: lineStart + 1,
     lineStart,
     lineEnd,
+    text,
     attributes: body.attributes,
     references: body.references,
     ...(body.status ? { status: body.status } : {}),

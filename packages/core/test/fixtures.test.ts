@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { allWarnings, createMarkdown, readProject, type Element } from '../src';
+import {
+  allWarnings,
+  createMarkdown,
+  projectView,
+  readProject,
+  resolveProject,
+  type Element,
+} from '../src';
 import { projectFiles, repoRoot } from './helpers';
 
 // I documenti di spec/ seguono il formato che definiscono e sono il primo insieme di casi di prova (ADR-006 D5).
@@ -49,6 +56,32 @@ describe('i documenti di spec/', () => {
       citations: e.references.map((r) => r.target),
     }));
     expect(summary).toMatchSnapshot();
+  });
+});
+
+describe('le viste di spec/', () => {
+  const resolved = resolveProject(spec);
+
+  it('si risolvono senza avvisi: ogni riferimento indica un elemento esistente', () => {
+    expect(resolved.warnings).toEqual([]);
+  });
+
+  it('non cambiano senza che lo si voglia (test di non regressione)', () => {
+    // Le viste di ADR-004 e di PLAN-1, con le citazioni. Se i documenti cambiano: npx vitest run -u
+    const summary = (id: string) => {
+      const v = projectView(resolved, id, { citations: true })!;
+      return {
+        nodes: v.nodes.map((n) => (n.external ? `(${n.id})` : n.id)),
+        links: v.links.map(
+          (l) =>
+            l.key +
+            (l.count > 1 ? ` x${l.count}` : '') +
+            (l.decisions ? ` [${l.decisions.join(' ')}]` : '') +
+            (l.descendants ? ` +${l.descendants}` : ''),
+        ),
+      };
+    };
+    expect({ 'ADR-004': summary('ADR-004'), 'PLAN-1': summary('PLAN-1') }).toMatchSnapshot();
   });
 });
 

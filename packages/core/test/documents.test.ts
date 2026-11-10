@@ -335,6 +335,24 @@ describe('piani (format.md, sezione 7)', () => {
     ]);
     expect(p.references.map((r) => r.target)).toEqual(['Req-3']);
   });
+
+  it('riconosce più sottoalberi di seguito, che markdown-it leggerebbe come enfasi', () => {
+    const d = doc(
+      'plan-file',
+      '# PLAN 1 - X\n- **Realizza:** Req-1.*, Req-2.*, Req-3.*, Req-4\n',
+      [1],
+    );
+    expect(
+      d.elements[0]!.attributes[0]!.references.map((r) => r.target + (r.subtree ? '.*' : '')),
+    ).toEqual(['Req-1.*', 'Req-2.*', 'Req-3.*', 'Req-4']);
+  });
+
+  it("riconosce il sottoalbero con l'asterisco scritto come `\\*` (format.md, sezione 6.3)", () => {
+    const d = doc('plan-file', '# PLAN 1 - X\n- **Realizza:** Req-1.\\*, Req-2.\\*\n', [1]);
+    expect(
+      d.elements[0]!.attributes[0]!.references.map((r) => r.target + (r.subtree ? '.*' : '')),
+    ).toEqual(['Req-1.*', 'Req-2.*']);
+  });
 });
 
 describe('tolleranza (Requisito 14)', () => {

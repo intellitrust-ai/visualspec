@@ -1,6 +1,6 @@
 import { planId } from './ids';
 import { readBody } from './elements';
-import type { Heading, Parsed } from './structure';
+import { linesText, type Heading, type Parsed } from './structure';
 import { planTitle } from './text';
 import type { PlanElement, Warning } from './types';
 
@@ -43,6 +43,7 @@ export function readPlanFile(p: Parsed, path: string, number: number, warnings: 
     line: open.line + 1,
     lineStart: open.line,
     lineEnd: p.lineCount,
+    text: linesText(p, h1 ? h1.line + 1 : 0, p.lineCount),
     attributes: body.attributes,
     references: body.references,
     ...(body.status ? { status: body.status } : {}),

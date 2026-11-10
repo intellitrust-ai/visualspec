@@ -1,7 +1,7 @@
 # PLAN 1 - Prima versione pubblicabile
 - **Stato:** 🔵 in corso
 - **Data:** 2026-11-07
-- **Realizza:** Req-1.*, Req-2.*, Req-3.*, Req-4.*, Req-5.*, Req-6.*, Req-7.*, Req-8.*, Req-9.*, Req-10.*, Req-11.*, Req-12.*, Req-13.*, Req-14.*, Req-15.*, Req-16.*, Req-17.*,
+- **Realizza:** Req-1.\*, Req-2.\*, Req-3.\*, Req-4.\*, Req-5.\*, Req-6.\*, Req-7.\*, Req-8.\*, Req-9.\*, Req-10.\*, Req-11.\*, Req-12.\*, Req-13.\*, Req-14.\*, Req-15.\*, Req-16.\*, Req-17.\*,
   [ADR-1](../adr/ADR-001-posizionamento-nodi-tramite-annotazioni.md), [ADR-2](../adr/ADR-002-server-locale-e-browser.md), [ADR-3](../adr/ADR-003-libreria-diagrammi-jointjs.md), [ADR-4](../adr/ADR-004-diagrammi-con-archyne-incorporato.md), [ADR-5](../adr/ADR-005-typescript-node-angular-primeng.md), [ADR-6](../adr/ADR-006-lettura-dei-documenti.md), [ADR-7](../adr/ADR-007-layout-automatico.md), [ADR-8](../adr/ADR-008-aggiornamento-automatico.md), [ADR-9](../adr/ADR-009-distribuzione.md), [ADR-10](../adr/ADR-010-struttura-del-repository.md)
 
 Questo piano ordina il lavoro per passare dallo scheletro del repository (ADR-010) a una prima versione pubblicabile.
@@ -57,7 +57,10 @@ Verifica:
 - lettura degli ADR di SAFE come prova realistica, in sola lettura e solo se presenti sulla macchina: non si
   copiano nel repository.
 
-## Tappa 2 - Risoluzione e proiezione (nucleo) · M
+## Tappa 2 - Risoluzione e proiezione (nucleo) · M ✅
+
+Fatta: `packages/core/src/resolve/` e `packages/core/src/project/`, i tipi delle viste in `packages/protocol`, con i test
+in `packages/core/test/` (il grafo sintetico è in `test/synthetic.ts`).
 
 Obiettivo: dal progetto letto alle **viste** di model.md, sezione 5. Solo `core`.
 

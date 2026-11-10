@@ -3,7 +3,7 @@ import { adrId, decisionId } from './ids';
 import { readBody } from './elements';
 import type { RefContext } from './references';
 import { levelOneExtrasAsTwo } from './requirements';
-import { endOf, type Heading, type Parsed } from './structure';
+import { endOf, linesText, type Heading, type Parsed } from './structure';
 import { adrTitle, decisionTitle, plainText, sectionType } from './text';
 import type { AdrElement, DecisionElement, Section, Warning } from './types';
 
@@ -77,6 +77,8 @@ interface DecisionPart {
   number: number;
   title: string;
   summary?: string;
+  /** Prima riga del testo della decisione (da 0): dopo il titolo, se la decisione ne ha uno. */
+  textStart: number;
   line: number;
   lineStart: number;
   lineEnd: number;
@@ -113,6 +115,7 @@ function readAdr(
           heading: h,
           number: +d.number,
           title: d.title,
+          textStart: h.line + 1,
           line: h.line + 1,
           lineStart: h.line,
           lineEnd: hEnd,
@@ -135,6 +138,7 @@ function readAdr(
           heading: h,
           number: +d.number,
           title: d.title,
+          textStart: h.line + 1,
           line: h.line + 1,
           lineStart: h.line,
           lineEnd: hEnd,
@@ -186,6 +190,7 @@ function readAdr(
       line: d.line,
       lineStart: d.lineStart,
       lineEnd: d.lineEnd,
+      text: linesText(p, d.textStart, d.lineEnd),
       attributes: body.attributes,
       references: body.references,
     });
@@ -204,6 +209,7 @@ function readAdr(
     line: open.line + 1,
     lineStart: open.line,
     lineEnd: end,
+    text: linesText(p, open.index >= 0 ? open.line + 1 : 0, end),
     attributes: body.attributes,
     references: body.references,
     ...(body.status ? { status: body.status } : {}),
@@ -265,6 +271,7 @@ function bodyDecisions(
       number: 1,
       title: '',
       summary: summary(first),
+      textStart: s.lineStart + 1,
       line: s.line,
       lineStart: s.lineStart,
       lineEnd: s.lineEnd,
@@ -287,6 +294,7 @@ function listItems(p: Parsed, start: number): DecisionPart[] {
       number: n,
       title: '',
       summary: summary(inline),
+      textStart: t.map[0],
       line: t.map[0] + 1,
       lineStart: t.map[0],
       lineEnd: t.map[1],

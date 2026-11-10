@@ -2,9 +2,9 @@
 // Convenzione sulle righe: `line` è da 1 (come la mostra un editor), `lineStart`/`lineEnd` sono da 0 con la fine
 // esclusa (come la `map` di markdown-it).
 
-export type Status =
-  'proposto' | 'accettato' | 'in corso' | 'implementato' | 'rifiutato' | 'deprecato' | 'superato';
-export type Priority = 'alta' | 'media' | 'bassa';
+import type { Priority, Status } from '@visualspec/protocol';
+
+export type { Priority, Status };
 
 /** Come un file è stato riconosciuto (format.md, sezione 1). */
 export type FileKind =
@@ -58,6 +58,7 @@ export type WarningKind =
   | 'elenco-non-continuo'
   | 'requisiti-mancanti'
   | 'adr-mancanti'
+  | 'riferimento-non-risolto'
   | 'errore-interno';
 
 export interface Warning {
@@ -78,6 +79,8 @@ interface ElementBase {
   line: number;
   lineStart: number;
   lineEnd: number;
+  /** Testo markdown dell'elemento, senza il titolo (per un ADR comprende le sue decisioni). */
+  text: string;
   attributes: Attribute[];
   /** Riferimenti scritti nel testo dell'elemento: citazioni (format.md, sezione 6.2). */
   references: RawReference[];

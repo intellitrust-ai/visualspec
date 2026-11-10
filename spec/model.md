@@ -275,7 +275,17 @@ identificatori. Le relazioni nate da uno stesso riferimento `Req-N.*` verso requ
 di `Req-N`, e il collegamento indica il numero dei discendenti. I contenimenti sono la gerarchia dei requisiti e, nella vista di un ADR, il legame tra l'ADR e le sue
 decisioni.
 Ogni collegamento ha una **chiave** stabile `origine>tipo>destinazione`, formata con gli identificatori dei due nodi
-e usata dal layout.
+e usata dal layout. Nella chiave il tipo è scritto senza spazi: per i tipi noti è il nome italiano normalizzato
+(`correlato`, `presuppone`, `soddisfa`, `realizza`, `deriva-da`, `raffina`, `sostituisce`, `sostituito-da`), qualunque
+sinonimo sia stato usato; per gli altri è il nome dell'attributo in minuscolo, con gli spazi sostituiti da `-`; le
+citazioni sono `citazione` e i contenimenti `contenimento`.
+
+**Opzioni della vista** (Requisiti 3 e 11): la vista d'insieme sceglie quali tipi di elementi contiene; tutte le
+viste ricevono i filtri della consultazione. I filtri sui collegamenti (citazioni, nascoste per impostazione
+predefinita; relazioni in ingresso; tipi di relazione; nodi esterni) tolgono collegamenti dalla vista, e con essi i
+nodi esterni che restano senza collegamenti. I filtri sugli elementi (tipo, priorità, stato) non tolgono nodi: li
+marcano come esclusi, e il client li nasconde o li attenua. Nessun filtro cambia l'identificatore della vista né il
+suo layout.
 
 ## 6. Layout
 

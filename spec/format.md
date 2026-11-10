@@ -115,6 +115,9 @@ L'attributo `Stato` / `Status`, comune a requisiti, ADR e piani, ha uno di quest
 Lo stato è la prima di queste parole che compare nel valore; il testo che segue (date, motivazioni, link) è un
 commento. Ad esempio `✅ **Accettato** dal PO il 2026-10-27, da implementare` vale `accettato`.
 `in corso` indica un elemento in lavorazione, ad esempio un piano di cui si sta realizzando una parte.
+Se lo stato è `superato`, i riferimenti scritti nel valore indicano gli elementi che sostituiscono quello che ha
+l'attributo, come una relazione `Sostituito da` (sezione 6.3): ad esempio
+`⛔ Superato il 2026-10-27 da [ADR-0034](./0034-fatturazione.md)`.
 
 ## 3. Requisiti
 
@@ -451,6 +454,10 @@ Un attributo il cui valore contiene uno o più riferimenti è un attributo di re
 della relazione, dall'elemento che contiene l'attributo verso gli elementi citati. Più riferimenti si separano con
 virgole; l'eventuale testo intorno ai riferimenti non conta.
 
+Fanno eccezione gli attributi con un valore riconosciuto, `Stato`, `Priorità` e `Data` (e i loro nomi inglesi), che
+non sono mai attributi di relazione. I riferimenti nel valore dello stato sono relazioni `Sostituito da` se lo stato è
+`superato` (sezione 2.4); negli altri casi, come quelli scritti nella priorità o nella data, sono citazioni.
+
 ```markdown
 - **Correlato:** [Req-1](../requirements.md#req-1), [Req-1.2](../requirements.md#req-1.2)
 - **Presuppone:** [ADR-1](./ADR-001-autenticazione.md)
@@ -470,6 +477,9 @@ seguito è compreso senza modificare l'attributo.
 - Vale solo negli attributi di relazione. Nel testo, fuori dagli attributi, `Req-4.*` è una citazione del solo
   `Req-4`.
 - Se `Req-N` non esiste il riferimento non è risolto, anche se esistono requisiti con numeri che iniziano per `N`.
+- Consiglio: con più sottoalberi nello stesso valore, scrivere l'asterisco come `\*` (`Req-1.\*, Req-2.\*`). Per il
+  markdown due `*` nella stessa riga possono aprire e chiudere un corsivo: VisualSpec riconosce comunque i sottoalberi,
+  ma un visualizzatore markdown mostrerebbe il testo tra i due asterischi in corsivo e senza gli asterischi.
 
 Tipi con significato definito:
 

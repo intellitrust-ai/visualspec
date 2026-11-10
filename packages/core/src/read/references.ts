@@ -152,10 +152,19 @@ export function inlineReferences(inline: Token, ctx: RefContext): RawReference[]
       flush();
     } else if (c.type === 'text' && !inLink) {
       run += c.content;
+    } else if ((c.type === 'em_open' || c.type === 'em_close') && c.markup === '*' && !inLink) {
+      // In `Req-1.*, Req-2.*` markdown-it legge i due `*` come enfasi: il carattere torna nel testo, così il
+      // sottoalbero si riconosce come è scritto (format.md, sezione 6.3).
+      run += '*';
     } else if (c.type === 'code_inline' || c.type === 'image') {
       flush();
     }
   }
   flush();
   return refs;
+}
+
+/** Identificatori scritti in un testo semplice, normalizzati (format.md, sezione 6.2); `Dn` da solo è escluso. */
+export function identifiersIn(text: string): string[] {
+  return scanText(text, () => 0, { fileKind: 'markdown' }).map((r) => r.target);
 }

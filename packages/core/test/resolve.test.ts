@@ -1,0 +1,177 @@
+import { describe, expect, it } from 'vitest';
+import { readProject, relationType, resolveProject, type ProjectFile } from '../src';
+
+const resolve = (files: ProjectFile[]) => resolveProject(readProject(files));
+const rels = (p: ReturnType<typeof resolve>) =>
+  p.relations.map((r) => `${r.from}>${r.type}>${r.to}`);
+
+const requirements: ProjectFile = {
+  path: 'spec/requirements.md',
+  text: `# Requisiti
+
+## Requisito 1 - Uno
+
+## Requisito 1.1 - Figlio
+
+## Requisito 1.1.1 - Nipote
+
+## Requisito 2 - Due
+- **Deriva da:** Req-1
+- **Implementa in parte:** Req-1.1
+
+Cita Req-1 due volte: Req-1. Cita anche se stesso: Req-2.
+`,
+};
+
+describe('tipi di relazione (format.md, sezione 6.3)', () => {
+  it.each([
+    ['Correlato', 'correlato', 'Correlato'],
+    ['Related', 'correlato', 'Correlato'],
+    ['Depends on', 'presuppone', 'Presuppone'],
+    ['Implements', 'realizza', 'Realizza'],
+    ['Derived from', 'deriva-da', 'Deriva da'],
+    ['Supera', 'sostituisce', 'Sostituisce'],
+    ['Supersede', 'sostituisce', 'Sostituisce'],
+    ['Superata da', 'sostituito-da', 'Sostituito da'],
+    ['Superato in parte da', 'superato-in-parte-da', 'Superato in parte da'],
+    ['Priorità', 'priorita', 'Priorità'],
+  ])('%s → %s', (name, type, label) => {
+    expect(relationType(name)).toEqual({ type, label });
+  });
+});
+
+describe('risoluzione (model.md, sezione 4)', () => {
+  it('ricava le relazioni tipizzate e le citazioni, unendo i riferimenti uguali e scartando quelli a se stesso', () => {
+    const p = resolve([requirements]);
+    expect(rels(p)).toEqual([
+      'Req-2>deriva-da>Req-1',
+      'Req-2>implementa-in-parte>Req-1.1',
+      'Req-2>citazione>Req-1',
+    ]);
+    const citation = p.relations.find((r) => r.type === 'citazione')!;
+    expect(citation.sources.map((s) => s.line)).toEqual([13, 13]);
+    expect(p.relations[0]!.sources[0]).toEqual({
+      path: 'spec/requirements.md',
+      line: 10,
+      form: 'text',
+      attribute: 'Deriva da',
+    });
+    expect(p.outgoing.get('Req-2')).toHaveLength(3);
+    expect(p.incoming.get('Req-1')!.map((r) => r.type)).toEqual(['deriva-da', 'citazione']);
+  });
+
+  it("l'origine è l'elemento più specifico: la decisione, se il riferimento è nel suo testo", () => {
+    const p = resolve([
+      requirements,
+      {
+        path: 'spec/adr/ADR-001-a.md',
+        text: '# ADR 1 - A\n- **Soddisfa:** Req-1\n\nContesto che cita Req-2.\n\n## Decisioni\n\n### D1 - Uno\n- **Soddisfa:** Req-1.1\n\nCita Req-2 e D2.\n\n### D2 - Due\n',
+      },
+    ]);
+    expect(rels(p).filter((r) => r.startsWith('ADR'))).toEqual([
+      'ADR-001>soddisfa>Req-1',
+      'ADR-001>citazione>Req-2',
+      'ADR-001/D1>soddisfa>Req-1.1',
+      'ADR-001/D1>citazione>Req-2',
+      'ADR-001/D1>citazione>ADR-001/D2',
+    ]);
+  });
+
+  it('espande `Req-N.*` verso Req-N e tutti i suoi discendenti, segnando il sottoalbero', () => {
+    const p = resolve([
+      requirements,
+      { path: 'spec/plans/PLAN-1-a.md', text: '# PLAN 1 - A\n- **Realizza:** Req-1.*, Req-2\n' },
+    ]);
+    const plan = p.outgoing.get('PLAN-1')!;
+    expect(plan.map((r) => [r.to, r.sources[0]!.subtree])).toEqual([
+      ['Req-1', 'Req-1'],
+      ['Req-1.1', 'Req-1'],
+      ['Req-1.1.1', 'Req-1'],
+      ['Req-2', undefined],
+    ]);
+    expect(p.children.get('Req-1')).toEqual(['Req-1.1']);
+  });
+
+  it('segnala i riferimenti non risolti, compreso `Req-N.*` senza Req-N (Requisito 9.3)', () => {
+    const p = resolve([
+      requirements,
+      {
+        path: 'spec/plans/PLAN-1-a.md',
+        text: '# PLAN 1 - A\n- **Realizza:** Req-9, Req-1.1.*, Req-3.*\n\nVedi ADR-7 D2.\n',
+      },
+      {
+        path: 'spec/requirements/REQ-3-x.md',
+        text: '# Senza numero\n\n## Requisito 3.1 - Figlio\n',
+      },
+    ]);
+    // Req-3 esiste (dal nome del file), quindi `Req-3.*` è risolto; Req-9 e ADR-007/D2 no.
+    expect(p.unresolved.map((u) => [u.target, u.line, u.attribute])).toEqual([
+      ['Req-9', 2, 'Realizza'],
+      ['ADR-007/D2', 4, undefined],
+    ]);
+    expect(p.warnings.filter((w) => w.kind === 'riferimento-non-risolto')).toEqual([
+      {
+        kind: 'riferimento-non-risolto',
+        message: 'Req-9 non esiste: il riferimento non è risolto',
+        path: 'spec/plans/PLAN-1-a.md',
+        line: 2,
+        element: 'PLAN-1',
+      },
+      expect.objectContaining({ line: 4, element: 'PLAN-1' }),
+    ]);
+  });
+
+  it('`Req-N.*` senza Req-N non è risolto, anche se esistono requisiti che iniziano per N', () => {
+    const p = resolve([
+      { path: 'spec/requirements.md', text: '# R\n\n## Requisito 5.1 - Orfano\n' },
+      { path: 'spec/plans/PLAN-1-a.md', text: '# PLAN 1 - A\n- **Realizza:** Req-5.*\n' },
+    ]);
+    expect(p.relations).toEqual([]);
+    expect(p.unresolved.map((u) => u.target)).toEqual(['Req-5.*']);
+  });
+
+  it('un ADR è superato per stato, come destinazione di Sostituisce o come origine di Superato da', () => {
+    const adr = (n: number, attrs: string) => ({
+      path: `spec/adr/ADR-00${n}-x.md`,
+      text: `# ADR ${n} - X\n${attrs}\n`,
+    });
+    const p = resolve([
+      adr(1, '- **Stato:** ⛔ superato'),
+      adr(2, '- **Superato da:** ADR-5'),
+      adr(3, ''),
+      adr(4, '- **Supersedes:** ADR-3'),
+      adr(5, '- **Sostituisce:** ADR-2'),
+      adr(6, '- **Superato in parte da:** ADR-5'),
+    ]);
+    expect([...p.superseded].sort()).toEqual(['ADR-001', 'ADR-002', 'ADR-003']);
+  });
+
+  it('stato, priorità e data non sono attributi di relazione; lo stato superato indica chi sostituisce', () => {
+    const p = resolve([
+      {
+        path: 'spec/adr/ADR-001-a.md',
+        text: '# ADR 1 - A\n- **Stato:** ⛔ Superato il 2026-10-27 da [ADR-2](./ADR-002-b.md)\n',
+      },
+      {
+        path: 'spec/adr/ADR-002-b.md',
+        text: '# ADR 2 - B\n- **Status:** accepted, see ADR-3\n- **Data:** 2026-01-01 (ADR-1)\n',
+      },
+      { path: 'spec/adr/ADR-003-c.md', text: '# ADR 3 - C\n' },
+    ]);
+    expect(rels(p)).toEqual([
+      'ADR-001>sostituito-da>ADR-002',
+      'ADR-002>citazione>ADR-003',
+      'ADR-002>citazione>ADR-001',
+    ]);
+    expect(p.relations[0]!.label).toBe('Sostituito da');
+    expect(p.relations[0]!.sources[0]!.attribute).toBe('Stato');
+    expect([...p.superseded]).toEqual(['ADR-001']);
+  });
+
+  it('raccoglie gli avvisi della lettura e quelli della risoluzione', () => {
+    const p = resolve([
+      { path: 'spec/requirements.md', text: '# R\n\n## Requisito 1 - A\nVedi Req-2.\n' },
+    ]);
+    expect(p.warnings.map((w) => w.kind)).toEqual(['adr-mancanti', 'riferimento-non-risolto']);
+  });
+});

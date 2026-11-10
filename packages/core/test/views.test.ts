@@ -1,0 +1,253 @@
+import type { View, ViewOptions } from '@visualspec/protocol';
+import { describe, expect, it } from 'vitest';
+import { projectView, readProject, resolveProject, viewIds } from '../src';
+
+const project = resolveProject(
+  readProject([
+    {
+      path: 'spec/requirements.md',
+      text: `# Requisiti
+
+## Requisito 1 - Accesso
+- **Priorità:** alta
+- **Stato:** ✅ accettato
+
+## Requisito 1.1 - Blocco
+- **Priorità:** media
+
+## Requisito 1.2 - Credenziali
+- **Priorità:** bassa
+
+## Requisito 2 - Profilo
+- **Correlato:** Req-1
+
+Cita Req-1, ma la relazione tipizzata la nasconde, e ADR-2.
+`,
+    },
+    {
+      path: 'spec/requirements/REQ-3-ricerca.md',
+      text: '# Requisito 3 - Ricerca\n- **Presuppone:** Req-2\n\n## Requisito 3.1 - Filtri\n\nCita Req-1.1.\n',
+    },
+    {
+      path: 'spec/adr/ADR-001-token.md',
+      text: `# ADR 001 - Token
+- **Stato:** accettato
+- **Soddisfa:** Req-1
+
+## Decisioni
+
+### D1 - Token brevi
+Vedi Req-2 e D2.
+
+### D2 - Rinnovo
+- **Soddisfa:** Req-1.1
+`,
+    },
+    {
+      path: 'spec/adr/ADR-002-due-fattori.md',
+      text: '# ADR 002 - Due fattori\n- **Stato:** superato\n- **Presuppone:** ADR-1 D1, ADR-1 D2\n',
+    },
+    {
+      path: 'spec/plans/PLAN-1-prima.md',
+      text: '# PLAN 1 - Prima\n- **Realizza:** Req-1.*, [ADR-1 D2](../adr/ADR-001-token.md#d2), Req-3\n',
+    },
+  ]),
+);
+
+const view = (id: string, options?: ViewOptions) => projectView(project, id, options)!;
+const nodes = (v: View) => v.nodes.map((n) => (n.external ? `(${n.id})` : n.id));
+const links = (v: View) =>
+  v.links.map(
+    (l) =>
+      `${l.key}${l.count > 1 ? ` x${l.count}` : ''}${l.decisions ? ` [${l.decisions.join(' ')}]` : ''}${l.descendants ? ` +${l.descendants}` : ''}`,
+  );
+
+describe('viste (model.md, sezione 5)', () => {
+  it('elenca le viste del progetto', () => {
+    expect(viewIds(project)).toEqual([
+      'requirements',
+      'all',
+      'Req-3',
+      'ADR-001',
+      'ADR-002',
+      'PLAN-1',
+    ]);
+    expect(projectView(project, 'Req-1')).toBeUndefined(); // Req-1 è nel file unico, non in un file suo
+    expect(projectView(project, 'ADR-009')).toBeUndefined();
+    expect(projectView(project, 'ADR-001/D1')).toBeUndefined();
+  });
+
+  it('vista dei requisiti: tutti i requisiti, la gerarchia e i nodi esterni in ingresso (Requisito 4.2)', () => {
+    const v = view('requirements');
+    expect(nodes(v)).toEqual([
+      'Req-1',
+      'Req-1.1',
+      'Req-1.2',
+      'Req-2',
+      'Req-3',
+      'Req-3.1',
+      '(ADR-001)',
+      '(PLAN-1)',
+    ]);
+    expect(links(v)).toEqual([
+      'Req-1>contenimento>Req-1.1',
+      'Req-1>contenimento>Req-1.2',
+      'Req-3>contenimento>Req-3.1',
+      'Req-2>correlato>Req-1',
+      'Req-3>presuppone>Req-2',
+      'ADR-001>soddisfa>Req-1',
+      'ADR-001>soddisfa>Req-1.1 [ADR-001/D2]',
+      // Verso requisiti interni `Req-1.*` non si raccoglie: ognuno mostra la relazione in ingresso (Requisito 9.2).
+      'PLAN-1>realizza>Req-1',
+      'PLAN-1>realizza>Req-1.1',
+      'PLAN-1>realizza>Req-1.2',
+      'PLAN-1>realizza>Req-3',
+    ]);
+    const req1 = v.nodes[0]!;
+    expect(req1).toEqual({
+      id: 'Req-1',
+      kind: 'requirement',
+      title: 'Accesso',
+      status: 'accettato',
+      priority: 'alta',
+      external: false,
+      view: 'requirements',
+    });
+    expect(v.nodes.find((n) => n.id === 'Req-3')!.view).toBe('Req-3');
+  });
+
+  it('vista di un file di requisito: il requisito principale, i figli e gli esterni', () => {
+    expect(nodes(view('Req-3'))).toEqual(['Req-3', 'Req-3.1', '(Req-2)', '(PLAN-1)']);
+    expect(links(view('Req-3'))).toEqual([
+      'Req-3>contenimento>Req-3.1',
+      'Req-3>presuppone>Req-2',
+      'PLAN-1>realizza>Req-3',
+    ]);
+  });
+
+  it("vista di un ADR: l'ADR, le decisioni contenute e gli esterni come nodo unico (Requisito 4.1)", () => {
+    const v = view('ADR-001', { citations: true });
+    expect(nodes(v)).toEqual([
+      'ADR-001',
+      'ADR-001/D1',
+      'ADR-001/D2',
+      '(Req-1)',
+      '(Req-1.1)',
+      '(Req-2)',
+      '(ADR-002)',
+      '(PLAN-1)',
+    ]);
+    expect(links(v)).toEqual([
+      'ADR-001>contenimento>ADR-001/D1',
+      'ADR-001>contenimento>ADR-001/D2',
+      'ADR-001>soddisfa>Req-1',
+      'ADR-001/D1>citazione>Req-2',
+      'ADR-001/D1>citazione>ADR-001/D2',
+      'ADR-001/D2>soddisfa>Req-1.1',
+      'ADR-002>presuppone>ADR-001/D1',
+      'ADR-002>presuppone>ADR-001/D2',
+      'PLAN-1>realizza>ADR-001/D2',
+    ]);
+    expect(v.nodes[0]).toMatchObject({ decisions: 2, status: 'accettato' });
+    expect(v.nodes.find((n) => n.id === 'ADR-002')).toMatchObject({
+      superseded: true,
+      external: true,
+    });
+  });
+
+  it('vista di un piano: `Req-N.*` raccolto sul nodo di Req-N, le decisioni sul nodo del loro ADR (Requisito 4.4)', () => {
+    const v = view('PLAN-1');
+    expect(nodes(v)).toEqual(['PLAN-1', '(Req-1)', '(Req-3)', '(ADR-001)']);
+    expect(links(v)).toEqual([
+      'PLAN-1>realizza>Req-1 x3 +2',
+      'PLAN-1>realizza>ADR-001 [ADR-001/D2]',
+      'PLAN-1>realizza>Req-3',
+    ]);
+  });
+
+  it("vista d'insieme: nessuna decisione e nessun nodo esterno, relazioni unite con il numero (Requisito 3)", () => {
+    const v = view('all');
+    expect(nodes(v)).toEqual([
+      'Req-1',
+      'Req-1.1',
+      'Req-1.2',
+      'Req-2',
+      'Req-3',
+      'Req-3.1',
+      'ADR-001',
+      'ADR-002',
+      'PLAN-1',
+    ]);
+    expect(links(v)).toContain('ADR-002>presuppone>ADR-001 x2 [ADR-001/D1 ADR-001/D2]');
+    expect(links(v)).toContain('ADR-001>soddisfa>Req-1.1 [ADR-001/D2]');
+    expect(links(v)).toContain('PLAN-1>realizza>ADR-001 [ADR-001/D2]');
+    expect(links(v).filter((l) => l.includes('contenimento'))).toEqual([
+      'Req-1>contenimento>Req-1.1',
+      'Req-1>contenimento>Req-1.2',
+      'Req-3>contenimento>Req-3.1',
+    ]);
+    // Una decisione che cita il proprio ADR diventerebbe un collegamento del nodo con se stesso: non c'è.
+    expect(
+      links(view('all', { citations: true })).some((l) =>
+        l.startsWith('ADR-001>citazione>ADR-001'),
+      ),
+    ).toBe(false);
+  });
+
+  it("le opzioni della vista d'insieme scelgono gli elementi, senza aggiungere nodi esterni", () => {
+    expect(nodes(view('all', { adrs: false, plans: false }))).toEqual([
+      'Req-1',
+      'Req-1.1',
+      'Req-1.2',
+      'Req-2',
+      'Req-3',
+      'Req-3.1',
+    ]);
+    const adrs = view('all', { requirements: false, plans: false });
+    expect(nodes(adrs)).toEqual(['ADR-001', 'ADR-002']);
+    expect(links(adrs)).toEqual(['ADR-002>presuppone>ADR-001 x2 [ADR-001/D1 ADR-001/D2]']);
+  });
+});
+
+describe('citazioni e filtri (Requisito 11)', () => {
+  it('le citazioni sono nascoste per impostazione predefinita, con i nodi esterni collegati solo da loro', () => {
+    expect(nodes(view('ADR-001'))).not.toContain('(Req-2)');
+    expect(links(view('ADR-001'))).not.toContain('ADR-001/D1>citazione>Req-2');
+    expect(nodes(view('ADR-001', { citations: true }))).toContain('(Req-2)');
+  });
+
+  it('una relazione tipizzata nasconde la citazione tra gli stessi due nodi (Requisito 9.2)', () => {
+    const v = view('requirements', { citations: true });
+    expect(links(v)).toContain('Req-2>correlato>Req-1');
+    expect(links(v)).not.toContain('Req-2>citazione>Req-1');
+    expect(links(v)).toContain('Req-3.1>citazione>Req-1.1');
+  });
+
+  it('nasconde le relazioni in ingresso, i nodi esterni o i tipi non scelti', () => {
+    expect(nodes(view('requirements', { incoming: false }))).not.toContain('(PLAN-1)');
+    expect(nodes(view('ADR-001', { external: false }))).toEqual([
+      'ADR-001',
+      'ADR-001/D1',
+      'ADR-001/D2',
+    ]);
+    expect(links(view('ADR-001', { relationTypes: ['presuppone'] }))).toEqual([
+      'ADR-001>contenimento>ADR-001/D1',
+      'ADR-001>contenimento>ADR-001/D2',
+      'ADR-002>presuppone>ADR-001/D1',
+      'ADR-002>presuppone>ADR-001/D2',
+    ]);
+  });
+
+  it('i filtri sugli elementi marcano i nodi senza toglierli', () => {
+    const v = view('requirements', { priorities: ['alta', 'media'], statuses: ['accettato'] });
+    const out = v.nodes.filter((n) => n.filteredOut).map((n) => n.id);
+    // Req-1.1 ha priorità media ma nessuno stato; gli ADR e i piani non hanno priorità ma vengono filtrati per stato.
+    expect(out).toEqual(['Req-1.1', 'Req-1.2', 'Req-2', 'Req-3', 'Req-3.1', 'PLAN-1']);
+    expect(v.nodes).toHaveLength(8);
+    const kinds = view('ADR-001', { kinds: ['adr'] });
+    expect(kinds.nodes.filter((n) => !n.filteredOut).map((n) => n.id)).toEqual([
+      'ADR-001',
+      'ADR-002',
+    ]);
+  });
+});

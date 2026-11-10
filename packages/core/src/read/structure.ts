@@ -130,6 +130,10 @@ export function citations(
   return refs;
 }
 
+/** Testo delle righe `[from, to)` (da 0). */
+export const linesText = (p: Parsed, from: number, to: number) =>
+  p.lines.slice(from, to).join('\n').trim();
+
 /** Riga (da 0) in cui finisce l'elemento aperto da `headings[i]`: il titolo successivo di livello pari o superiore. */
 export function endOf(p: Parsed, headings: Heading[], i: number): number {
   const h = headings[i]!;
