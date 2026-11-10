@@ -118,7 +118,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-3",
     "line": 114,
-    "status": "accettato",
+    "status": "implementato",
     "title": "Una vista d'insieme visualizza i requisiti e i documenti ADR",
   },
   {
@@ -130,7 +130,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-3.1",
     "line": 130,
     "parent": "Req-3",
-    "status": "proposto",
+    "status": "implementato",
     "title": "I nodi mostrano identificatore, titolo e attributi principali",
   },
   {
@@ -145,7 +145,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-3.2",
     "line": 145,
     "parent": "Req-3",
-    "status": "proposto",
+    "status": "implementato",
     "title": "La gerarchia dei requisiti è visibile",
   },
   {
@@ -178,7 +178,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-4.1",
     "line": 184,
     "parent": "Req-4",
-    "status": "proposto",
+    "status": "implementato",
     "title": "La vista di un ADR mostra le sue decisioni",
   },
   {
@@ -194,7 +194,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-4.2",
     "line": 194,
     "parent": "Req-4",
-    "status": "proposto",
+    "status": "implementato",
     "title": "Le viste dei requisiti mostrano i requisiti e la loro gerarchia",
   },
   {
@@ -225,7 +225,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-4.4",
     "line": 221,
     "parent": "Req-4",
-    "status": "proposto",
+    "status": "implementato",
     "title": "La vista di un piano mostra ciò che il piano realizza",
   },
   {
@@ -328,7 +328,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-9.2",
     "line": 321,
     "parent": "Req-9",
-    "status": "proposto",
+    "status": "implementato",
     "title": "L'applicazione distingue i tipi di relazione",
   },
   {

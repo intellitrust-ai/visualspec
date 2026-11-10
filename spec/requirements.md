@@ -113,7 +113,7 @@ del Requisito 1.2 per lo stato e per gli attributi con altri nomi.
 
 ## Requisito 3 - Una vista d'insieme visualizza i requisiti e i documenti ADR
 - **Priorità:** alta
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 Requisiti e ADR possono stare nella stessa vista grafica (vista d'insieme), con link fra i due tipi di documento.
 Tre opzioni indipendenti scelgono cosa contiene: tutti i requisiti, tutti gli ADR, tutti i piani (Requisito 17), in
@@ -129,7 +129,7 @@ numero.
 
 ## Requisito 3.1 - I nodi mostrano identificatore, titolo e attributi principali
 - **Priorità:** alta
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 La notazione è propria dell'applicazione: la proposal cita i diagrammi dei requisiti SysML come ispirazione, ma la
 notazione SysML non è adottata, perché mette in secondo piano gli identificatori e non distingue a colpo d'occhio i
@@ -144,7 +144,7 @@ tipi di relazione. Una vista in notazione SysML potrà essere aggiunta in futuro
 
 ## Requisito 3.2 - La gerarchia dei requisiti è visibile
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 Nelle viste dei requisiti (Requisito 4.2) e nella vista d'insieme, la relazione padre-figlio tra
 requisiti (Requisito 1.3) è mostrata come collegamento di contenimento, con uno stile distinto da quello dei
@@ -183,7 +183,7 @@ Un progetto può avere molti ADR, anche lunghi: per questo la navigazione è org
 
 ## Requisito 4.1 - La vista di un ADR mostra le sue decisioni
 - **Priorità:** alta
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 La vista di un ADR mostra il nodo dell'ADR e un nodo per ogni sua decisione, legata all'ADR da un collegamento di
 contenimento. I riferimenti tra decisioni dello stesso ADR sono collegamenti tra i loro nodi. I nodi esterni sono i
@@ -193,7 +193,7 @@ requisiti e gli altri ADR in relazione con l'ADR o con le sue decisioni (Requisi
 
 ## Requisito 4.2 - Le viste dei requisiti mostrano i requisiti e la loro gerarchia
 - **Priorità:** alta
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 La vista dei requisiti mostra un nodo per ogni requisito del progetto, in qualunque forma sia scritto, con la
 gerarchia (Requisito 3.2). I nodi esterni sono gli ADR in relazione con i requisiti, in particolare quelli che li
@@ -220,7 +220,7 @@ La vista documento mostra il file markdown reso come testo formattato, nell'ordi
 
 ## Requisito 4.4 - La vista di un piano mostra ciò che il piano realizza
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 La vista di un piano (Requisito 17) mostra il nodo del piano e, come nodi esterni, i requisiti, gli ADR e gli altri
 piani in relazione con esso: in particolare quelli che il piano realizza. Come per gli ADR esterni (Requisito 4), i
@@ -320,7 +320,7 @@ L'applicazione riconosce i riferimenti scritti come link markdown e come identif
 
 ## Requisito 9.2 - L'applicazione distingue i tipi di relazione
 - **Priorità:** alta
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 L'applicazione ricava il tipo di ogni relazione dagli attributi di relazione ([format.md](./format.md), sezione 6.3);
 i riferimenti nel testo sono citazioni senza tipo.
