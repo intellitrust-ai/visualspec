@@ -17,7 +17,7 @@
   } @else {
     <div class="body">
       <aside class="files">
-        <app-file-list [nodes]="tree()" [place]="place()" (open)="open($event)" />
+        <app-file-list [nodes]="tree()" [selected]="entryNode()" (open)="open($event)" />
       </aside>
       <main class="content">
         <div class="bar">
@@ -80,8 +80,7 @@
                 <app-graph
                   class="graph"
                   [view]="v"
-                  [focus]="p.focus"
-                  [viewport]="nav.viewport()"
+                  [place]="graphPlace()"
                   (selected)="selected.set($event)"
                   (openNode)="openExternal($event)"
                 />

@@ -6,12 +6,13 @@ import {
   inject,
   input,
   output,
-  untracked,
+  signal,
   viewChild,
 } from '@angular/core';
 import type { View, ViewNode } from '@visualspec/protocol';
 import { Button } from 'primeng/button';
-import { Diagram, type Viewport } from './diagram';
+import { Message } from 'primeng/message';
+import { Diagram, type ShowOptions, type Viewport } from './diagram';
 import { LAYOUT_ENGINE } from './layout-engine';
 import { canvasMeasure } from './notation';
 
@@ -21,7 +22,7 @@ import { canvasMeasure } from './notation';
  */
 @Component({
   selector: 'app-graph',
-  imports: [Button],
+  imports: [Button, Message],
   template: `
     <div class="tools">
       <p-button
@@ -43,6 +44,9 @@ import { canvasMeasure } from './notation';
       <p-button size="small" severity="secondary" text label="Adatta" (onClick)="fit()" />
     </div>
     <div #canvas class="canvas vs-paper" data-testid="graph"></div>
+    @if (layoutError()) {
+      <p-message class="error" severity="error">Impossibile disporre la vista</p-message>
+    }
   `,
   styles: `
     :host {
@@ -53,6 +57,12 @@ import { canvasMeasure } from './notation';
     .canvas {
       position: absolute;
       inset: 0;
+    }
+    .error {
+      position: absolute;
+      left: 50%;
+      top: 1rem;
+      transform: translateX(-50%);
     }
     .tools {
       position: absolute;
@@ -69,13 +79,17 @@ import { canvasMeasure } from './notation';
 })
 export class GraphView {
   readonly view = input.required<View>();
-  /** Elemento da selezionare e centrare. */
-  readonly focus = input<string | undefined>();
-  /** Inquadratura da ripristinare (ritorno alla vista precedente). */
-  readonly viewport = input<Viewport | undefined>();
+  /**
+   * Il luogo da raggiungere nella vista: elemento da selezionare e centrare, inquadratura da ripristinare. Ogni
+   * oggetto nuovo è una nuova visita, anche se la vista non cambia; il guscio lo cambia solo quando `view` è già la
+   * vista a cui il luogo si riferisce.
+   */
+  readonly place = input<ShowOptions>({});
 
   readonly selected = output<string | null>();
   readonly openNode = output<ViewNode>();
+
+  protected readonly layoutError = signal(false);
 
   private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
   private readonly engine = inject(LAYOUT_ENGINE);
@@ -85,8 +99,7 @@ export class GraphView {
   constructor() {
     afterRenderEffect(() => {
       const view = this.view();
-      const focus = this.focus();
-      const viewport = untracked(this.viewport);
+      const place = this.place();
       const diagram = (this.diagram ??= new Diagram(
         this.canvas().nativeElement,
         this.engine,
@@ -94,15 +107,16 @@ export class GraphView {
         canvasMeasure(),
       ));
       if (view === this.shown) {
-        // Stessa vista, altro elemento: lo si centra senza ricalcolare il layout.
-        if (focus) {
-          diagram.center(focus);
-          diagram.highlight(focus);
-        }
+        // Stessa vista, altro luogo: senza ricalcolare il layout.
+        diagram.apply(place);
         return;
       }
       this.shown = view;
-      void diagram.show(view, { ...(focus ? { focus } : {}), ...(viewport ? { viewport } : {}) });
+      this.layoutError.set(false);
+      diagram.show(view, place).catch((e: unknown) => {
+        console.error('Layout della vista non riuscito', e);
+        if (this.shown === view) this.layoutError.set(true);
+      });
     });
     inject(DestroyRef).onDestroy(() => this.diagram?.destroy());
   }

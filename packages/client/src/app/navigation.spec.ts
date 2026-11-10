@@ -1,5 +1,12 @@
 import { TestBed } from '@angular/core/testing';
-import { decodePlace, encodePlace, Navigation, type Place } from './navigation';
+import {
+  ALL_OVERVIEW,
+  decodePlace,
+  encodePlace,
+  Navigation,
+  overviewParams,
+  type Place,
+} from './navigation';
 
 describe("luoghi nell'indirizzo", () => {
   it("codifica e decodifica vista, documento, modo, elemento e opzioni della vista d'insieme", () => {
@@ -12,6 +19,16 @@ describe("luoghi nell'indirizzo", () => {
     for (const p of places) expect(decodePlace(encodePlace(p))).toEqual(p);
     expect(encodePlace(places[3]!)).toBe('view=all&adrs=0');
     expect(decodePlace('')).toBeUndefined();
+  });
+});
+
+describe("opzioni della vista d'insieme", () => {
+  it('diventano parametri solo quelle spente', () => {
+    expect(overviewParams(ALL_OVERVIEW)).toEqual({});
+    expect(overviewParams({ requirements: false, adrs: true, plans: false })).toEqual({
+      requirements: '0',
+      plans: '0',
+    });
   });
 });
 

@@ -1,4 +1,5 @@
 import type { FilesResponse } from '@visualspec/protocol';
+import { ALL_OVERVIEW } from '../navigation';
 import { allNodes, documentOf, fileTree, nodeForPlace } from './file-tree';
 
 const files: FilesResponse = {
@@ -87,7 +88,7 @@ describe("l'elenco dei file (Requisito 4)", () => {
       'view:requirements',
     );
     expect(nodeForPlace(tree, { mode: 'graph', view: 'ADR-020', focus: 'ADR-020/D1' })!.key).toBe(
-      'adr:ADR-020',
+      'adr:decisions.md#ADR-020#0',
     );
     expect(nodeForPlace(tree, { mode: 'document', path: 'decisions.md' })!.key).toBe(
       'file:decisions.md',
@@ -96,6 +97,30 @@ describe("l'elenco dei file (Requisito 4)", () => {
     expect(documentOf(tree, 'ADR-020')).toBe('decisions.md');
     expect(documentOf(tree, 'all')).toBeUndefined();
     expect([...allNodes(tree)]).toHaveLength(10);
+  });
+
+  it('dà chiavi diverse a un ADR duplicato, nello stesso file o in file diversi', () => {
+    const adr = { id: 'ADR-003', title: 'Tre', view: 'ADR-003', line: 1 };
+    const t = fileTree({
+      views: [],
+      warnings: [],
+      files: [
+        { path: 'decisions.md', kind: 'decisions', adrs: [adr, { ...adr, line: 9 }], warnings: [] },
+        {
+          path: 'adr/ADR-003-tre.md',
+          kind: 'adr-file',
+          element: adr,
+          view: 'ADR-003',
+          warnings: [],
+        },
+      ],
+    });
+    const keys = [...allNodes(t)].map((n) => n.key);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("la vista d'insieme in cima contiene tutto", () => {
+    expect(tree[1]!.data!.place).toEqual({ mode: 'graph', view: 'all', overview: ALL_OVERVIEW });
   });
 
   it('toglie la cartella delle specifiche dai percorsi', () => {

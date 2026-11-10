@@ -1,6 +1,6 @@
 import type { FileElement, FileEntry, FilesResponse, Status, ViewId } from '@visualspec/protocol';
 import type { TreeNode } from 'primeng/api';
-import type { Place } from '../navigation';
+import { ALL_OVERVIEW, type Place } from '../navigation';
 
 /** I dati di una voce dell'elenco dei file (Requisito 4). */
 export interface FileItem {
@@ -41,7 +41,7 @@ export function fileTree(files: FilesResponse, specRoot = ''): FileNode[] {
       place: {
         mode: 'graph',
         view: v,
-        ...(v === 'all' ? { overview: { requirements: true, adrs: true, plans: true } } : {}),
+        ...(v === 'all' ? { overview: ALL_OVERVIEW } : {}),
       },
     },
   }));
@@ -101,14 +101,15 @@ function fileNode(f: FileEntry, name: string): FileNode {
   };
   if (f.adrs?.length) {
     node.expanded = true;
-    node.children = f.adrs.map((a) => adrNode(a, f.path));
+    node.children = f.adrs.map((a, i) => adrNode(a, f.path, i));
   } else node.leaf = true;
   return node;
 }
 
-function adrNode(a: FileElement, path: string): FileNode {
+function adrNode(a: FileElement, path: string, index: number): FileNode {
   return {
-    key: `adr:${a.id}`,
+    // Lo stesso ADR può comparire in più file o due volte nello stesso file (un duplicato con avviso).
+    key: `adr:${path}#${a.id}#${index}`,
     label: `${a.id} ${a.title}`,
     type: 'item',
     leaf: true,

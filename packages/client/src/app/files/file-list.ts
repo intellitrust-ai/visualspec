@@ -1,10 +1,10 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, input, linkedSignal, output } from '@angular/core';
 import { Tag } from 'primeng/tag';
 import { Tree } from 'primeng/tree';
-import type { TreeNodeSelectEvent } from 'primeng/types/tree';
+import type { TreeNodeSelectEvent, TreeNodeUnSelectEvent } from 'primeng/types/tree';
 import { STATUS_COLOR } from '../graph/notation';
 import type { Place } from '../navigation';
-import { nodeForPlace, type FileNode } from './file-tree';
+import type { FileNode } from './file-tree';
 
 /** L'elenco dei file a sinistra (Requisito 4), con il filtro per testo. */
 @Component({
@@ -14,8 +14,9 @@ import { nodeForPlace, type FileNode } from './file-tree';
     <p-tree
       [value]="nodes()"
       selectionMode="single"
-      [selection]="selected()"
+      [(selection)]="current"
       (onNodeSelect)="select($event)"
+      (onNodeUnselect)="reselect($event)"
       [filter]="true"
       filterMode="lenient"
       filterPlaceholder="Filtra i file"
@@ -89,12 +90,23 @@ import { nodeForPlace, type FileNode } from './file-tree';
 })
 export class FileList {
   readonly nodes = input.required<FileNode[]>();
-  readonly place = input<Place | undefined>();
+  /** La voce del luogo attuale, che il guscio ha già trovato con `nodeForPlace`. */
+  readonly selected = input<FileNode | null>(null);
   readonly open = output<Place>();
 
-  protected readonly selected = computed(() => nodeForPlace(this.nodes(), this.place()) ?? null);
+  /** La selezione dell'albero: segue `selected`, ma PrimeNG la scrive quando si fa clic. */
+  protected readonly current = linkedSignal<FileNode | null>(() => this.selected());
 
-  protected select(event: TreeNodeSelectEvent): void {
+  /**
+   * Un clic sulla voce già selezionata la toglie dalla selezione di PrimeNG: la si rimette e si apre di nuovo il suo
+   * luogo, che riporta alla vista senza l'elemento centrato.
+   */
+  protected reselect(event: TreeNodeUnSelectEvent): void {
+    this.current.set(event.node as FileNode);
+    this.select(event);
+  }
+
+  protected select(event: TreeNodeSelectEvent | TreeNodeUnSelectEvent): void {
     const place = (event.node as FileNode).data?.place;
     if (place) this.open.emit(place);
   }

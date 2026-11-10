@@ -79,3 +79,84 @@ test('il selettore Grafo / Documento passa alla vista documento e torna al grafo
   await page.getByText('Grafo', { exact: true }).click();
   await ready(page, 'requirements');
 });
+
+// Correzioni dopo la review della tappa 4.
+
+const transform = (page: Page) =>
+  page.locator('[data-testid=graph] .joint-layers').first().getAttribute('transform');
+
+test('il nodo centrato arrivando da un nodo esterno è anche la selezione del guscio', async ({
+  page,
+}) => {
+  await page.goto('/?view=ADR-004');
+  await ready(page, 'ADR-004');
+  await node(page, 'Req-15').click();
+  await ready(page, 'requirements');
+  await expect(node(page, 'Req-15')).toHaveClass(/vs-selected/);
+  await expect(page.getByTestId('selection')).toContainText('Req-15');
+});
+
+test("sulla stessa vista, un luogo senza elemento toglie la selezione e Indietro ritrova l'inquadratura", async ({
+  page,
+}) => {
+  await page.goto('/?view=requirements&focus=Req-15');
+  await ready(page, 'requirements');
+  await expect(node(page, 'Req-15')).toHaveClass(/vs-selected/);
+  await page.getByRole('button', { name: 'Ingrandisci' }).click();
+  await page.getByRole('button', { name: 'Ingrandisci' }).click();
+  const zoomed = await transform(page);
+
+  // La stessa vista dall'elenco dei file: niente elemento, quindi niente selezione.
+  await entry(page, 'Requisiti').click();
+  await expect(page).not.toHaveURL(/focus=/);
+  await expect(node(page, 'Req-15')).not.toHaveClass(/vs-selected/);
+  await expect(page.getByTestId('selection')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Adatta' }).click();
+  expect(await transform(page)).not.toBe(zoomed);
+
+  await page.getByRole('button', { name: '← Indietro' }).click();
+  await expect(page).toHaveURL(/focus=Req-15/);
+  await expect(node(page, 'Req-15')).toHaveClass(/vs-selected/);
+  expect(await transform(page)).toBe(zoomed);
+});
+
+test('una vista che non esiste non lascia disegnata la vista precedente', async ({ page }) => {
+  await page.goto('/?view=ADR-004');
+  await ready(page, 'ADR-004');
+  // Un luogo nuovo nella cronologia, come lo raggiungerebbe un link o il tasto Avanti.
+  await page.evaluate(() => {
+    history.pushState({ depth: 1 }, '', '?view=ADR-999');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(page.getByText('Vista non trovata')).toBeVisible();
+  await expect(graph(page)).toHaveCount(0);
+});
+
+test('mentre arriva la vista nuova, la vista vecchia non si sposta sul suo elemento', async ({
+  page,
+}) => {
+  await ready(page, 'requirements');
+  let held!: () => void;
+  const requested = new Promise<void>((r) => (held = r));
+  await page.route(/\/api\/view\?.*id=ADR-001/, async (route) => {
+    held();
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  const before = await transform(page);
+  await node(page, 'ADR-001').click();
+  await requested;
+  await page.waitForTimeout(300);
+  await expect(graph(page)).toHaveAttribute('data-view', 'requirements');
+  await expect(node(page, 'ADR-001')).not.toHaveClass(/vs-selected/);
+  expect(await transform(page)).toBe(before);
+  await ready(page, 'ADR-001');
+  await expect(node(page, 'ADR-001')).toHaveClass(/vs-selected/);
+});
+
+test('se il worker del layout non si carica, la vista lo segnala', async ({ page }) => {
+  await page.context().route(/\/worker-[^/]*\.js$/, (route) => route.abort());
+  await page.goto('/?view=ADR-004');
+  await expect(graph(page)).toHaveAttribute('data-ready', 'error');
+  await expect(page.getByText('Impossibile disporre la vista')).toBeVisible();
+});

@@ -25,6 +25,18 @@ export interface Place {
 
 export const ALL_OVERVIEW: OverviewOptions = { requirements: true, adrs: true, plans: true };
 
+const OVERVIEW_KEYS = Object.keys(ALL_OVERVIEW) as (keyof OverviewOptions)[];
+
+/**
+ * Le opzioni della vista d'insieme come parametri: solo quelle spente, con valore `0`. È la stessa forma per
+ * l'indirizzo della pagina e per `/api/view` (vedi `ViewResponse` in protocol).
+ */
+export function overviewParams(o: OverviewOptions): Record<string, string> {
+  const params: Record<string, string> = {};
+  for (const k of OVERVIEW_KEYS) if (!o[k]) params[k] = '0';
+  return params;
+}
+
 /** Il luogo nell'indirizzo: così si può ricaricare la pagina e usare i pulsanti del browser. */
 export function encodePlace(p: Place): string {
   const q = new URLSearchParams();
@@ -33,7 +45,7 @@ export function encodePlace(p: Place): string {
   if (p.mode === 'document') q.set('mode', 'document');
   if (p.focus) q.set('focus', p.focus);
   if (p.view === 'all' && p.overview) {
-    for (const k of ['requirements', 'adrs', 'plans'] as const) if (!p.overview[k]) q.set(k, '0');
+    for (const [k, v] of Object.entries(overviewParams(p.overview))) q.set(k, v);
   }
   return q.toString();
 }
@@ -50,11 +62,8 @@ export function decodePlace(search: string): Place | undefined {
   const focus = q.get('focus');
   if (focus) place.focus = focus;
   if (view === 'all') {
-    place.overview = {
-      requirements: q.get('requirements') !== '0',
-      adrs: q.get('adrs') !== '0',
-      plans: q.get('plans') !== '0',
-    };
+    place.overview = { ...ALL_OVERVIEW };
+    for (const k of OVERVIEW_KEYS) place.overview[k] = q.get(k) !== '0';
   }
   return place;
 }

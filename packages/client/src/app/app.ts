@@ -25,7 +25,14 @@ import { Tag } from 'primeng/tag';
 import { FileList } from './files/file-list';
 import { documentOf, fileTree, nodeForPlace } from './files/file-tree';
 import { GraphView } from './graph/graph-view';
-import { ALL_OVERVIEW, Navigation, type OverviewOptions, type Place } from './navigation';
+import type { ShowOptions } from './graph/diagram';
+import {
+  ALL_OVERVIEW,
+  Navigation,
+  overviewParams,
+  type OverviewOptions,
+  type Place,
+} from './navigation';
 import { FolderPicker } from './project/folder-picker';
 
 /** Il valore di una risorsa, `undefined` mentre carica o se la richiesta è fallita (`value()` lancia un errore). */
@@ -60,13 +67,16 @@ export class App {
   protected readonly files = httpResource<FilesResponse>(() =>
     this.info()?.folder ? '/api/files' : undefined,
   );
+  private readonly filesValue = valueOf(this.files);
   protected readonly tree = computed(() => {
-    const files = valueOf(this.files)();
+    const files = this.filesValue();
     return files ? fileTree(files, this.info()?.specRoot ?? '') : [];
   });
 
   protected readonly place = this.nav.place;
-  protected readonly entry = computed(() => nodeForPlace(this.tree(), this.place())?.data);
+  /** La voce dell'elenco dei file del luogo attuale. */
+  protected readonly entryNode = computed(() => nodeForPlace(this.tree(), this.place()) ?? null);
+  protected readonly entry = computed(() => this.entryNode()?.data);
   /** Il file della vista documento, per il selettore Grafo / Documento. */
   protected readonly documentPath = computed(() => {
     const p = this.place();
@@ -76,17 +86,35 @@ export class App {
   private readonly viewResource = httpResource<View>(() => {
     const p = this.place();
     if (!p || p.mode !== 'graph' || !p.view || !this.info()?.folder) return undefined;
-    const params: Record<string, string> = { id: p.view };
-    if (p.view === 'all') {
-      const o = p.overview ?? ALL_OVERVIEW;
-      for (const k of ['requirements', 'adrs', 'plans'] as const) if (!o[k]) params[k] = '0';
-    }
-    return { url: '/api/view', params };
+    const params = p.view === 'all' ? overviewParams(p.overview ?? ALL_OVERVIEW) : {};
+    return { url: '/api/view', params: { id: p.view, ...params } };
   });
-  /** L'ultima vista ricevuta: resta disegnata mentre arriva la successiva. */
-  protected readonly view = linkedSignal<View | undefined, View | undefined>({
-    source: valueOf(this.viewResource),
-    computation: (v, previous) => v ?? previous?.value,
+  private readonly viewValue = valueOf(this.viewResource);
+  /**
+   * L'ultima vista ricevuta: resta disegnata mentre arriva la successiva, ma non se la richiesta fallisce (si vedrebbe
+   * la vista precedente sotto il messaggio di errore).
+   */
+  protected readonly view = linkedSignal<View | null | undefined, View | undefined>({
+    source: () => (this.viewResource.error() ? null : this.viewValue()),
+    computation: (v, previous) => (v === null ? undefined : (v ?? previous?.value)),
+  });
+  /**
+   * Dove portare la vista grafica: elemento e inquadratura del luogo attuale. Mentre la vista del luogo nuovo carica,
+   * resta il valore precedente, così il luogo nuovo non si applica alla vista vecchia ancora disegnata.
+   */
+  protected readonly graphPlace = linkedSignal<
+    { loading: boolean; place: Place | undefined; viewport: ShowOptions['viewport'] },
+    ShowOptions
+  >({
+    source: () => ({
+      loading: this.viewResource.isLoading(),
+      place: this.place(),
+      viewport: this.nav.viewport(),
+    }),
+    computation: ({ loading, place, viewport }, previous) =>
+      loading && previous
+        ? previous.value
+        : { ...(place?.focus ? { focus: place.focus } : {}), ...(viewport ? { viewport } : {}) },
   });
   protected readonly viewLoading = this.viewResource.isLoading;
   protected readonly viewError = computed(() => (this.viewResource.error() ? true : false));
@@ -115,7 +143,7 @@ export class App {
   constructor() {
     // Senza un luogo nell'indirizzo si apre la vista dei requisiti, o la vista d'insieme se non ci sono requisiti.
     effect(() => {
-      const files = valueOf(this.files)();
+      const files = this.filesValue();
       if (!files || this.place()) return;
       const view = files.views.includes('requirements') ? 'requirements' : files.views[0];
       if (view)

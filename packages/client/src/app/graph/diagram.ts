@@ -92,8 +92,9 @@ export class Diagram {
   }
 
   /**
-   * Disegna una vista: misura i nodi, calcola il layout automatico nel web worker e crea le celle (ADR-007 D1).
-   * Restituisce `false` se nel frattempo è stata chiesta un'altra vista.
+   * Disegna una vista: misura i nodi, calcola il layout automatico nel web worker e crea le celle (ADR-007 D1), poi
+   * porta la vista nel luogo chiesto (`apply`). Restituisce `false` se nel frattempo è stata chiesta un'altra vista.
+   * Se il layout non si può calcolare la promessa è rifiutata, la tela resta vuota e `data-ready` vale `error`.
    */
   async show(view: View, options: ShowOptions = {}): Promise<boolean> {
     const request = ++this.request;
@@ -102,7 +103,18 @@ export class Diagram {
     const sizes = new Map(
       [...shapesById].map(([id, s]) => [id, { width: s.width, height: s.height }]),
     );
-    const result = await this.engine.layout(elkGraph(view, sizes));
+    let result;
+    try {
+      result = await this.engine.layout(elkGraph(view, sizes));
+    } catch (e) {
+      if (request !== this.request) return false;
+      this.nodes = new Map();
+      this.selected = null;
+      this.graph.resetCells([]);
+      this.host.dataset['view'] = view.id;
+      this.host.dataset['ready'] = 'error';
+      throw e;
+    }
     if (request !== this.request) return false;
     const layout = readLayout(result, view);
 
@@ -119,13 +131,28 @@ export class Diagram {
     this.graph.resetCells(cells);
     this.paper.unfreeze();
 
-    if (options.viewport) this.setViewport(options.viewport);
-    else if (options.focus && this.nodes.has(options.focus)) this.center(options.focus, 1);
-    else this.fit();
-    if (options.focus && this.nodes.has(options.focus)) this.highlight(options.focus);
+    this.place(options, true);
     this.host.dataset['view'] = view.id;
     this.host.dataset['ready'] = 'true';
     return true;
+  }
+
+  /**
+   * Porta la vista già disegnata in un altro luogo (ad esempio tornando indietro sulla stessa vista): l'inquadratura
+   * salvata se c'è, altrimenti l'elemento da centrare; la selezione diventa quell'elemento, o nessuna.
+   */
+  apply(options: ShowOptions): void {
+    this.place(options, false);
+  }
+
+  private place(options: ShowOptions, drawn: boolean): void {
+    const focus = options.focus && this.nodes.has(options.focus) ? options.focus : null;
+    if (options.viewport) this.setViewport(options.viewport);
+    else if (focus) this.center(focus, drawn ? 1 : undefined);
+    else if (drawn) this.fit();
+    this.highlight(focus);
+    // Il guscio deve sapere che cosa è selezionato, anche quando la selezione non viene da un clic.
+    this.events.select(this.selected);
   }
 
   /** Seleziona un nodo ed evidenzia quelli collegati direttamente (Requisito 10), senza avvisare il guscio. */
@@ -256,14 +283,32 @@ export class Diagram {
 
   private wheel(e: WheelEvent): void {
     e.preventDefault();
+    const d = wheelPixels(e, this.host.clientHeight);
     if (e.ctrlKey || e.metaKey) {
-      const s = clamp(this.paper.scale().sx * Math.exp(-e.deltaY * 0.01));
+      const s = clamp(this.paper.scale().sx * Math.exp(-d.y * 0.01));
       this.paper.scaleUniformAtPoint(s, this.paper.clientToLocalPoint(e.clientX, e.clientY));
     } else {
       const { tx, ty } = this.paper.translate();
-      this.paper.translate(tx - e.deltaX, ty - e.deltaY);
+      this.paper.translate(tx - d.x, ty - d.y);
     }
   }
+}
+
+/** Altezza di una riga per le rotelle che scorrono per righe (`deltaMode` 1, ad esempio Firefox). */
+const LINE_HEIGHT = 16;
+
+/** Lo spostamento della rotella in pixel, qualunque sia l'unità con cui il browser lo indica. */
+export function wheelPixels(
+  e: Pick<WheelEvent, 'deltaX' | 'deltaY' | 'deltaMode'>,
+  pageHeight: number,
+): { x: number; y: number } {
+  const unit =
+    e.deltaMode === 1 // DOM_DELTA_LINE
+      ? LINE_HEIGHT
+      : e.deltaMode === 2 // DOM_DELTA_PAGE
+        ? pageHeight
+        : 1;
+  return { x: e.deltaX * unit, y: e.deltaY * unit };
 }
 
 const clamp = (s: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
