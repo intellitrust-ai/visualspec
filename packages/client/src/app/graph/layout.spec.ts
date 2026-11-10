@@ -1,0 +1,97 @@
+import type { View } from '@visualspec/protocol';
+import ELK from 'elkjs/lib/elk.bundled.js';
+import { byId, directionOf, elkGraph, readLayout } from './layout';
+
+const view: View = {
+  id: 'ADR-004',
+  nodes: [
+    { id: 'Req-15', kind: 'requirement', title: 'R', external: true, view: 'requirements' },
+    { id: 'ADR-004/D2', kind: 'decision', title: 'D2', external: false, view: 'ADR-004' },
+    { id: 'ADR-004', kind: 'adr', title: 'A', external: false, view: 'ADR-004' },
+    { id: 'PLAN-1', kind: 'plan', title: 'P', external: true, view: 'PLAN-1' },
+    { id: 'ADR-004/D10', kind: 'decision', title: 'D10', external: false, view: 'ADR-004' },
+  ],
+  links: [
+    {
+      key: 'ADR-004>contenimento>ADR-004/D2',
+      from: 'ADR-004',
+      to: 'ADR-004/D2',
+      type: 'contenimento',
+      label: 'contenimento',
+      count: 1,
+    },
+    {
+      key: 'ADR-004>contenimento>ADR-004/D10',
+      from: 'ADR-004',
+      to: 'ADR-004/D10',
+      type: 'contenimento',
+      label: 'contenimento',
+      count: 1,
+    },
+    {
+      key: 'ADR-004/D2>soddisfa>Req-15',
+      from: 'ADR-004/D2',
+      to: 'Req-15',
+      type: 'soddisfa',
+      label: 'Soddisfa',
+      count: 1,
+    },
+    {
+      key: 'PLAN-1>realizza>ADR-004',
+      from: 'PLAN-1',
+      to: 'ADR-004',
+      type: 'realizza',
+      label: 'Realizza',
+      count: 1,
+    },
+    {
+      key: 'ADR-004/D10>citazione>Req-15',
+      from: 'ADR-004/D10',
+      to: 'Req-15',
+      type: 'citazione',
+      label: 'citazione',
+      count: 1,
+    },
+  ],
+};
+const sizes = new Map(view.nodes.map((n) => [n.id, { width: 200, height: 60 }]));
+
+describe('layout automatico (ADR-007 D1)', () => {
+  it("direzione: requisiti e vista d'insieme dall'alto in basso, ADR e piani da sinistra a destra", () => {
+    expect(directionOf('requirements')).toBe('DOWN');
+    expect(directionOf('Req-3')).toBe('DOWN');
+    expect(directionOf('all')).toBe('DOWN');
+    expect(directionOf('ADR-004')).toBe('RIGHT');
+    expect(directionOf('PLAN-1')).toBe('RIGHT');
+  });
+
+  it('nodi e collegamenti ordinati, senza citazioni, con i nodi esterni dopo quelli del documento', () => {
+    const g = elkGraph(view, sizes);
+    expect(g.children!.map((c) => c.id)).toEqual([
+      'ADR-004',
+      'ADR-004/D2',
+      'ADR-004/D10',
+      'PLAN-1',
+      'Req-15',
+    ]);
+    expect(g.edges!.map((e) => e.id)).not.toContain('ADR-004/D10>citazione>Req-15');
+    const plan = g.edges!.find((e) => e.id === 'PLAN-1>realizza>ADR-004')!;
+    expect(plan.sources).toEqual(['ADR-004']); // invertito: il piano esterno va a destra
+    expect(g.layoutOptions!['elk.direction']).toBe('RIGHT');
+    expect(byId('Req-2', 'Req-10')).toBeLessThan(0);
+  });
+
+  it('lo stesso input dà lo stesso layout, e i collegamenti invertiti tornano nel loro verso', async () => {
+    const elk = new ELK();
+    const a = readLayout(await elk.layout(elkGraph(view, sizes)), view);
+    const b = readLayout(await elk.layout(elkGraph(view, sizes)), view);
+    expect([...a.nodes]).toEqual([...b.nodes]);
+    const adr = a.nodes.get('ADR-004')!;
+    const plan = a.nodes.get('PLAN-1')!;
+    expect(plan.x).toBeGreaterThan(adr.x); // nodo esterno a destra
+    const route = a.links.get('PLAN-1>realizza>ADR-004')!;
+    expect(route.start.x).toBeGreaterThanOrEqual(plan.x - 1); // parte dal piano
+    expect(route.end.x).toBeLessThanOrEqual(adr.x + 201); // arriva all'ADR
+    expect(a.links.has('ADR-004/D10>citazione>Req-15')).toBe(false);
+  });
+});

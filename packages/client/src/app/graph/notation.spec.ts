@@ -1,0 +1,113 @@
+import type { ViewLink, ViewNode } from '@visualspec/protocol';
+import { linkStyle, nodeShape, wrap, type Measure } from './notation';
+
+// Ogni carattere è largo 6 pixel: le misure sono prevedibili.
+const measure: Measure = (text) => text.length * 6;
+const texts = (n: ViewNode) =>
+  nodeShape(n, measure).prims.flatMap((p) => (p.t === 'text' || p.t === 'chip' ? [p.text] : []));
+
+const req: ViewNode = {
+  id: 'Req-3.1',
+  kind: 'requirement',
+  title: 'I nodi mostrano identificatore, titolo e attributi principali',
+  status: 'proposto',
+  priority: 'alta',
+  external: false,
+  view: 'requirements',
+};
+
+describe('notazione dei nodi (Requisito 3.1)', () => {
+  it("spezza il testo in righe e accorcia l'ultima", () => {
+    expect(wrap('uno due tre quattro', 60, 12, measure, 3)).toEqual(['uno due', 'tre', 'quattro']);
+    const two = wrap('uno due tre quattro cinque sei', 60, 12, measure, 2);
+    expect(two).toHaveLength(2);
+    expect(two[1]).toMatch(/…$/);
+    expect(wrap('parolalunghissimasenzaspazi', 60, 12, measure, 2)[0]).toMatch(/^parolalun…$/);
+  });
+
+  it('un requisito mostra identificatore in testa, titolo, stato e priorità', () => {
+    const t = texts(req);
+    expect(t[0]).toBe('Req-3.1');
+    expect(t).toContain('proposto');
+    expect(t).toContain('priorità alta');
+    expect(t.join(' ')).toContain('I nodi mostrano');
+  });
+
+  it("un ADR mostra stato e numero di decisioni; una decisione il suo Dn e l'inizio del testo", () => {
+    const adr = texts({
+      ...req,
+      id: 'ADR-004',
+      kind: 'adr',
+      status: 'accettato',
+      decisions: 6,
+      view: 'ADR-004',
+    });
+    expect(adr).toContain('accettato');
+    expect(adr).toContain('6 decisioni');
+    const d = texts({
+      id: 'ADR-004/D2',
+      kind: 'decision',
+      title: '',
+      summary: 'Archyne è incorporato',
+      external: false,
+      view: 'ADR-004',
+    });
+    expect(d).toEqual(['D2', 'Archyne è incorporato']);
+  });
+
+  it('un nodo esterno è attenuato e senza attributi', () => {
+    const s = nodeShape({ ...req, external: true }, measure);
+    expect(s.body.dash).toBeDefined();
+    expect(texts({ ...req, external: true })).not.toContain('proposto');
+  });
+
+  it("i requisiti rifiutati e gli ADR superati si riconoscono a colpo d'occhio", () => {
+    const s = nodeShape({ ...req, status: 'rifiutato' }, measure);
+    expect(s.prims[0]).toMatchObject({ t: 'text', strike: true });
+    const adr = texts({
+      ...req,
+      id: 'ADR-001',
+      kind: 'adr',
+      status: 'accettato',
+      superseded: true,
+    });
+    expect(adr).toContain('superato');
+  });
+
+  it("l'altezza cresce con le righe del titolo", () => {
+    const short = nodeShape({ ...req, title: 'Breve' }, measure).height;
+    expect(nodeShape(req, measure).height).toBeGreaterThan(short);
+  });
+});
+
+describe('collegamenti (Requisiti 3, 4 e 9.2)', () => {
+  const link = (l: Partial<ViewLink>): ViewLink => ({
+    key: 'a>correlato>b',
+    from: 'a',
+    to: 'b',
+    type: 'correlato',
+    label: 'Correlato',
+    count: 1,
+    ...l,
+  });
+
+  it('ogni tipo ha colore ed etichetta; i contenimenti non hanno freccia né etichetta', () => {
+    expect(linkStyle(link({})).label).toBe('Correlato');
+    expect(linkStyle(link({ type: 'soddisfa', label: 'Soddisfa' })).color).not.toBe(
+      linkStyle(link({})).color,
+    );
+    expect(linkStyle(link({ type: 'contenimento', label: 'contenimento' }))).toMatchObject({
+      arrow: false,
+      label: '',
+    });
+    expect(linkStyle(link({ type: 'citazione', label: 'citazione' })).label).toBe('');
+  });
+
+  it('riporta decisioni, discendenti e numero delle relazioni unite', () => {
+    expect(linkStyle(link({ decisions: ['ADR-004/D2', 'ADR-004/D5'], count: 2 })).label).toBe(
+      'Correlato · D2, D5',
+    );
+    expect(linkStyle(link({ descendants: 4 })).label).toBe('Correlato · + 4 figli');
+    expect(linkStyle(link({ count: 3 })).label).toBe('Correlato · ×3');
+  });
+});

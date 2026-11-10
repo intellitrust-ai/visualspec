@@ -92,3 +92,33 @@ stessa del prototipo JointJS senza Angular.
 - Con Angular senza zone.js, i componenti devono basare l'interfaccia sui signals: una proprietà normale modificata
   in un gestore di eventi non aggiorna la pagina. È una regola da tenere presente fin dal primo componente.
 - Il nucleo non dipende da Angular: i suoi test girano in Node, senza browser.
+
+## Addendum 2026-11-10 - Licenza di PrimeNG
+
+Durante la tappa 4 di [PLAN-1](../plans/PLAN-1-prima-versione.md) è emerso che PrimeNG non è più distribuito con
+licenza MIT: le versioni attuali (la 22 e gli ultimi rilasci delle precedenti) sono sotto la **PrimeUI License**,
+commerciale. Senza una chiave valida la pagina mostra un avviso ("Invalid PrimeUI License"). La licenza Community è
+gratuita anche per i progetti open source non commerciali, va rinnovata ogni anno e non permette di ridistribuire
+PrimeNG come strumento di sviluppo senza una licenza OEM.
+
+Sono state considerate le alternative con licenza MIT (Angular CDK con componenti nostri, Angular Material). Il PO
+ha scelto il 2026-11-10 di restare con PrimeNG, con una chiave di licenza.
+
+### D4. PrimeNG si usa con una chiave di licenza fornita al momento della build
+
+- La chiave è passata a `providePrimeNG` (opzione `license`) e arriva dalla variabile d'ambiente `PRIMEUI_LICENSE`
+  al momento della build del client: in locale la imposta chi sviluppa, nella pipeline di pubblicazione è un segreto
+  di GitHub Actions, come `NPM_TOKEN` (ADR-009). Non si scrive nel repository.
+- Senza la variabile il client funziona, ma mostra l'avviso della licenza: va bene in sviluppo e nei test, non in una
+  versione pubblicata. La pipeline di pubblicazione si ferma se la variabile manca.
+- Ottenere la chiave, rinnovarla ogni anno e verificare che la licenza scelta permetta di includere PrimeNG nel
+  pacchetto npm di VisualSpec (ADR-009) sono azioni del PO.
+
+Conseguenze:
+- La chiave finisce nel codice del client pubblicato, quindi è leggibile da chiunque installi il pacchetto: è il
+  funzionamento previsto dalla verifica di PrimeUI, che avviene offline.
+- Se la chiave scade, le copie già installate possono mostrare l'avviso: ogni versione pubblicata deve contenere una
+  chiave valida per tutto il periodo in cui si prevede che venga usata, e il rinnovo va pianificato.
+- Il confine tra il guscio e i componenti resta stretto: se in futuro la licenza diventasse un problema, il guscio
+  usa pochi componenti (albero, pulsanti, caselle di scelta, selettore, etichette, messaggi) e si possono sostituire
+  con Angular CDK o Angular Material.

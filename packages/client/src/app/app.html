@@ -1,11 +1,124 @@
 <header class="top">
   <h1>VisualSpec</h1>
-  @if (version(); as v) {
-    <p-tag severity="secondary" [value]="'v' + v" />
-  } @else if (error()) {
+  @if (info()?.name; as name) {
+    <span class="project" [title]="info()?.folder ?? ''">{{ name }}</span>
+  }
+  <span class="spacer"></span>
+  @if (version(); as h) {
+    <p-tag severity="secondary" [value]="'v' + h.version" />
+  } @else if (health.error()) {
     <p-tag severity="danger" value="server non raggiungibile" />
   }
 </header>
-<main class="empty">
-  <p>Scheletro dell'applicazione: elenco dei file, viste e pannelli arriveranno qui.</p>
-</main>
+
+@if (info(); as info) {
+  @if (!info.folder) {
+    <app-folder-picker (opened)="projectOpened()" />
+  } @else {
+    <div class="body">
+      <aside class="files">
+        <app-file-list [nodes]="tree()" [place]="place()" (open)="open($event)" />
+      </aside>
+      <main class="content">
+        <div class="bar">
+          <p-button
+            size="small"
+            severity="secondary"
+            text
+            label="← Indietro"
+            [disabled]="!nav.canGoBack()"
+            (onClick)="nav.back()"
+          />
+          @if (entry(); as e) {
+            <span class="where">
+              <strong>{{ e.name }}</strong>
+              @if (e.title && e.title !== e.name) {
+                {{ e.title }}
+              }
+            </span>
+          } @else if (place()?.view; as v) {
+            <span class="where"
+              ><strong>{{ v }}</strong></span
+            >
+          }
+          <span class="spacer"></span>
+          @if (place(); as p) {
+            @if (p.view === 'all' && p.mode === 'graph') {
+              <span class="overview" role="group" aria-label="Contenuto della vista d'insieme">
+                @for (o of overviewOptions; track o.key) {
+                  <span class="option">
+                    <p-checkbox
+                      [binary]="true"
+                      [ngModel]="(p.overview ?? allOverview)[o.key]"
+                      (ngModelChange)="setOverview(o.key, $event)"
+                      [inputId]="'overview-' + o.key"
+                    />
+                    <label [for]="'overview-' + o.key">{{ o.label }}</label>
+                  </span>
+                }
+              </span>
+            }
+            @if (p.view && p.view !== 'all' && documentPath()) {
+              <p-selectbutton
+                size="small"
+                [options]="modes"
+                optionLabel="label"
+                optionValue="value"
+                [allowEmpty]="false"
+                [ngModel]="p.mode"
+                (ngModelChange)="setMode($event)"
+                ariaLabelledBy="mode"
+              />
+            }
+          }
+        </div>
+
+        @if (place(); as p) {
+          @if (p.mode === 'graph' && p.view) {
+            <div class="stage">
+              @if (view(); as v) {
+                <app-graph
+                  class="graph"
+                  [view]="v"
+                  [focus]="p.focus"
+                  [viewport]="nav.viewport()"
+                  (selected)="selected.set($event)"
+                  (openNode)="openExternal($event)"
+                />
+              }
+              @if (viewLoading()) {
+                <p-progressspinner
+                  class="loading"
+                  strokeWidth="4"
+                  ariaLabel="Caricamento della vista"
+                />
+              } @else if (viewError()) {
+                <p-message class="error" severity="error">Vista non trovata</p-message>
+              }
+              @if (selectedNode(); as n) {
+                <div class="selection" data-testid="selection">
+                  <strong>{{ n.id }}</strong> {{ n.title || n.summary }}
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="placeholder">
+              @if (entry()?.diagram) {
+                <p>L'editor dei diagrammi non è ancora disponibile.</p>
+              } @else {
+                <p>La vista documento non è ancora disponibile.</p>
+              }
+              @if (p.path) {
+                <code>{{ p.path }}</code>
+              }
+            </div>
+          }
+        } @else if (files.isLoading()) {
+          <p-progressspinner class="loading" strokeWidth="4" ariaLabel="Caricamento" />
+        }
+      </main>
+    </div>
+  }
+} @else if (project.error()) {
+  <p-message class="error" severity="error">Il server non risponde</p-message>
+}

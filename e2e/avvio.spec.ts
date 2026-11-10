@@ -3,7 +3,8 @@ import { TOKEN } from '../playwright.config';
 
 test('con il token si apre il client, che riceve la versione dal server', async ({ page }) => {
   await page.goto(`/?token=${TOKEN}`);
-  await expect(page).toHaveURL(/\/$/); // il token è stato tolto dall'indirizzo
+  await expect(page).toHaveURL(/view=requirements/);
+  expect(page.url()).not.toContain('token'); // il token è stato tolto dall'indirizzo
   await expect(page.getByRole('heading', { name: 'VisualSpec' })).toBeVisible();
   await expect(page.getByText(/^v\d/)).toBeVisible();
 });

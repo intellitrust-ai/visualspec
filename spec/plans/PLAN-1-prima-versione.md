@@ -20,6 +20,7 @@ Alcuni passi dipendono da azioni che solo il PO può fare. Nessuna blocca le pri
 | ~~Portare a ✅ accettato gli ADR già approvati~~ fatto: ADR-001…010 accettati | Sapere su quali decisioni si costruisce | subito |
 | Creare un tag del fork di archyne con il supporto SysML e la release con i pacchetti compilati (ADR-004 D6) | Editor dei diagrammi e `archyne-render` | 7 |
 | Rendere pubblico il repository, riservare il nome `visualspec` su npm, configurare il segreto `NPM_TOKEN` | Pubblicazione | 8 |
+| Ottenere la chiave della licenza PrimeUI (Community), verificare che permetta di includere PrimeNG nel pacchetto, configurare il segreto `PRIMEUI_LICENSE` e pianificarne il rinnovo annuale ([ADR-5](../adr/ADR-005-typescript-node-angular-primeng.md) D4) | Client senza l'avviso della licenza, pubblicazione | 4, 8 |
 
 ## Tappa 0 - Scheletro ✅
 
@@ -96,7 +97,16 @@ Obiettivo: il server legge una cartella e risponde alle richieste di ADR-006 D2.
 Verifica: test delle API su cartelle temporanee; prove di sicurezza (percorsi fuori dal progetto, token, Host,
 Origin); end-to-end con `spec/` come progetto.
 
-## Tappa 4 - Client: guscio e vista grafica · L
+## Tappa 4 - Client: guscio e vista grafica · L ✅
+
+Fatta: il guscio in `packages/client/src/app/` (`app.ts`, l'elenco dei file in `files/`, la navigazione sulla
+cronologia del browser in `navigation.ts`, il selettore delle cartelle in `project/`), la vista grafica in
+`packages/client/src/app/graph/` (notazione, layout ELK nel web worker, JointJS dietro il confine di `diagram.ts`),
+gli end-to-end in `e2e/navigazione.spec.ts` e la misura in `e2e/prestazioni.spec.ts`, sul grafo sintetico servito da
+`e2e/synthetic-server.ts`. Misura del 2026-11-10: trascinando il nodo più collegato della vista d'insieme del grafo
+sintetico (350 nodi, 609 collegamenti) si hanno circa 60 fotogrammi al secondo; il primo disegno richiede circa
+1,4 s. La misura va ripetuta nella tappa 5 con il pannello di dettaglio aperto. Durante la tappa è emerso che
+PrimeNG richiede una chiave di licenza ([ADR-5](../adr/ADR-005-typescript-node-angular-primeng.md) D4).
 
 Obiettivo: consultare il progetto nel browser, in sola lettura.
 
@@ -126,7 +136,8 @@ Playwright ripetibile.
   (Requisiti 10 e 11).
 - Ricerca, filtri, elenco degli avvisi con passaggio all'elemento coinvolto (Requisiti 11 e 14).
 
-Verifica: end-to-end dei percorsi principali di consultazione.
+Verifica: end-to-end dei percorsi principali di consultazione; la misura di `e2e/prestazioni.spec.ts` ripetuta con il
+pannello di dettaglio aperto (ADR-005 D3).
 
 ## Tappa 6 - Layout salvato e modifica delle frecce · L
 

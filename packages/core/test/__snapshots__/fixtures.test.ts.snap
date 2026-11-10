@@ -731,6 +731,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-004",
       "ADR-004",
       "ADR-004",
+      "PLAN-1",
     ],
     "id": "ADR-005",
     "line": 1,
@@ -764,6 +765,16 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "ADR-005/D3",
     "line": 59,
     "title": "Gli eventi di JointJS stanno fuori dal rilevamento dei cambiamenti di Angular",
+  },
+  {
+    "attributes": [],
+    "citations": [
+      "ADR-009",
+      "ADR-009",
+    ],
+    "id": "ADR-005/D4",
+    "line": 107,
+    "title": "PrimeNG si usa con una chiave di licenza fornita al momento della build",
   },
   {
     "attributes": [
@@ -1107,6 +1118,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-010",
       "ADR-001",
       "ADR-004/D6",
+      "ADR-005",
       "ADR-010",
       "Req-8.1",
       "Req-17",

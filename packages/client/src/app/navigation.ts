@@ -1,0 +1,128 @@
+import { DOCUMENT } from '@angular/common';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import type { ViewId } from '@visualspec/protocol';
+import type { Viewport } from './graph/diagram';
+
+/** Le opzioni della vista d'insieme (Requisito 3): quali elementi contiene. */
+export interface OverviewOptions {
+  requirements: boolean;
+  adrs: boolean;
+  plans: boolean;
+}
+
+/** Dove si trova l'utente: una vista grafica, oppure un documento (Requisito 4). */
+export interface Place {
+  mode: 'graph' | 'document';
+  /** La vista grafica; per un documento con una vista grafica, quella del selettore Grafo / Documento. */
+  view?: ViewId;
+  /** Il file aperto, se si conosce. */
+  path?: string;
+  /** Elemento da selezionare e centrare (Requisiti 4 e 10). */
+  focus?: string;
+  /** Solo per la vista d'insieme. */
+  overview?: OverviewOptions;
+}
+
+export const ALL_OVERVIEW: OverviewOptions = { requirements: true, adrs: true, plans: true };
+
+/** Il luogo nell'indirizzo: così si può ricaricare la pagina e usare i pulsanti del browser. */
+export function encodePlace(p: Place): string {
+  const q = new URLSearchParams();
+  if (p.view) q.set('view', p.view);
+  if (p.path) q.set('doc', p.path);
+  if (p.mode === 'document') q.set('mode', 'document');
+  if (p.focus) q.set('focus', p.focus);
+  if (p.view === 'all' && p.overview) {
+    for (const k of ['requirements', 'adrs', 'plans'] as const) if (!p.overview[k]) q.set(k, '0');
+  }
+  return q.toString();
+}
+
+export function decodePlace(search: string): Place | undefined {
+  const q = new URLSearchParams(search);
+  const view = q.get('view') || undefined;
+  const path = q.get('doc') || undefined;
+  if (!view && !path) return undefined;
+  const mode = q.get('mode') === 'document' || !view ? 'document' : 'graph';
+  const place: Place = { mode };
+  if (view) place.view = view;
+  if (path) place.path = path;
+  const focus = q.get('focus');
+  if (focus) place.focus = focus;
+  if (view === 'all') {
+    place.overview = {
+      requirements: q.get('requirements') !== '0',
+      adrs: q.get('adrs') !== '0',
+      plans: q.get('plans') !== '0',
+    };
+  }
+  return place;
+}
+
+interface HistoryState {
+  /** Quante viste ci sono prima di questa nella sessione: se è 0, non c'è una vista precedente. */
+  depth: number;
+  viewport?: Viewport;
+}
+
+/**
+ * La navigazione tra le viste, sulla cronologia del browser: si torna sempre alla vista precedente (Requisito 4),
+ * con la stessa inquadratura.
+ */
+@Injectable({ providedIn: 'root' })
+export class Navigation {
+  private readonly window = inject(DOCUMENT).defaultView!;
+  private readonly history = this.window.history;
+
+  readonly place = signal<Place | undefined>(decodePlace(this.window.location.search));
+  /** Inquadratura salvata del luogo attuale, quando ci si torna. */
+  readonly viewport = signal<Viewport | undefined>(this.state().viewport);
+  readonly canGoBack = signal(this.state().depth > 0);
+
+  constructor() {
+    const onPop = () => {
+      const state = this.state();
+      this.viewport.set(state.viewport);
+      this.canGoBack.set(state.depth > 0);
+      this.place.set(decodePlace(this.window.location.search));
+    };
+    this.window.addEventListener('popstate', onPop);
+    inject(DestroyRef).onDestroy(() => this.window.removeEventListener('popstate', onPop));
+  }
+
+  /** Va in un altro luogo, ricordando l'inquadratura di quello che si lascia. */
+  go(place: Place, leaving?: Viewport): void {
+    const current = this.place();
+    if (current && encodePlace(current) === encodePlace(place)) return;
+    const state = this.state();
+    if (current) this.history.replaceState({ ...state, viewport: leaving }, '');
+    const depth = current ? state.depth + 1 : state.depth;
+    this.history.pushState({ depth } satisfies HistoryState, '', this.url(place));
+    this.viewport.set(undefined);
+    this.canGoBack.set(depth > 0);
+    this.place.set(place);
+  }
+
+  /** Cambia il luogo attuale senza una nuova voce nella cronologia (es. le opzioni della vista d'insieme). */
+  replace(place: Place): void {
+    this.history.replaceState(this.state(), '', this.url(place));
+    this.place.set(place);
+  }
+
+  back(): void {
+    if (this.canGoBack()) this.history.back();
+  }
+
+  private url(place: Place): string {
+    const q = encodePlace(place);
+    return `${this.window.location.pathname}${q ? `?${q}` : ''}`;
+  }
+
+  private state(): HistoryState {
+    const s = this.history.state as Partial<HistoryState> | null;
+    return {
+      depth: typeof s?.depth === 'number' ? s.depth : 0,
+      ...(s?.viewport ? { viewport: s.viewport } : {}),
+    };
+  }
+}

@@ -1,36 +1,86 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
-import type { HealthResponse } from '@visualspec/protocol';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import type { FilesResponse, HealthResponse, ProjectInfo } from '@visualspec/protocol';
 import { App } from './app';
 
+const health: HealthResponse = { name: 'visualspec', version: '1.2.3' };
+const project: ProjectInfo = { folder: '/progetto', name: 'progetto', specRoot: 'spec' };
+const files: FilesResponse = {
+  views: ['requirements', 'all'],
+  warnings: [],
+  files: [
+    {
+      path: 'adr/ADR-001-layout.md',
+      kind: 'adr-file',
+      title: 'Layout',
+      element: { id: 'ADR-001', title: 'Layout', status: 'accettato', view: 'ADR-001', line: 1 },
+      view: 'ADR-001',
+      warnings: [],
+    },
+  ],
+};
+
 describe('App', () => {
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<App>;
+  const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+  /** Lascia arrivare le risposte e aggiorna la pagina. */
+  const settle = async () => {
+    await new Promise((r) => setTimeout(r));
+    fixture.detectChanges();
+  };
+
   beforeEach(async () => {
+    history.replaceState(null, '', '/');
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
   });
 
-  it('mostra la versione ricevuta dal server', async () => {
-    const fixture = TestBed.createComponent(App);
-    const http = TestBed.inject(HttpTestingController);
-    const health: HealthResponse = { name: 'visualspec', version: '1.2.3' };
+  afterEach(() => http.verify());
+
+  it('mostra la versione e, senza progetto, il selettore delle cartelle (ADR-002 D2)', async () => {
     http.expectOne('/api/health').flush(health);
-    await fixture.whenStable();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('h1')?.textContent).toBe('VisualSpec');
-    expect(el.textContent).toContain('v1.2.3');
+    http.expectOne('/api/project').flush({ folder: null } satisfies ProjectInfo);
+    await settle();
+    http
+      .expectOne((r) => r.url === '/api/folders')
+      .flush({ path: '/home', parent: '/', folders: ['progetto'], hasSpec: false });
+    await settle();
+    expect((fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent).toBe(
+      'VisualSpec',
+    );
+    expect(text()).toContain('v1.2.3');
+    expect(text()).toContain('Scegli la cartella del progetto');
+    expect(text()).toContain('progetto');
+  });
+
+  it("con un progetto mostra l'elenco dei file e apre la vista dei requisiti", async () => {
+    http.expectOne('/api/health').flush(health);
+    http.expectOne('/api/project').flush(project);
+    await settle();
+    http.expectOne('/api/files').flush(files);
+    await settle();
+    expect(text()).toContain('Requisiti');
+    expect(text()).toContain('ADR-001');
+    expect(location.search).toBe('?view=requirements');
+    const view = http.expectOne((r) => r.url === '/api/view');
+    expect(view.request.params.get('id')).toBe('requirements');
+    view.flush({ error: 'Vista non trovata' }, { status: 404, statusText: 'Not Found' });
+    await settle();
+    expect(text()).toContain('Vista non trovata');
   });
 
   it('segnala se il server non risponde', async () => {
-    const fixture = TestBed.createComponent(App);
-    TestBed.inject(HttpTestingController)
-      .expectOne('/api/health')
-      .flush('', { status: 500, statusText: 'Errore' });
-    await fixture.whenStable();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      'server non raggiungibile',
-    );
+    http.expectOne('/api/health').flush('', { status: 500, statusText: 'Errore' });
+    http.expectOne('/api/project').flush('', { status: 500, statusText: 'Errore' });
+    await settle();
+    expect(text()).toContain('server non raggiungibile');
+    expect(text()).toContain('Il server non risponde');
   });
 });

@@ -2,16 +2,26 @@ import { defineConfig, devices } from '@playwright/test';
 
 // Prove end-to-end con server e client insieme (ADR-010 D4). Richiedono la build: `npm run build`.
 const PORT = 4799;
+/** Il server sul grafo sintetico del Requisito 16, per la misura delle prestazioni (e2e/prestazioni.spec.ts). */
+export const SYNTHETIC = `http://127.0.0.1:4798`;
 export const TOKEN = 'token-e2e';
 
 export default defineConfig({
   testDir: 'e2e',
   use: { baseURL: `http://127.0.0.1:${PORT}` },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: {
-    command: `node packages/server/dist/visualspec.mjs spec --port ${PORT} --no-open`,
-    url: `http://127.0.0.1:${PORT}/?token=${TOKEN}`,
-    env: { VISUALSPEC_TOKEN: TOKEN },
-    reuseExistingServer: false,
-  },
+  webServer: [
+    {
+      command: `node packages/server/dist/visualspec.mjs spec --port ${PORT} --no-open`,
+      url: `http://127.0.0.1:${PORT}/?token=${TOKEN}`,
+      env: { VISUALSPEC_TOKEN: TOKEN },
+      reuseExistingServer: false,
+    },
+    {
+      command: 'node e2e/synthetic-server.ts 4798',
+      url: `${SYNTHETIC}/?token=${TOKEN}`,
+      env: { VISUALSPEC_TOKEN: TOKEN },
+      reuseExistingServer: false,
+    },
+  ],
 });

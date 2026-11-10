@@ -3,3 +3,21 @@ body {
   margin: 0;
   font-family: system-ui, sans-serif;
 }
+
+/* Vista grafica (graph/diagram.ts): selezione ed evidenziazione dei nodi collegati (Requisito 10). */
+.vs-paper .joint-cell {
+  transition: opacity 120ms;
+}
+.vs-paper .joint-cell.vs-dim {
+  opacity: 0.25;
+}
+.vs-paper .joint-element.vs-selected [joint-selector='body'] {
+  stroke: #f59e0b;
+  stroke-width: 3;
+}
+.vs-paper .joint-element.vs-related [joint-selector='body'] {
+  stroke-width: 2.5;
+}
+.vs-paper .joint-link.vs-related [joint-selector='line'] {
+  stroke-width: 2.5;
+}

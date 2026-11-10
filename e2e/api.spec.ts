@@ -35,9 +35,7 @@ test('con spec/ come progetto le API rispondono in sola lettura', async ({ page 
   expect(view.nodes[0]).toMatchObject({ id: 'ADR-004', external: false });
   expect(view.nodes.some((n) => n.id === 'PLAN-1' && n.external)).toBe(true);
 
-  const doc = await api<DocumentResponse>(
-    `/api/document?path=${encodeURIComponent('model.md')}`,
-  );
+  const doc = await api<DocumentResponse>(`/api/document?path=${encodeURIComponent('model.md')}`);
   expect(doc.diagrams.length).toBeGreaterThan(0);
   expect(doc.html).toContain('class="vs-diagram"');
 

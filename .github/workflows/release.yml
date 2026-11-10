@@ -20,11 +20,17 @@ jobs:
           registry-url: https://registry.npmjs.org
       - name: La versione del pacchetto coincide con il tag
         run: test "v$(node -p "require('./packages/server/package.json').version")" = "$GITHUB_REF_NAME"
+      - name: La chiave della licenza PrimeUI è configurata (ADR-005 D4)
+        run: test -n "$PRIMEUI_LICENSE"
+        env:
+          PRIMEUI_LICENSE: ${{ secrets.PRIMEUI_LICENSE }}
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+        env:
+          PRIMEUI_LICENSE: ${{ secrets.PRIMEUI_LICENSE }}
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm publish -w visualspec --provenance --access public
