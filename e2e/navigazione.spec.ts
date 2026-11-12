@@ -204,9 +204,9 @@ test('in cima, separate dai file, le viste di tutti i requisiti, di tutte le dec
   page,
 }) => {
   await ready(page, 'requirements');
-  const views = page.locator('.p-tree-node .entry[data-key^="view:"]');
+  const views = page.locator('[role=treeitem] .entry[data-key^="view:"]');
   await expect(views).toHaveText([/Vista d'insieme/, /Requisiti/, /Decisioni/, /Piani/]);
-  await expect(page.locator('.p-tree-node.vs-last-view [data-key="view:plans"]')).toBeAttached();
+  await expect(page.locator('[role=treeitem].vs-last-view [data-key="view:plans"]')).toBeAttached();
   // Lo stesso contrassegno sulla vista e sui file della sua categoria.
   await expect(page.locator('[data-key="view:decisions"] [data-category=decisions]')).toBeVisible();
   await expect(
@@ -230,4 +230,35 @@ test('in cima, separate dai file, le viste di tutti i requisiti, di tutte le dec
   await ready(page, 'plans');
   await expect(node(page, 'PLAN-1')).not.toHaveAttribute('data-external');
   await expect(node(page, 'ADR-004')).toHaveAttribute('data-external', 'true');
+});
+
+test("l'elenco dei file si usa da tastiera e si filtra", async ({ page }) => {
+  await ready(page, 'requirements');
+  const tree = page.getByRole('tree', { name: 'File del progetto' });
+  const selected = tree.locator('[role=treeitem][aria-selected=true] > div > .entry');
+  await expect(selected).toHaveAttribute('data-key', 'view:requirements');
+
+  // Dalla voce selezionata, freccia giù e Invio aprono la vista delle decisioni.
+  await entry(page, 'Requisiti').click();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await ready(page, 'decisions');
+  await expect(selected).toHaveAttribute('data-key', 'view:decisions');
+
+  // Freccia sinistra chiude la cartella che ha il focus, freccia destra la riapre.
+  const adr = tree.locator('[role=treeitem]:has(> div > [data-key="dir:adr"])');
+  await tree.locator('[data-key="dir:adr"]').click();
+  await expect(adr).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press('ArrowRight');
+  await expect(adr).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('ArrowLeft');
+  await expect(adr).toHaveAttribute('aria-expanded', 'false');
+
+  // Il filtro mostra solo le voci che corrispondono, con le cartelle che le contengono aperte.
+  await page.getByRole('searchbox', { name: 'Filtra i file' }).fill('archyne');
+  await expect(adr).toHaveAttribute('aria-expanded', 'true');
+  await expect(entry(page, /^ADR-004 /)).toBeVisible();
+  await expect(tree.locator('[data-key="file:proposal.md"]')).toHaveCount(0);
+  await page.getByRole('searchbox', { name: 'Filtra i file' }).fill('');
+  await expect(tree.locator('[data-key="file:proposal.md"]')).toHaveCount(1);
 });

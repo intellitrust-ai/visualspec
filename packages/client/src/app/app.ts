@@ -20,8 +20,8 @@ import { Button } from 'primeng/button';
 import { Checkbox } from 'primeng/checkbox';
 import { Message } from 'primeng/message';
 import { ProgressSpinner } from 'primeng/progressspinner';
-import { SelectButton } from 'primeng/selectbutton';
 import { Tag } from 'primeng/tag';
+import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { FileList } from './files/file-list';
 import { documentOf, fileTree, nodeForPlace } from './files/file-tree';
 import { GraphView } from './graph/graph-view';
@@ -52,8 +52,8 @@ export const valueOf = <T>(r: HttpResourceRef<T | undefined>) =>
     GraphView,
     Message,
     ProgressSpinner,
-    SelectButton,
     Tag,
+    HlmToggleGroupImports,
   ],
   templateUrl: './app.html',
   styleUrl: './app.css',
@@ -173,7 +173,9 @@ export class App {
     this.open({ mode: 'graph', view: node.view, focus: node.id });
   }
 
-  protected setMode(mode: Place['mode']): void {
+  protected setMode(value: unknown): void {
+    if (value !== 'graph' && value !== 'document') return;
+    const mode: Place['mode'] = value;
     const p = this.place();
     const path = this.documentPath();
     if (!p || p.mode === mode) return;
@@ -185,8 +187,8 @@ export class App {
     if (p) this.nav.replace({ ...p, overview: { ...(p.overview ?? ALL_OVERVIEW), [key]: value } });
   }
 
-  protected setLang(lang: Lang): void {
-    this.i18n.lang.set(lang);
+  protected setLang(lang: unknown): void {
+    if (LANGS.includes(lang as Lang)) this.i18n.lang.set(lang as Lang);
   }
 
   protected projectOpened(): void {

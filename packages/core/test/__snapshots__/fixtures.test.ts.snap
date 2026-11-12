@@ -1126,6 +1126,76 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "attributes": [
       "Stato: ",
       "Data: ",
+      "Decisore: ",
+      "Correlato: Req-4, Req-16, Req-18",
+      "Presuppone: ADR-005, ADR-009, ADR-010",
+      "Sostituisce: ADR-005/D4",
+      "Sostituisce in parte: ADR-005/D2",
+    ],
+    "citations": [
+      "ADR-005/D2",
+      "ADR-005",
+      "ADR-005/D4",
+      "ADR-009/D4",
+      "PLAN-1",
+      "ADR-003",
+      "ADR-005/D3",
+      "ADR-005/D4",
+      "ADR-009/D2",
+      "PLAN-1",
+      "PLAN-1",
+      "ADR-005",
+      "ADR-005/D2",
+      "ADR-005/D4",
+      "ADR-009/D2",
+      "ADR-010/D2",
+      "PLAN-1",
+    ],
+    "id": "ADR-011",
+    "line": 1,
+    "status": "proposto",
+    "title": "I componenti del client vengono da Spartan UI e da Angular CDK, con Tailwind",
+  },
+  {
+    "attributes": [],
+    "citations": [
+      "ADR-005/D2",
+      "ADR-011/D2",
+    ],
+    "id": "ADR-011/D1",
+    "line": 76,
+    "title": "I componenti del client vengono da Spartan UI, con Tailwind; PrimeNG si toglie",
+  },
+  {
+    "attributes": [],
+    "citations": [],
+    "id": "ADR-011/D2",
+    "line": 100,
+    "title": "L'albero dei file usa Angular CDK, con l'aspetto di Spartan",
+  },
+  {
+    "attributes": [],
+    "citations": [
+      "ADR-005/D3",
+      "ADR-005/D3",
+    ],
+    "id": "ADR-011/D3",
+    "line": 111,
+    "title": "I componenti helm applicano le classi con i binding di Angular, senza osservatori globali",
+  },
+  {
+    "attributes": [],
+    "citations": [
+      "ADR-011/D3",
+    ],
+    "id": "ADR-011/D4",
+    "line": 122,
+    "title": "Il codice helm è nostro; il generatore di Spartan non è una dipendenza del progetto",
+  },
+  {
+    "attributes": [
+      "Stato: ",
+      "Data: ",
       "Realizza: Req-1.*, Req-2.*, Req-3.*, Req-4.*, Req-5.*, Req-6.*, Req-7.*, Req-8.*, Req-9.*, Req-10.*, Req-11.*, Req-12.*, Req-13.*, Req-14.*, Req-15.*, Req-16.*, Req-17.*, Req-18.*, ADR-001, ADR-002, ADR-003, ADR-004, ADR-005, ADR-006, ADR-007, ADR-008, ADR-009, ADR-010",
     ],
     "citations": [
@@ -1263,6 +1333,7 @@ exports[`le viste di spec/ > non cambiano senza che lo si voglia (test di non re
   },
   "PLAN-1": {
     "links": [
+      "ADR-011>citazione>PLAN-1",
       "PLAN-1>realizza>Req-1 x4 +3",
       "PLAN-1>realizza>Req-2 x4 +3",
       "PLAN-1>realizza>Req-3 x3 +2",
@@ -1332,6 +1403,7 @@ exports[`le viste di spec/ > non cambiano senza che lo si voglia (test di non re
       "(ADR-008)",
       "(ADR-009)",
       "(ADR-010)",
+      "(ADR-011)",
     ],
   },
 }

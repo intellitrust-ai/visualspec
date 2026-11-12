@@ -4,17 +4,19 @@
     <span class="project" [title]="info()?.folder ?? ''">{{ name }}</span>
   }
   <span class="spacer"></span>
-  <p-selectbutton
+  <hlm-toggle-group
     class="lang"
-    size="small"
-    [options]="langs"
-    optionLabel="label"
-    optionValue="value"
-    [allowEmpty]="false"
-    [ngModel]="i18n.lang()"
-    (ngModelChange)="setLang($event)"
-    ariaLabel="Lingua / Language"
-  />
+    type="single"
+    variant="outline"
+    size="sm"
+    [value]="i18n.lang()"
+    (valueChange)="setLang($event)"
+    aria-label="Lingua / Language"
+  >
+    @for (l of langs; track l.value) {
+      <button hlmToggleGroupItem [value]="l.value">{{ l.label }}</button>
+    }
+  </hlm-toggle-group>
   @if (version(); as h) {
     <p-tag severity="secondary" [value]="'v' + h.version" />
   } @else if (health.error()) {
@@ -70,16 +72,18 @@
               </span>
             }
             @if (p.view && p.view !== 'all' && documentPath()) {
-              <p-selectbutton
-                size="small"
-                [options]="modes()"
-                optionLabel="label"
-                optionValue="value"
-                [allowEmpty]="false"
-                [ngModel]="p.mode"
-                (ngModelChange)="setMode($event)"
-                ariaLabelledBy="mode"
-              />
+              <hlm-toggle-group
+                type="single"
+                variant="outline"
+                size="sm"
+                [value]="p.mode"
+                (valueChange)="setMode($event)"
+                [attr.aria-label]="t().modes.graph + ' / ' + t().modes.document"
+              >
+                @for (m of modes(); track m.value) {
+                  <button hlmToggleGroupItem [value]="m.value">{{ m.label }}</button>
+                }
+              </hlm-toggle-group>
             }
           }
         </div>
