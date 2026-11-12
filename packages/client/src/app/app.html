@@ -4,10 +4,21 @@
     <span class="project" [title]="info()?.folder ?? ''">{{ name }}</span>
   }
   <span class="spacer"></span>
+  <p-selectbutton
+    class="lang"
+    size="small"
+    [options]="langs"
+    optionLabel="label"
+    optionValue="value"
+    [allowEmpty]="false"
+    [ngModel]="i18n.lang()"
+    (ngModelChange)="setLang($event)"
+    ariaLabel="Lingua / Language"
+  />
   @if (version(); as h) {
     <p-tag severity="secondary" [value]="'v' + h.version" />
   } @else if (health.error()) {
-    <p-tag severity="danger" value="server non raggiungibile" />
+    <p-tag severity="danger" [value]="t().serverUnreachable" />
   }
 </header>
 
@@ -25,7 +36,7 @@
             size="small"
             severity="secondary"
             text
-            label="← Indietro"
+            [label]="t().back"
             [disabled]="!nav.canGoBack()"
             (onClick)="nav.back()"
           />
@@ -44,8 +55,8 @@
           <span class="spacer"></span>
           @if (place(); as p) {
             @if (p.view === 'all' && p.mode === 'graph') {
-              <span class="overview" role="group" aria-label="Contenuto della vista d'insieme">
-                @for (o of overviewOptions; track o.key) {
+              <span class="overview" role="group" [attr.aria-label]="t().overviewContent">
+                @for (o of overviewOptions(); track o.key) {
                   <span class="option">
                     <p-checkbox
                       [binary]="true"
@@ -61,7 +72,7 @@
             @if (p.view && p.view !== 'all' && documentPath()) {
               <p-selectbutton
                 size="small"
-                [options]="modes"
+                [options]="modes()"
                 optionLabel="label"
                 optionValue="value"
                 [allowEmpty]="false"
@@ -86,13 +97,9 @@
                 />
               }
               @if (viewLoading()) {
-                <p-progressspinner
-                  class="loading"
-                  strokeWidth="4"
-                  ariaLabel="Caricamento della vista"
-                />
+                <p-progressspinner class="loading" strokeWidth="4" [ariaLabel]="t().loadingView" />
               } @else if (viewError()) {
-                <p-message class="error" severity="error">Vista non trovata</p-message>
+                <p-message class="error" severity="error">{{ t().viewNotFound }}</p-message>
               }
               @if (selectedNode(); as n) {
                 <div class="selection" data-testid="selection">
@@ -103,9 +110,9 @@
           } @else {
             <div class="placeholder">
               @if (entry()?.diagram) {
-                <p>L'editor dei diagrammi non è ancora disponibile.</p>
+                <p>{{ t().diagramEditorUnavailable }}</p>
               } @else {
-                <p>La vista documento non è ancora disponibile.</p>
+                <p>{{ t().documentViewUnavailable }}</p>
               }
               @if (p.path) {
                 <code>{{ p.path }}</code>
@@ -113,11 +120,11 @@
             </div>
           }
         } @else if (files.isLoading()) {
-          <p-progressspinner class="loading" strokeWidth="4" ariaLabel="Caricamento" />
+          <p-progressspinner class="loading" strokeWidth="4" [ariaLabel]="t().loading" />
         }
       </main>
     </div>
   }
 } @else if (project.error()) {
-  <p-message class="error" severity="error">Il server non risponde</p-message>
+  <p-message class="error" severity="error">{{ t().serverNotResponding }}</p-message>
 }

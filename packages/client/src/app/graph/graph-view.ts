@@ -12,6 +12,7 @@ import {
 import type { View, ViewNode } from '@visualspec/protocol';
 import { Button } from 'primeng/button';
 import { Message } from 'primeng/message';
+import { I18n, type NotationText } from '../i18n';
 import { Diagram, type ShowOptions, type Viewport } from './diagram';
 import { LAYOUT_ENGINE } from './layout-engine';
 import { canvasMeasure } from './notation';
@@ -30,7 +31,7 @@ import { canvasMeasure } from './notation';
         severity="secondary"
         text
         label="−"
-        ariaLabel="Riduci"
+        [ariaLabel]="t().graph.zoomOut"
         (onClick)="zoom(1 / 1.25)"
       />
       <p-button
@@ -38,14 +39,14 @@ import { canvasMeasure } from './notation';
         severity="secondary"
         text
         label="+"
-        ariaLabel="Ingrandisci"
+        [ariaLabel]="t().graph.zoomIn"
         (onClick)="zoom(1.25)"
       />
-      <p-button size="small" severity="secondary" text label="Adatta" (onClick)="fit()" />
+      <p-button size="small" severity="secondary" text [label]="t().graph.fit" (onClick)="fit()" />
     </div>
     <div #canvas class="canvas vs-paper" data-testid="graph"></div>
     @if (layoutError()) {
-      <p-message class="error" severity="error">Impossibile disporre la vista</p-message>
+      <p-message class="error" severity="error">{{ t().graph.layoutFailed }}</p-message>
     }
   `,
   styles: `
@@ -90,30 +91,38 @@ export class GraphView {
   readonly openNode = output<ViewNode>();
 
   protected readonly layoutError = signal(false);
+  protected readonly t = inject(I18n).t;
 
   private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
   private readonly engine = inject(LAYOUT_ENGINE);
   private diagram: Diagram | undefined;
   private shown: View | undefined;
+  private shownText: NotationText | undefined;
 
   constructor() {
     afterRenderEffect(() => {
       const view = this.view();
       const place = this.place();
+      const text = this.t().notation;
       const diagram = (this.diagram ??= new Diagram(
         this.canvas().nativeElement,
         this.engine,
         { select: (id) => this.selected.emit(id), open: (n) => this.openNode.emit(n) },
         canvasMeasure(),
       ));
-      if (view === this.shown) {
+      if (view === this.shown && text === this.shownText) {
         // Stessa vista, altro luogo: senza ricalcolare il layout.
         diagram.apply(place);
         return;
       }
+      // Cambiando lingua le etichette cambiano larghezza e il layout si ricalcola, con la stessa inquadratura e
+      // la stessa selezione (Requisito 18).
+      const options: ShowOptions =
+        view === this.shown ? relabel(diagram.viewport(), diagram.selection()) : place;
       this.shown = view;
+      this.shownText = text;
       this.layoutError.set(false);
-      diagram.show(view, place).catch((e: unknown) => {
+      diagram.show(view, options, text).catch((e: unknown) => {
         console.error('Layout della vista non riuscito', e);
         if (this.shown === view) this.layoutError.set(true);
       });
@@ -134,3 +143,8 @@ export class GraphView {
     this.diagram?.fit();
   }
 }
+
+const relabel = (viewport: Viewport, focus: string | null): ShowOptions => ({
+  viewport,
+  ...(focus ? { focus } : {}),
+});

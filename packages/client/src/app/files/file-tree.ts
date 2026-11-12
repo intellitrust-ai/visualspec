@@ -1,5 +1,6 @@
 import type { FileElement, FileEntry, FilesResponse, Status, ViewId } from '@visualspec/protocol';
 import type { TreeNode } from 'primeng/api';
+import { MESSAGES } from '../i18n';
 import { ALL_OVERVIEW, type Place } from '../navigation';
 
 /** I dati di una voce dell'elenco dei file (Requisito 4). */
@@ -19,24 +20,26 @@ export interface FileItem {
 
 export type FileNode = TreeNode<FileItem>;
 
-const VIEW_NAMES: Record<string, string> = { requirements: 'Requisiti', all: "Vista d'insieme" };
-
 const byName = (a: string, b: string) => a.localeCompare(b, 'it', { numeric: true });
 
 /**
  * L'albero dei file: in cima la vista dei requisiti e la vista d'insieme, poi i file della cartella delle specifiche
  * organizzati per cartelle, con gli ADR di `decisions.md` sotto il file (Requisito 4). L'etichetta di ogni voce è il
- * testo su cui agisce il filtro.
+ * testo su cui agisce il filtro. `viewNames` sono i nomi delle viste nella lingua dell'interfaccia (Requisito 18).
  */
-export function fileTree(files: FilesResponse, specRoot = ''): FileNode[] {
+export function fileTree(
+  files: FilesResponse,
+  specRoot = '',
+  viewNames: Record<string, string> = MESSAGES.it.views,
+): FileNode[] {
   const top: FileNode[] = files.views.map((v) => ({
     key: `view:${v}`,
-    label: VIEW_NAMES[v] ?? v,
+    label: viewNames[v] ?? v,
     type: 'item',
     leaf: true,
     data: {
       kind: 'view',
-      name: VIEW_NAMES[v] ?? v,
+      name: viewNames[v] ?? v,
       warnings: 0,
       place: {
         mode: 'graph',

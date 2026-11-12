@@ -8,7 +8,8 @@ export const TOKEN = 'token-e2e';
 
 export default defineConfig({
   testDir: 'e2e',
-  use: { baseURL: `http://127.0.0.1:${PORT}` },
+  // I testi cercati dalle prove sono in italiano: l'interfaccia segue la lingua del browser (Requisito 18).
+  use: { baseURL: `http://127.0.0.1:${PORT}`, locale: 'it-IT' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     {

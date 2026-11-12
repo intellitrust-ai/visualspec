@@ -160,3 +160,42 @@ test('se il worker del layout non si carica, la vista lo segnala', async ({ page
   await expect(graph(page)).toHaveAttribute('data-ready', 'error');
   await expect(page.getByText('Impossibile disporre la vista')).toBeVisible();
 });
+
+test('la rotella ingrandisce attorno al puntatore, Shift + rotella sposta la vista', async ({
+  page,
+}) => {
+  await ready(page, 'requirements');
+  const box = (await graph(page).boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const scale = async () => (await transform(page))?.match(/matrix\(([-\d.e]+)/)?.[1];
+  const before = Number(await scale());
+  await page.mouse.wheel(0, -100);
+  await expect.poll(async () => Number(await scale())).toBeGreaterThan(before);
+  const zoomed = await transform(page);
+  await page.keyboard.down('Shift');
+  await page.mouse.wheel(0, 100);
+  await page.keyboard.up('Shift');
+  await expect.poll(() => transform(page)).not.toBe(zoomed);
+  expect(Number(await scale())).toBeCloseTo(Number(zoomed?.match(/matrix\(([-\d.e]+)/)?.[1]));
+});
+
+test("il selettore della lingua passa all'inglese, anche nelle etichette dei nodi, e la scelta resta", async ({
+  page,
+}) => {
+  await page.goto('/?view=ADR-004');
+  await ready(page, 'ADR-004');
+  await expect(node(page, 'ADR-004')).toContainText('accettato');
+  await page.getByText('EN', { exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(entry(page, 'Requirements')).toBeVisible();
+  await expect(entry(page, 'Overview')).toBeVisible();
+  await expect(page.getByRole('button', { name: '← Back' })).toBeVisible();
+  await ready(page, 'ADR-004');
+  await expect(node(page, 'ADR-004')).toContainText('accepted');
+  await expect(node(page, 'ADR-004')).toContainText('decisions');
+  await page.reload();
+  await ready(page, 'ADR-004');
+  await expect(node(page, 'ADR-004')).toContainText('accepted');
+  await page.getByText('IT', { exact: true }).click();
+  await expect(entry(page, "Vista d'insieme")).toBeVisible();
+});

@@ -25,6 +25,7 @@ import { Tag } from 'primeng/tag';
 import { FileList } from './files/file-list';
 import { documentOf, fileTree, nodeForPlace } from './files/file-tree';
 import { GraphView } from './graph/graph-view';
+import { I18n, LANGS, type Lang } from './i18n';
 import type { ShowOptions } from './graph/diagram';
 import {
   ALL_OVERVIEW,
@@ -59,6 +60,9 @@ export const valueOf = <T>(r: HttpResourceRef<T | undefined>) =>
 })
 export class App {
   protected readonly nav = inject(Navigation);
+  protected readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
+  protected readonly langs = LANGS.map((value) => ({ value, label: value.toUpperCase() }));
 
   protected readonly health = httpResource<HealthResponse>(() => '/api/health');
   protected readonly version = valueOf(this.health);
@@ -70,7 +74,7 @@ export class App {
   private readonly filesValue = valueOf(this.files);
   protected readonly tree = computed(() => {
     const files = this.filesValue();
-    return files ? fileTree(files, this.info()?.specRoot ?? '') : [];
+    return files ? fileTree(files, this.info()?.specRoot ?? '', this.t().views) : [];
   });
 
   protected readonly place = this.nav.place;
@@ -126,16 +130,17 @@ export class App {
     return id ? this.view()?.nodes.find((n) => n.id === id) : undefined;
   });
 
-  protected readonly modes = [
-    { label: 'Grafo', value: 'graph' },
-    { label: 'Documento', value: 'document' },
-  ];
+  protected readonly modes = computed(() => [
+    { label: this.t().modes.graph, value: 'graph' },
+    { label: this.t().modes.document, value: 'document' },
+  ]);
 
-  protected readonly overviewOptions: { key: keyof OverviewOptions; label: string }[] = [
-    { key: 'requirements', label: 'Requisiti' },
-    { key: 'adrs', label: 'ADR' },
-    { key: 'plans', label: 'Piani' },
-  ];
+  protected readonly overviewOptions = computed(() =>
+    (['requirements', 'adrs', 'plans'] as const).map((key) => ({
+      key,
+      label: this.t().overview[key],
+    })),
+  );
   protected readonly allOverview = ALL_OVERVIEW;
 
   private readonly graph = viewChild(GraphView);
@@ -178,6 +183,10 @@ export class App {
   protected setOverview(key: keyof OverviewOptions, value: boolean): void {
     const p = this.place();
     if (p) this.nav.replace({ ...p, overview: { ...(p.overview ?? ALL_OVERVIEW), [key]: value } });
+  }
+
+  protected setLang(lang: Lang): void {
+    this.i18n.lang.set(lang);
   }
 
   protected projectOpened(): void {

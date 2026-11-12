@@ -1,7 +1,7 @@
 # PLAN 1 - Prima versione pubblicabile
 - **Stato:** 🔵 in corso
 - **Data:** 2026-11-07
-- **Realizza:** Req-1.\*, Req-2.\*, Req-3.\*, Req-4.\*, Req-5.\*, Req-6.\*, Req-7.\*, Req-8.\*, Req-9.\*, Req-10.\*, Req-11.\*, Req-12.\*, Req-13.\*, Req-14.\*, Req-15.\*, Req-16.\*, Req-17.\*,
+- **Realizza:** Req-1.\*, Req-2.\*, Req-3.\*, Req-4.\*, Req-5.\*, Req-6.\*, Req-7.\*, Req-8.\*, Req-9.\*, Req-10.\*, Req-11.\*, Req-12.\*, Req-13.\*, Req-14.\*, Req-15.\*, Req-16.\*, Req-17.\*, Req-18.\*,
   [ADR-1](../adr/ADR-001-posizionamento-nodi-tramite-annotazioni.md), [ADR-2](../adr/ADR-002-server-locale-e-browser.md), [ADR-3](../adr/ADR-003-libreria-diagrammi-jointjs.md), [ADR-4](../adr/ADR-004-diagrammi-con-archyne-incorporato.md), [ADR-5](../adr/ADR-005-typescript-node-angular-primeng.md), [ADR-6](../adr/ADR-006-lettura-dei-documenti.md), [ADR-7](../adr/ADR-007-layout-automatico.md), [ADR-8](../adr/ADR-008-aggiornamento-automatico.md), [ADR-9](../adr/ADR-009-distribuzione.md), [ADR-10](../adr/ADR-010-struttura-del-repository.md)
 
 Questo piano ordina il lavoro per passare dallo scheletro del repository (ADR-010) a una prima versione pubblicabile.
@@ -108,6 +108,11 @@ sintetico (350 nodi, 609 collegamenti) si hanno circa 60 fotogrammi al secondo; 
 1,4 s. La misura va ripetuta nella tappa 5 con il pannello di dettaglio aperto. Durante la tappa è emerso che
 PrimeNG richiede una chiave di licenza ([ADR-5](../adr/ADR-005-typescript-node-angular-primeng.md) D4).
 
+Dopo la prova della tappa: la rotella del mouse ingrandisce e riduce la vista grafica (Shift + rotella la sposta), e
+l'interfaccia è in italiano e in inglese con un selettore (Requisito 18), con i testi del client in
+`packages/client/src/app/i18n.ts`. Restano in italiano gli avvisi, che il nucleo scrive già come testo: si traducono
+nella tappa 5.
+
 Obiettivo: consultare il progetto nel browser, in sola lettura.
 
 - Guscio con PrimeNG: elenco dei file a sinistra (Requisito 4), selettore Grafo / Documento, apertura della vista
@@ -135,6 +140,8 @@ Playwright ripetibile.
 - Pannello di dettaglio con testo, attributi, relazioni in ingresso e in uscita e citazioni sempre elencate
   (Requisiti 10 e 11).
 - Ricerca, filtri, elenco degli avvisi con passaggio all'elemento coinvolto (Requisiti 11 e 14).
+- Avvisi nella lingua dell'interfaccia (Requisito 18): il nucleo li descrive con un codice e i loro parametri, e il
+  client ne compone il testo. Tutti i testi nuovi della tappa passano dal dizionario di `i18n.ts`.
 
 Verifica: end-to-end dei percorsi principali di consultazione; la misura di `e2e/prestazioni.spec.ts` ripetuta con il
 pannello di dettaglio aperto (ADR-005 D3).

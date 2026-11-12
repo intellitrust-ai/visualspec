@@ -1,4 +1,5 @@
 import type { Status, ViewLink, ViewNode } from '@visualspec/protocol';
+import { MESSAGES, type NotationText } from '../i18n';
 
 /**
  * La notazione semplice delle viste grafiche (Requisito 3.1, valutata in `prototypes/notation/`): identificatore in
@@ -6,7 +7,7 @@ import type { Status, ViewLink, ViewNode } from '@visualspec/protocol';
  *
  * Qui si calcola solo la geometria di ogni nodo, come elenco di primitive, a partire da una funzione che misura il
  * testo: il disegno con JointJS è in `diagram.ts`. Così la notazione non dipende dalla libreria (ADR-003 D3) e si
- * prova senza browser.
+ * prova senza browser. I testi delle etichette vengono dal dizionario della lingua scelta (Requisito 18).
  */
 
 export const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -116,7 +117,11 @@ function shorten(text: string, width: number, size: number, measure: Measure): s
 const chipWidth = (text: string, measure: Measure) => Math.ceil(measure(text, 10)) + 14;
 
 /** La geometria di un nodo (Requisito 3.1). */
-export function nodeShape(n: ViewNode, measure: Measure): NodeShape {
+export function nodeShape(
+  n: ViewNode,
+  measure: Measure,
+  text: NotationText = MESSAGES.it.notation,
+): NodeShape {
   const width = WIDTH[n.kind];
   const ext = n.external;
   const retired = isRetired(n);
@@ -129,8 +134,8 @@ export function nodeShape(n: ViewNode, measure: Measure): NodeShape {
     const label = n.id.slice(n.id.lastIndexOf('/') + 1);
     const w = chipWidth(label, measure);
     prims.push({ t: 'chip', x: PAD, y: y - 11, w, text: label, fill: ext ? GRAY : '#8a5a2b' });
-    const text = n.title || n.summary || '';
-    const lines = wrap(text, width - PAD * 2 - w - 6, 12, measure, 3);
+    const body = n.title || n.summary || '';
+    const lines = wrap(body, width - PAD * 2 - w - 6, 12, measure, 3);
     lines.forEach((l, i) =>
       prims.push({ t: 'text', x: PAD + w + 6, y: y + i * LINE, text: l, size: 12, fill: ink }),
     );
@@ -149,13 +154,14 @@ export function nodeShape(n: ViewNode, measure: Measure): NodeShape {
     if (!ext) {
       const status = n.superseded && n.status !== 'superato' ? 'superato' : n.status;
       if (status) {
-        const w = chipWidth(status, measure);
+        const label = text.status[status];
+        const w = chipWidth(label, measure);
         prims.push({
           t: 'chip',
           x: width - PAD - w,
           y: y - 11,
           w,
-          text: status,
+          text: label,
           fill: STATUS_COLOR[status],
         });
       }
@@ -169,25 +175,24 @@ export function nodeShape(n: ViewNode, measure: Measure): NodeShape {
     if (!ext) {
       if (n.kind === 'requirement' && n.priority) {
         y += 8;
-        const text = `priorità ${n.priority}`;
+        const label = text.priority(n.priority);
         prims.push({
           t: 'chip',
           x: PAD,
           y,
-          w: chipWidth(text, measure),
-          text,
+          w: chipWidth(label, measure),
+          text: label,
           fill: retired ? GRAY : (PRIORITY_COLOR[n.priority] ?? GRAY),
         });
         y += CHIP_H;
       } else if (n.kind === 'adr') {
         y += 8;
         const count = n.decisions ?? 0;
-        const text = count === 1 ? '1 decisione' : `${count} decisioni`;
         prims.push({
           t: 'text',
           x: PAD,
           y: y + 11,
-          text,
+          text: text.decisions(count),
           size: 11,
           fill: retired ? GRAY : '#5a6270',
         });
@@ -231,13 +236,13 @@ const TYPE_STYLE: Record<string, { color: string; dash?: string }> = {
 const OTHER = { color: '#6b7280', dash: '4 2' };
 
 /** Stile ed etichetta di un collegamento (Requisiti 3, 3.2, 4 e 9.2). */
-export function linkStyle(l: ViewLink): LinkStyle {
+export function linkStyle(l: ViewLink, text: NotationText = MESSAGES.it.notation): LinkStyle {
   if (l.type === 'contenimento') return { color: '#8a8f96', width: 1.2, arrow: false, label: '' };
   const s = TYPE_STYLE[l.type] ?? OTHER;
-  const parts: string[] = l.type === 'citazione' ? [] : [l.label];
+  const parts: string[] = l.type === 'citazione' ? [] : [text.relation[l.type] ?? l.label];
   if (l.decisions?.length)
     parts.push(l.decisions.map((d) => d.slice(d.lastIndexOf('/') + 1)).join(', '));
-  if (l.descendants) parts.push(`+ ${l.descendants} ${l.descendants === 1 ? 'figlio' : 'figli'}`);
+  if (l.descendants) parts.push(text.children(l.descendants));
   if (l.count > 1 && !l.decisions?.length) parts.push(`×${l.count}`);
   return {
     color: s.color,

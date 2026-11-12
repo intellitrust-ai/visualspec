@@ -1,4 +1,5 @@
 import type { ViewLink, ViewNode } from '@visualspec/protocol';
+import { MESSAGES } from '../i18n';
 import { linkStyle, nodeShape, wrap, type Measure } from './notation';
 
 // Ogni carattere è largo 6 pixel: le misure sono prevedibili.
@@ -109,5 +110,33 @@ describe('collegamenti (Requisiti 3, 4 e 9.2)', () => {
     );
     expect(linkStyle(link({ descendants: 4 })).label).toBe('Correlato · + 4 figli');
     expect(linkStyle(link({ count: 3 })).label).toBe('Correlato · ×3');
+  });
+});
+
+describe('etichette in inglese (Requisito 18)', () => {
+  const en = MESSAGES.en.notation;
+  it('stati, priorità, decisioni, tipi di relazione noti e figli', () => {
+    const t = nodeShape(req, measure, en).prims.flatMap((p) =>
+      p.t === 'text' || p.t === 'chip' ? [p.text] : [],
+    );
+    expect(t).toContain('proposed');
+    expect(t).toContain('high priority');
+    const adr: ViewNode = { ...req, id: 'ADR-004', kind: 'adr', decisions: 1, view: 'ADR-004' };
+    expect(
+      nodeShape(adr, measure, en).prims.some((p) => p.t === 'text' && p.text === '1 decision'),
+    ).toBe(true);
+    const link: ViewLink = {
+      key: 'a>deriva-da>b',
+      from: 'a',
+      to: 'b',
+      type: 'deriva-da',
+      label: 'Deriva da',
+      count: 1,
+      descendants: 2,
+    };
+    expect(linkStyle(link, en).label).toBe('Derives from · + 2 children');
+    expect(linkStyle({ ...link, type: 'verifica', label: 'Verifica' }, en).label).toBe(
+      'Verifica · + 2 children',
+    );
   });
 });

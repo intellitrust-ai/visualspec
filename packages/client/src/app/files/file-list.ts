@@ -1,8 +1,10 @@
-import { Component, input, linkedSignal, output } from '@angular/core';
+import { Component, inject, input, linkedSignal, output } from '@angular/core';
 import { Tag } from 'primeng/tag';
 import { Tree } from 'primeng/tree';
 import type { TreeNodeSelectEvent, TreeNodeUnSelectEvent } from 'primeng/types/tree';
 import { STATUS_COLOR } from '../graph/notation';
+import { I18n } from '../i18n';
+import type { Status } from '@visualspec/protocol';
 import type { Place } from '../navigation';
 import type { FileNode } from './file-tree';
 
@@ -19,9 +21,9 @@ import type { FileNode } from './file-tree';
       (onNodeUnselect)="reselect($event)"
       [filter]="true"
       filterMode="lenient"
-      filterPlaceholder="Filtra i file"
-      emptyMessage="Nessun file"
-      ariaLabel="File del progetto"
+      [filterPlaceholder]="t().files.filter"
+      [emptyMessage]="t().files.empty"
+      [ariaLabel]="t().files.label"
     >
       <ng-template #node let-node>
         @let item = node.data;
@@ -31,13 +33,15 @@ import type { FileNode } from './file-tree';
             <span class="title">{{ item.title }}</span>
           }
           @if (item.status) {
-            <span class="status" [style.background]="color(item.status)">{{ item.status }}</span>
+            <span class="status" [style.background]="color(item.status)">{{
+              statusLabel(item.status)
+            }}</span>
           }
           @if (item.warnings) {
             <p-tag
               severity="warn"
               [value]="'⚠ ' + item.warnings"
-              [title]="item.warnings === 1 ? '1 avviso' : item.warnings + ' avvisi'"
+              [title]="t().files.warnings(item.warnings)"
             />
           }
         </span>
@@ -93,6 +97,7 @@ export class FileList {
   /** La voce del luogo attuale, che il guscio ha già trovato con `nodeForPlace`. */
   readonly selected = input<FileNode | null>(null);
   readonly open = output<Place>();
+  protected readonly t = inject(I18n).t;
 
   /** La selezione dell'albero: segue `selected`, ma PrimeNG la scrive quando si fa clic. */
   protected readonly current = linkedSignal<FileNode | null>(() => this.selected());
@@ -109,6 +114,10 @@ export class FileList {
   protected select(event: TreeNodeSelectEvent | TreeNodeUnSelectEvent): void {
     const place = (event.node as FileNode).data?.place;
     if (place) this.open.emit(place);
+  }
+
+  protected statusLabel(status: Status): string {
+    return this.t().notation.status[status];
   }
 
   protected color(status: keyof typeof STATUS_COLOR): string {

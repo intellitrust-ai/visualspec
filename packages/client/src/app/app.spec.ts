@@ -33,6 +33,7 @@ describe('App', () => {
 
   beforeEach(async () => {
     history.replaceState(null, '', '/');
+    localStorage.setItem('visualspec.lang', 'it');
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [provideHttpClient(), provideHttpClientTesting()],

@@ -1,6 +1,7 @@
 import { dia, shapes } from '@joint/core';
 import type { View, ViewLink, ViewNode } from '@visualspec/protocol';
 import { elkGraph, readLayout, shapesLayout, type Layout, type Point } from './layout';
+import { MESSAGES, type NotationText } from '../i18n';
 import type { LayoutEngine } from './layout-engine';
 import { FONT, linkStyle, nodeShape, type Measure, type NodeShape } from './notation';
 
@@ -95,11 +96,16 @@ export class Diagram {
    * Disegna una vista: misura i nodi, calcola il layout automatico nel web worker e crea le celle (ADR-007 D1), poi
    * porta la vista nel luogo chiesto (`apply`). Restituisce `false` se nel frattempo è stata chiesta un'altra vista.
    * Se il layout non si può calcolare la promessa è rifiutata, la tela resta vuota e `data-ready` vale `error`.
+   * `text` sono le etichette nella lingua dell'interfaccia (Requisito 18).
    */
-  async show(view: View, options: ShowOptions = {}): Promise<boolean> {
+  async show(
+    view: View,
+    options: ShowOptions = {},
+    text: NotationText = MESSAGES.it.notation,
+  ): Promise<boolean> {
     const request = ++this.request;
     this.host.dataset['ready'] = 'false';
-    const shapesById = new Map(view.nodes.map((n) => [n.id, nodeShape(n, this.measure)]));
+    const shapesById = new Map(view.nodes.map((n) => [n.id, nodeShape(n, this.measure, text)]));
     const sizes = new Map(
       [...shapesById].map(([id, s]) => [id, { width: s.width, height: s.height }]),
     );
@@ -125,7 +131,7 @@ export class Diagram {
     );
     for (const l of view.links) {
       if (this.nodes.has(l.from) && this.nodes.has(l.to) && l.from !== l.to)
-        cells.push(linkCell(l, layout));
+        cells.push(linkCell(l, layout, text));
     }
     this.paper.freeze();
     this.graph.resetCells(cells);
@@ -212,6 +218,11 @@ export class Diagram {
     );
   }
 
+  /** Il nodo selezionato, o `null`. */
+  selection(): string | null {
+    return this.selected;
+  }
+
   viewport(): Viewport {
     const { tx, ty } = this.paper.translate();
     return { scale: this.paper.scale().sx, tx, ty };
@@ -281,16 +292,20 @@ export class Diagram {
     }
   }
 
+  /**
+   * La rotella ingrandisce e riduce attorno al puntatore; con Shift sposta la vista, che si sposta anche trascinando
+   * lo sfondo. Il pizzico sul trackpad arriva come rotella con Ctrl e ingrandisce anch'esso.
+   */
   private wheel(e: WheelEvent): void {
     e.preventDefault();
     const d = wheelPixels(e, this.host.clientHeight);
-    if (e.ctrlKey || e.metaKey) {
-      const s = clamp(this.paper.scale().sx * Math.exp(-d.y * 0.01));
-      this.paper.scaleUniformAtPoint(s, this.paper.clientToLocalPoint(e.clientX, e.clientY));
-    } else {
+    if (e.shiftKey) {
       const { tx, ty } = this.paper.translate();
       this.paper.translate(tx - d.x, ty - d.y);
+      return;
     }
+    const s = clamp(this.paper.scale().sx * wheelZoom(d.y, e.ctrlKey || e.metaKey));
+    this.paper.scaleUniformAtPoint(s, this.paper.clientToLocalPoint(e.clientX, e.clientY));
   }
 }
 
@@ -309,6 +324,16 @@ export function wheelPixels(
         ? pageHeight
         : 1;
   return { x: e.deltaX * unit, y: e.deltaY * unit };
+}
+
+/**
+ * Il fattore di zoom di un evento della rotella. Uno scatto di una rotella vale circa 100 pixel e ingrandisce di
+ * circa 1,25, come i pulsanti; gli spostamenti più grandi sono limitati a uno scatto. Il pizzico sul trackpad
+ * (`pinch`, Ctrl) manda molti spostamenti piccoli e ha un passo più ampio, perché segua le dita.
+ */
+export function wheelZoom(dy: number, pinch: boolean): number {
+  if (pinch) return Math.exp(-dy * 0.01);
+  return Math.exp(-Math.max(-100, Math.min(100, dy)) * 0.0022);
 }
 
 const clamp = (s: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
@@ -381,8 +406,8 @@ function nodeCell(n: ViewNode, shape: NodeShape, position: Point): dia.Element {
   return new dia.Element(json);
 }
 
-function linkCell(l: ViewLink, layout: Layout): dia.Link {
-  const style = linkStyle(l);
+function linkCell(l: ViewLink, layout: Layout, text: NotationText): dia.Link {
+  const style = linkStyle(l, text);
   const route = layout.links.get(l.key);
   const source: dia.Link.EndJSON = { id: l.from };
   const target: dia.Link.EndJSON = { id: l.to };

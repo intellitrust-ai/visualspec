@@ -8,6 +8,7 @@ import type {
 } from '@visualspec/protocol';
 import { Button } from 'primeng/button';
 import { Message } from 'primeng/message';
+import { I18n } from '../i18n';
 
 /** Il selettore della cartella del progetto, quando il comando è avviato senza cartella (ADR-002 D2). */
 @Component({
@@ -15,20 +16,20 @@ import { Message } from 'primeng/message';
   imports: [Button, Message],
   template: `
     <section class="picker">
-      <h2>Scegli la cartella del progetto</h2>
+      <h2>{{ t().picker.title }}</h2>
       @if (folders(); as l) {
         <div class="path">
           <p-button
             size="small"
             severity="secondary"
             label="↑"
-            ariaLabel="Cartella superiore"
+            [ariaLabel]="t().picker.parent"
             [disabled]="!l.parent"
             (onClick)="path.set(l.parent ?? undefined)"
           />
           <code>{{ l.path }}</code>
           @if (l.hasSpec) {
-            <span class="hint">contiene <code>spec/</code></span>
+            <span class="hint">{{ t().picker.contains }} <code>spec/</code></span>
           }
         </div>
         <ul class="folders">
@@ -37,16 +38,12 @@ import { Message } from 'primeng/message';
               <button type="button" (click)="path.set(join(l.path, f))">{{ f }}</button>
             </li>
           } @empty {
-            <li class="empty">Nessuna sottocartella</li>
+            <li class="empty">{{ t().picker.noSubfolders }}</li>
           }
         </ul>
-        <p-button
-          label="Apri questa cartella"
-          [loading]="opening()"
-          (onClick)="openFolder(l.path)"
-        />
+        <p-button [label]="t().picker.open" [loading]="opening()" (onClick)="openFolder(l.path)" />
       } @else if (listing.error()) {
-        <p-message severity="error">Impossibile elencare la cartella</p-message>
+        <p-message severity="error">{{ t().picker.listFailed }}</p-message>
       }
       @if (error(); as e) {
         <p-message severity="error">{{ e }}</p-message>
@@ -102,6 +99,7 @@ import { Message } from 'primeng/message';
 export class FolderPicker {
   private readonly http = inject(HttpClient);
   readonly opened = output<ProjectInfo>();
+  protected readonly t = inject(I18n).t;
 
   protected readonly path = signal<string | undefined>(undefined);
   protected readonly listing = httpResource<FolderListing>(() => {
@@ -129,9 +127,7 @@ export class FolderPicker {
       },
       error: (e: HttpErrorResponse) => {
         this.opening.set(false);
-        this.error.set(
-          (e.error as ErrorResponse | null)?.error ?? 'Impossibile aprire la cartella',
-        );
+        this.error.set((e.error as ErrorResponse | null)?.error ?? this.t().picker.openFailed);
       },
     });
   }
