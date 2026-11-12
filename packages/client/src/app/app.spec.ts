@@ -7,7 +7,7 @@ import { App } from './app';
 const health: HealthResponse = { name: 'visualspec', version: '1.2.3' };
 const project: ProjectInfo = { folder: '/progetto', name: 'progetto', specRoot: 'spec' };
 const files: FilesResponse = {
-  views: ['requirements', 'all'],
+  views: ['all', 'requirements', 'decisions'],
   warnings: [],
   files: [
     {

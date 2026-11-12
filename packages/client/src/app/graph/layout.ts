@@ -20,9 +20,14 @@ export interface Layout {
 
 export type Direction = 'DOWN' | 'RIGHT';
 
-/** Viste dei requisiti e d'insieme dall'alto in basso; ADR e piani da sinistra a destra (ADR-007 D1). */
+/**
+ * Viste dei requisiti e d'insieme dall'alto in basso; gli ADR, le decisioni, i piani da sinistra a destra (ADR-007
+ * D1), come la vista di un ADR.
+ */
 export const directionOf = (view: ViewId): Direction =>
-  view.startsWith('ADR-') || view.startsWith('PLAN-') ? 'RIGHT' : 'DOWN';
+  view.startsWith('ADR-') || view.startsWith('PLAN-') || view === 'decisions' || view === 'plans'
+    ? 'RIGHT'
+    : 'DOWN';
 
 /** Ordine deterministico degli identificatori, con i numeri confrontati come numeri (`Req-2` prima di `Req-10`). */
 export const byId = (a: string, b: string) =>

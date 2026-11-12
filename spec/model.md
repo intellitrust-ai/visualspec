@@ -257,7 +257,10 @@ classDiagram
 - `Req-N` per la **vista di un file di requisito** (Requisito 4.2): un nodo per il requisito principale del file e
   uno per ogni suo figlio scritto nello stesso file;
 - `ADR-NNN` per la **vista di un ADR** (Requisito 4.1): un nodo per l'ADR e uno per ogni sua decisione;
+- `decisions` per la **vista delle decisioni** (Requisito 4.1): un nodo per ogni ADR del progetto e uno per ogni sua
+  decisione;
 - `PLAN-N` per la **vista di un piano** (Requisito 4.4): un nodo per il piano;
+- `plans` per la **vista dei piani** (Requisito 4.4): un nodo per ogni piano del progetto;
 - `all` per la **vista d'insieme** (Requisito 3): un nodo per ogni requisito, ADR e piano, secondo le opzioni
   scelte. Le decisioni non hanno nodi. Le opzioni non cambiano l'identificatore: la vista ha un solo layout.
 
@@ -274,8 +277,8 @@ sua decisione.
 senza nodo nella vista, sul nodo del suo ADR. Le relazioni dello stesso tipo proiettate sugli stessi due nodi
 formano un solo collegamento, che ne indica il numero; se riguardano decisioni di un ADR senza nodo, ne indica gli
 identificatori. Le relazioni nate da uno stesso riferimento `Req-N.*` verso requisiti esterni sono proiettate sul nodo
-di `Req-N`, e il collegamento indica il numero dei discendenti. I contenimenti sono la gerarchia dei requisiti e, nella vista di un ADR, il legame tra l'ADR e le sue
-decisioni.
+di `Req-N`, e il collegamento indica il numero dei discendenti. I contenimenti sono la gerarchia dei requisiti e, nelle viste degli ADR e delle decisioni, il legame tra
+l'ADR e le sue decisioni.
 Ogni collegamento ha una **chiave** stabile `origine>tipo>destinazione`, formata con gli identificatori dei due nodi
 e usata dal layout. Nella chiave il tipo è scritto senza spazi: per i tipi noti è il nome italiano normalizzato
 (`correlato`, `presuppone`, `soddisfa`, `realizza`, `deriva-da`, `raffina`, `sostituisce`, `sostituito-da`), qualunque

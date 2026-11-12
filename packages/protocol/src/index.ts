@@ -26,8 +26,8 @@ export type Priority = 'alta' | 'media' | 'bassa';
 export type ElementKind = 'requirement' | 'adr' | 'decision' | 'plan';
 
 /**
- * Identificatore di una vista: `requirements`, `Req-N` (un file di requisito), `ADR-NNN`, `PLAN-N`, `all`
- * (model.md, sezione 5).
+ * Identificatore di una vista: `requirements`, `Req-N` (un file di requisito), `ADR-NNN`, `decisions`, `PLAN-N`,
+ * `plans`, `all` (model.md, sezione 5).
  */
 export type ViewId = string;
 
@@ -179,7 +179,7 @@ export interface FileEntry {
 
 /** Risposta di `GET /api/files`. */
 export interface FilesResponse {
-  /** Le viste in cima all'elenco: `requirements` (se il progetto ha requisiti) e `all` (Requisito 4). */
+  /** Le viste in cima all'elenco, in quest'ordine: `all`, poi `requirements`, `decisions` e `plans` se il progetto ha elementi di quel tipo (Requisito 4). */
   views: ViewId[];
   files: FileEntry[];
   /** Avvisi che riguardano il progetto intero, non un file. */

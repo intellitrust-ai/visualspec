@@ -1,9 +1,10 @@
 import type { FilesResponse } from '@visualspec/protocol';
+import { MESSAGES } from '../i18n';
 import { ALL_OVERVIEW } from '../navigation';
 import { allNodes, documentOf, fileTree, nodeForPlace } from './file-tree';
 
 const files: FilesResponse = {
-  views: ['requirements', 'all'],
+  views: ['all', 'requirements', 'decisions'],
   warnings: [],
   files: [
     {
@@ -51,18 +52,19 @@ describe("l'elenco dei file (Requisito 4)", () => {
 
   it('mette in cima le viste, poi le cartelle e i file in ordine', () => {
     expect(tree.map((n) => n.key)).toEqual([
-      'view:requirements',
       'view:all',
+      'view:requirements',
+      'view:decisions',
       'dir:adr',
       'dir:diagrams',
       'file:decisions.md',
       'file:requirements.md',
     ]);
-    expect(tree[2]!.children!.map((n) => n.data!.name)).toEqual(['ADR-002', 'ADR-010']);
+    expect(tree[3]!.children!.map((n) => n.data!.name)).toEqual(['ADR-002', 'ADR-010']);
   });
 
   it('mostra numero, titolo, stato e avvisi, e gli ADR di decisions.md sotto il file', () => {
-    const [adr2, adr10] = tree[2]!.children!;
+    const [adr2, adr10] = tree[3]!.children!;
     expect(adr10!.data).toMatchObject({
       name: 'ADR-010',
       title: 'Repository',
@@ -73,14 +75,14 @@ describe("l'elenco dei file (Requisito 4)", () => {
     expect(decisions.children!.map((n) => n.data!.place)).toEqual([
       { mode: 'graph', view: 'ADR-020', path: 'decisions.md' },
     ]);
-    expect(tree[3]!.children![0]!.data).toMatchObject({
+    expect(tree[4]!.children![0]!.data).toMatchObject({
       diagram: true,
       place: { mode: 'document' },
     });
   });
 
   it("l'etichetta è il testo del filtro", () => {
-    expect(tree[2]!.children![1]!.label).toBe('ADR-010 Repository ADR-010-repo.md');
+    expect(tree[3]!.children![1]!.label).toBe('ADR-010 Repository ADR-010-repo.md');
   });
 
   it('trova la voce di un luogo e il documento di una vista', () => {
@@ -96,7 +98,7 @@ describe("l'elenco dei file (Requisito 4)", () => {
     expect(documentOf(tree, 'requirements')).toBe('requirements.md');
     expect(documentOf(tree, 'ADR-020')).toBe('decisions.md');
     expect(documentOf(tree, 'all')).toBeUndefined();
-    expect([...allNodes(tree)]).toHaveLength(10);
+    expect([...allNodes(tree)]).toHaveLength(11);
   });
 
   it('dà chiavi diverse a un ADR duplicato, nello stesso file o in file diversi', () => {
@@ -120,7 +122,29 @@ describe("l'elenco dei file (Requisito 4)", () => {
   });
 
   it("la vista d'insieme in cima contiene tutto", () => {
-    expect(tree[1]!.data!.place).toEqual({ mode: 'graph', view: 'all', overview: ALL_OVERVIEW });
+    expect(tree[0]!.data!.place).toEqual({ mode: 'graph', view: 'all', overview: ALL_OVERVIEW });
+  });
+
+  it("l'ultima vista in cima separa le viste dai file; ogni voce ha l'icona della sua categoria", () => {
+    expect(tree.map((n) => n.styleClass ?? '')).toEqual(['', '', 'vs-last-view', '', '', '', '']);
+    const category = (key: string) =>
+      [...allNodes(tree)].find((n) => n.key === key)!.data!.category ?? null;
+    expect(tree.slice(0, 3).map((n) => n.data!.category)).toEqual([
+      'overview',
+      'requirements',
+      'decisions',
+    ]);
+    expect(category('file:requirements.md')).toBe('requirements');
+    expect(category('file:adr/ADR-010-repo.md')).toBe('decisions');
+    expect(category('file:decisions.md')).toBe('decisions');
+    expect(category('adr:decisions.md#ADR-020#0')).toBe('decisions');
+    expect(category('file:diagrams/flusso.mermaid')).toBe('diagram');
+    expect(category('dir:adr')).toBeNull();
+  });
+
+  it('i nomi delle viste seguono la lingua (Requisito 18)', () => {
+    const en = fileTree(files, '', MESSAGES.en.views);
+    expect(en.slice(0, 3).map((n) => n.label)).toEqual(['Overview', 'Requirements', 'Decisions']);
   });
 
   it('toglie la cartella delle specifiche dai percorsi', () => {
@@ -128,6 +152,6 @@ describe("l'elenco dei file (Requisito 4)", () => {
       { ...files, files: [{ path: 'spec/adr/a.md', kind: 'markdown', warnings: [] }] },
       'spec',
     );
-    expect(t[2]!.key).toBe('dir:adr');
+    expect(t[3]!.key).toBe('dir:adr');
   });
 });

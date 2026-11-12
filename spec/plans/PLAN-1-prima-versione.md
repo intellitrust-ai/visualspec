@@ -111,7 +111,9 @@ PrimeNG richiede una chiave di licenza ([ADR-5](../adr/ADR-005-typescript-node-a
 Dopo la prova della tappa: la rotella del mouse ingrandisce e riduce la vista grafica (Shift + rotella la sposta), e
 l'interfaccia è in italiano e in inglese con un selettore (Requisito 18), con i testi del client in
 `packages/client/src/app/i18n.ts`. Restano in italiano gli avvisi, che il nucleo scrive già come testo: si traducono
-nella tappa 5.
+nella tappa 5. In cima all'elenco dei file, separate dai file, ci sono ora la vista d'insieme e le viste di tutti i
+requisiti, di tutte le decisioni (`decisions`) e di tutti i piani (`plans`), con un'icona per categoria ripetuta sui
+file riconosciuti di quella categoria (Requisiti 4, 4.1 e 4.4).
 
 Obiettivo: consultare il progetto nel browser, in sola lettura.
 

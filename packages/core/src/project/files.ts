@@ -1,7 +1,7 @@
 import type { FileElement, FileEntry, FilesResponse } from '@visualspec/protocol';
 import type { Element } from '../read/types';
 import type { ResolvedProject } from '../resolve/types';
-import { viewIds, viewOf } from './views';
+import { COLLECTION_VIEWS, viewIds, viewOf } from './views';
 
 /**
  * L'elenco dei file a sinistra (Requisito 4): tutti i documenti markdown e i file di diagramma della cartella delle
@@ -60,7 +60,7 @@ export function fileList(project: ResolvedProject): FilesResponse {
     files.push(file);
   }
   return {
-    views: viewIds(project).filter((v) => v === 'requirements' || v === 'all'),
+    views: viewIds(project).filter((v) => COLLECTION_VIEWS.includes(v)),
     files,
     warnings: warningsOf.get('') ?? [],
   };

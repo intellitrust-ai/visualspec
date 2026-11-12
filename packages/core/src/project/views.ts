@@ -4,12 +4,26 @@ import type { DiscoveredFile, Element } from '../read/types';
 import { CITATION, CONTAINMENT } from '../resolve/relation-types';
 import type { Relation, ResolvedProject } from '../resolve/types';
 
+/**
+ * Le viste che riuniscono gli elementi di tutti i file, nell'ordine in cima all'elenco dei file (Requisito 4):
+ * d'insieme, dei requisiti, delle decisioni e dei piani.
+ */
+export const COLLECTION_VIEWS: readonly ViewId[] = ['all', 'requirements', 'decisions', 'plans'];
+
+/** Il tipo di elemento riunito da una vista di raccolta. */
+const COLLECTED: Record<string, Element['kind']> = {
+  requirements: 'requirement',
+  decisions: 'adr',
+  plans: 'plan',
+};
+
 /** Le viste grafiche del progetto (model.md, sezione 5), nell'ordine dell'elenco dei file (Requisito 4). */
 export function viewIds(project: ResolvedProject): ViewId[] {
   const els = [...project.elements.values()];
-  const ids: ViewId[] = [];
-  if (els.some((e) => e.kind === 'requirement')) ids.push('requirements');
-  ids.push('all');
+  const ids: ViewId[] = COLLECTION_VIEWS.filter((v) => {
+    const kind = COLLECTED[v];
+    return !kind || els.some((e) => e.kind === kind);
+  });
   for (const f of project.read.files) {
     const view = requirementFileView(project, f.path);
     if (view) ids.push(view);
@@ -176,10 +190,11 @@ function internalElements(
 ): Set<string> | undefined {
   const els = [...project.elements.values()];
   const ids = (pred: (e: Element) => boolean) => new Set(els.filter(pred).map((e) => e.id));
-  if (id === 'requirements') {
-    return els.some((e) => e.kind === 'requirement')
-      ? ids((e) => e.kind === 'requirement')
-      : undefined;
+  const kind = COLLECTED[id];
+  if (kind) {
+    if (!els.some((e) => e.kind === kind)) return undefined;
+    // La vista delle decisioni contiene ogni ADR con le sue decisioni, come la vista di un ADR (Requisito 4.1).
+    return ids((e) => e.kind === kind || (kind === 'adr' && e.kind === 'decision'));
   }
   if (id === 'all') {
     const { requirements = true, adrs = true, plans = true } = options;

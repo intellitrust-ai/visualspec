@@ -65,8 +65,10 @@ const links = (v: View) =>
 describe('viste (model.md, sezione 5)', () => {
   it('elenca le viste del progetto', () => {
     expect(viewIds(project)).toEqual([
-      'requirements',
       'all',
+      'requirements',
+      'decisions',
+      'plans',
       'Req-3',
       'ADR-001',
       'ADR-002',
@@ -163,6 +165,47 @@ describe('viste (model.md, sezione 5)', () => {
       'PLAN-1>realizza>ADR-001 [ADR-001/D2]',
       'PLAN-1>realizza>Req-3',
     ]);
+  });
+
+  it('vista delle decisioni: tutti gli ADR con le loro decisioni, requisiti e piani esterni (Requisito 4.1)', () => {
+    const v = view('decisions');
+    expect(nodes(v)).toEqual([
+      'ADR-001',
+      'ADR-001/D1',
+      'ADR-001/D2',
+      'ADR-002',
+      '(Req-1)',
+      '(Req-1.1)',
+      '(PLAN-1)',
+    ]);
+    expect(links(v)).toEqual([
+      'ADR-001>contenimento>ADR-001/D1',
+      'ADR-001>contenimento>ADR-001/D2',
+      'ADR-001>soddisfa>Req-1',
+      'ADR-001/D2>soddisfa>Req-1.1',
+      'ADR-002>presuppone>ADR-001/D1',
+      'ADR-002>presuppone>ADR-001/D2',
+      'PLAN-1>realizza>ADR-001/D2',
+    ]);
+  });
+
+  it('vista dei piani: tutti i piani, con ciò che realizzano come nodi esterni (Requisito 4.4)', () => {
+    const v = view('plans');
+    expect(nodes(v)).toEqual(['PLAN-1', '(Req-1)', '(Req-3)', '(ADR-001)']);
+    expect(links(v)).toEqual([
+      'PLAN-1>realizza>Req-1 x3 +2',
+      'PLAN-1>realizza>ADR-001 [ADR-001/D2]',
+      'PLAN-1>realizza>Req-3',
+    ]);
+  });
+
+  it('le viste di raccolta esistono solo se il progetto ha elementi di quel tipo', () => {
+    const p = resolveProject(
+      readProject([{ path: 'spec/requirements.md', text: '# Requisiti\n\n## Requisito 1 - A\n' }]),
+    );
+    expect(viewIds(p)).toEqual(['all', 'requirements']);
+    expect(projectView(p, 'decisions')).toBeUndefined();
+    expect(projectView(p, 'plans')).toBeUndefined();
   });
 
   it("vista d'insieme: nessuna decisione e nessun nodo esterno, relazioni unite con il numero (Requisito 3)", () => {
@@ -296,7 +339,7 @@ describe('vista di un nodo esterno', () => {
         },
       ]),
     );
-    expect(viewIds(p)).toEqual(['requirements', 'all', 'ADR-001']);
+    expect(viewIds(p)).toEqual(['all', 'requirements', 'decisions', 'ADR-001']);
     expect(projectView(p, 'Req-3')).toBeUndefined();
     const external = projectView(p, 'ADR-001')!.nodes.find((n) => n.id === 'Req-3.1')!;
     expect(external.view).toBe('requirements');

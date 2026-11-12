@@ -259,8 +259,8 @@ describe('elenco dei file (Requisito 4)', () => {
   const list = fileList(project);
   const entry = (path: string) => list.files.find((f) => f.path === path)!;
 
-  it("in cima le viste dei requisiti e d'insieme; i file con titolo, stato e vista", () => {
-    expect(list.views).toEqual(['requirements', 'all']);
+  it('in cima le viste di raccolta; i file con titolo, stato e vista', () => {
+    expect(list.views).toEqual(['all', 'requirements', 'decisions']);
     expect(list.files.map((f) => f.path)).toEqual([
       'spec/adr/ADR-001-token.md',
       'spec/decisions.md',

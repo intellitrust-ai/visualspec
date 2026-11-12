@@ -6,12 +6,13 @@ import { STATUS_COLOR } from '../graph/notation';
 import { I18n } from '../i18n';
 import type { Status } from '@visualspec/protocol';
 import type { Place } from '../navigation';
+import { CategoryIcon } from './category-icon';
 import type { FileNode } from './file-tree';
 
 /** L'elenco dei file a sinistra (Requisito 4), con il filtro per testo. */
 @Component({
   selector: 'app-file-list',
-  imports: [Tree, Tag],
+  imports: [CategoryIcon, Tree, Tag],
   template: `
     <p-tree
       [value]="nodes()"
@@ -28,6 +29,9 @@ import type { FileNode } from './file-tree';
       <ng-template #node let-node>
         @let item = node.data;
         <span class="entry" [class.folder]="item.kind === 'folder'" [attr.data-key]="node.key">
+          @if (item.category) {
+            <app-category-icon [category]="item.category" />
+          }
           <span class="name" [class.view]="item.kind === 'view'">{{ item.name }}</span>
           @if (item.title && item.title !== item.name) {
             <span class="title">{{ item.title }}</span>
@@ -57,6 +61,12 @@ import type { FileNode } from './file-tree';
     :host ::ng-deep .p-tree {
       padding: 0.25rem;
       border: 0;
+    }
+    /* Le viste di raccolta in cima sono separate dai file (Requisito 4). */
+    :host ::ng-deep .p-tree-node.vs-last-view {
+      margin-bottom: 0.4rem;
+      padding-bottom: 0.4rem;
+      border-bottom: 1px solid var(--p-content-border-color);
     }
     .entry {
       display: inline-flex;

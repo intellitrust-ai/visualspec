@@ -1,11 +1,21 @@
-import type { FileElement, FileEntry, FilesResponse, Status, ViewId } from '@visualspec/protocol';
+import type {
+  FileElement,
+  FileEntry,
+  FileKind,
+  FilesResponse,
+  Status,
+  ViewId,
+} from '@visualspec/protocol';
 import type { TreeNode } from 'primeng/api';
 import { MESSAGES } from '../i18n';
 import { ALL_OVERVIEW, type Place } from '../navigation';
+import type { Category } from './category-icon';
 
 /** I dati di una voce dell'elenco dei file (Requisito 4). */
 export interface FileItem {
   kind: 'view' | 'folder' | 'file' | 'adr';
+  /** La categoria, mostrata con un'icona; le cartelle non ne hanno (Requisito 4). */
+  category?: Category;
   /** Testo principale: identificatore dell'elemento, nome della vista o del file. */
   name: string;
   /** Titolo dell'elemento o del documento. */
@@ -20,10 +30,32 @@ export interface FileItem {
 
 export type FileNode = TreeNode<FileItem>;
 
+/** La categoria di ciascuna vista di raccolta in cima all'elenco. */
+const VIEW_CATEGORY: Record<string, Category> = {
+  all: 'overview',
+  requirements: 'requirements',
+  decisions: 'decisions',
+  plans: 'plans',
+};
+
+/** La categoria con cui l'applicazione ha riconosciuto un file (format.md, sezione 1). */
+const FILE_CATEGORY: Record<Exclude<FileKind, 'layout'>, Category> = {
+  requirements: 'requirements',
+  'requirement-file': 'requirements',
+  decisions: 'decisions',
+  'adr-file': 'decisions',
+  'plan-file': 'plans',
+  markdown: 'document',
+  diagram: 'diagram',
+};
+
+/** La classe dell'ultima vista in cima, che la separa dai file (lo stile è in `file-list.ts`). */
+export const LAST_VIEW_CLASS = 'vs-last-view';
+
 const byName = (a: string, b: string) => a.localeCompare(b, 'it', { numeric: true });
 
 /**
- * L'albero dei file: in cima la vista dei requisiti e la vista d'insieme, poi i file della cartella delle specifiche
+ * L'albero dei file: in cima le viste di raccolta (d'insieme, requisiti, decisioni, piani), poi i file della cartella delle specifiche
  * organizzati per cartelle, con gli ADR di `decisions.md` sotto il file (Requisito 4). L'etichetta di ogni voce è il
  * testo su cui agisce il filtro. `viewNames` sono i nomi delle viste nella lingua dell'interfaccia (Requisito 18).
  */
@@ -32,14 +64,16 @@ export function fileTree(
   specRoot = '',
   viewNames: Record<string, string> = MESSAGES.it.views,
 ): FileNode[] {
-  const top: FileNode[] = files.views.map((v) => ({
+  const top: FileNode[] = files.views.map((v, i) => ({
     key: `view:${v}`,
     label: viewNames[v] ?? v,
     type: 'item',
     leaf: true,
+    ...(i === files.views.length - 1 ? { styleClass: LAST_VIEW_CLASS } : {}),
     data: {
       kind: 'view',
       name: viewNames[v] ?? v,
+      ...(VIEW_CATEGORY[v] ? { category: VIEW_CATEGORY[v] } : {}),
       warnings: 0,
       place: {
         mode: 'graph',
@@ -87,6 +121,7 @@ function fileNode(f: FileEntry, name: string): FileNode {
   const item: FileItem = {
     kind: 'file',
     name: e?.id ?? name,
+    ...(f.kind !== 'layout' ? { category: FILE_CATEGORY[f.kind] } : {}),
     warnings: f.warnings.length,
     place: f.view
       ? { mode: 'graph', view: f.view, path: f.path }
@@ -119,6 +154,7 @@ function adrNode(a: FileElement, path: string, index: number): FileNode {
     data: {
       kind: 'adr',
       name: a.id,
+      category: 'decisions',
       title: a.title,
       ...(a.status ? { status: a.status } : {}),
       warnings: 0,

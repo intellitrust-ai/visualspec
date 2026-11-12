@@ -199,3 +199,35 @@ test("il selettore della lingua passa all'inglese, anche nelle etichette dei nod
   await page.getByText('IT', { exact: true }).click();
   await expect(entry(page, "Vista d'insieme")).toBeVisible();
 });
+
+test('in cima, separate dai file, le viste di tutti i requisiti, di tutte le decisioni e di tutti i piani', async ({
+  page,
+}) => {
+  await ready(page, 'requirements');
+  const views = page.locator('.p-tree-node .entry[data-key^="view:"]');
+  await expect(views).toHaveText([/Vista d'insieme/, /Requisiti/, /Decisioni/, /Piani/]);
+  await expect(page.locator('.p-tree-node.vs-last-view [data-key="view:plans"]')).toBeAttached();
+  // Lo stesso contrassegno sulla vista e sui file della sua categoria.
+  await expect(page.locator('[data-key="view:decisions"] [data-category=decisions]')).toBeVisible();
+  await expect(
+    page.locator(
+      '[data-key="file:adr/ADR-004-diagrammi-con-archyne-incorporato.md"] [data-category=decisions]',
+    ),
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-key="file:proposal.md"] [data-category=document]'),
+  ).toBeVisible();
+
+  await entry(page, 'Decisioni').click();
+  await ready(page, 'decisions');
+  await expect(node(page, 'ADR-001')).not.toHaveAttribute('data-external');
+  await expect(node(page, 'ADR-010')).not.toHaveAttribute('data-external');
+  await expect(node(page, 'ADR-004/D1')).toBeAttached();
+  await expect(page.locator('[model-id="ADR-004>contenimento>ADR-004/D1"]')).toBeAttached();
+  await expect(node(page, 'PLAN-1')).toHaveAttribute('data-external', 'true');
+
+  await entry(page, 'Piani').click();
+  await ready(page, 'plans');
+  await expect(node(page, 'PLAN-1')).not.toHaveAttribute('data-external');
+  await expect(node(page, 'ADR-004')).toHaveAttribute('data-external', 'true');
+});

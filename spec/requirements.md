@@ -158,9 +158,14 @@ riferimenti.
 
 Un progetto può avere molti ADR, anche lunghi: per questo la navigazione è organizzata per file.
 - Una volta scelta la cartella, a sinistra c'è sempre l'elenco dei file del progetto riconosciuti, organizzato per
-  cartelle: i documenti dei requisiti, gli ADR, gli altri documenti markdown e i file di diagramma
-  ([format.md](./format.md), sezione 1). In cima all'elenco ci sono sempre la vista dei requisiti (Requisito 4.2), se
-  il progetto ha requisiti, e la vista d'insieme (Requisito 3).
+  cartelle come nel progetto: i documenti dei requisiti, gli ADR, i piani, gli altri documenti markdown e i file di
+  diagramma ([format.md](./format.md), sezione 1).
+- In cima all'elenco, separate dai file, ci sono le viste che riuniscono gli elementi di tutti i file, in
+  quest'ordine: la vista d'insieme (Requisito 3), la vista dei requisiti (Requisito 4.2), la vista delle decisioni
+  (Requisito 4.1) e la vista dei piani (Requisito 4.4). Ciascuna compare solo se il progetto ha elementi di quel tipo.
+- Ogni voce ha un'icona della sua categoria: la stessa icona contrassegna la vista che riunisce una categoria e i
+  file che l'applicazione ha riconosciuto di quella categoria (requisiti, ADR, piani), così si vede come è stato
+  classificato ogni file. Gli altri documenti markdown e i file di diagramma hanno un'icona propria.
 - Per ogni file di ADR, di requisito e di piano l'elenco mostra numero, titolo e stato. Sotto `decisions.md` l'elenco mostra i
   suoi ADR, ciascuno selezionabile come un file di ADR. I file con avvisi (Requisito 14) sono segnalati. L'elenco si
   può filtrare per testo.
@@ -188,6 +193,10 @@ Un progetto può avere molti ADR, anche lunghi: per questo la navigazione è org
 La vista di un ADR mostra il nodo dell'ADR e un nodo per ogni sua decisione, legata all'ADR da un collegamento di
 contenimento. I riferimenti tra decisioni dello stesso ADR sono collegamenti tra i loro nodi. I nodi esterni sono i
 requisiti e gli altri ADR in relazione con l'ADR o con le sue decisioni (Requisito 4).
+
+La vista delle decisioni riunisce allo stesso modo tutti gli ADR del progetto, in qualunque forma siano scritti,
+ciascuno con le sue decisioni. I nodi esterni sono i requisiti e i piani in relazione con gli ADR o con le loro
+decisioni.
 
 ---
 
@@ -226,6 +235,9 @@ La vista di un piano (Requisito 17) mostra il nodo del piano e, come nodi estern
 piani in relazione con esso: in particolare quelli che il piano realizza. Come per gli ADR esterni (Requisito 4), i
 riferimenti a una decisione sono collegati al nodo del suo ADR, con l'identificatore della decisione come etichetta,
 e un riferimento `Req-N.*` appare come un solo nodo `Req-N` con il numero dei discendenti (Requisito 4).
+
+La vista dei piani riunisce allo stesso modo tutti i piani del progetto, con i requisiti e gli ADR in relazione con
+essi come nodi esterni.
 
 Nelle viste dei requisiti e degli ADR, i piani che li realizzano compaiono come nodi esterni, perché la relazione
 `Realizza` è in ingresso: così da un requisito o da un ADR si vede quale piano lo realizza.

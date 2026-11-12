@@ -80,7 +80,7 @@ describe('API in sola lettura (ADR-006 D2)', () => {
 
   it('GET /api/files: le viste in cima, i file con titolo e avvisi', async () => {
     const files = await json<FilesResponse>('/api/files');
-    expect(files.views).toEqual(['requirements', 'all']);
+    expect(files.views).toEqual(['all', 'requirements', 'decisions']);
     expect(files.files.map((f) => [f.path, f.view ?? null])).toEqual([
       ['spec/adr/ADR-001-token.md', 'ADR-001'],
       ['spec/model.md', null],
