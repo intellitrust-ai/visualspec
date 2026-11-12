@@ -54,7 +54,7 @@ Al momento della build:
 
 Il pacchetto pubblicato non ha dipendenze: l'installazione non scarica nient'altro e non dipende dalla
 disponibilità del fork di archyne su GitHub. Le licenze e le note sulle terze parti di tutte le parti incluse
-(archyne, JointJS, ELK, PrimeNG, Angular e le altre) sono raccolte in un file del pacchetto.
+(archyne, JointJS, ELK, Angular, Angular CDK, Spartan UI e le altre) sono raccolte in un file del pacchetto.
 
 ### D3. La pubblicazione avviene da GitHub Actions a ogni tag di versione
 

@@ -103,6 +103,18 @@ export default tseslint.config(
     },
   },
   {
+    // I componenti di Spartan copiati nel progetto (ADR-011 D4): prefisso `hlm` e input con alias `class` e
+    // `aria-label`, come nell'originale.
+    files: ['packages/client/src/ui/**/*.ts'],
+    rules: {
+      '@angular-eslint/component-selector': [
+        'error',
+        { type: 'element', prefix: 'hlm', style: 'kebab-case' },
+      ],
+      '@angular-eslint/no-input-rename': 'off',
+    },
+  },
+  {
     files: ['packages/client/**/*.html'],
     extends: [...angular.configs.templateRecommended, ...angular.configs.templateAccessibility],
   },

@@ -18,7 +18,11 @@
       "@spartan-ng/helm/toggle-group": ["./src/ui/toggle-group/src/index.ts"],
       "@spartan-ng/helm/utils": ["./src/ui/utils/src/index.ts"],
       "@spartan-ng/helm/toggle": ["./src/ui/toggle/src/index.ts"],
-      "@spartan-ng/helm/button": ["./src/ui/button/src/index.ts"]
+      "@spartan-ng/helm/button": ["./src/ui/button/src/index.ts"],
+      "@spartan-ng/helm/checkbox": ["./src/ui/checkbox/src/index.ts"],
+      "@spartan-ng/helm/badge": ["./src/ui/badge/src/index.ts"],
+      "@spartan-ng/helm/alert": ["./src/ui/alert/src/index.ts"],
+      "@spartan-ng/helm/spinner": ["./src/ui/spinner/src/index.ts"]
     }
   },
   "angularCompilerOptions": {

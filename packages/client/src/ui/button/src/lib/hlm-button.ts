@@ -1,6 +1,6 @@
-import { Directive, input, signal } from '@angular/core';
+import { computed, Directive, input, signal } from '@angular/core';
 import { BrnButton } from '@spartan-ng/brain/button';
-import { classes } from '@spartan-ng/helm/utils';
+import { hlm } from '@spartan-ng/helm/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
 import type { ClassValue } from 'clsx';
 import { injectBrnButtonConfig } from './hlm-button.token';
@@ -48,7 +48,7 @@ export type ButtonVariants = VariantProps<typeof buttonVariants>;
   selector: 'button[hlmBtn], a[hlmBtn]',
   exportAs: 'hlmBtn',
   hostDirectives: [{ directive: BrnButton, inputs: ['disabled'] }],
-  host: { 'data-slot': 'button' },
+  host: { 'data-slot': 'button', '[class]': '_computedClass()' },
 })
 export class HlmButton {
   private readonly _config = injectBrnButtonConfig();
@@ -59,12 +59,13 @@ export class HlmButton {
 
   public readonly size = input<ButtonVariants['size']>(this._config.size);
 
-  constructor() {
-    classes(() => [
-      buttonVariants({ variant: this.variant(), size: this.size() }),
-      this._additionalClasses(),
-    ]);
-  }
+  public readonly userClass = input<ClassValue>('', { alias: 'class' });
+  protected readonly _computedClass = computed(() =>
+    hlm(
+      [buttonVariants({ variant: this.variant(), size: this.size() }), this._additionalClasses()],
+      this.userClass(),
+    ),
+  );
 
   setClass(classes: string): void {
     this._additionalClasses.set(classes);

@@ -126,7 +126,7 @@ import { filterNodes, type FileNode } from './file-tree';
       border-bottom: 1px solid var(--sidebar-border);
     }
     .view {
-      color: var(--p-primary-color);
+      color: var(--vs-view-color);
     }
   `,
 })

@@ -1,8 +1,9 @@
 import type { NumberInput } from '@angular/cdk/coercion';
-import { Directive, input, numberAttribute } from '@angular/core';
+import { computed, Directive, input, numberAttribute } from '@angular/core';
 import { BrnToggleGroup } from '@spartan-ng/brain/toggle-group';
 import type { ToggleVariants } from '@spartan-ng/helm/toggle';
-import { classes } from '@spartan-ng/helm/utils';
+import { hlm } from '@spartan-ng/helm/utils';
+import type { ClassValue } from 'clsx';
 import { provideHlmToggleGroup } from './hlm-toggle-group.token';
 
 @Directive({
@@ -17,6 +18,7 @@ import { provideHlmToggleGroup } from './hlm-toggle-group.token';
     },
   ],
   host: {
+    '[class]': '_computedClass()',
     'data-slot': 'toggle-group',
     '[attr.data-variant]': 'variant()',
     '[attr.data-size]': 'size()',
@@ -31,10 +33,11 @@ export class HlmToggleGroup {
   public readonly spacing = input<number, NumberInput>(0, { transform: numberAttribute });
   public readonly orientation = input<'horizontal' | 'vertical'>('horizontal');
 
-  constructor() {
-    classes(
-      () =>
-        'rounded-md data-[spacing=0]:data-[variant=outline]:shadow-xs group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] data-vertical:flex-col data-vertical:items-stretch',
-    );
-  }
+  public readonly userClass = input<ClassValue>('', { alias: 'class' });
+  protected readonly _computedClass = computed(() =>
+    hlm(
+      'rounded-md data-[spacing=0]:data-[variant=outline]:shadow-xs group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] data-vertical:flex-col data-vertical:items-stretch',
+      this.userClass(),
+    ),
+  );
 }

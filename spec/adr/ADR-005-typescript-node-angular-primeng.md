@@ -5,6 +5,7 @@
 - **Decisore:** PO
 - **Correlato:** [Req-4](../requirements.md#req-4), [Req-4.3](../requirements.md#req-4.3), [Req-10](../requirements.md#req-10), [Req-11](../requirements.md#req-11), [Req-14](../requirements.md#req-14), [Req-16](../requirements.md#req-16)
 - **Presuppone:** [ADR-2](./ADR-002-server-locale-e-browser.md), [ADR-3](./ADR-003-libreria-diagrammi-jointjs.md), [ADR-4](./ADR-004-diagrammi-con-archyne-incorporato.md)
+- **Superato in parte da:** [ADR-11](./ADR-011-componenti-del-client.md)
 
 ## Contesto
 
@@ -119,3 +120,10 @@ Conseguenze:
 - Il confine tra il guscio e i componenti resta stretto: se in futuro la licenza diventasse un problema, il guscio
   usa pochi componenti (albero, pulsanti, caselle di scelta, selettore, etichette, messaggi) e si possono sostituire
   con Angular CDK o Angular Material.
+
+## Addendum 2026-11-12 - Componenti del client senza PrimeNG
+
+[ADR-11](./ADR-011-componenti-del-client.md) sostituisce ADR-005 D4 e la parte di ADR-005 D2 che riguarda i
+componenti: il client resta un'applicazione Angular con componenti standalone e signals, ma i componenti vengono da
+Spartan UI e da Angular CDK, con Tailwind. PrimeNG, la chiave della licenza PrimeUI e le azioni del PO legate alla
+licenza non ci sono più. ADR-005 D3 resta valido e vale anche per i componenti nuovi (ADR-011 D3).

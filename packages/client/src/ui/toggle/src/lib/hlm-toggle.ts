@@ -1,6 +1,7 @@
-import { Directive, input } from '@angular/core';
+import { computed, Directive, input } from '@angular/core';
 import { BrnToggle } from '@spartan-ng/brain/toggle';
-import { classes } from '@spartan-ng/helm/utils';
+import { hlm } from '@spartan-ng/helm/utils';
+import type { ClassValue } from 'clsx';
 import { cva, type VariantProps } from 'class-variance-authority';
 
 export const toggleVariants = cva(
@@ -36,18 +37,21 @@ export type ToggleVariants = VariantProps<typeof toggleVariants>;
     },
   ],
   host: {
+    '[class]': '_computedClass()',
     'data-slot': 'toggle',
   },
 })
 export class HlmToggle {
   public readonly variant = input<ToggleVariants['variant']>('default');
   public readonly size = input<ToggleVariants['size']>('default');
-  constructor() {
-    classes(() =>
+  public readonly userClass = input<ClassValue>('', { alias: 'class' });
+  protected readonly _computedClass = computed(() =>
+    hlm(
       toggleVariants({
         variant: this.variant(),
         size: this.size(),
       }),
-    );
-  }
+      this.userClass(),
+    ),
+  );
 }

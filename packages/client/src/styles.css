@@ -8,6 +8,8 @@ html,
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
+  background: var(--background);
+  color: var(--foreground);
 }
 
 /* Vista grafica (graph/diagram.ts): selezione ed evidenziazione dei nodi collegati (Requisito 10). */
@@ -67,6 +69,9 @@ body {
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+
+  /* Nostro (non del tema di Spartan): il colore delle viste di raccolta nell'elenco dei file. */
+  --vs-view-color: oklch(0.596 0.145 163.225);
 }
 
 :root.dark {

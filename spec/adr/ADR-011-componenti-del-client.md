@@ -1,6 +1,6 @@
 # ADR 011 - I componenti del client vengono da Spartan UI e da Angular CDK, con Tailwind
 
-- **Stato:** 🟡 proposto
+- **Stato:** ✅ accettato
 - **Data:** 2026-11-12
 - **Decisore:** PO
 - **Correlato:** [Req-4](../requirements.md#req-4), [Req-16](../requirements.md#req-16), [Req-18](../requirements.md#req-18)
@@ -69,7 +69,7 @@ con l'albero del CDK e l'aspetto del menu del sidebar di Spartan, i selettori de
   misura non costa nulla di visibile, ma è lavoro globale vicino al percorso del trascinamento;
 - Tailwind e PrimeNG convivono durante la migrazione: il reset di Tailwind è in un layer CSS a priorità più bassa.
 
-Il PO ha valutato l'aspetto della prova il 2026-11-12.
+Il PO ha valutato l'aspetto della prova e ha accettato questo ADR il 2026-11-12.
 
 ## Decisioni
 

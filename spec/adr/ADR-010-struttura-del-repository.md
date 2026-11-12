@@ -58,7 +58,7 @@ compilato e l'applicazione di archyne. Gli altri tre non si pubblicano.
 | `protocol` | niente | qualunque codice: contiene solo tipi |
 | `core` | `protocol`, markdown-it | le API di Node e il DOM |
 | `server` | `core`, `protocol`, librerie del server | `client` |
-| `client` | `protocol`, Angular, PrimeNG, JointJS, ELK, `archyne-render` | `core` |
+| `client` | `protocol`, Angular, Angular CDK, Spartan UI con Tailwind (ADR-011), JointJS, ELK, `archyne-render` | `core` |
 
 ESLint fa fallire la verifica quando un import viola la tabella. Per `core` lo garantisce anche la configurazione
 TypeScript, che non include né i tipi di Node né quelli del DOM.

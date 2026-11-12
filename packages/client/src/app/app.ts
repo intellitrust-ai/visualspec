@@ -8,7 +8,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import type {
   FilesResponse,
   HealthResponse,
@@ -16,11 +15,11 @@ import type {
   View,
   ViewNode,
 } from '@visualspec/protocol';
-import { Button } from 'primeng/button';
-import { Checkbox } from 'primeng/checkbox';
-import { Message } from 'primeng/message';
-import { ProgressSpinner } from 'primeng/progressspinner';
-import { Tag } from 'primeng/tag';
+import { HlmAlert } from '@spartan-ng/helm/alert';
+import { HlmBadge } from '@spartan-ng/helm/badge';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
+import { HlmSpinner } from '@spartan-ng/helm/spinner';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { FileList } from './files/file-list';
 import { documentOf, fileTree, nodeForPlace } from './files/file-tree';
@@ -44,15 +43,14 @@ export const valueOf = <T>(r: HttpResourceRef<T | undefined>) =>
 @Component({
   selector: 'app-root',
   imports: [
-    Button,
-    Checkbox,
     FileList,
     FolderPicker,
-    FormsModule,
     GraphView,
-    Message,
-    ProgressSpinner,
-    Tag,
+    HlmAlert,
+    HlmBadge,
+    HlmButton,
+    HlmCheckbox,
+    HlmSpinner,
     HlmToggleGroupImports,
   ],
   templateUrl: './app.html',

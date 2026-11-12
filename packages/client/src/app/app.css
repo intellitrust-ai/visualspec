@@ -9,14 +9,14 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.5rem 1rem;
-  border-bottom: 1px solid var(--p-content-border-color);
+  border-bottom: 1px solid var(--border);
 }
 h1 {
   font-size: 1.1rem;
   margin: 0;
 }
 .project {
-  color: var(--p-text-muted-color);
+  color: var(--muted-foreground);
 }
 .spacer {
   flex: 1;
@@ -27,7 +27,7 @@ h1 {
   min-height: 0;
 }
 .files {
-  border-right: 1px solid var(--p-content-border-color);
+  border-right: 1px solid var(--border);
   min-height: 0;
   overflow: hidden;
 }
@@ -42,7 +42,7 @@ h1 {
   align-items: center;
   gap: 0.75rem;
   padding: 0.25rem 0.75rem;
-  border-bottom: 1px solid var(--p-content-border-color);
+  border-bottom: 1px solid var(--border);
   min-height: 2.75rem;
 }
 .where {
@@ -87,8 +87,8 @@ h1 {
   bottom: 0.5rem;
   max-width: 60%;
   padding: 0.25rem 0.6rem;
-  background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color);
+  background: var(--background);
+  border: 1px solid var(--border);
   border-radius: 6px;
   font-size: 0.85rem;
   overflow: hidden;
@@ -97,5 +97,5 @@ h1 {
 }
 .placeholder {
   padding: 1rem;
-  color: var(--p-text-muted-color);
+  color: var(--muted-foreground);
 }

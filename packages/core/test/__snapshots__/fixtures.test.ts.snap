@@ -738,6 +738,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "Decisore: ",
       "Correlato: Req-4, Req-4.3, Req-10, Req-11, Req-14, Req-16",
       "Presuppone: ADR-002, ADR-003, ADR-004",
+      "Superato in parte da: ADR-011",
     ],
     "citations": [
       "ADR-002",
@@ -747,6 +748,11 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-004",
       "ADR-004",
       "PLAN-1",
+      "ADR-011",
+      "ADR-005/D4",
+      "ADR-005/D2",
+      "ADR-005/D3",
+      "ADR-011/D3",
     ],
     "id": "ADR-005",
     "line": 1,
@@ -759,7 +765,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-006/D1",
     ],
     "id": "ADR-005/D1",
-    "line": 44,
+    "line": 45,
     "title": "TypeScript in tutte le parti; il server gira su Node",
   },
   {
@@ -768,7 +774,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-003/D3",
     ],
     "id": "ADR-005/D2",
-    "line": 53,
+    "line": 54,
     "title": "Il client usa Angular con PrimeNG",
   },
   {
@@ -778,7 +784,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-001/D3",
     ],
     "id": "ADR-005/D3",
-    "line": 59,
+    "line": 60,
     "title": "Gli eventi di JointJS stanno fuori dal rilevamento dei cambiamenti di Angular",
   },
   {
@@ -787,7 +793,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-009",
     ],
     "id": "ADR-005/D4",
-    "line": 107,
+    "line": 108,
     "title": "PrimeNG si usa con una chiave di licenza scritta nel client",
   },
   {
@@ -1076,7 +1082,9 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
   },
   {
     "attributes": [],
-    "citations": [],
+    "citations": [
+      "ADR-011",
+    ],
     "id": "ADR-010/D2",
     "line": 54,
     "title": "I confini tra i pacchetti sono controllati in automatico",
@@ -1153,7 +1161,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "ADR-011",
     "line": 1,
-    "status": "proposto",
+    "status": "accettato",
     "title": "I componenti del client vengono da Spartan UI e da Angular CDK, con Tailwind",
   },
   {
@@ -1196,13 +1204,13 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "attributes": [
       "Stato: ",
       "Data: ",
-      "Realizza: Req-1.*, Req-2.*, Req-3.*, Req-4.*, Req-5.*, Req-6.*, Req-7.*, Req-8.*, Req-9.*, Req-10.*, Req-11.*, Req-12.*, Req-13.*, Req-14.*, Req-15.*, Req-16.*, Req-17.*, Req-18.*, ADR-001, ADR-002, ADR-003, ADR-004, ADR-005, ADR-006, ADR-007, ADR-008, ADR-009, ADR-010",
+      "Realizza: Req-1.*, Req-2.*, Req-3.*, Req-4.*, Req-5.*, Req-6.*, Req-7.*, Req-8.*, Req-9.*, Req-10.*, Req-11.*, Req-12.*, Req-13.*, Req-14.*, Req-15.*, Req-16.*, Req-17.*, Req-18.*, ADR-001, ADR-002, ADR-003, ADR-004, ADR-005, ADR-006, ADR-007, ADR-008, ADR-009, ADR-010, ADR-011",
     ],
     "citations": [
       "ADR-010",
       "ADR-001",
       "ADR-004/D6",
-      "ADR-005",
+      "ADR-011",
       "ADR-010",
       "Req-8.1",
       "Req-17",
@@ -1221,7 +1229,9 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-002/D2",
       "ADR-006/D1",
       "ADR-005",
+      "ADR-011",
       "Req-18",
+      "ADR-011",
       "Req-4",
       "ADR-003/D3",
       "Req-3.1",
@@ -1248,6 +1258,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-006/D4",
       "ADR-004/D5",
       "ADR-009/D2",
+      "ADR-011",
       "Req-16",
       "ADR-009/D3",
       "ADR-003/D2",
@@ -1333,7 +1344,6 @@ exports[`le viste di spec/ > non cambiano senza che lo si voglia (test di non re
   },
   "PLAN-1": {
     "links": [
-      "ADR-011>citazione>PLAN-1",
       "PLAN-1>realizza>Req-1 x4 +3",
       "PLAN-1>realizza>Req-2 x4 +3",
       "PLAN-1>realizza>Req-3 x3 +2",
@@ -1362,6 +1372,7 @@ exports[`le viste di spec/ > non cambiano senza che lo si voglia (test di non re
       "PLAN-1>realizza>ADR-008",
       "PLAN-1>realizza>ADR-009",
       "PLAN-1>realizza>ADR-010",
+      "PLAN-1>realizza>ADR-011",
       "PLAN-1>citazione>Req-8.1",
       "PLAN-1>citazione>Req-3.1",
       "PLAN-1>citazione>Req-9.2",

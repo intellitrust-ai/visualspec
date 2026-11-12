@@ -18,9 +18,9 @@
     }
   </hlm-toggle-group>
   @if (version(); as h) {
-    <p-tag severity="secondary" [value]="'v' + h.version" />
+    <span hlmBadge variant="secondary">v{{ h.version }}</span>
   } @else if (health.error()) {
-    <p-tag severity="danger" [value]="t().serverUnreachable" />
+    <span hlmBadge variant="destructive">{{ t().serverUnreachable }}</span>
   }
 </header>
 
@@ -34,14 +34,15 @@
       </aside>
       <main class="content">
         <div class="bar">
-          <p-button
-            size="small"
-            severity="secondary"
-            text
-            [label]="t().back"
+          <button
+            hlmBtn
+            variant="ghost"
+            size="sm"
             [disabled]="!nav.canGoBack()"
-            (onClick)="nav.back()"
-          />
+            (click)="nav.back()"
+          >
+            {{ t().back }}
+          </button>
           @if (entry(); as e) {
             <span class="where">
               <strong>{{ e.name }}</strong>
@@ -60,11 +61,10 @@
               <span class="overview" role="group" [attr.aria-label]="t().overviewContent">
                 @for (o of overviewOptions(); track o.key) {
                   <span class="option">
-                    <p-checkbox
-                      [binary]="true"
-                      [ngModel]="(p.overview ?? allOverview)[o.key]"
-                      (ngModelChange)="setOverview(o.key, $event)"
+                    <hlm-checkbox
                       [inputId]="'overview-' + o.key"
+                      [checked]="(p.overview ?? allOverview)[o.key]"
+                      (checkedChange)="setOverview(o.key, $event)"
                     />
                     <label [for]="'overview-' + o.key">{{ o.label }}</label>
                   </span>
@@ -101,9 +101,9 @@
                 />
               }
               @if (viewLoading()) {
-                <p-progressspinner class="loading" strokeWidth="4" [ariaLabel]="t().loadingView" />
+                <hlm-spinner class="loading" [aria-label]="t().loadingView" />
               } @else if (viewError()) {
-                <p-message class="error" severity="error">{{ t().viewNotFound }}</p-message>
+                <div hlmAlert variant="destructive" class="error">{{ t().viewNotFound }}</div>
               }
               @if (selectedNode(); as n) {
                 <div class="selection" data-testid="selection">
@@ -124,11 +124,11 @@
             </div>
           }
         } @else if (files.isLoading()) {
-          <p-progressspinner class="loading" strokeWidth="4" [ariaLabel]="t().loading" />
+          <hlm-spinner class="loading" [aria-label]="t().loading" />
         }
       </main>
     </div>
   }
 } @else if (project.error()) {
-  <p-message class="error" severity="error">{{ t().serverNotResponding }}</p-message>
+  <div hlmAlert variant="destructive" class="error">{{ t().serverNotResponding }}</div>
 }
