@@ -178,11 +178,10 @@ che una scrittura di blocco lascia il resto del file identico byte per byte.
 
 ## Tappa 8 - Prima versione pubblicata · S
 
-- File delle licenze di terze parti nel pacchetto (ADR-009 D2), README per npm. Il file comprende anche le parti
-  del client venute con [ADR-11](../adr/ADR-011-componenti-del-client.md): Spartan UI (`@spartan-ng/brain` e i
+- File delle licenze di terze parti nel pacchetto (ADR-009 D2), README per npm. Per i componenti del client
+  ([ADR-11](../adr/ADR-011-componenti-del-client.md)) il file comprende Spartan UI (`@spartan-ng/brain` e i
   componenti *helm* copiati in `packages/client/src/ui/`, MIT), Angular CDK (MIT), Tailwind CSS (MIT, solo per il
-  CSS generato), `clsx`, `tailwind-merge` e `tw-animate-css` (MIT), `class-variance-authority` (Apache-2.0, l'unica
-  non MIT), le icone di Lucide scritte nei componenti checkbox e spinner (ISC).
+  CSS generato), `clsx`, `tailwind-merge` e `tw-animate-css` (MIT), `class-variance-authority` (Apache-2.0), le icone di Lucide scritte nei componenti checkbox e spinner (ISC).
 - Verifica finale delle prestazioni con il grafo grande e con gli ADR di SAFE (Requisito 16).
 - Prova della pipeline di pubblicazione e prima versione `0.1.0` su npm (ADR-009 D3 e D4).
 

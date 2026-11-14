@@ -101,9 +101,10 @@ passano da `tailwind-merge`: si usano solo per classi che non entrano in conflit
 
 ## Conseguenze
 
-- Tutte le librerie del client hanno licenza MIT, tranne `class-variance-authority` (Apache-2.0), compatibile con
-  la distribuzione MIT; le icone di Lucide scritte nei componenti sono ISC. Le loro licenze vanno nel file delle
-  terze parti del pacchetto (ADR-009 D2).
+- Le librerie dei componenti hanno licenza MIT (Spartan UI, Angular CDK, Tailwind, `clsx`, `tailwind-merge`,
+  `tw-animate-css`), tranne `class-variance-authority` (Apache-2.0), compatibile con la distribuzione MIT; le icone
+  di Lucide scritte nei componenti sono ISC. Le loro licenze vanno nel file delle terze parti del pacchetto
+  (ADR-009 D2), insieme a quelle delle altre parti del client, che non sono tutte MIT (es. JointJS, ELK).
 - Spartan è un progetto della comunità: se smettesse di essere mantenuto, i componenti *helm* restano nel
   repository e funzionano; dipenderemmo solo da `@spartan-ng/brain`, sostituibile con il CDK o con Angular Aria
   componente per componente.

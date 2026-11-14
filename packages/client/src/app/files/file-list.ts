@@ -54,19 +54,26 @@ import { filterNodes, type FileNode } from './file-tree';
             (click)="activate(node)"
           >
             @if (node.children?.length) {
-              <svg
-                class="text-muted-foreground size-3.5 shrink-0 transition-transform"
-                [class.rotate-90]="isOpen(node)"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+              <!-- La freccia apre e chiude la voce senza aprirne il luogo (decisions.md ha un luogo e dei figli). -->
+              <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+              <span
+                class="toggle -m-1 flex shrink-0 rounded p-1 hover:bg-black/5"
+                (click)="toggle(node, $event)"
               >
-                <path d="M9 6l6 6-6 6" />
-              </svg>
+                <svg
+                  class="text-muted-foreground size-3.5 shrink-0 transition-transform"
+                  [class.rotate-90]="isOpen(node)"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M9 6l6 6-6 6" />
+                </svg>
+              </span>
             } @else {
               <span class="size-3.5 shrink-0"></span>
             }
@@ -166,6 +173,12 @@ export class FileList {
       else next.add(node.key);
       return next;
     });
+  }
+
+  /** Clic sulla freccia: apre o chiude la voce, senza attivarla. */
+  protected toggle(node: FileNode, event: Event): void {
+    event.stopPropagation();
+    this.setOpen(node, !this.isOpen(node));
   }
 
   /**
