@@ -3,8 +3,8 @@
 - **Stato:** ✅ accettato
 - **Data:** 2026-09-03
 - **Decisore:** PO
-- **Soddisfa:** [Req-5](../requirements.md#req-5), [Req-5.1](../requirements.md#req-5.1)
-- **Correlato:** [Req-12](../requirements.md#req-12)
+- **Soddisfa:** [Req-5](../requirements/REQ-05-posizionamento-dei-nodi.md), [Req-5.1](../requirements/REQ-05-posizionamento-dei-nodi.md#req-5.1)
+- **Correlato:** [Req-12](../requirements/REQ-12-documenti-non-modificati.md)
 
 ## Contesto
 

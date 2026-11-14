@@ -6,8 +6,8 @@ const spec = (file: string) =>
   readFileSync(new URL(`../../../spec/${file}`, import.meta.url), 'utf8');
 
 describe('findDiagramBlocks', () => {
-  it("trova i diagrammi di spec/model.md, nell'ordine del documento", () => {
-    const blocks = findDiagramBlocks(spec('model.md'));
+  it("trova i diagrammi di spec/requirements/model.md, nell'ordine del documento", () => {
+    const blocks = findDiagramBlocks(spec('requirements/model.md'));
     expect(blocks.map((b) => b.code.split('\n')[0])).toEqual([
       'flowchart LR',
       'classDiagram',

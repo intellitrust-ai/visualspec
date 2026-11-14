@@ -3,8 +3,8 @@
 - **Stato:** ✅ accettato
 - **Data:** 2026-11-06
 - **Decisore:** PO
-- **Soddisfa:** [Req-6](../requirements.md#req-6), [Req-7](../requirements.md#req-7), [Req-8](../requirements.md#req-8)
-- **Correlato:** [Req-12](../requirements.md#req-12), [Req-13](../requirements.md#req-13)
+- **Soddisfa:** [Req-6](../requirements/REQ-06-standalone.md), [Req-7](../requirements/REQ-07-un-progetto-alla-volta.md), [Req-8](../requirements/REQ-08-cartella-del-progetto.md)
+- **Correlato:** [Req-12](../requirements/REQ-12-documenti-non-modificati.md), [Req-13](../requirements/REQ-13-aggiornamento-automatico.md)
 - **Presuppone:** [ADR-1](./ADR-001-posizionamento-nodi-tramite-annotazioni.md)
 
 ## Contesto

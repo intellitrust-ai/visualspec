@@ -2,7 +2,7 @@
 - **Stato:** 🔵 in corso
 - **Data:** 2026-11-07
 - **Realizza:** Req-1.\*, Req-2.\*, Req-3.\*, Req-4.\*, Req-5.\*, Req-6.\*, Req-7.\*, Req-8.\*, Req-9.\*, Req-10.\*, Req-11.\*, Req-12.\*, Req-13.\*, Req-14.\*, Req-15.\*, Req-16.\*, Req-17.\*, Req-18.\*,
-  [ADR-1](../adr/ADR-001-posizionamento-nodi-tramite-annotazioni.md), [ADR-2](../adr/ADR-002-server-locale-e-browser.md), [ADR-3](../adr/ADR-003-libreria-diagrammi-jointjs.md), [ADR-4](../adr/ADR-004-diagrammi-con-archyne-incorporato.md), [ADR-5](../adr/ADR-005-typescript-node-angular.md), [ADR-6](../adr/ADR-006-lettura-dei-documenti.md), [ADR-7](../adr/ADR-007-layout-automatico.md), [ADR-8](../adr/ADR-008-aggiornamento-automatico.md), [ADR-9](../adr/ADR-009-distribuzione.md), [ADR-10](../adr/ADR-010-struttura-del-repository.md), [ADR-11](../adr/ADR-011-componenti-del-client.md)
+  [ADR-1](../decisions/ADR-001-posizionamento-nodi-tramite-annotazioni.md), [ADR-2](../decisions/ADR-002-server-locale-e-browser.md), [ADR-3](../decisions/ADR-003-libreria-diagrammi-jointjs.md), [ADR-4](../decisions/ADR-004-diagrammi-con-archyne-incorporato.md), [ADR-5](../decisions/ADR-005-typescript-node-angular.md), [ADR-6](../decisions/ADR-006-lettura-dei-documenti.md), [ADR-7](../decisions/ADR-007-layout-automatico.md), [ADR-8](../decisions/ADR-008-aggiornamento-automatico.md), [ADR-9](../decisions/ADR-009-distribuzione.md), [ADR-10](../decisions/ADR-010-struttura-del-repository.md), [ADR-11](../decisions/ADR-011-componenti-del-client.md)
 
 Questo piano ordina il lavoro per passare dallo scheletro del repository (ADR-010) a una prima versione pubblicabile.
 Le tappe seguono le dipendenze tra le parti: prima il nucleo, che non dipende da nient'altro, poi il server che lo
@@ -179,7 +179,7 @@ che una scrittura di blocco lascia il resto del file identico byte per byte.
 ## Tappa 8 - Prima versione pubblicata · S
 
 - File delle licenze di terze parti nel pacchetto (ADR-009 D2), README per npm. Per i componenti del client
-  ([ADR-11](../adr/ADR-011-componenti-del-client.md)) il file comprende Spartan UI (`@spartan-ng/brain` e i
+  ([ADR-11](../decisions/ADR-011-componenti-del-client.md)) il file comprende Spartan UI (`@spartan-ng/brain` e i
   componenti *helm* copiati in `packages/client/src/ui/`, MIT), Angular CDK (MIT), Tailwind CSS (MIT, solo per il
   CSS generato), `clsx`, `tailwind-merge` e `tw-animate-css` (MIT), `class-variance-authority` (Apache-2.0), le icone di Lucide scritte nei componenti checkbox e spinner (ISC).
 - Verifica finale delle prestazioni con il grafo grande e con gli ADR di SAFE (Requisito 16).

@@ -3,7 +3,7 @@
 - **Stato:** ✅ accettato
 - **Data:** 2026-11-12
 - **Decisore:** PO
-- **Correlato:** [Req-4](../requirements.md#req-4), [Req-16](../requirements.md#req-16), [Req-18](../requirements.md#req-18)
+- **Correlato:** [Req-4](../requirements/REQ-04-viste-dei-documenti.md), [Req-16](../requirements/REQ-16-documenti-di-grandi-dimensioni.md), [Req-18](../requirements/REQ-18-lingua-dell-interfaccia.md)
 - **Presuppone:** [ADR-5](./ADR-005-typescript-node-angular.md), [ADR-9](./ADR-009-distribuzione.md), [ADR-10](./ADR-010-struttura-del-repository.md)
 
 ## Contesto

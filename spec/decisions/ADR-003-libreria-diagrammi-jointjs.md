@@ -2,8 +2,8 @@
 
 - **Stato:** ✅ accettato
 - **Data:** 2026-11-06
-- **Soddisfa:** [Req-5](../requirements.md#req-5)
-- **Correlato:** [Req-3](../requirements.md#req-3), [Req-4](../requirements.md#req-4), [Req-5.1](../requirements.md#req-5.1), [Req-16](../requirements.md#req-16)
+- **Soddisfa:** [Req-5](../requirements/REQ-05-posizionamento-dei-nodi.md)
+- **Correlato:** [Req-3](../requirements/REQ-03-vista-d-insieme.md), [Req-4](../requirements/REQ-04-viste-dei-documenti.md), [Req-5.1](../requirements/REQ-05-posizionamento-dei-nodi.md#req-5.1), [Req-16](../requirements/REQ-16-documenti-di-grandi-dimensioni.md)
 - **Presuppone:** [ADR-1](./ADR-001-posizionamento-nodi-tramite-annotazioni.md), [ADR-2](./ADR-002-server-locale-e-browser.md)
 
 ## Contesto

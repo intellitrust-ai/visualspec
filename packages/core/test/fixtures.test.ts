@@ -22,9 +22,12 @@ describe('i documenti di spec/', () => {
   });
 
   it('contengono gli elementi attesi', () => {
-    const requirements = readFileSync(join(repoRoot, 'spec/requirements.md'), 'utf8').match(
-      /^## Requisito /gm,
-    )!.length;
+    const requirements = spec.files
+      .filter((f) => f.kind === 'requirement-file')
+      .map(
+        (f) => readFileSync(join(repoRoot, f.path), 'utf8').match(/^#{1,2} Requisito /gm)!.length,
+      )
+      .reduce((a, b) => a + b, 0);
     expect(of('requirement')).toHaveLength(requirements);
     expect(of('adr').map((a) => a.id)).toEqual(
       [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n) => `ADR-${String(n).padStart(3, '0')}`),

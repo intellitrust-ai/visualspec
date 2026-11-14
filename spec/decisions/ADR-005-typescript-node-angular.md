@@ -3,7 +3,7 @@
 - **Stato:** ✅ accettato
 - **Data:** 2026-11-07
 - **Decisore:** PO
-- **Correlato:** [Req-4](../requirements.md#req-4), [Req-4.3](../requirements.md#req-4.3), [Req-10](../requirements.md#req-10), [Req-11](../requirements.md#req-11), [Req-14](../requirements.md#req-14), [Req-16](../requirements.md#req-16)
+- **Correlato:** [Req-4](../requirements/REQ-04-viste-dei-documenti.md), [Req-4.3](../requirements/REQ-04-viste-dei-documenti.md#req-4.3), [Req-10](../requirements/REQ-10-consultazione-e-navigazione.md), [Req-11](../requirements/REQ-11-ricerca-e-filtri.md), [Req-14](../requirements/REQ-14-documenti-non-conformi.md), [Req-16](../requirements/REQ-16-documenti-di-grandi-dimensioni.md)
 - **Presuppone:** [ADR-2](./ADR-002-server-locale-e-browser.md), [ADR-3](./ADR-003-libreria-diagrammi-jointjs.md), [ADR-4](./ADR-004-diagrammi-con-archyne-incorporato.md)
 
 ## Contesto

@@ -2,7 +2,7 @@
 
 Questo documento definisce il formato dei requisiti e degli ADR letti da VisualSpec.
 È rivolto a chi scrive i documenti; il comportamento dell'applicazione, compreso quello davanti a documenti non
-conformi, è descritto in [requirements.md](./requirements.md).
+conformi, è descritto nei [requisiti](./requirements/).
 Gli esempi completi sono nella [proposal](./proposal.md).
 
 Versione del formato: 1.
@@ -400,8 +400,8 @@ riferimenti in entrambe le direzioni tra qualunque coppia di elementi.
 
 ```markdown
 [Req-5](../requirements.md#req-5)
-[Req-5](../requirements/REQ-5-ricerca.md)
-[Req-5.2](../requirements/REQ-5-ricerca.md#req-5.2)
+[Req-5](../requirements/REQ-05-ricerca.md)
+[Req-5.2](../requirements/REQ-05-ricerca.md#req-5.2)
 [ADR-1](./ADR-001-autenticazione.md)
 [ADR-1 D2](./ADR-001-autenticazione.md#d2)
 [ADR-1](../decisions.md#adr-1)

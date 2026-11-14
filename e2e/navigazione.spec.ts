@@ -36,9 +36,9 @@ test("dall'elenco dei file si apre un ADR, e da un nodo esterno la vista del suo
   await expect(node(page, 'ADR-004/D1')).toBeVisible();
   await expect(page.locator('.where')).toContainText('ADR-004');
 
-  // Il nodo esterno Req-15 apre la vista dei requisiti, con Req-15 selezionato.
+  // Il nodo esterno Req-15 apre la vista del suo file, con Req-15 selezionato.
   await node(page, 'Req-15').click();
-  await ready(page, 'requirements');
+  await ready(page, 'Req-15');
   await expect(page).toHaveURL(/focus=Req-15/);
   await expect(node(page, 'Req-15')).toHaveClass(/vs-selected/);
   await expect(node(page, 'Req-15')).toBeInViewport();
@@ -72,12 +72,13 @@ test("la vista d'insieme sceglie quali elementi contiene", async ({ page }) => {
 test('il selettore Grafo / Documento passa alla vista documento e torna al grafo', async ({
   page,
 }) => {
-  await ready(page, 'requirements');
+  await page.goto('/?view=Req-1');
+  await ready(page, 'Req-1');
   await page.getByText('Documento', { exact: true }).click();
   await expect(page).toHaveURL(/mode=document/);
-  await expect(page.locator('code', { hasText: 'requirements.md' })).toBeVisible();
+  await expect(page.locator('code', { hasText: 'REQ-01-lettura-dei-requisiti.md' })).toBeVisible();
   await page.getByText('Grafo', { exact: true }).click();
-  await ready(page, 'requirements');
+  await ready(page, 'Req-1');
 });
 
 // Correzioni dopo la review della tappa 4.
@@ -91,7 +92,7 @@ test('il nodo centrato arrivando da un nodo esterno è anche la selezione del gu
   await page.goto('/?view=ADR-004');
   await ready(page, 'ADR-004');
   await node(page, 'Req-15').click();
-  await ready(page, 'requirements');
+  await ready(page, 'Req-15');
   await expect(node(page, 'Req-15')).toHaveClass(/vs-selected/);
   await expect(page.getByTestId('selection')).toContainText('Req-15');
 });
@@ -211,7 +212,7 @@ test('in cima, separate dai file, le viste di tutti i requisiti, di tutte le dec
   await expect(page.locator('[data-key="view:decisions"] [data-category=decisions]')).toBeVisible();
   await expect(
     page.locator(
-      '[data-key="file:adr/ADR-004-diagrammi-con-archyne-incorporato.md"] [data-category=decisions]',
+      '[data-key="file:decisions/ADR-004-diagrammi-con-archyne-incorporato.md"] [data-category=decisions]',
     ),
   ).toBeVisible();
   await expect(
@@ -246,8 +247,8 @@ test("l'elenco dei file si usa da tastiera e si filtra", async ({ page }) => {
   await expect(selected).toHaveAttribute('data-key', 'view:decisions');
 
   // Freccia sinistra chiude la cartella che ha il focus, freccia destra la riapre.
-  const adr = tree.locator('[role=treeitem]:has(> div > [data-key="dir:adr"])');
-  await tree.locator('[data-key="dir:adr"]').click();
+  const adr = tree.locator('[role=treeitem]:has(> div > [data-key="dir:decisions"])');
+  await tree.locator('[data-key="dir:decisions"]').click();
   await expect(adr).toHaveAttribute('aria-expanded', 'false');
   await page.keyboard.press('ArrowRight');
   await expect(adr).toHaveAttribute('aria-expanded', 'true');

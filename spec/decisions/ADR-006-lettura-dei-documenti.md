@@ -2,8 +2,8 @@
 
 - **Stato:** ✅ accettato
 - **Data:** 2026-11-07
-- **Soddisfa:** [Req-14](../requirements.md#req-14)
-- **Correlato:** [Req-1](../requirements.md#req-1), [Req-2](../requirements.md#req-2), [Req-4.3](../requirements.md#req-4.3), [Req-9](../requirements.md#req-9), [Req-10](../requirements.md#req-10), [Req-11](../requirements.md#req-11), [Req-13](../requirements.md#req-13), [Req-16](../requirements.md#req-16)
+- **Soddisfa:** [Req-14](../requirements/REQ-14-documenti-non-conformi.md)
+- **Correlato:** [Req-1](../requirements/REQ-01-lettura-dei-requisiti.md), [Req-2](../requirements/REQ-02-lettura-degli-adr.md), [Req-4.3](../requirements/REQ-04-viste-dei-documenti.md#req-4.3), [Req-9](../requirements/REQ-09-riferimenti-incrociati.md), [Req-10](../requirements/REQ-10-consultazione-e-navigazione.md), [Req-11](../requirements/REQ-11-ricerca-e-filtri.md), [Req-13](../requirements/REQ-13-aggiornamento-automatico.md), [Req-16](../requirements/REQ-16-documenti-di-grandi-dimensioni.md)
 - **Presuppone:** [ADR-2](./ADR-002-server-locale-e-browser.md), [ADR-4](./ADR-004-diagrammi-con-archyne-incorporato.md), [ADR-5](./ADR-005-typescript-node-angular.md)
 
 ## Contesto

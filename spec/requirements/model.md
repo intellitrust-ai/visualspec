@@ -1,7 +1,7 @@
 # Modello concettuale
 
 Questo documento descrive i concetti del dominio di VisualSpec e le loro relazioni, indipendentemente dalle scelte
-tecnologiche. Deriva dai [requisiti](./requirements.md) e dal [formato dei documenti](./format.md), e verrà aggiornato
+tecnologiche. Deriva dai [requisiti](./) e dal [formato dei documenti](../format.md), e verrà aggiornato
 man mano che gli ADR prendono decisioni.
 
 ## 1. Visione d'insieme
@@ -47,7 +47,7 @@ flowchart LR
 ## 2. Progetto e documenti
 
 **Progetto**: la cartella scelta dall'utente (Requisiti 7 e 8). Un solo progetto è aperto alla volta. Contiene la
-cartella delle specifiche ([format.md](./format.md), sezione 1) con i documenti dei requisiti, i documenti ADR, gli
+cartella delle specifiche ([format.md](../format.md), sezione 1) con i documenti dei requisiti, i documenti ADR, gli
 altri documenti markdown e i file di diagramma, il layout e gli avvisi correnti.
 
 **Documento**: un file del progetto letto dall'applicazione, identificato dal suo percorso relativo alla cartella.
@@ -59,10 +59,10 @@ altri documenti markdown e i file di diagramma, il layout e gli avvisi correnti.
 - un **documento di piano**: un file della cartella `plans/`, con un solo piano;
 - un **altro documento markdown**, che non contiene elementi ma si consulta nella vista documento (Requisito 4.3).
 
-I documenti stanno nella cartella delle specifiche. La posizione dei documenti è definita in [format.md](./format.md), sezione 1.
+I documenti stanno nella cartella delle specifiche. La posizione dei documenti è definita in [format.md](../format.md), sezione 1.
 
 **Diagramma**: un diagramma Mermaid del progetto (Requisito 15). È un **file di diagramma** (`.mermaid`) oppure
-un **blocco di diagramma** dentro un documento ([format.md](./format.md), sezione 2.1), identificato dal documento e
+un **blocco di diagramma** dentro un documento ([format.md](../format.md), sezione 2.1), identificato dal documento e
 dal numero d'ordine del blocco nel documento. L'applicazione non lo interpreta: lo passa così com'è all'editor dei
 diagrammi e ne salva le modifiche (ADR-004). Non contiene elementi e non partecipa alla lettura, alla risoluzione e
 alla proiezione descritte in questo documento: un blocco di diagramma è codice, e modificarlo non cambia gli
