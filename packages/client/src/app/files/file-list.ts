@@ -5,7 +5,7 @@ import { STATUS_COLOR } from '../graph/notation';
 import { I18n } from '../i18n';
 import type { Place } from '../navigation';
 import { CategoryIcon } from './category-icon';
-import { filterNodes, type FileNode } from './file-tree';
+import { filterNodes, type FileItem, type FileNode } from './file-tree';
 
 /**
  * L'elenco dei file a sinistra (Requisito 4), con il filtro per testo. La struttura, i ruoli ARIA e la tastiera
@@ -98,6 +98,14 @@ import { filterNodes, type FileNode } from './file-tree';
                   >{{ statusLabel(item.status) }}</span
                 >
               }
+              @if (isMatch(item)) {
+                <span
+                  class="match size-2 shrink-0 self-center rounded-full bg-blue-600"
+                  role="img"
+                  [attr.aria-label]="t().search.inFile"
+                  [title]="t().search.inFile"
+                ></span>
+              }
               @if (item.warnings) {
                 <span
                   class="rounded-md bg-amber-100 px-1.5 text-[0.7rem] font-medium whitespace-nowrap text-amber-800"
@@ -141,6 +149,11 @@ export class FileList {
   readonly nodes = input.required<FileNode[]>();
   /** La voce del luogo attuale, che il guscio ha già trovato con `nodeForPlace`. */
   readonly selected = input<FileNode | null>(null);
+  /** I file e gli ADR che contengono risultati della ricerca (Requisito 11). */
+  readonly matches = input<{ paths: ReadonlySet<string>; adrs: ReadonlySet<string> }>({
+    paths: new Set(),
+    adrs: new Set(),
+  });
   readonly open = output<Place>();
   protected readonly t = inject(I18n).t;
 
@@ -188,6 +201,12 @@ export class FileList {
   protected activate(node: FileNode): void {
     if (node.data.place) this.open.emit(node.data.place);
     else if (node.children?.length) this.setOpen(node, !this.isOpen(node));
+  }
+
+  protected isMatch(item: FileItem): boolean {
+    const m = this.matches();
+    if (item.kind === 'adr') return m.adrs.has(item.name);
+    return item.kind === 'file' && !!item.place?.path && m.paths.has(item.place.path);
   }
 
   protected statusLabel(status: Status): string {

@@ -132,7 +132,18 @@ collegamenti instradati come in ADR-003 D2 e gli eventi di JointJS fuori dal ril
 Verifica: test dei componenti; end-to-end di navigazione su `spec/`; la misura di prestazioni registrata in un test
 Playwright ripetibile.
 
-## Tappa 5 - Client: vista documento, dettaglio, ricerca e filtri · M
+## Tappa 5 - Client: vista documento, dettaglio, ricerca e filtri · M ✅
+
+Fatta: la vista documento in `packages/client/src/app/document/`, con l'HTML ripulito da DOMPurify e i clic sui link
+in `content/rich-html.ts` (il `DomSanitizer` di Angular toglie gli attributi `data-*` dei riferimenti); il pannello di
+dettaglio in `detail/`, la ricerca in `search/`, i filtri in `filters/` e l'elenco degli avvisi in `warnings/`. Gli
+avvisi hanno un tipo e dei parametri (`WarningParams` in `packages/protocol`) e il client ne compone il testo in
+`i18n.ts`; l'HTML dei documenti segna la riga dei blocchi (`data-line`), così un avviso senza elemento porta al suo
+punto del documento, e l'elenco dei file indica i tipi di relazione del progetto per il filtro. Gli end-to-end sono in
+`e2e/consultazione.spec.ts`, anche su un piccolo progetto con avvisi (`e2e/avvisi/`). Misura del 2026-11-14 con il
+nodo più collegato selezionato e il pannello di dettaglio aperto: circa 60 fotogrammi al secondo durante il
+trascinamento, primo disegno in circa 1,4 s. Restano alla tappa 7 i diagrammi disegnati nella vista documento e
+l'editor dei file di diagramma, per cui i Requisiti 4 e 4.3 non sono ancora implementati per intero.
 
 - Vista documento: HTML ricevuto dal server, ripulito prima dell'inserimento (ADR-005), riferimenti cliccabili,
   passaggio tra vista documento e vista grafica sullo stesso elemento (Requisito 4.3). I diagrammi qui sono ancora
@@ -181,7 +192,7 @@ che una scrittura di blocco lascia il resto del file identico byte per byte.
 - File delle licenze di terze parti nel pacchetto (ADR-009 D2), README per npm. Per i componenti del client
   ([ADR-11](../decisions/ADR-011-componenti-del-client.md)) il file comprende Spartan UI (`@spartan-ng/brain` e i
   componenti *helm* copiati in `packages/client/src/ui/`, MIT), Angular CDK (MIT), Tailwind CSS (MIT, solo per il
-  CSS generato), `clsx`, `tailwind-merge` e `tw-animate-css` (MIT), `class-variance-authority` (Apache-2.0), le icone di Lucide scritte nei componenti checkbox e spinner (ISC).
+  CSS generato), `clsx`, `tailwind-merge` e `tw-animate-css` (MIT), `class-variance-authority` (Apache-2.0), le icone di Lucide scritte nei componenti checkbox e spinner (ISC). Per la vista documento comprende DOMPurify (MPL-2.0 o Apache-2.0, a scelta: si usa la Apache-2.0).
 - Verifica finale delle prestazioni con il grafo grande e con gli ADR di SAFE (Requisito 16).
 - Prova della pipeline di pubblicazione e prima versione `0.1.0` su npm (ADR-009 D3 e D4).
 

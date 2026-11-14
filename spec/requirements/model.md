@@ -236,7 +236,7 @@ classDiagram
   class Contenimento
   class Avviso {
     tipo
-    messaggio
+    parametri
     posizione
   }
 
@@ -377,9 +377,10 @@ classDiagram
 ## 7. Avvisi
 
 **Avviso**: un'anomalia rilevata durante la lettura o la risoluzione (Requisito 14). Ha un **tipo** (es. sezione non
-riconosciuta, identificatore duplicato, riferimento non risolto, valore di attributo non riconosciuto), un messaggio,
-una posizione (documento e riga) e, se c'è, l'elemento coinvolto. Gli avvisi sono ricalcolati a ogni lettura e non
-vengono salvati.
+riconosciuta, identificatore duplicato, riferimento non risolto, valore di attributo non riconosciuto), i
+**parametri** che lo descrivono (es. l'identificatore duplicato e dove è definito la prima volta), una posizione
+(documento e riga) e, se c'è, l'elemento coinvolto. Il testo dell'avviso si compone dal tipo e dai parametri nella
+lingua dell'interfaccia (Requisito 18). Gli avvisi sono ricalcolati a ogni lettura e non vengono salvati.
 
 ## 8. Stato della consultazione
 

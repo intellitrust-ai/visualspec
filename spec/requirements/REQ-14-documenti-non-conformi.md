@@ -1,6 +1,6 @@
 # Requisito 14 - I documenti non conformi non bloccano l'applicazione
 - **Priorità:** alta
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 La lettura dei documenti è tollerante: le parti non conformi al formato vengono ignorate o interpretate nel modo più
 ragionevole, e non impediscono di visualizzare il resto.

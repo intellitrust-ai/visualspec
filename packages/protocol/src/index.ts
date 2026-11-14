@@ -137,11 +137,49 @@ export type FileKind =
   | 'diagram' // *.mermaid
   | 'layout'; // visualspec.layout
 
-/** Un avviso della lettura o della risoluzione (Requisito 14). */
-export interface Warning {
-  /** Tipo dell'avviso, es. `requisito-duplicato`, `riferimento-non-risolto`. */
-  kind: string;
-  message: string;
+/** Il primo elemento con lo stesso identificatore: è quello che vale. */
+export interface FirstDefinition {
+  path: string;
+  line: number;
+}
+
+/**
+ * I parametri di ciascun tipo di avviso (Requisito 14). Il server descrive l'avviso con il tipo e i parametri, e il
+ * client ne compone il testo nella lingua dell'interfaccia (Requisito 18).
+ */
+export interface WarningParams {
+  /** Un titolo che non è quello di un requisito o di un ADR con il suo numero: la sezione è ignorata. */
+  'titolo-non-riconosciuto': { heading: string; expected: 'requirement' | 'adr' };
+  /** Il file di un requisito, di un ADR o di un piano senza titolo di livello 1. */
+  'titolo-mancante': { id: string };
+  /** Il numero del titolo (`title`) è diverso da quello del nome del file (`file`), che vale. */
+  'numero-diverso': { title: string; file: string };
+  /** Un secondo titolo di livello 1, trattato come titolo di livello 2. */
+  'titolo-livello-1-in-piu': { heading: string };
+  /** Un requisito che non discende da quello che dà il nome al file (`file`). */
+  'figlio-fuori-dal-file': { id: string; file: string };
+  /** Il valore di uno stato o di una priorità non è tra quelli riconosciuti. */
+  'valore-non-riconosciuto': { attribute: 'status' | 'priority'; value: string };
+  /** Un elemento definito due volte; senza `first`, due volte nello stesso file, e vale il primo. */
+  'requisito-duplicato': { id: string; first?: FirstDefinition };
+  'adr-duplicato': { id: string; first?: FirstDefinition };
+  'piano-duplicato': { id: string; first?: FirstDefinition };
+  'decisione-duplicata': { id: string };
+  /** Un elenco numerato che non riprende la numerazione delle decisioni dopo `D{after}`. */
+  'elenco-non-continuo': { after: number };
+  'requisiti-mancanti': Record<string, never>;
+  'adr-mancanti': Record<string, never>;
+  /** Un riferimento a un elemento che non esiste (Requisito 9.3). */
+  'riferimento-non-risolto': { target: string };
+  'codifica-non-valida': Record<string, never>;
+  /** Il file non si può leggere: `reason` è il codice dell'errore del sistema (es. `EACCES`) o il suo messaggio. */
+  'file-non-leggibile': { reason: string };
+  'errore-interno': { reason: string };
+}
+
+export type WarningKind = keyof WarningParams;
+
+interface WarningBase {
   /** Percorso del file, relativo alla cartella del progetto; vuoto per gli avvisi sul progetto intero. */
   path: string;
   /** Riga, da 1. */
@@ -149,6 +187,11 @@ export interface Warning {
   /** Identificatore dell'elemento coinvolto, se c'è. */
   element?: string;
 }
+
+/** Un avviso della lettura o della risoluzione (Requisito 14): il tipo, i suoi parametri e dove si trova. */
+export type Warning = {
+  [K in WarningKind]: WarningBase & { kind: K; params: WarningParams[K] };
+}[WarningKind];
 
 /** Un elemento come voce dell'elenco dei file: numero (nell'identificatore), titolo e stato (Requisito 4). */
 export interface FileElement {
@@ -184,6 +227,11 @@ export interface FilesResponse {
   files: FileEntry[];
   /** Avvisi che riguardano il progetto intero, non un file. */
   warnings: Warning[];
+  /**
+   * I tipi di relazione presenti nel progetto, citazioni escluse, per il filtro per tipo di relazione (Requisito 11):
+   * prima i tipi noti nell'ordine di format.md, sezione 6.3, poi gli altri. `type` e `label` come in `ViewLink`.
+   */
+  relationTypes: { type: string; label: string }[];
 }
 
 // ---------- Progetto e selettore delle cartelle (ADR-002 D2)

@@ -18,6 +18,8 @@ const escape = md.utils.escapeHtml;
 
 /** Stato del rendering di un documento: il numero del prossimo blocco di diagramma. */
 const DIAGRAM = 'visualspecDiagram';
+/** Stato del rendering: si segnano le righe dei blocchi (`RenderOptions.lines`). */
+const LINES = 'visualspecLines';
 
 const defaultFence = md.renderer.rules.fence!;
 md.renderer.rules.fence = (tokens, idx, options, env, self) => {
@@ -25,7 +27,8 @@ md.renderer.rules.fence = (tokens, idx, options, env, self) => {
   if (!isDiagramFence(t)) return defaultFence(tokens, idx, options, env, self);
   const n = Number(env?.[DIAGRAM] ?? 0);
   if (env) env[DIAGRAM] = n + 1;
-  return `<div class="vs-diagram" data-diagram="${n}"><pre><code>${escape(t.content)}</code></pre></div>\n`;
+  const line = env?.[LINES] && t.map ? ` data-line="${t.map[0] + 1}"` : '';
+  return `<div class="vs-diagram" data-diagram="${n}"${line}><pre><code>${escape(t.content)}</code></pre></div>\n`;
 };
 
 export interface RenderOptions {
@@ -41,6 +44,8 @@ export interface RenderOptions {
   elementsAt?: ReadonlyMap<number, string>;
   /** Numero del primo blocco di diagramma, per un estratto di un documento. */
   diagramOffset?: number;
+  /** Segna con `data-line` la riga (da 1) dei blocchi di primo livello: la vista documento ci arriva da un avviso. */
+  lines?: boolean;
 }
 
 /** L'HTML di un testo markdown e i suoi blocchi di diagramma, numerati come in `findDiagramBlocks`. */
@@ -62,12 +67,16 @@ export function renderMarkdown(
         marked.add(id);
       }
     }
+    // La riga dei blocchi di primo livello, da 1 come negli avvisi (Requisito 14).
+    if (options.lines && t.block && t.level === 0 && t.nesting === 1 && line !== undefined) {
+      t.attrSet('data-line', String(line + 1));
+    }
     // I titoli non contengono riferimenti, come nella lettura: il titolo di un elemento ne contiene l'identificatore.
     if (t.type === 'inline' && tokens[i - 1]?.type !== 'heading_open') {
       markInline(t, options.ctxAt(line ?? 0), options);
     }
   });
-  const env = { [DIAGRAM]: offset };
+  const env = { [DIAGRAM]: offset, [LINES]: !!options.lines };
   return { html: md.renderer.render(tokens, md.options, env), diagrams };
 }
 

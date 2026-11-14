@@ -19,6 +19,8 @@ export interface Place {
   path?: string;
   /** Elemento da selezionare e centrare (Requisiti 4 e 10). */
   focus?: string;
+  /** Riga del documento da mostrare, da 1, quando non c'è un elemento (es. arrivando da un avviso, Requisito 14). */
+  line?: number;
   /** Solo per la vista d'insieme. */
   overview?: OverviewOptions;
 }
@@ -44,6 +46,7 @@ export function encodePlace(p: Place): string {
   if (p.path) q.set('doc', p.path);
   if (p.mode === 'document') q.set('mode', 'document');
   if (p.focus) q.set('focus', p.focus);
+  if (p.line) q.set('line', String(p.line));
   if (p.view === 'all' && p.overview) {
     for (const [k, v] of Object.entries(overviewParams(p.overview))) q.set(k, v);
   }
@@ -61,6 +64,8 @@ export function decodePlace(search: string): Place | undefined {
   if (path) place.path = path;
   const focus = q.get('focus');
   if (focus) place.focus = focus;
+  const line = Number(q.get('line'));
+  if (Number.isInteger(line) && line > 0) place.line = line;
   if (view === 'all') {
     place.overview = { ...ALL_OVERVIEW };
     for (const k of OVERVIEW_KEYS) place.overview[k] = q.get(k) !== '0';

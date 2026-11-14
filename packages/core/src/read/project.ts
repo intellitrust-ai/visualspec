@@ -10,7 +10,10 @@ export interface ProjectFile {
   text?: string;
   /** Il file conteneva sequenze UTF-8 non valide, sostituite nel testo (ADR-006 D4). */
   invalidEncoding?: boolean;
-  /** Il file non si è potuto leggere: il motivo (ADR-006 D4). Il documento resta senza elementi. */
+  /**
+   * Il file non si è potuto leggere: il codice dell'errore del sistema (es. `EACCES`), o il suo messaggio se non ha un
+   * codice (ADR-006 D4). Il documento resta senza elementi.
+   */
   unreadable?: string;
 }
 
@@ -43,7 +46,7 @@ export function readProject(input: ProjectFile[]): ProjectRead {
         warnings: [
           {
             kind: 'file-non-leggibile',
-            message: `Il file non si può leggere: ${file.unreadable}`,
+            params: { reason: file.unreadable },
             path: f.path,
           },
         ],
@@ -54,7 +57,7 @@ export function readProject(input: ProjectFile[]): ProjectRead {
     if (file?.invalidEncoding) {
       doc.warnings.unshift({
         kind: 'codifica-non-valida',
-        message: 'Il file contiene sequenze UTF-8 non valide: i caratteri sono stati sostituiti',
+        params: {},
         path: f.path,
       });
     }
@@ -76,7 +79,7 @@ export function readProject(input: ProjectFile[]): ProjectRead {
         continue;
       }
       if (e.kind === 'decision') continue; // segnalato con il suo ADR
-      const kind =
+      const kind: 'requisito-duplicato' | 'adr-duplicato' | 'piano-duplicato' =
         e.kind === 'requirement'
           ? 'requisito-duplicato'
           : e.kind === 'adr'
@@ -84,7 +87,7 @@ export function readProject(input: ProjectFile[]): ProjectRead {
             : 'piano-duplicato';
       warnings.push({
         kind,
-        message: `${e.id} è già definito in ${first.path} (riga ${first.line}): vale quello`,
+        params: { id: e.id, first: { path: first.path, line: first.line } },
         path: e.path,
         line: e.line,
         element: e.id,
@@ -105,14 +108,14 @@ export function readProject(input: ProjectFile[]): ProjectRead {
   if (!all.some((e) => e.kind === 'requirement')) {
     warnings.push({
       kind: 'requisiti-mancanti',
-      message: 'Nessun requisito trovato nella cartella delle specifiche',
+      params: {},
       path: '',
     });
   }
   if (!all.some((e) => e.kind === 'adr')) {
     warnings.push({
       kind: 'adr-mancanti',
-      message: 'Nessun ADR trovato nella cartella delle specifiche',
+      params: {},
       path: '',
     });
   }

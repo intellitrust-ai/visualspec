@@ -37,7 +37,7 @@ export function readRequirementFile(
   if (!h1) {
     warnings.push({
       kind: 'titolo-mancante',
-      message: `Il file del requisito ${id} non ha un titolo di livello 1`,
+      params: { id },
       path,
       line: 1,
       element: id,
@@ -50,7 +50,7 @@ export function readRequirementFile(
     if (reqId(parseNumber(numbered.number)) !== id) {
       warnings.push({
         kind: 'numero-diverso',
-        message: `Il titolo indica il requisito ${reqId(parseNumber(numbered.number))}, il nome del file ${id}: vale ${id}`,
+        params: { title: reqId(parseNumber(numbered.number)), file: id },
         path,
         line: h1!.line + 1,
         element: id,
@@ -70,7 +70,7 @@ export function readRequirementFile(
     if (!isPrefix(number, r.number)) {
       warnings.push({
         kind: 'figlio-fuori-dal-file',
-        message: `${r.id} non è un discendente di ${id}, che dà il nome al file`,
+        params: { id: r.id, file: id },
         path,
         line: r.line,
         element: r.id,
@@ -93,7 +93,7 @@ function readRequirement(
   if (!t) {
     warnings.push({
       kind: 'titolo-non-riconosciuto',
-      message: `"${h.text}" non è il titolo di un requisito: la sezione è ignorata`,
+      params: { heading: h.text, expected: 'requirement' },
       path,
       line: h.line + 1,
     });
@@ -149,7 +149,7 @@ export function levelOneExtrasAsTwo(
     }
     warnings.push({
       kind: 'titolo-livello-1-in-piu',
-      message: `Titolo di livello 1 in più ("${h.text}"): è trattato come titolo di livello 2`,
+      params: { heading: h.text },
       path,
       line: h.line + 1,
       element: id,
@@ -164,7 +164,7 @@ function dedupe(elements: RequirementElement[], path: string, warnings: Warning[
     if (!seen.has(e.id)) return seen.add(e.id);
     warnings.push({
       kind: 'requisito-duplicato',
-      message: `${e.id} compare più volte nel file: vale il primo`,
+      params: { id: e.id },
       path,
       line: e.line,
       element: e.id,

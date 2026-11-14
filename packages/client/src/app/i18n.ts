@@ -1,6 +1,14 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import type { Priority, Status } from '@visualspec/protocol';
+import type {
+  ElementKind,
+  FilterKind,
+  Priority,
+  Status,
+  Warning,
+  WarningKind,
+  WarningParams,
+} from '@visualspec/protocol';
 
 /**
  * Le lingue dell'interfaccia (Requisito 18). I testi sono in un dizionario letto tramite un signal, così si cambia
@@ -34,7 +42,71 @@ export interface Messages {
   loadingView: string;
   viewNotFound: string;
   diagramEditorUnavailable: string;
-  documentViewUnavailable: string;
+  document: {
+    notFound: string;
+    showInGraph: string;
+    /** Il segnaposto di un diagramma, finché non si disegna al suo posto (PLAN-1, tappa 7). */
+    diagram: string;
+  };
+  detail: {
+    label: string;
+    close: string;
+    openDocument: string;
+    openView: string;
+    notFound: string;
+    kind: Record<ElementKind, string>;
+    date: string;
+    superseded: string;
+    parent: string;
+    children: string;
+    decisions: string;
+    adr: string;
+    attributes: string;
+    outgoing: string;
+    incoming: string;
+    none: string;
+    /** Una relazione nata da un riferimento `Req-N.*` (format.md, sezione 6.3). */
+    subtree(id: string): string;
+    unresolved: string;
+    warnings: string;
+  };
+  search: {
+    label: string;
+    placeholder: string;
+    none: string;
+    results(n: number): string;
+    /** Il contrassegno, nell'elenco dei file, dei documenti che contengono risultati. */
+    inFile: string;
+    clear: string;
+  };
+  filters: {
+    button: string;
+    label: string;
+    kinds: string;
+    kind: Record<FilterKind, string>;
+    priority: string;
+    priorities: Record<Priority, string>;
+    status: string;
+    /** Il valore "non indicato" dei filtri per priorità e per stato (Requisito 11). */
+    unset: string;
+    relations: string;
+    citations: string;
+    show: string;
+    external: string;
+    incoming: string;
+    reset: string;
+  };
+  warnings: {
+    button(n: number): string;
+    title: string;
+    none: string;
+    project: string;
+    line(n: number): string;
+    /** Il testo di ogni tipo di avviso (Requisito 14), dai suoi parametri. */
+    kinds: { [K in WarningKind]: (p: WarningParams[K]) => string };
+    /** I motivi per cui un file non si legge, dal codice dell'errore del sistema. */
+    reasons: Record<string, string>;
+  };
   files: {
     filter: string;
     empty: string;
@@ -72,7 +144,95 @@ const IT: Messages = {
   loadingView: 'Caricamento della vista',
   viewNotFound: 'Vista non trovata',
   diagramEditorUnavailable: "L'editor dei diagrammi non è ancora disponibile.",
-  documentViewUnavailable: 'La vista documento non è ancora disponibile.',
+  document: {
+    notFound: 'Documento non trovato',
+    showInGraph: 'Mostra nel grafo',
+    diagram: 'Diagramma',
+  },
+  detail: {
+    label: "Dettaglio dell'elemento",
+    close: 'Chiudi',
+    openDocument: 'Apri nel documento',
+    openView: 'Apri la sua vista',
+    notFound: 'Elemento non trovato',
+    kind: { requirement: 'Requisito', adr: 'ADR', decision: 'Decisione', plan: 'Piano' },
+    date: 'Data',
+    superseded: 'superato',
+    parent: 'Requisito padre',
+    children: 'Requisiti figli',
+    decisions: 'Decisioni',
+    adr: 'ADR',
+    attributes: 'Attributi',
+    outgoing: 'Relazioni in uscita',
+    incoming: 'Relazioni in ingresso',
+    none: 'Nessuna',
+    subtree: (id) => `da ${id}.*`,
+    unresolved: 'Riferimenti non risolti',
+    warnings: 'Avvisi',
+  },
+  search: {
+    label: 'Cerca negli elementi',
+    placeholder: 'Cerca requisiti, ADR, piani…',
+    none: 'Nessun risultato',
+    results: (n) => (n === 1 ? '1 risultato' : `${n} risultati`),
+    inFile: 'Contiene risultati della ricerca',
+    clear: 'Cancella la ricerca',
+  },
+  filters: {
+    button: 'Filtri',
+    label: 'Filtri della vista',
+    kinds: 'Tipo di elemento',
+    kind: { requirement: 'Requisito', decision: 'Decisione', plan: 'Piano' },
+    priority: 'Priorità',
+    priorities: { alta: 'alta', media: 'media', bassa: 'bassa' },
+    status: 'Stato',
+    unset: 'non indicato',
+    relations: 'Tipo di relazione',
+    citations: 'Citazioni',
+    show: 'Mostra',
+    external: 'Nodi esterni',
+    incoming: 'Relazioni in ingresso',
+    reset: 'Ripristina',
+  },
+  warnings: {
+    button: (n) => (n === 1 ? '1 avviso' : `${n} avvisi`),
+    title: 'Avvisi',
+    none: 'Nessun avviso',
+    project: 'Progetto',
+    line: (n) => `riga ${n}`,
+    kinds: {
+      'titolo-non-riconosciuto': (p) =>
+        `"${p.heading}" non è il titolo di ${p.expected === 'adr' ? 'un ADR con il suo numero' : 'un requisito'}: la sezione è ignorata`,
+      'titolo-mancante': (p) => `Il file di ${p.id} non ha un titolo di livello 1`,
+      'numero-diverso': (p) =>
+        `Il titolo indica ${p.title}, il nome del file ${p.file}: vale ${p.file}`,
+      'titolo-livello-1-in-piu': (p) =>
+        `Titolo di livello 1 in più ("${p.heading}"): è trattato come titolo di livello 2`,
+      'figlio-fuori-dal-file': (p) =>
+        `${p.id} non è un discendente di ${p.file}, che dà il nome al file`,
+      'valore-non-riconosciuto': (p) =>
+        `${p.attribute === 'status' ? 'Stato' : 'Priorità'} non riconosciuto: "${p.value}"`,
+      'requisito-duplicato': (p) => duplicateIt(p.id, p.first, 'il primo'),
+      'adr-duplicato': (p) => duplicateIt(p.id, p.first, 'il primo'),
+      'piano-duplicato': (p) => duplicateIt(p.id, p.first, 'il primo'),
+      'decisione-duplicata': (p) => duplicateIt(p.id, undefined, 'la prima'),
+      'elenco-non-continuo': (p) =>
+        `L'elenco numerato non riprende la numerazione delle decisioni (dopo D${p.after}): le sue voci non sono decisioni`,
+      'requisiti-mancanti': () => 'Nessun requisito trovato nella cartella delle specifiche',
+      'adr-mancanti': () => 'Nessun ADR trovato nella cartella delle specifiche',
+      'riferimento-non-risolto': (p) => `${p.target} non esiste: il riferimento non è risolto`,
+      'codifica-non-valida': () =>
+        'Il file contiene sequenze UTF-8 non valide: i caratteri sono stati sostituiti',
+      'file-non-leggibile': (p) => `Il file non si può leggere: ${p.reason}`,
+      'errore-interno': (p) => `Errore interno nella lettura del documento: ${p.reason}`,
+    },
+    reasons: {
+      EACCES: 'permesso negato',
+      EPERM: 'permesso negato',
+      ENOENT: 'il file non esiste più',
+      EISDIR: 'è una cartella',
+    },
+  },
   files: {
     filter: 'Filtra i file',
     empty: 'Nessun file',
@@ -116,9 +276,22 @@ const IT: Messages = {
       raffina: 'Raffina',
       sostituisce: 'Sostituisce',
       'sostituito-da': 'Sostituito da',
+      citazione: 'Citazione',
     },
   },
 };
+
+function duplicateIt(id: string, first: WarningParams['adr-duplicato']['first'], wins: string) {
+  return first
+    ? `${id} è già definito in ${first.path} (riga ${first.line}): vale quello`
+    : `${id} compare più volte nel file: vale ${wins}`;
+}
+
+function duplicateEn(id: string, first: WarningParams['adr-duplicato']['first']) {
+  return first
+    ? `${id} is already defined in ${first.path} (line ${first.line}): that one applies`
+    : `${id} appears more than once in the file: the first one applies`;
+}
 
 const PRIORITY_EN: Record<Priority, string> = { alta: 'high', media: 'medium', bassa: 'low' };
 
@@ -140,7 +313,95 @@ const EN: Messages = {
   loadingView: 'Loading the view',
   viewNotFound: 'View not found',
   diagramEditorUnavailable: 'The diagram editor is not available yet.',
-  documentViewUnavailable: 'The document view is not available yet.',
+  document: {
+    notFound: 'Document not found',
+    showInGraph: 'Show in the graph',
+    diagram: 'Diagram',
+  },
+  detail: {
+    label: 'Element detail',
+    close: 'Close',
+    openDocument: 'Open in the document',
+    openView: 'Open its view',
+    notFound: 'Element not found',
+    kind: { requirement: 'Requirement', adr: 'ADR', decision: 'Decision', plan: 'Plan' },
+    date: 'Date',
+    superseded: 'superseded',
+    parent: 'Parent requirement',
+    children: 'Child requirements',
+    decisions: 'Decisions',
+    adr: 'ADR',
+    attributes: 'Attributes',
+    outgoing: 'Outgoing relations',
+    incoming: 'Incoming relations',
+    none: 'None',
+    subtree: (id) => `from ${id}.*`,
+    unresolved: 'Unresolved references',
+    warnings: 'Warnings',
+  },
+  search: {
+    label: 'Search the elements',
+    placeholder: 'Search requirements, ADRs, plans…',
+    none: 'No results',
+    results: (n) => (n === 1 ? '1 result' : `${n} results`),
+    inFile: 'Contains search results',
+    clear: 'Clear the search',
+  },
+  filters: {
+    button: 'Filters',
+    label: 'View filters',
+    kinds: 'Element type',
+    kind: { requirement: 'Requirement', decision: 'Decision', plan: 'Plan' },
+    priority: 'Priority',
+    priorities: PRIORITY_EN,
+    status: 'Status',
+    unset: 'not set',
+    relations: 'Relation type',
+    citations: 'Citations',
+    show: 'Show',
+    external: 'External nodes',
+    incoming: 'Incoming relations',
+    reset: 'Reset',
+  },
+  warnings: {
+    button: (n) => (n === 1 ? '1 warning' : `${n} warnings`),
+    title: 'Warnings',
+    none: 'No warnings',
+    project: 'Project',
+    line: (n) => `line ${n}`,
+    kinds: {
+      'titolo-non-riconosciuto': (p) =>
+        `"${p.heading}" is not the heading of ${p.expected === 'adr' ? 'a numbered ADR' : 'a requirement'}: the section is ignored`,
+      'titolo-mancante': (p) => `The file of ${p.id} has no level-1 heading`,
+      'numero-diverso': (p) =>
+        `The heading says ${p.title}, the file name ${p.file}: ${p.file} applies`,
+      'titolo-livello-1-in-piu': (p) =>
+        `Extra level-1 heading ("${p.heading}"): it is treated as a level-2 heading`,
+      'figlio-fuori-dal-file': (p) =>
+        `${p.id} is not a descendant of ${p.file}, which names the file`,
+      'valore-non-riconosciuto': (p) =>
+        `Unrecognized ${p.attribute === 'status' ? 'status' : 'priority'}: "${p.value}"`,
+      'requisito-duplicato': (p) => duplicateEn(p.id, p.first),
+      'adr-duplicato': (p) => duplicateEn(p.id, p.first),
+      'piano-duplicato': (p) => duplicateEn(p.id, p.first),
+      'decisione-duplicata': (p) => duplicateEn(p.id, undefined),
+      'elenco-non-continuo': (p) =>
+        `The numbered list does not continue the decision numbering (after D${p.after}): its items are not decisions`,
+      'requisiti-mancanti': () => 'No requirements found in the specification folder',
+      'adr-mancanti': () => 'No ADRs found in the specification folder',
+      'riferimento-non-risolto': (p) => `${p.target} does not exist: the reference is unresolved`,
+      'codifica-non-valida': () =>
+        'The file contains invalid UTF-8 sequences: the characters were replaced',
+      'file-non-leggibile': (p) => `The file cannot be read: ${p.reason}`,
+      'errore-interno': (p) => `Internal error while reading the document: ${p.reason}`,
+    },
+    reasons: {
+      EACCES: 'permission denied',
+      EPERM: 'permission denied',
+      ENOENT: 'the file no longer exists',
+      EISDIR: 'it is a folder',
+    },
+  },
   files: {
     filter: 'Filter files',
     empty: 'No files',
@@ -184,11 +445,23 @@ const EN: Messages = {
       raffina: 'Refines',
       sostituisce: 'Supersedes',
       'sostituito-da': 'Superseded by',
+      citazione: 'Citation',
     },
   },
 };
 
 export const MESSAGES: Record<Lang, Messages> = { it: IT, en: EN };
+
+/** Il testo di un avviso nella lingua dei testi `t` (Requisiti 14 e 18). */
+export function warningText(w: Warning, t: Messages): string {
+  if (w.kind === 'file-non-leggibile') {
+    return t.warnings.kinds[w.kind]({
+      reason: t.warnings.reasons[w.params.reason] ?? w.params.reason,
+    });
+  }
+  const text = t.warnings.kinds[w.kind] as (p: Warning['params']) => string;
+  return text(w.params);
+}
 
 const STORAGE_KEY = 'visualspec.lang';
 

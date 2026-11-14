@@ -5,6 +5,8 @@ const PORT = 4799;
 /** Il server sul grafo sintetico del Requisito 16, per la misura delle prestazioni (e2e/prestazioni.spec.ts). */
 export const SYNTHETIC = `http://127.0.0.1:4798`;
 export const TOKEN = 'token-e2e';
+/** Il server su un piccolo progetto con avvisi (e2e/avvisi), per l'elenco degli avvisi (Requisito 14). */
+export const WARNINGS = `http://127.0.0.1:4797`;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -15,6 +17,12 @@ export default defineConfig({
     {
       command: `node packages/server/dist/visualspec.mjs spec --port ${PORT} --no-open`,
       url: `http://127.0.0.1:${PORT}/?token=${TOKEN}`,
+      env: { VISUALSPEC_TOKEN: TOKEN },
+      reuseExistingServer: false,
+    },
+    {
+      command: `node packages/server/dist/visualspec.mjs e2e/avvisi --port 4797 --no-open`,
+      url: `${WARNINGS}/?token=${TOKEN}`,
       env: { VISUALSPEC_TOKEN: TOKEN },
       reuseExistingServer: false,
     },

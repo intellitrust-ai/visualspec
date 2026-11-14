@@ -55,7 +55,7 @@ test('selezionando un nodo si evidenziano quelli collegati', async ({ page }) =>
   await expect(node(page, 'ADR-004/D2')).toHaveClass(/vs-selected/);
   await expect(node(page, 'ADR-004')).toHaveClass(/vs-related/);
   await expect(node(page, 'ADR-004/D5')).toHaveClass(/vs-dim/);
-  await expect(page.getByTestId('selection')).toContainText('ADR-004/D2');
+  await expect(page.getByTestId('detail')).toContainText('ADR-004/D2');
 });
 
 test("la vista d'insieme sceglie quali elementi contiene", async ({ page }) => {
@@ -76,7 +76,10 @@ test('il selettore Grafo / Documento passa alla vista documento e torna al grafo
   await ready(page, 'Req-1');
   await page.getByText('Documento', { exact: true }).click();
   await expect(page).toHaveURL(/mode=document/);
-  await expect(page.locator('code', { hasText: 'REQ-01-lettura-dei-requisiti.md' })).toBeVisible();
+  await expect(page.getByTestId('document')).toHaveAttribute(
+    'data-path',
+    'requirements/REQ-01-lettura-dei-requisiti.md',
+  );
   await page.getByText('Grafo', { exact: true }).click();
   await ready(page, 'Req-1');
 });
@@ -94,7 +97,7 @@ test('il nodo centrato arrivando da un nodo esterno è anche la selezione del gu
   await node(page, 'Req-15').click();
   await ready(page, 'Req-15');
   await expect(node(page, 'Req-15')).toHaveClass(/vs-selected/);
-  await expect(page.getByTestId('selection')).toContainText('Req-15');
+  await expect(page.getByTestId('detail')).toContainText('Req-15');
 });
 
 test("sulla stessa vista, un luogo senza elemento toglie la selezione e Indietro ritrova l'inquadratura", async ({
@@ -111,7 +114,7 @@ test("sulla stessa vista, un luogo senza elemento toglie la selezione e Indietro
   await entry(page, 'Requisiti').click();
   await expect(page).not.toHaveURL(/focus=/);
   await expect(node(page, 'Req-15')).not.toHaveClass(/vs-selected/);
-  await expect(page.getByTestId('selection')).toHaveCount(0);
+  await expect(page.getByTestId('detail')).toHaveCount(0);
   await page.getByRole('button', { name: 'Adatta' }).click();
   expect(await transform(page)).not.toBe(zoomed);
 

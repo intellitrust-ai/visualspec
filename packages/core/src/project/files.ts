@@ -1,5 +1,6 @@
 import type { FileElement, FileEntry, FilesResponse } from '@visualspec/protocol';
 import type { Element } from '../read/types';
+import { CITATION, KNOWN_TYPES } from '../resolve/relation-types';
 import type { ResolvedProject } from '../resolve/types';
 import { COLLECTION_VIEWS, viewIds, viewOf } from './views';
 
@@ -63,5 +64,20 @@ export function fileList(project: ResolvedProject): FilesResponse {
     views: viewIds(project).filter((v) => COLLECTION_VIEWS.includes(v)),
     files,
     warnings: warningsOf.get('') ?? [],
+    relationTypes: relationTypes(project),
   };
+}
+
+/** I tipi delle relazioni del progetto, citazioni escluse: prima i tipi noti nel loro ordine, poi gli altri per nome. */
+function relationTypes(project: ResolvedProject): FilesResponse['relationTypes'] {
+  const known = new Map(KNOWN_TYPES.map((t, i) => [t, i]));
+  const types = new Map<string, string>();
+  for (const r of project.relations) if (r.type !== CITATION) types.set(r.type, r.label);
+  return [...types]
+    .map(([type, label]) => ({ type, label }))
+    .sort(
+      (a, b) =>
+        (known.get(a.type) ?? known.size) - (known.get(b.type) ?? known.size) ||
+        a.label.localeCompare(b.label, 'it'),
+    );
 }

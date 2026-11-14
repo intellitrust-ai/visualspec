@@ -88,6 +88,8 @@ export class GraphView {
    * vista a cui il luogo si riferisce.
    */
   readonly place = input<ShowOptions>({});
+  /** Gli elementi trovati dalla ricerca, evidenziati nella vista (Requisito 11). */
+  readonly matches = input<ReadonlySet<string>>(new Set());
 
   readonly selected = output<string | null>();
   readonly openNode = output<ViewNode>();
@@ -100,36 +102,49 @@ export class GraphView {
   private diagram: Diagram | undefined;
   private shown: View | undefined;
   private shownText: NotationText | undefined;
+  private shownPlace: ShowOptions | undefined;
 
   constructor() {
     afterRenderEffect(() => {
       const view = this.view();
       const place = this.place();
       const text = this.t().notation;
-      const diagram = (this.diagram ??= new Diagram(
-        this.canvas().nativeElement,
-        this.engine,
-        { select: (id) => this.selected.emit(id), open: (n) => this.openNode.emit(n) },
-        canvasMeasure(),
-      ));
+      const diagram = this.create();
       if (view === this.shown && text === this.shownText) {
         // Stessa vista, altro luogo: senza ricalcolare il layout.
-        diagram.apply(place);
+        if (place !== this.shownPlace) diagram.apply(place);
+        this.shownPlace = place;
         return;
       }
-      // Cambiando lingua le etichette cambiano larghezza e il layout si ricalcola, con la stessa inquadratura e
-      // la stessa selezione (Requisito 18).
-      const options: ShowOptions =
-        view === this.shown ? relabel(diagram.viewport(), diagram.selection()) : place;
+      // La stessa vista ricevuta di nuovo con altri filtri (Requisito 11), o con le etichette in un'altra lingua
+      // (Requisito 18): il layout si ricalcola con la stessa inquadratura e la stessa selezione.
+      const again = view.id === this.shown?.id && place === this.shownPlace;
+      const options: ShowOptions = again ? relabel(diagram.viewport(), diagram.selection()) : place;
       this.shown = view;
       this.shownText = text;
+      this.shownPlace = place;
       this.layoutError.set(false);
       diagram.show(view, options, text).catch((e: unknown) => {
         console.error('Layout della vista non riuscito', e);
         if (this.shown === view) this.layoutError.set(true);
       });
     });
+    afterRenderEffect(() => this.create().mark(this.matches()));
     inject(DestroyRef).onDestroy(() => this.diagram?.destroy());
+  }
+
+  /** Seleziona un nodo, o nessuno (es. chiudendo il pannello di dettaglio). */
+  select(id: string | null): void {
+    this.diagram?.select(id);
+  }
+
+  private create(): Diagram {
+    return (this.diagram ??= new Diagram(
+      this.canvas().nativeElement,
+      this.engine,
+      { select: (id) => this.selected.emit(id), open: (n) => this.openNode.emit(n) },
+      canvasMeasure(),
+    ));
   }
 
   /** L'inquadratura attuale, da salvare prima di lasciare la vista. */

@@ -1,0 +1,66 @@
+import { httpResource } from '@angular/common/http';
+import { Injectable, computed, effect, signal } from '@angular/core';
+import type { SearchResponse, SearchResult } from '@visualspec/protocol';
+
+/** Attesa dopo l'ultimo tasto prima di cercare. */
+const DEBOUNCE_MS = 200;
+
+/**
+ * La ricerca testuale su tutto il progetto (Requisito 11). I risultati restano finché il testo cercato non cambia:
+ * la vista grafica e l'elenco dei file li evidenziano.
+ */
+@Injectable({ providedIn: 'root' })
+export class Search {
+  /** Il testo scritto nella casella. */
+  readonly query = signal('');
+  /** Il testo cercato: quello scritto, quando si smette di scrivere. */
+  private readonly searched = signal('');
+
+  private readonly resource = httpResource<SearchResponse>(() => {
+    const q = this.searched();
+    return q ? { url: '/api/search', params: { q } } : undefined;
+  });
+
+  readonly loading = computed(() => !!this.searched() && this.resource.isLoading());
+  readonly results = computed<SearchResult[]>(() => {
+    const q = this.searched();
+    if (!q || !this.resource.hasValue()) return [];
+    const r = this.resource.value();
+    return r.query === q ? r.results : [];
+  });
+  /** Gli elementi trovati, da evidenziare nella vista grafica. */
+  readonly ids = computed<ReadonlySet<string>>(() => new Set(this.results().map((r) => r.id)));
+  /** I file che contengono risultati e gli ADR trovati o con decisioni trovate, per l'elenco dei file. */
+  readonly places = computed(() => matchedPlaces(this.results()));
+
+  constructor() {
+    effect((onCleanup) => {
+      const q = this.query().trim();
+      if (!q) {
+        this.searched.set('');
+        return;
+      }
+      const timer = setTimeout(() => this.searched.set(q), DEBOUNCE_MS);
+      onCleanup(() => clearTimeout(timer));
+    });
+  }
+
+  clear(): void {
+    this.query.set('');
+  }
+}
+
+/** I percorsi dei file e gli ADR (anche quelli di `decisions.md`) che contengono risultati. */
+export function matchedPlaces(results: readonly SearchResult[]): {
+  paths: ReadonlySet<string>;
+  adrs: ReadonlySet<string>;
+} {
+  const paths = new Set<string>();
+  const adrs = new Set<string>();
+  for (const r of results) {
+    paths.add(r.path);
+    if (r.kind === 'adr') adrs.add(r.id);
+    if (r.kind === 'decision') adrs.add(r.id.slice(0, r.id.indexOf('/')));
+  }
+  return { paths, adrs };
+}

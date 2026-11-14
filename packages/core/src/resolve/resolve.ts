@@ -46,7 +46,7 @@ export function resolveProject(read: ProjectRead): ResolvedProject {
       });
       warnings.push({
         kind: 'riferimento-non-risolto',
-        message: `${target} non esiste: il riferimento non è risolto`,
+        params: { target },
         path: from.path,
         line: ref.line,
         element: from.id,

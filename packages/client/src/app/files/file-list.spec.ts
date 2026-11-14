@@ -8,6 +8,7 @@ import { fileTree } from './file-tree';
 const files: FilesResponse = {
   views: [],
   warnings: [],
+  relationTypes: [],
   files: [
     {
       path: 'decisions.md',

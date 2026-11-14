@@ -3,8 +3,9 @@ import type { View } from '@visualspec/protocol';
 import { SYNTHETIC, TOKEN } from '../playwright.config';
 
 /**
- * Controllo delle prestazioni della tappa 4 di PLAN-1 (Requisito 16; ADR-003 D2, ADR-005 D3): si trascina il nodo
- * più collegato del grafo sintetico (300 requisiti, 50 ADR) nella vista d'insieme e si contano i fotogrammi.
+ * Controllo delle prestazioni delle tappe 4 e 5 di PLAN-1 (Requisito 16; ADR-003 D2, ADR-005 D3): si trascina il nodo
+ * più collegato del grafo sintetico (300 requisiti, 50 ADR) nella vista d'insieme, con il nodo selezionato e il suo
+ * pannello di dettaglio aperto, e si contano i fotogrammi.
  * L'obiettivo è 60 al secondo; la soglia del test è più bassa per tollerare macchine lente, e si può cambiare con
  * VISUALSPEC_MIN_FPS. La misura è riportata nelle annotazioni del test.
  */
@@ -26,6 +27,8 @@ test('trascinare il nodo più collegato del grafo grande resta fluido', async ({
   const graph = page.getByTestId('graph');
   await expect(graph).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
   const firstDraw = performance.now() - start;
+  // Il nodo arriva selezionato: il pannello di dettaglio è aperto durante il trascinamento.
+  await expect(page.getByTestId('detail')).toContainText(hub);
 
   const box = (await page.locator(`[model-id="${hub}"]`).boundingBox())!;
   const x = box.x + 20;

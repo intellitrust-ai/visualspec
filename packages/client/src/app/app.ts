@@ -1,4 +1,4 @@
-import { httpResource, type HttpResourceRef } from '@angular/common/http';
+import { HttpClient, httpResource, type HttpResourceRef } from '@angular/common/http';
 import {
   Component,
   computed,
@@ -9,11 +9,14 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  ElementDetail,
   FilesResponse,
   HealthResponse,
   ProjectInfo,
+  SearchResult,
   View,
   ViewNode,
+  Warning,
 } from '@visualspec/protocol';
 import { HlmAlert } from '@spartan-ng/helm/alert';
 import { HlmBadge } from '@spartan-ng/helm/badge';
@@ -21,8 +24,13 @@ import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmSpinner } from '@spartan-ng/helm/spinner';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
+import { firstValueFrom } from 'rxjs';
+import { DetailPanel, type DetailTarget } from './detail/detail-panel';
+import { DocumentView, type DocumentPlace } from './document/document-view';
 import { FileList } from './files/file-list';
-import { documentOf, fileTree, nodeForPlace } from './files/file-tree';
+import { allNodes, documentOf, fileTree, nodeForPlace } from './files/file-tree';
+import { FilterPanel } from './filters/filter-panel';
+import { ViewFilters, filterParams } from './filters/filters';
 import { GraphView } from './graph/graph-view';
 import { I18n, LANGS, type Lang } from './i18n';
 import type { ShowOptions } from './graph/diagram';
@@ -34,16 +42,44 @@ import {
   type Place,
 } from './navigation';
 import { FolderPicker } from './project/folder-picker';
+import { Search } from './search/search';
+import { SearchBox } from './search/search-box';
+import { WarningList } from './warnings/warning-list';
 
 /** Il valore di una risorsa, `undefined` mentre carica o se la richiesta è fallita (`value()` lancia un errore). */
 export const valueOf = <T>(r: HttpResourceRef<T | undefined>) =>
   computed(() => (r.hasValue() ? r.value() : undefined));
 
-/** Il guscio dell'applicazione (Requisito 4): elenco dei file a sinistra, vista scelta a destra. */
+/** Le viste di raccolta: le altre viste hanno l'identificatore dell'elemento principale del loro documento. */
+const COLLECTIONS = new Set(['all', 'requirements', 'decisions', 'plans']);
+
+/** Gli avvisi che indicano un duplicato: l'elemento che nominano è l'altro, quello che vale. */
+const DUPLICATES = new Set<Warning['kind']>([
+  'requisito-duplicato',
+  'adr-duplicato',
+  'piano-duplicato',
+  'decisione-duplicata',
+]);
+
+interface ViewRequest {
+  url: string;
+  params: Record<string, string>;
+}
+
+const sameRequest = (a: ViewRequest | undefined, b: ViewRequest | undefined) =>
+  a === b || (!!a && !!b && JSON.stringify(a) === JSON.stringify(b));
+
+/**
+ * Il guscio dell'applicazione (Requisito 4): ricerca e avvisi in alto, elenco dei file a sinistra, vista scelta al
+ * centro e, nella vista grafica, il dettaglio dell'elemento selezionato a destra.
+ */
 @Component({
   selector: 'app-root',
   imports: [
+    DetailPanel,
+    DocumentView,
     FileList,
+    FilterPanel,
     FolderPicker,
     GraphView,
     HlmAlert,
@@ -52,6 +88,8 @@ export const valueOf = <T>(r: HttpResourceRef<T | undefined>) =>
     HlmCheckbox,
     HlmSpinner,
     HlmToggleGroupImports,
+    SearchBox,
+    WarningList,
   ],
   templateUrl: './app.html',
   styleUrl: './app.css',
@@ -59,6 +97,9 @@ export const valueOf = <T>(r: HttpResourceRef<T | undefined>) =>
 export class App {
   protected readonly nav = inject(Navigation);
   protected readonly i18n = inject(I18n);
+  protected readonly search = inject(Search);
+  private readonly filters = inject(ViewFilters);
+  private readonly http = inject(HttpClient);
   protected readonly t = this.i18n.t;
   protected readonly langs = LANGS.map((value) => ({ value, label: value.toUpperCase() }));
 
@@ -69,7 +110,7 @@ export class App {
   protected readonly files = httpResource<FilesResponse>(() =>
     this.info()?.folder ? '/api/files' : undefined,
   );
-  private readonly filesValue = valueOf(this.files);
+  protected readonly filesValue = valueOf(this.files);
   protected readonly tree = computed(() => {
     const files = this.filesValue();
     return files ? fileTree(files, this.info()?.specRoot ?? '', this.t().views) : [];
@@ -84,13 +125,29 @@ export class App {
     const p = this.place();
     return p?.path ?? (p?.view ? documentOf(this.tree(), p.view) : undefined);
   });
-
-  private readonly viewResource = httpResource<View>(() => {
+  protected readonly isDiagram = computed(() => !!this.documentPath()?.endsWith('.mermaid'));
+  /** Dove portare la vista documento: cambia solo con il luogo, così ogni visita si raggiunge una volta. */
+  protected readonly documentPlace = computed<DocumentPlace>(() => {
     const p = this.place();
-    if (!p || p.mode !== 'graph' || !p.view || !this.info()?.folder) return undefined;
-    const params = p.view === 'all' ? overviewParams(p.overview ?? ALL_OVERVIEW) : {};
-    return { url: '/api/view', params: { id: p.view, ...params } };
+    return { ...(p?.focus ? { focus: p.focus } : {}), ...(p?.line ? { line: p.line } : {}) };
   });
+
+  /**
+   * La richiesta della vista: cambia solo se cambiano la vista, le opzioni della vista d'insieme o i filtri, non
+   * l'elemento centrato, così spostarsi nella stessa vista non la ricalcola.
+   */
+  private readonly viewRequest = computed<ViewRequest | undefined>(
+    () => {
+      const p = this.place();
+      if (!p || p.mode !== 'graph' || !p.view || !this.info()?.folder) return undefined;
+      const overview = p.view === 'all' ? overviewParams(p.overview ?? ALL_OVERVIEW) : {};
+      const types = (this.filesValue()?.relationTypes ?? []).map((r) => r.type);
+      const filters = filterParams(this.filters.state(), types);
+      return { url: '/api/view', params: { id: p.view, ...overview, ...filters } };
+    },
+    { equal: sameRequest },
+  );
+  private readonly viewResource = httpResource<View>(() => this.viewRequest());
   private readonly viewValue = valueOf(this.viewResource);
   /**
    * L'ultima vista ricevuta: resta disegnata mentre arriva la successiva, ma non se la richiesta fallisce (si vedrebbe
@@ -102,7 +159,8 @@ export class App {
   });
   /**
    * Dove portare la vista grafica: elemento e inquadratura del luogo attuale. Mentre la vista del luogo nuovo carica,
-   * resta il valore precedente, così il luogo nuovo non si applica alla vista vecchia ancora disegnata.
+   * resta il valore precedente, così il luogo nuovo non si applica alla vista vecchia ancora disegnata. Per lo stesso
+   * luogo resta lo stesso oggetto: la vista grafica riconosce così una vista ricevuta di nuovo (es. con altri filtri).
    */
   protected readonly graphPlace = linkedSignal<
     { loading: boolean; place: Place | undefined; viewport: ShowOptions['viewport'] },
@@ -113,20 +171,25 @@ export class App {
       place: this.place(),
       viewport: this.nav.viewport(),
     }),
-    computation: ({ loading, place, viewport }, previous) =>
-      loading && previous
-        ? previous.value
-        : { ...(place?.focus ? { focus: place.focus } : {}), ...(viewport ? { viewport } : {}) },
+    computation: ({ loading, place, viewport }, previous) => {
+      const reached = this.graphPlaceFor;
+      if (
+        previous &&
+        (loading || (!!reached && reached.place === place && reached.viewport === viewport))
+      )
+        return previous.value;
+      this.graphPlaceFor = { place, viewport };
+      return { ...(place?.focus ? { focus: place.focus } : {}), ...(viewport ? { viewport } : {}) };
+    },
   });
+  /** Il luogo e l'inquadratura da cui è stato calcolato `graphPlace`. */
+  private graphPlaceFor:
+    { place: Place | undefined; viewport: ShowOptions['viewport'] } | undefined;
   protected readonly viewLoading = this.viewResource.isLoading;
   protected readonly viewError = computed(() => (this.viewResource.error() ? true : false));
 
-  /** L'elemento selezionato nella vista grafica (il pannello di dettaglio arriva con la tappa 5). */
+  /** L'elemento selezionato nella vista grafica, di cui si mostra il dettaglio (Requisito 10). */
   protected readonly selected = signal<string | null>(null);
-  protected readonly selectedNode = computed(() => {
-    const id = this.selected();
-    return id ? this.view()?.nodes.find((n) => n.id === id) : undefined;
-  });
 
   protected readonly modes = computed(() => [
     { label: this.t().modes.graph, value: 'graph' },
@@ -142,6 +205,7 @@ export class App {
   protected readonly allOverview = ALL_OVERVIEW;
 
   private readonly graph = viewChild(GraphView);
+  private readonly documentView = viewChild(DocumentView);
 
   constructor() {
     // Senza un luogo nell'indirizzo si apre la vista dei requisiti, o la vista d'insieme se non ci sono requisiti.
@@ -157,8 +221,7 @@ export class App {
         });
     });
     effect(() => {
-      this.view();
-      this.selected.set(null);
+      if (this.place()?.mode !== 'graph') this.selected.set(null);
     });
   }
 
@@ -171,13 +234,108 @@ export class App {
     this.open({ mode: 'graph', view: node.view, focus: node.id });
   }
 
+  /**
+   * Un elemento nominato nel pannello di dettaglio: se è un nodo della vista lo si centra lì, altrimenti si apre la
+   * vista del suo documento (Requisito 10).
+   */
+  protected relate(target: DetailTarget): void {
+    const p = this.place();
+    const node = this.view()?.nodes.find((n) => n.id === target.id);
+    if (p && node && !node.external) this.open({ ...p, focus: target.id });
+    else void this.goToElement(target.id, 'graph', target.view ?? node?.view);
+  }
+
+  /** Il documento che contiene l'elemento del pannello, dal punto in cui inizia (Requisito 10). */
+  protected openDocumentOf(d: ElementDetail): void {
+    this.open({ mode: 'document', view: d.view, path: d.path, focus: d.id });
+  }
+
+  /** Un link a un altro file del progetto: la sua vista documento (Requisito 4.3). */
+  protected openFile(path: string): void {
+    const node = [...allNodes(this.tree())].find(
+      (n) => n.data.kind === 'file' && n.data.place?.path === path,
+    );
+    const view = node?.data.place?.view;
+    this.open({ mode: 'document', path, ...(view ? { view } : {}) });
+  }
+
+  protected openResult(r: SearchResult): void {
+    this.open({ mode: 'graph', view: r.view, path: r.path, focus: r.id });
+  }
+
+  /**
+   * Un avviso porta all'elemento coinvolto (Requisito 14); un avviso senza elemento, o su un duplicato, porta al punto
+   * del documento in cui si trova.
+   */
+  protected async openWarning(w: Warning): Promise<void> {
+    if (w.element && !DUPLICATES.has(w.kind)) {
+      if (await this.goToElement(w.element, 'graph')) return;
+    }
+    if (!w.path) return;
+    const node = [...allNodes(this.tree())].find(
+      (n) => n.data.kind === 'file' && n.data.place?.path === w.path,
+    );
+    const view = node?.data.place?.view;
+    this.open({
+      mode: 'document',
+      path: w.path,
+      ...(view ? { view } : {}),
+      ...(w.line ? { line: w.line } : {}),
+    });
+  }
+
+  /**
+   * Va a un elemento nella vista grafica o nella vista documento del suo documento. Se la vista non è nota la chiede
+   * al server; restituisce `false` se l'elemento non esiste.
+   */
+  protected async goToElement(id: string, mode: Place['mode'], view?: string): Promise<boolean> {
+    if (mode === 'graph' && view) {
+      this.open({ mode, view, focus: id });
+      return true;
+    }
+    let d: ElementDetail;
+    try {
+      d = await firstValueFrom(this.http.get<ElementDetail>('/api/element', { params: { id } }));
+    } catch {
+      return false;
+    }
+    this.open({ mode, view: d.view, path: d.path, focus: id });
+    return true;
+  }
+
+  /** Chiudendo il pannello di dettaglio si toglie la selezione. */
+  protected closeDetail(): void {
+    this.graph()?.select(null);
+  }
+
+  /**
+   * Il selettore Grafo / Documento passa dall'elemento selezionato allo stesso elemento nell'altra vista (Requisito
+   * 4.3): dal grafo, all'elemento selezionato o a quello della vista; dal documento, all'elemento che si sta leggendo.
+   */
   protected setMode(value: unknown): void {
     if (value !== 'graph' && value !== 'document') return;
     const mode: Place['mode'] = value;
     const p = this.place();
-    const path = this.documentPath();
     if (!p || p.mode === mode) return;
-    this.open({ ...p, mode, ...(path ? { path } : {}) });
+    const focus =
+      mode === 'document'
+        ? (this.selected() ?? (p.view && !COLLECTIONS.has(p.view) ? p.view : undefined))
+        : this.documentView()?.currentElement();
+    if (focus) {
+      void this.goToElement(focus, mode).then((ok) => {
+        if (!ok) this.switchMode(mode);
+      });
+    } else this.switchMode(mode);
+  }
+
+  private switchMode(mode: Place['mode']): void {
+    const p = this.place();
+    const path = this.documentPath();
+    if (!p) return;
+    const next: Place = { ...p, mode, ...(path ? { path } : {}) };
+    delete next.focus;
+    delete next.line;
+    this.open(next);
   }
 
   protected setOverview(key: keyof OverviewOptions, value: boolean): void {

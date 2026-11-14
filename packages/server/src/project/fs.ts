@@ -66,7 +66,7 @@ export async function listFiles(folder: string): Promise<ListedFile[]> {
 
 /**
  * Testo di un file elencato da `listFiles`, in UTF-8 (ADR-006 D4): il BOM iniziale si toglie, le sequenze non valide
- * si sostituiscono e il file viene segnalato. Un file che non si legge non è un errore: resta con il motivo.
+ * si sostituiscono e il file viene segnalato. Un file che non si legge non è un errore: resta con il codice dell'errore, che il client traduce.
  */
 export async function readText(file: ListedFile): Promise<ProjectFile> {
   let bytes: Buffer;
@@ -74,7 +74,7 @@ export async function readText(file: ListedFile): Promise<ProjectFile> {
     bytes = await readFile(file.disk);
   } catch (e) {
     const code = (e as NodeJS.ErrnoException).code ?? '';
-    return { path: file.path, unreadable: REASONS[code] ?? (code || (e as Error).message) };
+    return { path: file.path, unreadable: code || (e as Error).message };
   }
   try {
     return { path: file.path, text: new TextDecoder('utf-8', { fatal: true }).decode(bytes) };
@@ -82,13 +82,6 @@ export async function readText(file: ListedFile): Promise<ProjectFile> {
     return { path: file.path, text: new TextDecoder('utf-8').decode(bytes), invalidEncoding: true };
   }
 }
-
-const REASONS: Record<string, string> = {
-  EACCES: 'permesso negato',
-  EPERM: 'permesso negato',
-  ENOENT: 'il file non esiste più',
-  EISDIR: 'è una cartella',
-};
 
 /** Il percorso sul disco di un file del progetto; errore se è fuori dal progetto, anche tramite collegamenti. */
 export async function safePath(folder: string, path: string): Promise<string> {

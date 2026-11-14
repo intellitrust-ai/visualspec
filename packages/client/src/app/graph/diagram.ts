@@ -42,10 +42,13 @@ export class Diagram {
   private readonly paper: dia.Paper;
   private nodes = new Map<string, ViewNode>();
   private selected: string | null = null;
+  private matched: ReadonlySet<string> = new Set();
   private request = 0;
   private pan: { x: number; y: number; tx: number; ty: number } | undefined;
   private drag: { id: string; moved: boolean } | undefined;
   private readonly onWheel = (e: WheelEvent) => this.wheel(e);
+  private readonly resizes: ResizeObserver | undefined;
+  private size = { width: 0, height: 0 };
 
   constructor(
     private readonly host: HTMLElement,
@@ -90,6 +93,11 @@ export class Diagram {
     });
     this.paper.on('blank:pointerup', () => (this.pan = undefined));
     host.addEventListener('wheel', this.onWheel, { passive: false });
+    this.size = { width: host.clientWidth, height: host.clientHeight };
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizes = new ResizeObserver(() => this.resized());
+      this.resizes.observe(host);
+    }
   }
 
   /**
@@ -136,6 +144,7 @@ export class Diagram {
     this.paper.freeze();
     this.graph.resetCells(cells);
     this.paper.unfreeze();
+    this.mark(this.matched);
 
     this.place(options, true);
     this.host.dataset['view'] = view.id;
@@ -184,6 +193,19 @@ export class Diagram {
       el.classList.toggle('vs-related', !!cell && on && id !== this.selected);
       el.classList.toggle('vs-dim', !!cell && !on);
     }
+  }
+
+  /** Evidenzia i nodi trovati dalla ricerca (Requisito 11), anche nelle viste disegnate dopo. */
+  mark(ids: ReadonlySet<string>): void {
+    this.matched = ids;
+    for (const c of this.graph.getElements()) {
+      this.paper.findViewByModel(c)?.el.classList.toggle('vs-match', ids.has(String(c.id)));
+    }
+  }
+
+  /** Seleziona un nodo, o nessuno, come con un clic: il guscio riceve la selezione. */
+  select(id: string | null): void {
+    this.choose(id);
   }
 
   /** Porta un nodo al centro della vista. */
@@ -236,10 +258,32 @@ export class Diagram {
   destroy(): void {
     this.request++;
     this.host.removeEventListener('wheel', this.onWheel);
+    this.resizes?.disconnect();
     this.paper.remove();
   }
 
   // ---------- interazioni
+
+  /**
+   * La tela cambia dimensione, ad esempio quando si apre il pannello di dettaglio: la vista resta centrata sullo
+   * stesso punto, e il nodo selezionato resta visibile.
+   */
+  private resized(): void {
+    const width = this.host.clientWidth;
+    const height = this.host.clientHeight;
+    const before = this.size;
+    this.size = { width, height };
+    // La prima misura, o una tela nascosta: non c'è un centro da mantenere.
+    if (!before.width || !before.height || !width || !height) return;
+    const { tx, ty } = this.paper.translate();
+    this.paper.translate(tx + (width - before.width) / 2, ty + (height - before.height) / 2);
+    const cell = this.selected ? this.graph.getCell(this.selected) : undefined;
+    if (!cell?.isElement()) return;
+    const box = this.paper.localToPaperRect(cell.getBBox());
+    if (box.x < 0 || box.y < 0 || box.x + box.width > width || box.y + box.height > height) {
+      this.center(String(cell.id));
+    }
+  }
 
   private click(id: string): void {
     const node = this.nodes.get(id);

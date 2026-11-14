@@ -139,9 +139,22 @@ describe('documento in HTML (Requisito 4.3; ADR-006 D1 e D2)', () => {
 
   it('marca il titolo che apre ogni elemento, per passare dalla vista grafica al documento', () => {
     const { html } = doc('spec/requirements.md');
-    expect(html).toContain('<h2 data-element="Req-1">');
-    expect(html).toContain('<h2 data-element="Req-1.1">');
-    expect(doc('spec/adr/ADR-001-token.md').html).toContain('<h3 data-element="ADR-001/D2">');
+    expect(html).toContain('<h2 data-element="Req-1" data-line="3">');
+    expect(html).toContain('<h2 data-element="Req-1.1" data-line="11">');
+    expect(doc('spec/adr/ADR-001-token.md').html).toContain(
+      '<h3 data-element="ADR-001/D2" data-line="14">',
+    );
+  });
+
+  it('segna la riga dei blocchi di primo livello, per arrivare nel documento da un avviso', () => {
+    const { html } = doc('spec/requirements.md');
+    expect(html).toContain('<h1 data-line="1">Requisiti</h1>');
+    expect(html).toContain('<ul data-line="4">\n<li><strong>');
+    expect(html).toContain('<p data-line="7">Vedi');
+    // Nel pannello di dettaglio le righe non servono.
+    expect(elementDetail(project, 'Req-1', text('spec/requirements.md'))!.html).not.toContain(
+      'data-line',
+    );
   });
 
   it("`Dn` indica una decisione dell'ADR che contiene il testo, anche in decisions.md", () => {
@@ -153,8 +166,10 @@ describe('documento in HTML (Requisito 4.3; ADR-006 D1 e D2)', () => {
     const d = doc('spec/adr/ADR-001-token.md');
     const blocks = findDiagramBlocks(text('spec/adr/ADR-001-token.md'));
     expect(d.diagrams).toEqual(blocks.map(({ index, code }) => ({ index, code })));
-    expect(d.html).toContain('<div class="vs-diagram" data-diagram="0"><pre><code>graph LR');
-    expect(d.html).toContain('<div class="vs-diagram" data-diagram="1">');
+    expect(d.html).toContain(
+      '<div class="vs-diagram" data-diagram="0" data-line="9"><pre><code>graph LR',
+    );
+    expect(d.html).toContain('<div class="vs-diagram" data-diagram="1" data-line="17">');
   });
 
   it('solo i documenti markdown del progetto si rendono', () => {
@@ -258,6 +273,22 @@ describe('dettaglio di un elemento (Requisito 10)', () => {
 describe('elenco dei file (Requisito 4)', () => {
   const list = fileList(project);
   const entry = (path: string) => list.files.find((f) => f.path === path)!;
+
+  it('i tipi di relazione del progetto, per il filtro: prima i noti, senza le citazioni', () => {
+    const p = resolveProject(
+      readProject([
+        {
+          path: 'spec/requirements.md',
+          text: '# R\n\n## Requisito 1 - A\n- **Verifica:** Req-2\n- **Deriva da:** Req-2\n- **Correlato:** Req-2\n\nCita Req-2.\n\n## Requisito 2 - B\n',
+        },
+      ]),
+    );
+    expect(fileList(p).relationTypes).toEqual([
+      { type: 'correlato', label: 'Correlato' },
+      { type: 'deriva-da', label: 'Deriva da' },
+      { type: 'verifica', label: 'Verifica' },
+    ]);
+  });
 
   it('in cima le viste di raccolta; i file con titolo, stato e vista', () => {
     expect(list.views).toEqual(['all', 'requirements', 'decisions']);

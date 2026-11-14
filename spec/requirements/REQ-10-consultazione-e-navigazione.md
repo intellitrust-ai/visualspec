@@ -1,6 +1,6 @@
 # Requisito 10 - L'utente può consultare il contenuto di un elemento e navigare tra gli elementi collegati
 - **Priorità:** alta
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 La proposal indica come problema la difficoltà di leggere documenti lunghi e di navigare tra gli elementi.
 - Selezionando un nodo si apre un pannello di dettaglio con il testo completo dell'elemento reso in markdown,

@@ -3,7 +3,17 @@
   @if (info()?.name; as name) {
     <span class="project" [title]="info()?.folder ?? ''">{{ name }}</span>
   }
+  @if (info()?.folder) {
+    <app-search-box class="search" (choose)="openResult($event)" />
+  }
   <span class="spacer"></span>
+  @if (info()?.folder && filesValue(); as files) {
+    <app-warning-list
+      [files]="files"
+      [specRoot]="info()?.specRoot ?? ''"
+      (choose)="openWarning($event)"
+    />
+  }
   <hlm-toggle-group
     class="lang"
     type="single"
@@ -30,7 +40,12 @@
   } @else {
     <div class="body">
       <aside class="files">
-        <app-file-list [nodes]="tree()" [selected]="entryNode()" (open)="open($event)" />
+        <app-file-list
+          [nodes]="tree()"
+          [selected]="entryNode()"
+          [matches]="search.places()"
+          (open)="open($event)"
+        />
       </aside>
       <main class="content">
         <div class="bar">
@@ -71,6 +86,9 @@
                 }
               </span>
             }
+            @if (p.mode === 'graph' && p.view) {
+              <app-filter-panel [relationTypes]="filesValue()?.relationTypes ?? []" />
+            }
             @if (p.view && p.view !== 'all' && documentPath()) {
               <hlm-toggle-group
                 type="single"
@@ -90,34 +108,49 @@
 
         @if (place(); as p) {
           @if (p.mode === 'graph' && p.view) {
-            <div class="stage">
-              @if (view(); as v) {
-                <app-graph
-                  class="graph"
-                  [view]="v"
-                  [place]="graphPlace()"
-                  (selected)="selected.set($event)"
-                  (openNode)="openExternal($event)"
+            <div class="stage" [class.with-detail]="!!selected()">
+              <div class="canvas-area">
+                @if (view(); as v) {
+                  <app-graph
+                    class="graph"
+                    [view]="v"
+                    [place]="graphPlace()"
+                    [matches]="search.ids()"
+                    (selected)="selected.set($event)"
+                    (openNode)="openExternal($event)"
+                  />
+                }
+                @if (viewLoading()) {
+                  <hlm-spinner class="loading" [aria-label]="t().loadingView" />
+                } @else if (viewError()) {
+                  <div hlmAlert variant="destructive" class="error">{{ t().viewNotFound }}</div>
+                }
+              </div>
+              @if (selected(); as id) {
+                <app-detail-panel
+                  class="detail"
+                  data-testid="detail"
+                  [element]="id"
+                  [currentView]="p.view"
+                  (go)="relate($event)"
+                  (openDocument)="openDocumentOf($event)"
+                  (file)="openFile($event)"
+                  (closed)="closeDetail()"
                 />
               }
-              @if (viewLoading()) {
-                <hlm-spinner class="loading" [aria-label]="t().loadingView" />
-              } @else if (viewError()) {
-                <div hlmAlert variant="destructive" class="error">{{ t().viewNotFound }}</div>
-              }
-              @if (selectedNode(); as n) {
-                <div class="selection" data-testid="selection">
-                  <strong>{{ n.id }}</strong> {{ n.title || n.summary }}
-                </div>
-              }
             </div>
+          } @else if (documentPath() && !isDiagram()) {
+            <app-document-view
+              class="document"
+              [path]="documentPath()!"
+              [place]="documentPlace()"
+              (openRef)="goToElement($event, 'document')"
+              (openFile)="openFile($event)"
+              (showInGraph)="goToElement($event, 'graph')"
+            />
           } @else {
             <div class="placeholder">
-              @if (entry()?.diagram) {
-                <p>{{ t().diagramEditorUnavailable }}</p>
-              } @else {
-                <p>{{ t().documentViewUnavailable }}</p>
-              }
+              <p>{{ t().diagramEditorUnavailable }}</p>
               @if (p.path) {
                 <code>{{ p.path }}</code>
               }

@@ -87,8 +87,8 @@ describe('API in sola lettura (ADR-006 D2)', () => {
       ['spec/model/dominio.mermaid', null],
       ['spec/requirements.md', 'requirements'],
     ]);
-    expect(files.files[3]!.warnings.map((w) => w.message)).toEqual([
-      'Req-7 non esiste: il riferimento non è risolto',
+    expect(files.files[3]!.warnings.map((w) => [w.kind, w.params])).toEqual([
+      ['riferimento-non-risolto', { target: 'Req-7' }],
     ]);
   });
 

@@ -357,7 +357,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-10",
     "line": 1,
-    "status": "accettato",
+    "status": "implementato",
     "title": "L'utente può consultare il contenuto di un elemento e navigare tra gli elementi collegati",
   },
   {
@@ -372,7 +372,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-11",
     "line": 1,
-    "status": "accettato",
+    "status": "implementato",
     "title": "L'utente può cercare e filtrare gli elementi",
   },
   {
@@ -412,7 +412,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "citations": [],
     "id": "Req-14",
     "line": 1,
-    "status": "accettato",
+    "status": "implementato",
     "title": "I documenti non conformi non bloccano l'applicazione",
   },
   {
@@ -465,7 +465,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-18",
     "line": 1,
-    "status": "accettato",
+    "status": "implementato",
     "title": "L'interfaccia è in italiano e in inglese",
   },
   {

@@ -19,8 +19,9 @@ describe.skipIf(!dir)('progetto reale (SAFE_DOCS)', () => {
       `avvisi`,
       Object.fromEntries(byKind),
     );
-    for (const w of warnings) console.log(`  ${w.kind} ${w.path}:${w.line ?? ''} ${w.message}`);
-    expect(warnings.filter((w) => w.message.startsWith('Errore interno'))).toEqual([]);
+    for (const w of warnings)
+      console.log(`  ${w.kind} ${w.path}:${w.line ?? ''} ${JSON.stringify(w.params)}`);
+    expect(warnings.filter((w) => w.kind === 'errore-interno')).toEqual([]);
     expect(els.some((e) => e.kind === 'adr')).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 # Requisito 11 - L'utente può cercare e filtrare gli elementi
 - **Priorità:** media
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 - Ricerca testuale su identificatore, titolo e testo di requisiti, ADR, decisioni e piani di tutto il progetto, con
   evidenziazione dei risultati nella vista e, nell'elenco dei file, dei documenti che ne contengono.

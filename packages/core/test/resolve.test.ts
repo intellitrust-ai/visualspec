@@ -112,7 +112,7 @@ describe('risoluzione (model.md, sezione 4)', () => {
     expect(p.warnings.filter((w) => w.kind === 'riferimento-non-risolto')).toEqual([
       {
         kind: 'riferimento-non-risolto',
-        message: 'Req-9 non esiste: il riferimento non è risolto',
+        params: { target: 'Req-9' },
         path: 'spec/plans/PLAN-1-a.md',
         line: 2,
         element: 'PLAN-1',

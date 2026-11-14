@@ -2,7 +2,7 @@
 // Convenzione sulle righe: `line` è da 1 (come la mostra un editor), `lineStart`/`lineEnd` sono da 0 con la fine
 // esclusa (come la `map` di markdown-it).
 
-import type { FileKind, Priority, Status } from '@visualspec/protocol';
+import type { FileKind, Priority, Status, Warning } from '@visualspec/protocol';
 
 export type { FileKind, Priority, Status };
 
@@ -33,34 +33,7 @@ export interface Attribute {
   references: RawReference[];
 }
 
-export type WarningKind =
-  | 'titolo-non-riconosciuto'
-  | 'titolo-mancante'
-  | 'numero-diverso'
-  | 'titolo-livello-1-in-piu'
-  | 'figlio-fuori-dal-file'
-  | 'valore-non-riconosciuto'
-  | 'requisito-duplicato'
-  | 'adr-duplicato'
-  | 'decisione-duplicata'
-  | 'piano-duplicato'
-  | 'elenco-non-continuo'
-  | 'requisiti-mancanti'
-  | 'adr-mancanti'
-  | 'riferimento-non-risolto'
-  | 'codifica-non-valida'
-  | 'file-non-leggibile'
-  | 'errore-interno';
-
-export interface Warning {
-  kind: WarningKind;
-  message: string;
-  /** Vuoto per gli avvisi che riguardano il progetto intero. */
-  path: string;
-  line?: number;
-  /** Identificatore dell'elemento coinvolto, se c'è. */
-  element?: string;
-}
+export type { Warning, WarningKind } from '@visualspec/protocol';
 
 interface ElementBase {
   id: string;

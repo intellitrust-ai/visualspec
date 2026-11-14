@@ -15,6 +15,9 @@ const KNOWN: [type: string, label: string, names: string[]][] = [
   ],
 ];
 
+/** I tipi noti, nell'ordine di format.md, sezione 6.3. */
+export const KNOWN_TYPES: readonly string[] = KNOWN.map(([type]) => type);
+
 export const CITATION = 'citazione';
 export const CONTAINMENT = 'contenimento';
 

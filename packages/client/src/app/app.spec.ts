@@ -9,6 +9,7 @@ const project: ProjectInfo = { folder: '/progetto', name: 'progetto', specRoot: 
 const files: FilesResponse = {
   views: ['all', 'requirements', 'decisions'],
   warnings: [],
+  relationTypes: [],
   files: [
     {
       path: 'adr/ADR-001-layout.md',

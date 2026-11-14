@@ -46,7 +46,7 @@ export function readDocument(file: DiscoveredFile, text: string): DocumentRead {
     // Non deve succedere: se succede, il documento non blocca il resto del progetto (Requisito 14).
     warnings.push({
       kind: 'errore-interno',
-      message: `Errore interno nella lettura del documento: ${(err as Error).message}`,
+      params: { reason: (err as Error).message },
       path: file.path,
       line: 1,
     });

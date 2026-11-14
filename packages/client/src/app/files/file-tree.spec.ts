@@ -6,6 +6,7 @@ import { allNodes, documentOf, fileTree, filterNodes, nodeForPlace } from './fil
 const files: FilesResponse = {
   views: ['all', 'requirements', 'decisions'],
   warnings: [],
+  relationTypes: [],
   files: [
     {
       path: 'requirements.md',
@@ -34,7 +35,14 @@ const files: FilesResponse = {
       title: 'Server',
       element: { id: 'ADR-002', title: 'Server', view: 'ADR-002', line: 1 },
       view: 'ADR-002',
-      warnings: [{ kind: 'x', message: 'm', path: 'adr/ADR-002-server.md', line: 3 }],
+      warnings: [
+        {
+          kind: 'titolo-mancante',
+          params: { id: 'ADR-002' },
+          path: 'adr/ADR-002-server.md',
+          line: 3,
+        },
+      ],
     },
     {
       path: 'decisions.md',
@@ -106,6 +114,7 @@ describe("l'elenco dei file (Requisito 4)", () => {
     const t = fileTree({
       views: [],
       warnings: [],
+      relationTypes: [],
       files: [
         { path: 'decisions.md', kind: 'decisions', adrs: [adr, { ...adr, line: 9 }], warnings: [] },
         {

@@ -18,7 +18,7 @@ export function readAdrFile(p: Parsed, path: string, number: number, warnings: W
   if (!h1) {
     warnings.push({
       kind: 'titolo-mancante',
-      message: `Il file di ${id} non ha un titolo di livello 1`,
+      params: { id },
       path,
       line: 1,
       element: id,
@@ -30,7 +30,7 @@ export function readAdrFile(p: Parsed, path: string, number: number, warnings: W
       if (+t.number !== number) {
         warnings.push({
           kind: 'numero-diverso',
-          message: `Il titolo indica ${adrId(+t.number)}, il nome del file ${id}: vale ${id}`,
+          params: { title: adrId(+t.number), file: id },
           path,
           line: h1.line + 1,
           element: id,
@@ -58,7 +58,7 @@ export function readDecisionsFile(p: Parsed, path: string, warnings: Warning[]) 
     if (!t) {
       warnings.push({
         kind: 'titolo-non-riconosciuto',
-        message: `"${h.text}" non è il titolo di un ADR con il suo numero: la sezione è ignorata`,
+        params: { heading: h.text, expected: 'adr' },
         path,
         line: h.line + 1,
       });
@@ -169,7 +169,7 @@ function readAdr(
     if (seen.has(d.number)) {
       warnings.push({
         kind: 'decisione-duplicata',
-        message: `${did} compare più volte: vale la prima`,
+        params: { id: did },
         path,
         line: d.line,
         element: did,
@@ -250,7 +250,7 @@ function bodyDecisions(
     if (last && items[0]?.number !== last.number + 1) {
       warnings.push({
         kind: 'elenco-non-continuo',
-        message: `L'elenco numerato non riprende la numerazione delle decisioni (dopo D${last.number}): le sue voci non sono decisioni`,
+        params: { after: last.number },
         path,
         line: open.map![0] + 1,
         element: adr,

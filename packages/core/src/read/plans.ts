@@ -12,7 +12,7 @@ export function readPlanFile(p: Parsed, path: string, number: number, warnings: 
   if (!h1) {
     warnings.push({
       kind: 'titolo-mancante',
-      message: `Il file di ${id} non ha un titolo di livello 1`,
+      params: { id },
       path,
       line: 1,
       element: id,
@@ -24,7 +24,7 @@ export function readPlanFile(p: Parsed, path: string, number: number, warnings: 
       if (+t.number !== number) {
         warnings.push({
           kind: 'numero-diverso',
-          message: `Il titolo indica ${planId(+t.number)}, il nome del file ${id}: vale ${id}`,
+          params: { title: planId(+t.number), file: id },
           path,
           line: h1.line + 1,
           element: id,

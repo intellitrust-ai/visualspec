@@ -22,7 +22,7 @@ export function renderDocument(
   for (const e of indexOf(project).documents.get(path)?.elements ?? []) {
     if (project.elements.get(e.id) === e) elementsAt.set(e.lineStart, e.id);
   }
-  return { path, ...renderMarkdown(text, { ...options, elementsAt }) };
+  return { path, ...renderMarkdown(text, { ...options, elementsAt, lines: true }) };
 }
 
 /**

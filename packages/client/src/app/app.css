@@ -62,8 +62,28 @@ h1 {
 .option label {
   cursor: pointer;
 }
+.search {
+  width: min(28rem, 40vw);
+}
 .stage {
+  display: grid;
+  grid-template-columns: 1fr;
+  min-height: 0;
+  min-width: 0;
+}
+.stage.with-detail {
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem);
+}
+.canvas-area {
   position: relative;
+  min-height: 0;
+  min-width: 0;
+}
+.detail {
+  border-left: 1px solid var(--border);
+  min-height: 0;
+}
+.document {
   min-height: 0;
 }
 .graph {
@@ -80,20 +100,6 @@ h1 {
 }
 .error {
   margin: 1rem;
-}
-.selection {
-  position: absolute;
-  left: 0.5rem;
-  bottom: 0.5rem;
-  max-width: 60%;
-  padding: 0.25rem 0.6rem;
-  background: var(--background);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  font-size: 0.85rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .placeholder {
   padding: 1rem;

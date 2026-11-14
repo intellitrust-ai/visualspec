@@ -54,16 +54,19 @@ describe('adattatore per il file system (ADR-002 D1, ADR-006 D4)', () => {
     ]);
   });
 
-  it.skipIf(process.getuid?.() === 0)('un file che non si legge resta con il motivo', async () => {
-    const root = tempFolder({ 'spec/a.md': '# A' });
-    chmodSync(join(root, 'spec/a.md'), 0o000);
-    const [a] = await listFiles(root);
-    expect(await readText(a!)).toEqual({ path: 'spec/a.md', unreadable: 'permesso negato' });
-    expect(await readText({ path: 'spec/b.md', disk: join(root, 'spec/b.md') })).toEqual({
-      path: 'spec/b.md',
-      unreadable: 'il file non esiste più',
-    });
-  });
+  it.skipIf(process.getuid?.() === 0)(
+    "un file che non si legge resta con il codice dell'errore",
+    async () => {
+      const root = tempFolder({ 'spec/a.md': '# A' });
+      chmodSync(join(root, 'spec/a.md'), 0o000);
+      const [a] = await listFiles(root);
+      expect(await readText(a!)).toEqual({ path: 'spec/a.md', unreadable: 'EACCES' });
+      expect(await readText({ path: 'spec/b.md', disk: join(root, 'spec/b.md') })).toEqual({
+        path: 'spec/b.md',
+        unreadable: 'ENOENT',
+      });
+    },
+  );
 
   it('non esce dal progetto, nemmeno tramite collegamenti simbolici', async () => {
     const outside = tempFolder({ 'segreto.md': '# Segreto' });
@@ -109,7 +112,7 @@ describe('progetto', () => {
       expect(doc.warnings).toEqual([
         {
           kind: 'file-non-leggibile',
-          message: 'Il file non si può leggere: permesso negato',
+          params: { reason: 'EACCES' },
           path: 'spec/adr/ADR-001-x.md',
         },
       ]);

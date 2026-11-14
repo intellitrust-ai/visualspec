@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { I18n, MESSAGES, initialLang } from './i18n';
+import type { Warning } from '@visualspec/protocol';
+import { I18n, MESSAGES, initialLang, warningText } from './i18n';
 
 describe("lingua dell'interfaccia (Requisito 18)", () => {
   it('parte dalla scelta salvata, poi dalla prima lingua nota del browser, altrimenti inglese', () => {
@@ -28,5 +29,60 @@ describe("lingua dell'interfaccia (Requisito 18)", () => {
     expect(i18n.t().views['requirements']).toBe('Requirements');
     expect(document.documentElement.lang).toBe('en');
     expect(localStorage.getItem('visualspec.lang')).toBe('en');
+  });
+});
+
+describe("avvisi nella lingua dell'interfaccia (Requisiti 14 e 18)", () => {
+  const at = { path: 'spec/requirements.md', line: 3 };
+  const cases: [Warning, string, string][] = [
+    [
+      { ...at, kind: 'riferimento-non-risolto', params: { target: 'Req-9' } },
+      'Req-9 non esiste: il riferimento non è risolto',
+      'Req-9 does not exist: the reference is unresolved',
+    ],
+    [
+      {
+        ...at,
+        kind: 'requisito-duplicato',
+        params: { id: 'Req-1', first: { path: 'spec/requirements/REQ-1-a.md', line: 1 } },
+      },
+      'Req-1 è già definito in spec/requirements/REQ-1-a.md (riga 1): vale quello',
+      'Req-1 is already defined in spec/requirements/REQ-1-a.md (line 1): that one applies',
+    ],
+    [
+      { ...at, kind: 'requisito-duplicato', params: { id: 'Req-1' } },
+      'Req-1 compare più volte nel file: vale il primo',
+      'Req-1 appears more than once in the file: the first one applies',
+    ],
+    [
+      { ...at, kind: 'valore-non-riconosciuto', params: { attribute: 'status', value: 'boh' } },
+      'Stato non riconosciuto: "boh"',
+      'Unrecognized status: "boh"',
+    ],
+    [
+      { ...at, kind: 'titolo-non-riconosciuto', params: { heading: 'Note', expected: 'adr' } },
+      '"Note" non è il titolo di un ADR con il suo numero: la sezione è ignorata',
+      '"Note" is not the heading of a numbered ADR: the section is ignored',
+    ],
+    [
+      { ...at, kind: 'file-non-leggibile', params: { reason: 'EACCES' } },
+      'Il file non si può leggere: permesso negato',
+      'The file cannot be read: permission denied',
+    ],
+    [
+      { ...at, kind: 'file-non-leggibile', params: { reason: 'EIO' } },
+      'Il file non si può leggere: EIO',
+      'The file cannot be read: EIO',
+    ],
+    [
+      { path: '', kind: 'adr-mancanti', params: {} },
+      'Nessun ADR trovato nella cartella delle specifiche',
+      'No ADRs found in the specification folder',
+    ],
+  ];
+
+  it.each(cases)('compone il testo dal tipo e dai parametri: %#', (w, it, en) => {
+    expect(warningText(w, MESSAGES.it)).toBe(it);
+    expect(warningText(w, MESSAGES.en)).toBe(en);
   });
 });

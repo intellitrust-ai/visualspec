@@ -39,20 +39,20 @@ export function readBody(
   };
   for (const a of block.attributes) {
     const value = plainValue(a.value);
-    const unrecognized = (what: string) =>
+    const unrecognized = (attribute: 'status' | 'priority') =>
       warnings.push({
         kind: 'valore-non-riconosciuto',
-        message: `${what} non riconosciuto: "${a.value}"`,
+        params: { attribute, value: a.value },
         path,
         line: a.line,
         element: id,
       });
     if (isStatusAttr(a.name)) {
       body.status = recognizeStatus(value);
-      if (!body.status) unrecognized('Stato');
+      if (!body.status) unrecognized('status');
     } else if (options.priority && isPriorityAttr(a.name)) {
       body.priority = recognizePriority(value);
-      if (!body.priority) unrecognized('Priorità');
+      if (!body.priority) unrecognized('priority');
     } else if (isDateAttr(a.name)) {
       body.date = recognizeDate(value);
     }
