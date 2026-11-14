@@ -32,7 +32,7 @@ Le sezioni con altri nomi vengono conservate e mostrate nel dettaglio dell'ADR.
 
 ## Requisito 2.2 - L'applicazione riconosce le decisioni di un ADR nei formati previsti
 - **Priorità:** alta
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 L'applicazione individua le decisioni di ogni ADR e i loro identificatori, addendum compresi, in tutti i formati
 di [format.md](../format.md), sezioni 4.4 e 4.5. Identificatori di decisione duplicati vengono segnalati come avviso; viene

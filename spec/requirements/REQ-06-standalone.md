@@ -1,6 +1,6 @@
 # Requisito 6 - L'applicazione è standalone, non richiede autenticazione
 - **Priorità:** alta
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 Il sistema non ha autenticazione, è un tool che gira localmente e legge dal disco del computer dell'utente.
 Non richiede credenziali, non ha login, non ha account.

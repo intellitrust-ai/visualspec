@@ -1,6 +1,6 @@
 # Requisito 9 - I riferimenti incrociati tra requisiti, ADR, decisioni e piani sono riconosciuti
 - **Priorità:** alta
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 La proposal chiede di mostrare in modo chiaro i rimandi tra requisiti e ADR, con link e riferimenti incrociati.
 L'applicazione riconosce i riferimenti in tutti i documenti (requisiti, ADR e piani) e li mostra come collegamenti
@@ -10,7 +10,7 @@ tra i nodi. Sono ammessi riferimenti tra qualunque coppia di elementi, in entram
 
 ## Requisito 9.1 - L'applicazione riconosce i riferimenti nelle forme previste
 - **Priorità:** alta
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 L'applicazione riconosce i riferimenti scritti come link markdown e come identificatori nel testo, secondo
 [format.md](../format.md), sezioni 6.1 e 6.2, ignorando quelli dentro il codice (sezione 2.1).

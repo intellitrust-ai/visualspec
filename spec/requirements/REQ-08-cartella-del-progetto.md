@@ -1,6 +1,6 @@
 # Requisito 8 - Il progetto corrisponde a una cartella
 - **Priorità:** alta
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 L'applicazione alla partenza chiede all'utente di selezionare una cartella, che diventa il progetto corrente.
 

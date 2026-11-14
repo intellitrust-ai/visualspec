@@ -90,7 +90,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-2.2",
     "line": 33,
     "parent": "Req-2",
-    "status": "accettato",
+    "status": "implementato",
     "title": "L'applicazione riconosce le decisioni di un ADR nei formati previsti",
   },
   {
@@ -261,7 +261,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "citations": [],
     "id": "Req-6",
     "line": 1,
-    "status": "accettato",
+    "status": "implementato",
     "title": "L'applicazione è standalone, non richiede autenticazione",
   },
   {
@@ -283,7 +283,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "citations": [],
     "id": "Req-8",
     "line": 1,
-    "status": "accettato",
+    "status": "implementato",
     "title": "Il progetto corrisponde a una cartella",
   },
   {
@@ -306,7 +306,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "citations": [],
     "id": "Req-9",
     "line": 1,
-    "status": "accettato",
+    "status": "implementato",
     "title": "I riferimenti incrociati tra requisiti, ADR, decisioni e piani sono riconosciuti",
   },
   {
@@ -318,7 +318,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-9.1",
     "line": 11,
     "parent": "Req-9",
-    "status": "accettato",
+    "status": "implementato",
     "title": "L'applicazione riconosce i riferimenti nelle forme previste",
   },
   {
