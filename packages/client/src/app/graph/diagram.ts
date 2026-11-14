@@ -127,6 +127,7 @@ export class Diagram {
       this.graph.resetCells([]);
       this.host.dataset['view'] = view.id;
       this.host.dataset['ready'] = 'error';
+      this.events.select(null);
       throw e;
     }
     if (request !== this.request) return false;

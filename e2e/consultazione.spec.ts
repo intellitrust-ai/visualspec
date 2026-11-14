@@ -94,6 +94,16 @@ test.describe('su spec/', () => {
     await expect(node(page, 'ADR-002/D3')).not.toHaveClass(/vs-selected/);
   });
 
+  test('da una vista di raccolta, il pannello apre la vista del documento di un elemento interno', async ({
+    page,
+  }) => {
+    await node(page, 'Req-3').click();
+    await expect(detail(page)).toContainText('Req-3');
+    await detail(page).getByRole('button', { name: 'Apri la sua vista' }).click();
+    await ready(page, 'Req-3');
+    await expect(node(page, 'Req-3')).toHaveClass(/vs-selected/);
+  });
+
   test('la ricerca evidenzia i risultati nella vista e nei file, e apre un risultato', async ({
     page,
   }) => {

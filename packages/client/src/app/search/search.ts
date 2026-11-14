@@ -22,6 +22,12 @@ export class Search {
   });
 
   readonly loading = computed(() => !!this.searched() && this.resource.isLoading());
+  /** La ricerca del testo scritto è conclusa: `results` sono i suoi (anche se nessuno, o se la richiesta è fallita). */
+  readonly settled = computed(() => {
+    const q = this.query().trim();
+    if (!q || this.searched() !== q || this.resource.isLoading()) return false;
+    return this.resource.hasValue() ? this.resource.value().query === q : !!this.resource.error();
+  });
   readonly results = computed<SearchResult[]>(() => {
     const q = this.searched();
     if (!q || !this.resource.hasValue()) return [];
@@ -43,6 +49,11 @@ export class Search {
       const timer = setTimeout(() => this.searched.set(q), DEBOUNCE_MS);
       onCleanup(() => clearTimeout(timer));
     });
+  }
+
+  /** Cerca subito il testo scritto, senza attendere la pausa. */
+  flush(): void {
+    this.searched.set(this.query().trim());
   }
 
   clear(): void {

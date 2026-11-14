@@ -14,6 +14,13 @@ describe('opzioni della vista', () => {
     expect(parse('adrs=1&decisions=0')).toEqual({ adrs: true });
   });
 
+  it('legge i tipi di relazione mostrati e quelli nascosti', () => {
+    expect(parse('relationTypes=correlato,realizza')).toEqual({
+      relationTypes: ['correlato', 'realizza'],
+    });
+    expect(parse('hiddenRelationTypes=realizza')).toEqual({ hiddenRelationTypes: ['realizza'] });
+  });
+
   it('ignora i valori non riconosciuti', () => {
     expect(parse('decisions=forse')).toEqual({});
   });

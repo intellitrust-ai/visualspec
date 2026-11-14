@@ -1,13 +1,5 @@
 import { HttpClient, httpResource, type HttpResourceRef } from '@angular/common/http';
-import {
-  Component,
-  computed,
-  effect,
-  inject,
-  linkedSignal,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, computed, effect, inject, linkedSignal, viewChild } from '@angular/core';
 import type {
   ElementDetail,
   FilesResponse,
@@ -15,6 +7,7 @@ import type {
   ProjectInfo,
   SearchResult,
   View,
+  ViewId,
   ViewNode,
   Warning,
 } from '@visualspec/protocol';
@@ -28,7 +21,7 @@ import { firstValueFrom } from 'rxjs';
 import { DetailPanel, type DetailTarget } from './detail/detail-panel';
 import { DocumentView, type DocumentPlace } from './document/document-view';
 import { FileList } from './files/file-list';
-import { allNodes, documentOf, fileTree, nodeForPlace } from './files/file-tree';
+import { documentOf, fileTree, nodeForPlace } from './files/file-tree';
 import { FilterPanel } from './filters/filter-panel';
 import { ViewFilters, filterParams } from './filters/filters';
 import { GraphView } from './graph/graph-view';
@@ -141,8 +134,7 @@ export class App {
       const p = this.place();
       if (!p || p.mode !== 'graph' || !p.view || !this.info()?.folder) return undefined;
       const overview = p.view === 'all' ? overviewParams(p.overview ?? ALL_OVERVIEW) : {};
-      const types = (this.filesValue()?.relationTypes ?? []).map((r) => r.type);
-      const filters = filterParams(this.filters.state(), types);
+      const filters = filterParams(this.filters.state());
       return { url: '/api/view', params: { id: p.view, ...overview, ...filters } };
     },
     { equal: sameRequest },
@@ -158,13 +150,12 @@ export class App {
     computation: (v, previous) => (v === null ? undefined : (v ?? previous?.value)),
   });
   /**
-   * Dove portare la vista grafica: elemento e inquadratura del luogo attuale. Mentre la vista del luogo nuovo carica,
-   * resta il valore precedente, così il luogo nuovo non si applica alla vista vecchia ancora disegnata. Per lo stesso
-   * luogo resta lo stesso oggetto: la vista grafica riconosce così una vista ricevuta di nuovo (es. con altri filtri).
+   * Il luogo e l'inquadratura raggiunti dalla vista grafica, con le opzioni calcolate da essi. Mentre la vista del luogo
+   * nuovo carica, resta il valore precedente, così il luogo nuovo non si applica alla vista vecchia ancora disegnata.
    */
-  protected readonly graphPlace = linkedSignal<
+  private readonly reached = linkedSignal<
     { loading: boolean; place: Place | undefined; viewport: ShowOptions['viewport'] },
-    ShowOptions
+    { place: Place | undefined; viewport: ShowOptions['viewport']; options: ShowOptions }
   >({
     source: () => ({
       loading: this.viewResource.isLoading(),
@@ -172,24 +163,31 @@ export class App {
       viewport: this.nav.viewport(),
     }),
     computation: ({ loading, place, viewport }, previous) => {
-      const reached = this.graphPlaceFor;
-      if (
-        previous &&
-        (loading || (!!reached && reached.place === place && reached.viewport === viewport))
-      )
-        return previous.value;
-      this.graphPlaceFor = { place, viewport };
-      return { ...(place?.focus ? { focus: place.focus } : {}), ...(viewport ? { viewport } : {}) };
+      const prev = previous?.value;
+      if (prev && (loading || (prev.place === place && prev.viewport === viewport))) return prev;
+      const options = {
+        ...(place?.focus ? { focus: place.focus } : {}),
+        ...(viewport ? { viewport } : {}),
+      };
+      return { place, viewport, options };
     },
   });
-  /** Il luogo e l'inquadratura da cui è stato calcolato `graphPlace`. */
-  private graphPlaceFor:
-    { place: Place | undefined; viewport: ShowOptions['viewport'] } | undefined;
+  /**
+   * Dove portare la vista grafica: elemento e inquadratura del luogo attuale. Per lo stesso luogo resta lo stesso
+   * oggetto: la vista grafica riconosce così una vista ricevuta di nuovo (es. con altri filtri).
+   */
+  protected readonly graphPlace = computed(() => this.reached().options);
   protected readonly viewLoading = this.viewResource.isLoading;
   protected readonly viewError = computed(() => (this.viewResource.error() ? true : false));
 
-  /** L'elemento selezionato nella vista grafica, di cui si mostra il dettaglio (Requisito 10). */
-  protected readonly selected = signal<string | null>(null);
+  /**
+   * L'elemento selezionato nella vista grafica, di cui si mostra il dettaglio (Requisito 10). Si azzera cambiando
+   * vista: la vista nuova, una volta disegnata, comunica la sua selezione.
+   */
+  protected readonly selected = linkedSignal<ViewId | undefined, string | null>({
+    source: () => (this.place()?.mode === 'graph' ? this.place()?.view : undefined),
+    computation: () => null,
+  });
 
   protected readonly modes = computed(() => [
     { label: this.t().modes.graph, value: 'graph' },
@@ -220,9 +218,6 @@ export class App {
           ...(view === 'all' ? { overview: ALL_OVERVIEW } : {}),
         });
     });
-    effect(() => {
-      if (this.place()?.mode !== 'graph') this.selected.set(null);
-    });
   }
 
   protected open(place: Place): void {
@@ -245,6 +240,11 @@ export class App {
     else void this.goToElement(target.id, 'graph', target.view ?? node?.view);
   }
 
+  /** La vista grafica del documento dell'elemento del pannello, centrata sull'elemento (Requisito 10). */
+  protected openViewOf(d: ElementDetail): void {
+    this.open({ mode: 'graph', view: d.view, focus: d.id });
+  }
+
   /** Il documento che contiene l'elemento del pannello, dal punto in cui inizia (Requisito 10). */
   protected openDocumentOf(d: ElementDetail): void {
     this.open({ mode: 'document', view: d.view, path: d.path, focus: d.id });
@@ -252,11 +252,13 @@ export class App {
 
   /** Un link a un altro file del progetto: la sua vista documento (Requisito 4.3). */
   protected openFile(path: string): void {
-    const node = [...allNodes(this.tree())].find(
-      (n) => n.data.kind === 'file' && n.data.place?.path === path,
-    );
-    const view = node?.data.place?.view;
-    this.open({ mode: 'document', path, ...(view ? { view } : {}) });
+    this.open(this.documentAt(path));
+  }
+
+  /** La vista documento di un file, con la vista grafica del file per il selettore Grafo / Documento. */
+  private documentAt(path: string, line?: number): Place {
+    const view = nodeForPlace(this.tree(), { mode: 'document', path })?.data?.place?.view;
+    return { mode: 'document', path, ...(view ? { view } : {}), ...(line ? { line } : {}) };
   }
 
   protected openResult(r: SearchResult): void {
@@ -271,40 +273,33 @@ export class App {
     if (w.element && !DUPLICATES.has(w.kind)) {
       if (await this.goToElement(w.element, 'graph')) return;
     }
-    if (!w.path) return;
-    const node = [...allNodes(this.tree())].find(
-      (n) => n.data.kind === 'file' && n.data.place?.path === w.path,
-    );
-    const view = node?.data.place?.view;
-    this.open({
-      mode: 'document',
-      path: w.path,
-      ...(view ? { view } : {}),
-      ...(w.line ? { line: w.line } : {}),
-    });
+    if (w.path) this.open(this.documentAt(w.path, w.line));
   }
 
   /**
    * Va a un elemento nella vista grafica o nella vista documento del suo documento. Se la vista non è nota la chiede
-   * al server; restituisce `false` se l'elemento non esiste.
+   * al server; restituisce `false` se l'elemento non esiste. Se nel frattempo l'utente è andato altrove, non si muove
+   * e restituisce `true`: chi chiama non deve ripiegare su un'altra destinazione.
    */
   protected async goToElement(id: string, mode: Place['mode'], view?: string): Promise<boolean> {
     if (mode === 'graph' && view) {
       this.open({ mode, view, focus: id });
       return true;
     }
+    const from = this.place();
     let d: ElementDetail;
     try {
       d = await firstValueFrom(this.http.get<ElementDetail>('/api/element', { params: { id } }));
     } catch {
-      return false;
+      return this.place() !== from;
     }
-    this.open({ mode, view: d.view, path: d.path, focus: id });
+    if (this.place() === from) this.open({ mode, view: d.view, path: d.path, focus: id });
     return true;
   }
 
-  /** Chiudendo il pannello di dettaglio si toglie la selezione. */
+  /** Chiudendo il pannello di dettaglio si toglie la selezione, anche se la vista grafica non ne ha una. */
   protected closeDetail(): void {
+    this.selected.set(null);
     this.graph()?.select(null);
   }
 

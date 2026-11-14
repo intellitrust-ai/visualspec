@@ -65,7 +65,7 @@ export interface DetailTarget {
           {{ t().detail.openDocument }}
         </button>
         @if (d.view !== currentView()) {
-          <button hlmBtn variant="outline" size="sm" (click)="go.emit({ id: d.id, view: d.view })">
+          <button hlmBtn variant="outline" size="sm" (click)="openView.emit(d)">
             {{ t().detail.openView }}
           </button>
         }
@@ -286,6 +286,8 @@ export class DetailPanel {
 
   /** Un elemento nominato nel pannello: relazione, gerarchia o riferimento nel testo. */
   readonly go = output<DetailTarget>();
+  /** La vista grafica del documento dell'elemento, anche se l'elemento è un nodo della vista aperta. */
+  readonly openView = output<ElementDetail>();
   readonly openDocument = output<ElementDetail>();
   /** Un link a un altro file del progetto. */
   readonly file = output<string>();

@@ -1,4 +1,14 @@
-import { Component, ElementRef, computed, inject, output, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import type { SearchResult } from '@visualspec/protocol';
 import { HlmSpinner } from '@spartan-ng/helm/spinner';
 import { Dismiss } from '../content/dismiss';
@@ -26,7 +36,7 @@ import { Search } from './search';
         (input)="type($any($event.target).value)"
         (focus)="open.set(true)"
         (keydown.arrowdown)="move($event, 0)"
-        (keydown.enter)="pick(search.results()[0])"
+        (keydown.enter)="enter()"
       />
       @if (showPanel()) {
         <div
@@ -119,9 +129,27 @@ export class SearchBox {
   private readonly box = viewChild.required<ElementRef<HTMLInputElement>>('box');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
+  /** Invio sceglie il primo risultato del testo scritto: se la ricerca non è ancora partita, parte subito. */
+  private readonly pending = signal(false);
+
+  constructor() {
+    effect(() => {
+      if (!this.pending() || !this.search.settled()) return;
+      this.pending.set(false);
+      untracked(() => this.pick(this.search.results()[0]));
+    });
+  }
+
   protected type(text: string): void {
+    this.pending.set(false);
     this.search.query.set(text);
     this.open.set(true);
+  }
+
+  protected enter(): void {
+    if (!this.search.query().trim()) return;
+    this.search.flush();
+    this.pending.set(true);
   }
 
   protected pick(r: SearchResult | undefined): void {

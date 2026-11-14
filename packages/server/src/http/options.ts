@@ -52,6 +52,8 @@ export function viewOptions(params: URLSearchParams): ViewOptions {
   }
   const relationTypes = list('relationTypes');
   if (relationTypes) options.relationTypes = relationTypes;
+  const hiddenRelationTypes = list('hiddenRelationTypes');
+  if (hiddenRelationTypes) options.hiddenRelationTypes = hiddenRelationTypes;
   const kinds = known('kinds', KINDS);
   if (kinds) options.kinds = kinds;
   const priorities = known('priorities', PRIORITIES);

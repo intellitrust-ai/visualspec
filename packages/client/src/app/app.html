@@ -133,6 +133,7 @@
                   [element]="id"
                   [currentView]="p.view"
                   (go)="relate($event)"
+                  (openView)="openViewOf($event)"
                   (openDocument)="openDocumentOf($event)"
                   (file)="openFile($event)"
                   (closed)="closeDetail()"

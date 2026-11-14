@@ -40,14 +40,12 @@ export const DEFAULT_FILTERS: FilterState = {
   incoming: true,
 };
 
-const CITATION = 'citazione';
-
 /**
  * I filtri come parametri di `/api/view` (vedi `ViewResponse` in protocol), solo quelli diversi dal valore
- * predefinito. `types` sono i tipi di relazione del progetto (`FilesResponse.relationTypes`): il server riceve quelli
- * da mostrare.
+ * predefinito. I tipi di relazione si inviano come nascosti, così un tipo che il client non conosce ancora resta
+ * visibile.
  */
-export function filterParams(f: FilterState, types: readonly string[]): Record<string, string> {
+export function filterParams(f: FilterState): Record<string, string> {
   const params: Record<string, string> = {};
   const list = <T extends string>(name: string, chosen: readonly T[], all: readonly T[]) => {
     if (chosen.length < all.length) params[name] = all.filter((v) => chosen.includes(v)).join(',');
@@ -55,10 +53,7 @@ export function filterParams(f: FilterState, types: readonly string[]): Record<s
   list('kinds', f.kinds, KINDS);
   list('priorities', f.priorities, PRIORITIES);
   list('statuses', f.statuses, STATUSES);
-  if (f.hiddenTypes.length) {
-    const shown = types.filter((t) => !f.hiddenTypes.includes(t));
-    params['relationTypes'] = [...shown, ...(f.citations ? [CITATION] : [])].join(',');
-  }
+  if (f.hiddenTypes.length) params['hiddenRelationTypes'] = f.hiddenTypes.join(',');
   if (f.citations) params['citations'] = '1';
   if (!f.external) params['external'] = '0';
   if (!f.incoming) params['incoming'] = '0';

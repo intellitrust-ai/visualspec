@@ -279,6 +279,9 @@ describe('citazioni e filtri (Requisito 11)', () => {
       'ADR-002>presuppone>ADR-001/D1',
       'ADR-002>presuppone>ADR-001/D2',
     ]);
+    const hidden = links(view('ADR-001', { hiddenRelationTypes: ['presuppone'] }));
+    expect(hidden).toContain('ADR-001>contenimento>ADR-001/D1');
+    expect(hidden.filter((l) => l.includes('>presuppone>'))).toEqual([]);
   });
 
   it('i filtri sugli elementi marcano i nodi senza toglierli (Requisito 11)', () => {

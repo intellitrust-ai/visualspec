@@ -18,8 +18,6 @@ const escape = md.utils.escapeHtml;
 
 /** Stato del rendering di un documento: il numero del prossimo blocco di diagramma. */
 const DIAGRAM = 'visualspecDiagram';
-/** Stato del rendering: si segnano le righe dei blocchi (`RenderOptions.lines`). */
-const LINES = 'visualspecLines';
 
 const defaultFence = md.renderer.rules.fence!;
 md.renderer.rules.fence = (tokens, idx, options, env, self) => {
@@ -27,7 +25,8 @@ md.renderer.rules.fence = (tokens, idx, options, env, self) => {
   if (!isDiagramFence(t)) return defaultFence(tokens, idx, options, env, self);
   const n = Number(env?.[DIAGRAM] ?? 0);
   if (env) env[DIAGRAM] = n + 1;
-  const line = env?.[LINES] && t.map ? ` data-line="${t.map[0] + 1}"` : '';
+  const at = t.attrGet('data-line');
+  const line = at ? ` data-line="${at}"` : '';
   return `<div class="vs-diagram" data-diagram="${n}"${line}><pre><code>${escape(t.content)}</code></pre></div>\n`;
 };
 
@@ -67,8 +66,11 @@ export function renderMarkdown(
         marked.add(id);
       }
     }
-    // La riga dei blocchi di primo livello, da 1 come negli avvisi (Requisito 14).
-    if (options.lines && t.block && t.level === 0 && t.nesting === 1 && line !== undefined) {
+    // La riga dei blocchi di primo livello, da 1 come negli avvisi (Requisito 14): quelli che si aprono e quelli
+    // senza contenuto annidato (blocchi di codice, linee orizzontali); non le chiusure.
+    // I diagrammi la ricevono a ogni livello: la vista documento li raggiunge anche dentro un elenco.
+    const top = t.block && t.level === 0 && t.nesting !== -1;
+    if (options.lines && (top || isDiagramFence(t)) && line !== undefined) {
       t.attrSet('data-line', String(line + 1));
     }
     // I titoli non contengono riferimenti, come nella lettura: il titolo di un elemento ne contiene l'identificatore.
@@ -76,7 +78,7 @@ export function renderMarkdown(
       markInline(t, options.ctxAt(line ?? 0), options);
     }
   });
-  const env = { [DIAGRAM]: offset, [LINES]: !!options.lines };
+  const env = { [DIAGRAM]: offset };
   return { html: md.renderer.render(tokens, md.options, env), diagrams };
 }
 

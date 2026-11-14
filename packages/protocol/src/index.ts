@@ -91,6 +91,8 @@ export interface ViewOptions {
   incoming?: boolean;
   /** Solo i collegamenti di questi tipi; i contenimenti restano sempre. */
   relationTypes?: string[];
+  /** Nasconde i collegamenti di questi tipi (filtro del client: un tipo che non conosce resta visibile). */
+  hiddenRelationTypes?: string[];
   /**
    * Filtri sugli elementi (Requisito 11): i nodi che non li rispettano sono marcati con `filteredOut`. Una decisione
    * vale come il suo ADR per lo stato, e ADR e decisioni sono un tipo solo; la priorità riguarda solo i requisiti.
@@ -353,7 +355,8 @@ export interface SearchResponse {
  * `GET /api/view?id=...` restituisce una `View`. Le opzioni (`ViewOptions`) sono parametri dell'indirizzo:
  * - booleani `requirements`, `adrs`, `plans`, `citations`, `external`, `incoming` con valore `1` o `0`;
  *   `decisions` è un sinonimo di `adrs` (se compaiono entrambi vale `adrs`);
- * - elenchi `relationTypes`, `kinds`, `priorities`, `statuses` con i valori separati da virgole; un elenco vuoto
+ * - elenchi `relationTypes`, `hiddenRelationTypes`, `kinds`, `priorities`, `statuses` con i valori separati da
+ *   virgole; un elenco vuoto
  *   (`kinds=`) non sceglie niente, un parametro assente non filtra.
  */
 export type ViewResponse = View;

@@ -259,11 +259,13 @@ function filterLinks(
 ): ViewLink[] {
   const { citations = false, external = true, incoming = true, relationTypes } = options;
   const types = relationTypes ? new Set(relationTypes) : undefined;
+  const hidden = new Set(options.hiddenRelationTypes);
   const ext = (id: string) => nodes.get(id)!.external;
   return links.filter(
     (l) =>
       (citations || l.type !== CITATION) &&
       (!types || types.has(l.type)) &&
+      !hidden.has(l.type) &&
       (external || (!ext(l.from) && !ext(l.to))) &&
       (incoming || !ext(l.from)),
   );

@@ -67,7 +67,10 @@ Vedi D1.
 ### D1 - Uno
 `,
   },
-  { path: 'spec/model.md', text: '# Modello\n\nCita Req-1 e PLAN 7.\n' },
+  {
+    path: 'spec/model.md',
+    text: '# Modello\n\nCita Req-1 e PLAN 7.\n\n```ts\nconst a = 1;\n```\n\n---\n',
+  },
   { path: 'spec/model/dominio.mermaid', text: 'graph LR\n  A --> B\n' },
   {
     path: 'spec/requirements/REQ-2-ricerca.md',
@@ -151,6 +154,10 @@ describe('documento in HTML (Requisito 4.3; ADR-006 D1 e D2)', () => {
     expect(html).toContain('<h1 data-line="1">Requisiti</h1>');
     expect(html).toContain('<ul data-line="4">\n<li><strong>');
     expect(html).toContain('<p data-line="7">Vedi');
+    // Anche i blocchi senza contenuto annidato: il codice e le linee orizzontali.
+    const model = doc('spec/model.md').html;
+    expect(model).toContain('<pre><code data-line="5" class="language-ts">');
+    expect(model).toContain('<hr data-line="9" />');
     // Nel pannello di dettaglio le righe non servono.
     expect(elementDetail(project, 'Req-1', text('spec/requirements.md'))!.html).not.toContain(
       'data-line',
