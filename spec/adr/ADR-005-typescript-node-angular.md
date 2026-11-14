@@ -1,4 +1,4 @@
-# ADR 005 - TypeScript con Node nel server, Angular e PrimeNG nel client
+# ADR 005 - TypeScript con Node nel server, Angular nel client
 
 - **Stato:** ✅ accettato
 - **Data:** 2026-11-07
@@ -24,20 +24,17 @@ serve soprattutto al guscio.
 
 ## Opzioni considerate
 
-**React** con una libreria di componenti (es. PrimeReact). Libreria leggera, la più diffusa, con gli stessi strumenti
-di archyne (React, Zustand, Vitest). Le altre parti (stato, struttura del codice) vanno scelte e regolate da noi.
+**React** con una libreria di componenti. Libreria leggera, la più diffusa, con gli stessi strumenti di archyne
+(React, Zustand, Vitest). Le altre parti (stato, struttura del codice) vanno scelte e regolate da noi.
 
-**Angular con PrimeNG.** Framework completo: struttura del codice, dependency injection, router, client HTTP e signals
-già decisi. PrimeNG offre quasi tutti i componenti del guscio: albero per l'elenco dei file, pannelli ridimensionabili,
-selettore per Grafo / Documento, scelta multipla per i filtri, etichette per gli stati, pannello laterale per il
-dettaglio, notifiche, liste virtuali per i progetti grandi. È più pesante (irrilevante per un'applicazione locale) e
-richiede aggiornamenti frequenti: una versione principale di Angular ogni sei mesi, e PrimeNG la segue con
-cambiamenti a volte incompatibili.
+**Angular.** Framework completo: struttura del codice, dependency injection, router, client HTTP e signals già
+decisi, con librerie di componenti per il guscio (ADR-011). È più pesante (irrilevante per un'applicazione locale) e
+richiede aggiornamenti frequenti: una versione principale ogni sei mesi.
 
 Scartate: Svelte (meno codice nel guscio, ma meno componenti pronti e strumenti diversi da quelli già noti) e nessun
 framework (aggiornare a mano il DOM di pannelli, filtri, selezione e notifiche diventa la parte più fragile).
 
-Il PO ha scelto Angular con PrimeNG il 2026-11-07.
+Il PO ha scelto Angular il 2026-11-07.
 
 ## Decisioni
 
@@ -50,10 +47,10 @@ Il nucleo (lettura, risoluzione, proiezione: model.md, sezione 1) è TypeScript 
 DOM, così si prova senza file system e senza browser. Gira nel server (ADR-006 D1): il client riceve viste e
 documenti già pronti e non contiene logica del formato.
 
-### D2. Il client usa Angular con PrimeNG
+### D2. Il client usa Angular
 
 Il client è un'applicazione Angular con componenti standalone e signals per lo stato. I componenti dell'interfaccia
-vengono da PrimeNG, alla versione allineata a quella di Angular. JointJS e l'iframe di archyne sono ospitati da
+sono scelti in [ADR-11](./ADR-011-componenti-del-client.md). JointJS e l'iframe di archyne sono ospitati da
 componenti Angular dedicati, che restano dietro il confine di ADR-003 D3.
 
 ### D3. ⚠️ Gli eventi di JointJS stanno fuori dal rilevamento dei cambiamenti di Angular
@@ -86,36 +83,10 @@ stessa del prototipo JointJS senza Angular.
 
 - Il gruppo usa strumenti diversi da quelli di archyne. Non è un problema, perché archyne è incorporato come
   applicazione separata (ADR-004) e non se ne riusa codice.
-- Gli aggiornamenti di Angular e PrimeNG vanno pianificati insieme, ogni sei mesi circa, usando `ng update`.
+- Gli aggiornamenti di Angular vanno pianificati ogni sei mesi circa, usando `ng update`, insieme a quelli delle
+  librerie dei componenti (ADR-011).
 - Il markdown della vista documento e del pannello di dettaglio viene dai documenti dell'utente: l'HTML prodotto va
   pulito, con il `DomSanitizer` di Angular o con una libreria apposita, prima di inserirlo nella pagina.
 - Con Angular senza zone.js, i componenti devono basare l'interfaccia sui signals: una proprietà normale modificata
   in un gestore di eventi non aggiorna la pagina. È una regola da tenere presente fin dal primo componente.
 - Il nucleo non dipende da Angular: i suoi test girano in Node, senza browser.
-
-## Addendum 2026-11-10 - Licenza di PrimeNG
-
-Durante la tappa 4 di [PLAN-1](../plans/PLAN-1-prima-versione.md) è emerso che PrimeNG non è più distribuito con
-licenza MIT: le versioni attuali (la 22 e gli ultimi rilasci delle precedenti) sono sotto la **PrimeUI License**,
-commerciale. Senza una chiave valida la pagina mostra un avviso ("Invalid PrimeUI License"). La licenza Community è
-gratuita anche per i progetti open source non commerciali, va rinnovata ogni anno e non permette di ridistribuire
-PrimeNG come strumento di sviluppo senza una licenza OEM.
-
-Sono state considerate le alternative con licenza MIT (Angular CDK con componenti nostri, Angular Material). Il PO
-ha scelto il 2026-11-10 di restare con PrimeNG, con una chiave di licenza.
-
-### D4. PrimeNG si usa con una chiave di licenza scritta nel client
-
-- La chiave è una licenza Community di tipo `dev`, già in possesso del PO, valida fino al 2027-10-27. È scritta in
-  `packages/client/src/app/license.ts` e passata a `providePrimeNG` (opzione `license`).
-- Rinnovare la chiave prima della scadenza e verificare che la licenza permetta di includere PrimeNG nel pacchetto
-  npm di VisualSpec (ADR-009), che è uno strumento ridistribuito, sono azioni del PO.
-
-Conseguenze:
-- La chiave è nel repository e nel codice del client pubblicato, quindi è leggibile da chiunque: è il funzionamento
-  previsto dalla verifica di PrimeUI, che avviene offline e non usa segreti.
-- Se la chiave scade, le copie già installate possono mostrare l'avviso: ogni versione pubblicata deve contenere una
-  chiave valida per tutto il periodo in cui si prevede che venga usata, e il rinnovo va pianificato.
-- Il confine tra il guscio e i componenti resta stretto: se in futuro la licenza diventasse un problema, il guscio
-  usa pochi componenti (albero, pulsanti, caselle di scelta, selettore, etichette, messaggi) e si possono sostituire
-  con Angular CDK o Angular Material.

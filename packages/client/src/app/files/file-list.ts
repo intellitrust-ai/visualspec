@@ -1,56 +1,124 @@
-import { Component, inject, input, linkedSignal, output } from '@angular/core';
-import { Tag } from 'primeng/tag';
-import { Tree } from 'primeng/tree';
-import type { TreeNodeSelectEvent, TreeNodeUnSelectEvent } from 'primeng/types/tree';
+import { CdkNestedTreeNode, CdkTree, CdkTreeNodeDef, CdkTreeNodeOutlet } from '@angular/cdk/tree';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
+import type { Status } from '@visualspec/protocol';
 import { STATUS_COLOR } from '../graph/notation';
 import { I18n } from '../i18n';
-import type { Status } from '@visualspec/protocol';
 import type { Place } from '../navigation';
 import { CategoryIcon } from './category-icon';
-import type { FileNode } from './file-tree';
+import { filterNodes, type FileNode } from './file-tree';
 
-/** L'elenco dei file a sinistra (Requisito 4), con il filtro per testo. */
+/**
+ * L'elenco dei file a sinistra (Requisito 4), con il filtro per testo. La struttura, i ruoli ARIA e la tastiera
+ * vengono dall'albero del CDK; l'aspetto delle voci riprende il menu del sidebar di Spartan.
+ */
 @Component({
   selector: 'app-file-list',
-  imports: [CategoryIcon, Tree, Tag],
+  imports: [CategoryIcon, CdkTree, CdkTreeNodeDef, CdkNestedTreeNode, CdkTreeNodeOutlet],
   template: `
-    <p-tree
-      [value]="nodes()"
-      selectionMode="single"
-      [(selection)]="current"
-      (onNodeSelect)="select($event)"
-      (onNodeUnselect)="reselect($event)"
-      [filter]="true"
-      filterMode="lenient"
-      [filterPlaceholder]="t().files.filter"
-      [emptyMessage]="t().files.empty"
-      [ariaLabel]="t().files.label"
-    >
-      <ng-template #node let-node>
-        @let item = node.data;
-        <span class="entry" [class.folder]="item.kind === 'folder'" [attr.data-key]="node.key">
-          @if (item.category) {
-            <app-category-icon [category]="item.category" />
-          }
-          <span class="name" [class.view]="item.kind === 'view'">{{ item.name }}</span>
-          @if (item.title && item.title !== item.name) {
-            <span class="title">{{ item.title }}</span>
-          }
-          @if (item.status) {
-            <span class="status" [style.background]="color(item.status)">{{
-              statusLabel(item.status)
-            }}</span>
-          }
-          @if (item.warnings) {
-            <p-tag
-              severity="warn"
-              [value]="'⚠ ' + item.warnings"
-              [title]="t().files.warnings(item.warnings)"
-            />
-          }
-        </span>
-      </ng-template>
-    </p-tree>
+    <div class="p-2 pb-1">
+      <input
+        type="search"
+        class="border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-8 w-full rounded-md border px-2.5 text-sm outline-none focus-visible:ring-3"
+        [placeholder]="t().files.filter"
+        [attr.aria-label]="t().files.filter"
+        [value]="query()"
+        (input)="filter($any($event.target).value)"
+      />
+    </div>
+    @if (shown().length) {
+      <cdk-tree
+        class="block px-2 pb-2"
+        [dataSource]="shown()"
+        [childrenAccessor]="childrenOf"
+        [trackBy]="trackByKey"
+        [expansionKey]="keyOf"
+        [attr.aria-label]="t().files.label"
+      >
+        <cdk-nested-tree-node
+          *cdkTreeNodeDef="let node"
+          class="group/node block outline-none"
+          [class]="node.styleClass ?? ''"
+          [isExpandable]="!!node.children?.length"
+          [isExpanded]="isOpen(node)"
+          (expandedChange)="setOpen(node, $event)"
+          (activation)="activate(node)"
+          [cdkTreeNodeTypeaheadLabel]="node.data.name"
+          [attr.aria-selected]="node.data.place ? node.key === selectedKey() : null"
+        >
+          @let item = node.data;
+          <!-- La tastiera è sulla voce dell'albero, che ha il focus: Invio e Spazio arrivano da (activation). -->
+          <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+          <div
+            class="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground ring-sidebar-ring group-focus-visible/node:ring-2 flex h-7 min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-sm select-none"
+            [attr.data-active]="node.key === selectedKey() ? '' : null"
+            (click)="activate(node)"
+          >
+            @if (node.children?.length) {
+              <!-- La freccia apre e chiude la voce senza aprirne il luogo (decisions.md ha un luogo e dei figli). -->
+              <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+              <span
+                class="toggle -m-1 flex shrink-0 rounded p-1 hover:bg-black/5"
+                (click)="toggle(node, $event)"
+              >
+                <svg
+                  class="text-muted-foreground size-3.5 shrink-0 transition-transform"
+                  [class.rotate-90]="isOpen(node)"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M9 6l6 6-6 6" />
+                </svg>
+              </span>
+            } @else {
+              <span class="size-3.5 shrink-0"></span>
+            }
+            <span class="entry flex min-w-0 items-baseline gap-1.5" [attr.data-key]="node.key">
+              @if (item.category) {
+                <app-category-icon [category]="item.category" />
+              }
+              <span
+                class="whitespace-nowrap"
+                [class.font-semibold]="item.kind !== 'folder'"
+                [class.text-muted-foreground]="item.kind === 'folder'"
+                [class.view]="item.kind === 'view'"
+                >{{ item.name }}</span
+              >
+              @if (item.title && item.title !== item.name) {
+                <span class="text-muted-foreground truncate">{{ item.title }}</span>
+              }
+              @if (item.status) {
+                <span
+                  class="rounded-full px-1.5 text-[0.7rem] whitespace-nowrap text-white"
+                  [style.background]="color(item.status)"
+                  >{{ statusLabel(item.status) }}</span
+                >
+              }
+              @if (item.warnings) {
+                <span
+                  class="rounded-md bg-amber-100 px-1.5 text-[0.7rem] font-medium whitespace-nowrap text-amber-800"
+                  [title]="t().files.warnings(item.warnings)"
+                  >⚠ {{ item.warnings }}</span
+                >
+              }
+            </span>
+          </div>
+          <div
+            class="border-sidebar-border ms-3 border-s ps-1.5"
+            [class.hidden]="!node.children?.length || !isOpen(node)"
+            [attr.role]="node.children?.length ? 'group' : null"
+          >
+            <ng-container cdkTreeNodeOutlet />
+          </div>
+        </cdk-nested-tree-node>
+      </cdk-tree>
+    } @else {
+      <p class="text-muted-foreground px-4 py-2 text-sm">{{ t().files.empty }}</p>
+    }
   `,
   styles: `
     :host {
@@ -58,47 +126,14 @@ import type { FileNode } from './file-tree';
       height: 100%;
       overflow: auto;
     }
-    :host ::ng-deep .p-tree {
-      padding: 0.25rem;
-      border: 0;
-    }
     /* Le viste di raccolta in cima sono separate dai file (Requisito 4). */
-    :host ::ng-deep .p-tree-node.vs-last-view {
+    .vs-last-view {
       margin-bottom: 0.4rem;
       padding-bottom: 0.4rem;
-      border-bottom: 1px solid var(--p-content-border-color);
-    }
-    .entry {
-      display: inline-flex;
-      align-items: baseline;
-      gap: 0.4rem;
-      min-width: 0;
-      font-size: 0.875rem;
-    }
-    .name {
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    .folder .name {
-      font-weight: 500;
-      color: var(--p-text-muted-color);
+      border-bottom: 1px solid var(--sidebar-border);
     }
     .view {
-      color: var(--p-primary-color);
-    }
-    .title {
-      color: var(--p-text-muted-color);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      max-width: 16rem;
-    }
-    .status {
-      font-size: 0.7rem;
-      color: #fff;
-      padding: 0 0.4rem;
-      border-radius: 0.5rem;
-      white-space: nowrap;
+      color: var(--vs-view-color);
     }
   `,
 })
@@ -109,28 +144,57 @@ export class FileList {
   readonly open = output<Place>();
   protected readonly t = inject(I18n).t;
 
-  /** La selezione dell'albero: segue `selected`, ma PrimeNG la scrive quando si fa clic. */
-  protected readonly current = linkedSignal<FileNode | null>(() => this.selected());
+  protected readonly query = signal('');
+  protected readonly shown = computed(() => filterNodes(this.nodes(), this.query()));
+  protected readonly selectedKey = computed(() => this.selected()?.key ?? null);
 
-  /**
-   * Un clic sulla voce già selezionata la toglie dalla selezione di PrimeNG: la si rimette e si apre di nuovo il suo
-   * luogo, che riporta alla vista senza l'elemento centrato.
-   */
-  protected reselect(event: TreeNodeUnSelectEvent): void {
-    this.current.set(event.node as FileNode);
-    this.select(event);
+  /** Le voci chiuse dall'utente: all'inizio, e ogni volta che cambia il filtro, tutte le voci con figli sono aperte. */
+  private readonly collapsed = signal<ReadonlySet<string>>(new Set());
+
+  protected readonly childrenOf = (n: FileNode) => n.children ?? [];
+  protected readonly keyOf = (n: FileNode) => n.key;
+  protected readonly trackByKey = (_: number, n: FileNode) => n.key;
+
+  protected filter(text: string): void {
+    this.query.set(text);
+    this.collapsed.set(new Set());
   }
 
-  protected select(event: TreeNodeSelectEvent | TreeNodeUnSelectEvent): void {
-    const place = (event.node as FileNode).data?.place;
-    if (place) this.open.emit(place);
+  protected isOpen(node: FileNode): boolean {
+    return !this.collapsed().has(node.key);
+  }
+
+  /** Chiamata anche dall'albero del CDK quando si apre o si chiude una voce con le frecce. */
+  protected setOpen(node: FileNode, open: boolean): void {
+    if (open === this.isOpen(node)) return;
+    this.collapsed.update((s) => {
+      const next = new Set(s);
+      if (open) next.delete(node.key);
+      else next.add(node.key);
+      return next;
+    });
+  }
+
+  /** Clic sulla freccia: apre o chiude la voce, senza attivarla. */
+  protected toggle(node: FileNode, event: Event): void {
+    event.stopPropagation();
+    this.setOpen(node, !this.isOpen(node));
+  }
+
+  /**
+   * Clic, Invio o Spazio su una voce: apre il suo luogo, anche se è già selezionata (si torna alla vista senza elemento
+   * centrato); su una cartella la apre o la chiude.
+   */
+  protected activate(node: FileNode): void {
+    if (node.data.place) this.open.emit(node.data.place);
+    else if (node.children?.length) this.setOpen(node, !this.isOpen(node));
   }
 
   protected statusLabel(status: Status): string {
     return this.t().notation.status[status];
   }
 
-  protected color(status: keyof typeof STATUS_COLOR): string {
+  protected color(status: Status): string {
     return STATUS_COLOR[status];
   }
 }

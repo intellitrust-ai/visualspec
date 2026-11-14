@@ -2,7 +2,7 @@
 - **Stato:** 🔵 in corso
 - **Data:** 2026-11-07
 - **Realizza:** Req-1.\*, Req-2.\*, Req-3.\*, Req-4.\*, Req-5.\*, Req-6.\*, Req-7.\*, Req-8.\*, Req-9.\*, Req-10.\*, Req-11.\*, Req-12.\*, Req-13.\*, Req-14.\*, Req-15.\*, Req-16.\*, Req-17.\*, Req-18.\*,
-  [ADR-1](../adr/ADR-001-posizionamento-nodi-tramite-annotazioni.md), [ADR-2](../adr/ADR-002-server-locale-e-browser.md), [ADR-3](../adr/ADR-003-libreria-diagrammi-jointjs.md), [ADR-4](../adr/ADR-004-diagrammi-con-archyne-incorporato.md), [ADR-5](../adr/ADR-005-typescript-node-angular-primeng.md), [ADR-6](../adr/ADR-006-lettura-dei-documenti.md), [ADR-7](../adr/ADR-007-layout-automatico.md), [ADR-8](../adr/ADR-008-aggiornamento-automatico.md), [ADR-9](../adr/ADR-009-distribuzione.md), [ADR-10](../adr/ADR-010-struttura-del-repository.md)
+  [ADR-1](../adr/ADR-001-posizionamento-nodi-tramite-annotazioni.md), [ADR-2](../adr/ADR-002-server-locale-e-browser.md), [ADR-3](../adr/ADR-003-libreria-diagrammi-jointjs.md), [ADR-4](../adr/ADR-004-diagrammi-con-archyne-incorporato.md), [ADR-5](../adr/ADR-005-typescript-node-angular.md), [ADR-6](../adr/ADR-006-lettura-dei-documenti.md), [ADR-7](../adr/ADR-007-layout-automatico.md), [ADR-8](../adr/ADR-008-aggiornamento-automatico.md), [ADR-9](../adr/ADR-009-distribuzione.md), [ADR-10](../adr/ADR-010-struttura-del-repository.md), [ADR-11](../adr/ADR-011-componenti-del-client.md)
 
 Questo piano ordina il lavoro per passare dallo scheletro del repository (ADR-010) a una prima versione pubblicabile.
 Le tappe seguono le dipendenze tra le parti: prima il nucleo, che non dipende da nient'altro, poi il server che lo
@@ -20,12 +20,11 @@ Alcuni passi dipendono da azioni che solo il PO può fare. Nessuna blocca le pri
 | ~~Portare a ✅ accettato gli ADR già approvati~~ fatto: ADR-001…010 accettati | Sapere su quali decisioni si costruisce | subito |
 | Creare un tag del fork di archyne con il supporto SysML e la release con i pacchetti compilati (ADR-004 D6) | Editor dei diagrammi e `archyne-render` | 7 |
 | Rendere pubblico il repository, riservare il nome `visualspec` su npm, configurare il segreto `NPM_TOKEN` | Pubblicazione | 8 |
-| ~~Ottenere la chiave della licenza PrimeUI~~ fatto: chiave Community valida fino al 2027-10-27. Restano da verificare che permetta di includere PrimeNG nel pacchetto npm e da pianificare il rinnovo ([ADR-5](../adr/ADR-005-typescript-node-angular-primeng.md) D4) | Pubblicazione | 8 |
 
 ## Tappa 0 - Scheletro ✅
 
-Fatta: workspace, quattro pacchetti, server con token e controlli di Host e Origin, client Angular senza zone.js con
-PrimeNG, ESLint con i confini tra pacchetti, Vitest, Playwright, CI e pubblicazione (ADR-010).
+Fatta: workspace, quattro pacchetti, server con token e controlli di Host e Origin, client Angular senza zone.js,
+ESLint con i confini tra pacchetti, Vitest, Playwright, CI e pubblicazione (ADR-010).
 
 ## Tappa 1 - Lettura dei documenti (nucleo) · L ✅
 
@@ -105,8 +104,7 @@ cronologia del browser in `navigation.ts`, il selettore delle cartelle in `proje
 gli end-to-end in `e2e/navigazione.spec.ts` e la misura in `e2e/prestazioni.spec.ts`, sul grafo sintetico servito da
 `e2e/synthetic-server.ts`. Misura del 2026-11-10: trascinando il nodo più collegato della vista d'insieme del grafo
 sintetico (350 nodi, 609 collegamenti) si hanno circa 60 fotogrammi al secondo; il primo disegno richiede circa
-1,4 s. La misura va ripetuta nella tappa 5 con il pannello di dettaglio aperto. Durante la tappa è emerso che
-PrimeNG richiede una chiave di licenza ([ADR-5](../adr/ADR-005-typescript-node-angular-primeng.md) D4).
+1,4 s. La misura va ripetuta nella tappa 5 con il pannello di dettaglio aperto.
 
 Dopo la prova della tappa: la rotella del mouse ingrandisce e riduce la vista grafica (Shift + rotella la sposta), e
 l'interfaccia è in italiano e in inglese con un selettore (Requisito 18), con i testi del client in
@@ -117,7 +115,7 @@ file riconosciuti di quella categoria (Requisiti 4, 4.1 e 4.4).
 
 Obiettivo: consultare il progetto nel browser, in sola lettura.
 
-- Guscio con PrimeNG: elenco dei file a sinistra (Requisito 4), selettore Grafo / Documento, apertura della vista
+- Guscio con i componenti di Spartan UI (ADR-011): elenco dei file a sinistra (Requisito 4), selettore Grafo / Documento, apertura della vista
   d'insieme con le sue opzioni.
 - Componente JointJS dietro il confine di ADR-003 D3, con la notazione semplice valutata nel prototipo
   (Requisito 3.1): identificatore in testa, stato a colori, tipi di relazione distinti dal colore e dall'etichetta
@@ -180,7 +178,10 @@ che una scrittura di blocco lascia il resto del file identico byte per byte.
 
 ## Tappa 8 - Prima versione pubblicata · S
 
-- File delle licenze di terze parti nel pacchetto (ADR-009 D2), README per npm.
+- File delle licenze di terze parti nel pacchetto (ADR-009 D2), README per npm. Per i componenti del client
+  ([ADR-11](../adr/ADR-011-componenti-del-client.md)) il file comprende Spartan UI (`@spartan-ng/brain` e i
+  componenti *helm* copiati in `packages/client/src/ui/`, MIT), Angular CDK (MIT), Tailwind CSS (MIT, solo per il
+  CSS generato), `clsx`, `tailwind-merge` e `tw-animate-css` (MIT), `class-variance-authority` (Apache-2.0), le icone di Lucide scritte nei componenti checkbox e spinner (ISC).
 - Verifica finale delle prestazioni con il grafo grande e con gli ADR di SAFE (Requisito 16).
 - Prova della pipeline di pubblicazione e prima versione `0.1.0` su npm (ADR-009 D3 e D4).
 
@@ -199,7 +200,7 @@ che una scrittura di blocco lascia il resto del file identico byte per byte.
 | Il posizionamento incrementale produce viste disordinate | Tappa 6 | Casi di prova dedicati; ripristino del layout automatico sempre disponibile |
 | Comportamenti di archyne incorporato non previsti (rete, gestione dei file) | Tappa 7 | Prova rapida dell'iframe appena esiste la release del fork, prima del resto della tappa |
 | Documenti reali che il formato non prevede | Tappa 1 | Prova con gli ADR di SAFE; le differenze si discutono e finiscono in format.md |
-| Dipendenze in rapida evoluzione (Angular, PrimeNG, TypeScript 7) | Sempre | Versioni fissate nel `package-lock.json`, aggiornamenti pianificati (ADR-005) |
+| Dipendenze in rapida evoluzione (Angular, Spartan UI, Tailwind, TypeScript 7) | Sempre | Versioni fissate nel `package-lock.json`, aggiornamenti pianificati (ADR-005) |
 
 ## Regole comuni a ogni tappa
 

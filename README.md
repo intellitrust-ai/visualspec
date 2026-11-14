@@ -118,7 +118,7 @@ The browser opens on your project. Requires Node 22.22 or later.
 
 ## Built with
 
-TypeScript everywhere · Node · Angular and PrimeNG · JointJS · ELK · markdown-it ·
+TypeScript everywhere · Node · Angular with Spartan UI and Tailwind · JointJS · ELK · markdown-it ·
 [archyne](https://github.com/archyne/archyne) for editing diagrams
 
 ## Contributing

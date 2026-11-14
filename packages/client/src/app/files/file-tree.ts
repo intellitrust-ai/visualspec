@@ -6,7 +6,6 @@ import type {
   Status,
   ViewId,
 } from '@visualspec/protocol';
-import type { TreeNode } from 'primeng/api';
 import { MESSAGES } from '../i18n';
 import { ALL_OVERVIEW, type Place } from '../navigation';
 import type { Category } from './category-icon';
@@ -28,7 +27,21 @@ export interface FileItem {
   diagram?: boolean;
 }
 
-export type FileNode = TreeNode<FileItem>;
+/** Una voce dell'albero dei file. */
+export interface FileNode {
+  /** Chiave stabile: `view:…`, `dir:…`, `file:…` o `adr:…`; tiene aperte le cartelle quando l'albero si ricostruisce. */
+  key: string;
+  /** Il testo su cui agisce il filtro. */
+  label: string;
+  data: FileItem;
+  children?: FileNode[];
+  /** Aperta all'inizio (cartelle e `decisions.md`). */
+  expanded?: boolean;
+  leaf?: boolean;
+  selectable?: boolean;
+  /** Classe della voce: `LAST_VIEW_CLASS` sull'ultima vista in cima. */
+  styleClass?: string;
+}
 
 /** La categoria di ciascuna vista di raccolta in cima all'elenco. */
 const VIEW_CATEGORY: Record<string, Category> = {
@@ -67,7 +80,6 @@ export function fileTree(
   const top: FileNode[] = files.views.map((v, i) => ({
     key: `view:${v}`,
     label: viewNames[v] ?? v,
-    type: 'item',
     leaf: true,
     ...(i === files.views.length - 1 ? { styleClass: LAST_VIEW_CLASS } : {}),
     data: {
@@ -95,7 +107,6 @@ export function fileTree(
       node = {
         key: `dir:${dir}`,
         label: name,
-        type: 'item',
         selectable: false,
         expanded: true,
         children: [],
@@ -134,7 +145,6 @@ function fileNode(f: FileEntry, name: string): FileNode {
   const node: FileNode = {
     key: `file:${f.path}`,
     label: [item.name, title, e ? name : ''].filter(Boolean).join(' '),
-    type: 'item',
     data: item,
   };
   if (f.adrs?.length) {
@@ -149,7 +159,6 @@ function adrNode(a: FileElement, path: string, index: number): FileNode {
     // Lo stesso ADR può comparire in più file o due volte nello stesso file (un duplicato con avviso).
     key: `adr:${path}#${a.id}#${index}`,
     label: `${a.id} ${a.title}`,
-    type: 'item',
     leaf: true,
     data: {
       kind: 'adr',
@@ -204,4 +213,21 @@ export function documentOf(nodes: FileNode[], view: ViewId): string | undefined 
     if (p?.view === view && p.path) return p.path;
   }
   return undefined;
+}
+
+/**
+ * Le voci che corrispondono al filtro (Requisito 4): una voce resta se il suo testo contiene quello cercato, con tutti i
+ * suoi discendenti, oppure se resta uno dei suoi discendenti, e allora è aperta. Senza testo l'albero non cambia.
+ */
+export function filterNodes(nodes: FileNode[], query: string): FileNode[] {
+  const q = query.trim().toLocaleLowerCase('it');
+  if (!q) return nodes;
+  const matches = (n: FileNode) => n.label.toLocaleLowerCase('it').includes(q);
+  const visit = (list: FileNode[]): FileNode[] =>
+    list.flatMap((n) => {
+      if (matches(n)) return [n];
+      const children = n.children ? visit(n.children) : [];
+      return children.length ? [{ ...n, children, expanded: true }] : [];
+    });
+  return visit(nodes);
 }

@@ -1,7 +1,7 @@
 import type { FilesResponse } from '@visualspec/protocol';
 import { MESSAGES } from '../i18n';
 import { ALL_OVERVIEW } from '../navigation';
-import { allNodes, documentOf, fileTree, nodeForPlace } from './file-tree';
+import { allNodes, documentOf, fileTree, filterNodes, nodeForPlace } from './file-tree';
 
 const files: FilesResponse = {
   views: ['all', 'requirements', 'decisions'],
@@ -145,6 +145,19 @@ describe("l'elenco dei file (Requisito 4)", () => {
   it('i nomi delle viste seguono la lingua (Requisito 18)', () => {
     const en = fileTree(files, '', MESSAGES.en.views);
     expect(en.slice(0, 3).map((n) => n.label)).toEqual(['Overview', 'Requirements', 'Decisions']);
+  });
+
+  it('il filtro tiene le voci che contengono il testo, con i loro antenati aperti e i loro discendenti', () => {
+    expect(filterNodes(tree, '  ')).toBe(tree);
+    const keys = (nodes: ReturnType<typeof filterNodes>) => [...allNodes(nodes)].map((n) => n.key);
+    expect(keys(filterNodes(tree, 'repository'))).toEqual(['dir:adr', 'file:adr/ADR-010-repo.md']);
+    expect(filterNodes(tree, 'repository')[0]!.expanded).toBe(true);
+    // Una voce che corrisponde porta con sé i suoi figli.
+    expect(keys(filterNodes(tree, 'DECISIONS.MD'))).toEqual([
+      'file:decisions.md',
+      'adr:decisions.md#ADR-020#0',
+    ]);
+    expect(filterNodes(tree, 'nessuna voce')).toEqual([]);
   });
 
   it('toglie la cartella delle specifiche dai percorsi', () => {

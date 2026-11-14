@@ -3,7 +3,7 @@
 - **Stato:** ✅ accettato
 - **Data:** 2026-11-07
 - **Correlato:** [Req-6](../requirements.md#req-6), [Req-8](../requirements.md#req-8)
-- **Presuppone:** [ADR-2](./ADR-002-server-locale-e-browser.md), [ADR-4](./ADR-004-diagrammi-con-archyne-incorporato.md), [ADR-5](./ADR-005-typescript-node-angular-primeng.md)
+- **Presuppone:** [ADR-2](./ADR-002-server-locale-e-browser.md), [ADR-4](./ADR-004-diagrammi-con-archyne-incorporato.md), [ADR-5](./ADR-005-typescript-node-angular.md)
 
 ## Contesto
 
@@ -54,7 +54,7 @@ Al momento della build:
 
 Il pacchetto pubblicato non ha dipendenze: l'installazione non scarica nient'altro e non dipende dalla
 disponibilità del fork di archyne su GitHub. Le licenze e le note sulle terze parti di tutte le parti incluse
-(archyne, JointJS, ELK, PrimeNG, Angular e le altre) sono raccolte in un file del pacchetto.
+(archyne, JointJS, ELK, Angular, Angular CDK, Spartan UI e le altre) sono raccolte in un file del pacchetto.
 
 ### D3. La pubblicazione avviene da GitHub Actions a ogni tag di versione
 

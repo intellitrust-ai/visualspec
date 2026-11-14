@@ -6,27 +6,30 @@ import type {
   OpenProjectRequest,
   ProjectInfo,
 } from '@visualspec/protocol';
-import { Button } from 'primeng/button';
-import { Message } from 'primeng/message';
+import { HlmAlert } from '@spartan-ng/helm/alert';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmSpinner } from '@spartan-ng/helm/spinner';
 import { I18n } from '../i18n';
 
 /** Il selettore della cartella del progetto, quando il comando è avviato senza cartella (ADR-002 D2). */
 @Component({
   selector: 'app-folder-picker',
-  imports: [Button, Message],
+  imports: [HlmAlert, HlmButton, HlmSpinner],
   template: `
     <section class="picker">
       <h2>{{ t().picker.title }}</h2>
       @if (folders(); as l) {
         <div class="path">
-          <p-button
-            size="small"
-            severity="secondary"
-            label="↑"
-            [ariaLabel]="t().picker.parent"
+          <button
+            hlmBtn
+            variant="outline"
+            size="icon-sm"
+            [attr.aria-label]="t().picker.parent"
             [disabled]="!l.parent"
-            (onClick)="path.set(l.parent ?? undefined)"
-          />
+            (click)="path.set(l.parent ?? undefined)"
+          >
+            ↑
+          </button>
           <code>{{ l.path }}</code>
           @if (l.hasSpec) {
             <span class="hint">{{ t().picker.contains }} <code>spec/</code></span>
@@ -41,12 +44,22 @@ import { I18n } from '../i18n';
             <li class="empty">{{ t().picker.noSubfolders }}</li>
           }
         </ul>
-        <p-button [label]="t().picker.open" [loading]="opening()" (onClick)="openFolder(l.path)" />
+        <button
+          hlmBtn
+          class="justify-self-start"
+          [disabled]="opening()"
+          (click)="openFolder(l.path)"
+        >
+          @if (opening()) {
+            <hlm-spinner [aria-label]="t().loading" />
+          }
+          {{ t().picker.open }}
+        </button>
       } @else if (listing.error()) {
-        <p-message severity="error">{{ t().picker.listFailed }}</p-message>
+        <div hlmAlert variant="destructive">{{ t().picker.listFailed }}</div>
       }
       @if (error(); as e) {
-        <p-message severity="error">{{ e }}</p-message>
+        <div hlmAlert variant="destructive">{{ e }}</div>
       }
     </section>
   `,
@@ -67,7 +80,7 @@ import { I18n } from '../i18n';
       gap: 0.5rem;
     }
     .hint {
-      color: var(--p-text-muted-color);
+      color: var(--muted-foreground);
       font-size: 0.85rem;
     }
     .folders {
@@ -76,7 +89,7 @@ import { I18n } from '../i18n';
       padding: 0;
       max-height: 50vh;
       overflow: auto;
-      border: 1px solid var(--p-content-border-color);
+      border: 1px solid var(--border);
       border-radius: 6px;
     }
     .folders button {
@@ -88,11 +101,11 @@ import { I18n } from '../i18n';
       cursor: pointer;
     }
     .folders button:hover {
-      background: var(--p-content-hover-background);
+      background: var(--accent);
     }
     .empty {
       padding: 0.35rem 0.75rem;
-      color: var(--p-text-muted-color);
+      color: var(--muted-foreground);
     }
   `,
 })

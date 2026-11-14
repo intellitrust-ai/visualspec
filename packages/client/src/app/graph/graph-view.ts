@@ -10,8 +10,8 @@ import {
   viewChild,
 } from '@angular/core';
 import type { View, ViewNode } from '@visualspec/protocol';
-import { Button } from 'primeng/button';
-import { Message } from 'primeng/message';
+import { HlmAlert } from '@spartan-ng/helm/alert';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { I18n, type NotationText } from '../i18n';
 import { Diagram, type ShowOptions, type Viewport } from './diagram';
 import { LAYOUT_ENGINE } from './layout-engine';
@@ -23,30 +23,32 @@ import { canvasMeasure } from './notation';
  */
 @Component({
   selector: 'app-graph',
-  imports: [Button, Message],
+  imports: [HlmAlert, HlmButton],
   template: `
     <div class="tools">
-      <p-button
-        size="small"
-        severity="secondary"
-        text
-        label="−"
-        [ariaLabel]="t().graph.zoomOut"
-        (onClick)="zoom(1 / 1.25)"
-      />
-      <p-button
-        size="small"
-        severity="secondary"
-        text
-        label="+"
-        [ariaLabel]="t().graph.zoomIn"
-        (onClick)="zoom(1.25)"
-      />
-      <p-button size="small" severity="secondary" text [label]="t().graph.fit" (onClick)="fit()" />
+      <button
+        hlmBtn
+        variant="ghost"
+        size="icon-sm"
+        [attr.aria-label]="t().graph.zoomOut"
+        (click)="zoom(1 / 1.25)"
+      >
+        −
+      </button>
+      <button
+        hlmBtn
+        variant="ghost"
+        size="icon-sm"
+        [attr.aria-label]="t().graph.zoomIn"
+        (click)="zoom(1.25)"
+      >
+        +
+      </button>
+      <button hlmBtn variant="ghost" size="sm" (click)="fit()">{{ t().graph.fit }}</button>
     </div>
     <div #canvas class="canvas vs-paper" data-testid="graph"></div>
     @if (layoutError()) {
-      <p-message class="error" severity="error">{{ t().graph.layoutFailed }}</p-message>
+      <div hlmAlert variant="destructive" class="error">{{ t().graph.layoutFailed }}</div>
     }
   `,
   styles: `
@@ -72,8 +74,8 @@ import { canvasMeasure } from './notation';
       z-index: 1;
       display: flex;
       gap: 0.125rem;
-      background: var(--p-content-background);
-      border: 1px solid var(--p-content-border-color);
+      background: var(--background);
+      border: 1px solid var(--border);
       border-radius: 6px;
     }
   `,

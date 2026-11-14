@@ -4,7 +4,7 @@
 - **Data:** 2026-11-07
 - **Soddisfa:** [Req-14](../requirements.md#req-14)
 - **Correlato:** [Req-1](../requirements.md#req-1), [Req-2](../requirements.md#req-2), [Req-4.3](../requirements.md#req-4.3), [Req-9](../requirements.md#req-9), [Req-10](../requirements.md#req-10), [Req-11](../requirements.md#req-11), [Req-13](../requirements.md#req-13), [Req-16](../requirements.md#req-16)
-- **Presuppone:** [ADR-2](./ADR-002-server-locale-e-browser.md), [ADR-4](./ADR-004-diagrammi-con-archyne-incorporato.md), [ADR-5](./ADR-005-typescript-node-angular-primeng.md)
+- **Presuppone:** [ADR-2](./ADR-002-server-locale-e-browser.md), [ADR-4](./ADR-004-diagrammi-con-archyne-incorporato.md), [ADR-5](./ADR-005-typescript-node-angular.md)
 
 ## Contesto
 

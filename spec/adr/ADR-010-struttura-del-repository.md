@@ -2,14 +2,14 @@
 
 - **Stato:** ✅ accettato
 - **Data:** 2026-11-07
-- **Presuppone:** [ADR-4](./ADR-004-diagrammi-con-archyne-incorporato.md), [ADR-5](./ADR-005-typescript-node-angular-primeng.md), [ADR-6](./ADR-006-lettura-dei-documenti.md), [ADR-9](./ADR-009-distribuzione.md)
+- **Presuppone:** [ADR-4](./ADR-004-diagrammi-con-archyne-incorporato.md), [ADR-5](./ADR-005-typescript-node-angular.md), [ADR-6](./ADR-006-lettura-dei-documenti.md), [ADR-9](./ADR-009-distribuzione.md)
 
 ## Contesto
 
 Gli ADR precedenti fissano le parti del codice e i loro confini:
 - un nucleo in TypeScript puro, senza API di Node né DOM, che gira solo nel server (ADR-005 D1, ADR-006 D1);
 - un contratto tra server e client fatto di soli tipi (ADR-006 D2);
-- un server Node e un client Angular con PrimeNG (ADR-005);
+- un server Node e un client Angular (ADR-005), con i componenti di ADR-011;
 - un unico pacchetto pubblicato, `visualspec`, che contiene server, client compilato e applicazione di archyne
   (ADR-009);
 - le parti di archyne prese dalle release del fork del PO (ADR-004 D6).
@@ -58,7 +58,7 @@ compilato e l'applicazione di archyne. Gli altri tre non si pubblicano.
 | `protocol` | niente | qualunque codice: contiene solo tipi |
 | `core` | `protocol`, markdown-it | le API di Node e il DOM |
 | `server` | `core`, `protocol`, librerie del server | `client` |
-| `client` | `protocol`, Angular, PrimeNG, JointJS, ELK, `archyne-render` | `core` |
+| `client` | `protocol`, Angular, Angular CDK, Spartan UI con Tailwind (ADR-011), JointJS, ELK, `archyne-render` | `core` |
 
 ESLint fa fallire la verifica quando un import viola la tabella. Per `core` lo garantisce anche la configurazione
 TypeScript, che non include né i tipi di Node né quelli del DOM.

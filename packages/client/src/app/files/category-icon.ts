@@ -24,7 +24,7 @@ const PATHS: Record<Category, string> = {
 
 /** Colori delle categorie, gli stessi dei bordi dei nodi (`notation.ts`). */
 const COLORS: Partial<Record<Category, string>> = {
-  overview: 'var(--p-primary-color)',
+  overview: 'var(--vs-view-color)',
   requirements: '#4a6fa5',
   decisions: '#a5694a',
   plans: '#4f8a3c',
@@ -42,7 +42,7 @@ const COLORS: Partial<Record<Category, string>> = {
       display: inline-flex;
       flex: none;
       align-self: center;
-      color: var(--p-text-muted-color);
+      color: var(--muted-foreground);
     }
     svg {
       width: 1rem;
