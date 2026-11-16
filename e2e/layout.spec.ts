@@ -227,5 +227,5 @@ test('si sceglie la direzione del layout automatico, e il layout manuale fissa l
   await expect(graph(page)).toHaveAttribute('data-fixed', 'true');
   await expect
     .poll(() => readFileSync(layoutFile(), 'utf8'))
-    .toMatch(/%% requirements view \{"direction":"up"\}\n%% requirements node Req-1 /);
+    .toMatch(/%% requirements view \{"direction":"up"}\n%% requirements node Req-1 /);
 });

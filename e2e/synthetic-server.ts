@@ -10,7 +10,7 @@ const port = process.argv[2] ?? '4798';
 const folder = mkdtempSync(join(tmpdir(), 'visualspec-sintetico-'));
 for (const f of syntheticProject()) {
   mkdirSync(dirname(join(folder, f.path)), { recursive: true });
-  writeFileSync(join(folder, f.path), f.text);
+  writeFileSync(join(folder, f.path), f.text ?? '');
 }
 const server = spawn(
   process.execPath,
