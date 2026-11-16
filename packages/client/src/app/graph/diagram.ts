@@ -794,9 +794,14 @@ function linkCell(l: ViewLink, shape: LinkShape | undefined, text: NotationText)
  * costa poco anche durante il trascinamento di uno snodo, e lascia identico un percorso già ortogonale. Il router
  * `orthogonal` di JointJS invece aggira i riquadri dei nodi e aggiunge giri ai percorsi di ELK.
  */
+// PROVA: true usa il router `orthogonal` di JointJS al posto del nostro.
+const JOINT_ORTHOGONAL = false;
+
 const routerOf = (route: LinkRoute): dia.Link.Attributes['router'] =>
   route === 'orthogonal'
-    ? (orthogonalRouter as unknown as dia.Link.Attributes['router'])
+    ? JOINT_ORTHOGONAL
+      ? { name: 'orthogonal' }
+      : (orthogonalRouter as unknown as dia.Link.Attributes['router'])
     : { name: 'normal' };
 
 function orthogonalRouter(vertices: Point[], _args: unknown, view: dia.LinkView): Point[] {
