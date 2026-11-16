@@ -16,10 +16,12 @@ import { I18n, type NotationText } from '../i18n';
 import {
   Diagram,
   type LayoutChange,
+  type LayoutMode,
   type LinkSelection,
   type ShowOptions,
   type Viewport,
 } from './diagram';
+import { defaultDirection, type Direction } from './layout';
 import { LAYOUT_ENGINE } from './layout-engine';
 import { LayoutStore, errorReason } from './layout-store';
 import { canvasMeasure } from './notation';
@@ -65,16 +67,23 @@ import { canvasMeasure } from './notation';
           {{ t().graph.removeOrphans(orphans()) }}
         </button>
       }
-      @if (fixed()) {
-        <button
-          hlmBtn
-          variant="ghost"
-          size="sm"
-          [title]="t().graph.resetLayoutHint"
-          (click)="resetLayout()"
-        >
-          {{ t().graph.resetLayout }}
-        </button>
+      @if (mode(); as current) {
+        <div class="modes" role="group" [attr.aria-label]="t().graph.layout">
+          <span class="modes-label" aria-hidden="true">{{ t().graph.layout }}</span>
+          @for (m of modes; track m) {
+            <button
+              hlmBtn
+              size="sm"
+              [variant]="current === m ? 'secondary' : 'ghost'"
+              [attr.aria-pressed]="current === m"
+              [attr.aria-label]="t().graph.layoutModes[m].name"
+              [title]="t().graph.layoutModes[m].hint"
+              (click)="chooseMode(m)"
+            >
+              {{ t().graph.layoutModes[m].short }}
+            </button>
+          }
+        </div>
       }
       <button
         hlmBtn
@@ -132,6 +141,18 @@ import { canvasMeasure } from './notation';
       border: 1px solid var(--border);
       border-radius: 6px;
     }
+    .modes {
+      display: flex;
+      align-items: center;
+      gap: 0.125rem;
+      padding-right: 0.25rem;
+      border-right: 1px solid var(--border);
+    }
+    .modes-label {
+      padding: 0 0.25rem 0 0.5rem;
+      font-size: 0.75rem;
+      color: var(--muted-foreground);
+    }
     .tools.link-tools {
       right: auto;
       left: 0.5rem;
@@ -159,8 +180,9 @@ export class GraphView {
   protected readonly layoutError = signal(false);
   /** Il motivo dell'ultimo salvataggio non riuscito; si toglie al primo che riesce. */
   protected readonly saveError = signal<string | null>(null);
-  /** La vista disegnata ha un layout salvato. */
-  protected readonly fixed = signal(false);
+  /** Il modo del layout della vista disegnata; `null` finché non è disegnata. */
+  protected readonly mode = signal<LayoutMode | null>(null);
+  protected readonly modes: readonly LayoutMode[] = ['manual', 'up', 'right', 'down'];
   protected readonly link = signal<LinkSelection | null>(null);
   protected readonly routes: readonly LinkRoute[] = ['straight', 'orthogonal'];
   private readonly store = inject(LayoutStore);
@@ -215,7 +237,7 @@ export class GraphView {
         select: (id) => this.selected.emit(id),
         open: (n) => this.openNode.emit(n),
         layout: (change) => this.save(change),
-        fixed: (fixed) => this.fixed.set(fixed),
+        mode: (mode) => this.mode.set(mode),
         link: (selection) => this.link.set(selection),
       },
       canvasMeasure(),
@@ -239,28 +261,38 @@ export class GraphView {
   }
 
   /**
-   * Il layout automatico (Requisito 5.1; ADR-007 D2): le voci della vista si tolgono dal file e la vista si ridispone,
-   * con la stessa inquadratura e la stessa selezione.
+   * Il modo del layout (ADR-007 D2): "manuale" fissa la vista così com'è; un modo automatico toglie dal file le voci
+   * della vista, salva la direzione e la ridispone, con la stessa selezione (Requisito 5.1).
    */
-  protected async resetLayout(): Promise<void> {
+  protected chooseMode(mode: LayoutMode): void {
+    if (mode === this.mode()) return;
+    if (mode === 'manual') this.diagram?.fix();
+    else void this.resetLayout(mode);
+  }
+
+  private async resetLayout(direction: Direction): Promise<void> {
     const diagram = this.diagram;
     const view = this.shown;
     if (!diagram || !view) return;
-    diagram.unfix();
+    diagram.unfix(direction);
     try {
-      await this.store.reset(view.id);
+      // La direzione predefinita non si scrive nel file (ADR-001 D2).
+      await this.store.reset(
+        view.id,
+        direction === defaultDirection(view.id) ? undefined : direction,
+      );
       this.saveError.set(null);
     } catch (e) {
       this.saveError.set(errorReason(e));
       return;
     }
     if (this.shown !== view) return;
-    diagram
-      .show(view, relabel(diagram.viewport(), diagram.selection()), this.t().notation)
-      .catch((e: unknown) => {
-        console.error('Layout della vista non riuscito', e);
-        if (this.shown === view) this.layoutError.set(true);
-      });
+    // La disposizione cambia: si inquadra la vista intera, o l'elemento selezionato.
+    const focus = diagram.selection();
+    diagram.show(view, focus ? { focus } : {}, this.t().notation).catch((e: unknown) => {
+      console.error('Layout della vista non riuscito', e);
+      if (this.shown === view) this.layoutError.set(true);
+    });
     this.layoutChanged.emit();
   }
 

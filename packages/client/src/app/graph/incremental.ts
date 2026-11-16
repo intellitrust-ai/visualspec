@@ -27,7 +27,8 @@ export interface IncrementalInput {
 /** Le posizioni dei nodi nuovi, trattati in ordine di identificatore (ADR-007 D3). */
 export function placeNew(input: IncrementalInput): Map<string, Point> {
   const { direction } = input;
-  const down = direction === 'DOWN';
+  /** Dall'alto in basso e dal basso verso l'alto i livelli si susseguono lungo `y`. */
+  const down = direction !== 'right';
   const boxes = new Map(input.placed);
   const links = input.links.filter((l) => shapesLayout(l.type) && l.from !== l.to);
   const out = new Map<string, Point>();
@@ -43,12 +44,19 @@ export function placeNew(input: IncrementalInput): Map<string, Point> {
     const parentLink = links.find(
       (l) => l.type === 'contenimento' && l.to === id && boxes.has(l.from),
     );
-    const neighbours = links
-      .flatMap((l) => (l.from === id ? [l.to] : l.to === id ? [l.from] : []))
-      .filter((n) => boxes.has(n))
-      .map((n) => boxes.get(n)!);
+    const placedBox = (n: string) => boxes.get(n);
+    /** I nodi già posizionati a cui il nodo punta, e quelli che puntano a lui. */
+    const targets = links
+      .filter((l) => l.from === id)
+      .map((l) => placedBox(l.to))
+      .filter((b): b is Box => !!b);
+    const sources = links
+      .filter((l) => l.to === id)
+      .map((l) => placedBox(l.from))
+      .filter((b): b is Box => !!b);
+    const neighbours = [...targets, ...sources];
     if (parentLink) {
-      // Un figlio va dopo il padre, accanto agli altri figli già posizionati.
+      // Un figlio va dopo il padre (sotto, anche dal basso verso l'alto), accanto agli altri figli già posizionati.
       const parent = boxes.get(parentLink.from)!;
       const siblings = links
         .filter((l) => l.type === 'contenimento' && l.from === parentLink.from && l.to !== id)
@@ -67,9 +75,16 @@ export function placeNew(input: IncrementalInput): Map<string, Point> {
       // Vicino ai nodi collegati, dopo di loro nella direzione della vista.
       const cx = average(neighbours.map((b) => b.x + b.width / 2));
       const cy = average(neighbours.map((b) => b.y + b.height / 2));
-      start = down
-        ? { x: cx - width / 2, y: Math.max(...neighbours.map((b) => b.y + b.height)) + LAYER }
-        : { x: Math.max(...neighbours.map((b) => b.x + b.width)) + LAYER, y: cy - height / 2 };
+      if (direction === 'up') {
+        // Le frecce salgono: sotto i nodi a cui punta, altrimenti sopra quelli che puntano a lui.
+        start = targets.length
+          ? { x: cx - width / 2, y: Math.max(...targets.map((b) => b.y + b.height)) + LAYER }
+          : { x: cx - width / 2, y: Math.min(...sources.map((b) => b.y)) - LAYER - height };
+      } else {
+        start = down
+          ? { x: cx - width / 2, y: Math.max(...neighbours.map((b) => b.y + b.height)) + LAYER }
+          : { x: Math.max(...neighbours.map((b) => b.x + b.width)) + LAYER, y: cy - height / 2 };
+      }
     } else {
       // Senza collegamenti: nella fascia sotto l'area occupata dalla vista.
       start = band;

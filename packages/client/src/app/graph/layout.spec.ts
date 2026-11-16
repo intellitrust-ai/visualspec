@@ -58,11 +58,13 @@ const sizes = new Map(view.nodes.map((n) => [n.id, { width: 200, height: 60 }]))
 
 describe('layout automatico (ADR-007 D1)', () => {
   it("direzione: requisiti e vista d'insieme dall'alto in basso, ADR e piani da sinistra a destra", () => {
-    expect(directionOf('requirements')).toBe('DOWN');
-    expect(directionOf('Req-3')).toBe('DOWN');
-    expect(directionOf('all')).toBe('DOWN');
-    expect(directionOf('ADR-004')).toBe('RIGHT');
-    expect(directionOf('PLAN-1')).toBe('RIGHT');
+    expect(directionOf({ id: 'requirements' })).toBe('down');
+    expect(directionOf({ id: 'Req-3' })).toBe('down');
+    expect(directionOf({ id: 'all' })).toBe('down');
+    expect(directionOf({ id: 'ADR-004' })).toBe('right');
+    expect(directionOf({ id: 'PLAN-1' })).toBe('right');
+    // La direzione scelta dall'utente vale su quella predefinita (ADR-007 D2).
+    expect(directionOf({ id: 'ADR-004', direction: 'up' })).toBe('up');
   });
 
   it('nodi e collegamenti ordinati, senza citazioni, con i nodi esterni dopo quelli del documento', () => {
@@ -93,5 +95,21 @@ describe('layout automatico (ADR-007 D1)', () => {
     expect(route.start.x).toBeGreaterThanOrEqual(plan.x - 1); // parte dal piano
     expect(route.end.x).toBeLessThanOrEqual(adr.x + 201); // arriva all'ADR
     expect(a.links.has('ADR-004/D10>citazione>Req-15')).toBe(false);
+  });
+
+  it("dal basso verso l'alto le frecce salgono e i figli stanno sotto il padre", async () => {
+    const g = elkGraph(view, sizes, 'up');
+    expect(g.layoutOptions!['elk.direction']).toBe('UP');
+    const edge = (key: string) => g.edges!.find((e) => e.id === key)!;
+    expect(edge('ADR-004>contenimento>ADR-004/D2').sources).toEqual(['ADR-004/D2']);
+    expect(edge('PLAN-1>realizza>ADR-004').sources).toEqual(['PLAN-1']);
+    const a = readLayout(await new ELK().layout(g), view);
+    const y = (id: string) => a.nodes.get(id)!.y;
+    expect(y('Req-15')).toBeLessThan(y('ADR-004/D2'));
+    expect(y('ADR-004')).toBeLessThan(y('ADR-004/D2'));
+    expect(y('ADR-004')).toBeLessThan(y('PLAN-1'));
+    // Il contenimento torna nel suo verso: dal padre al figlio.
+    const route = a.links.get('ADR-004>contenimento>ADR-004/D2')!;
+    expect(route.start.y).toBeLessThan(route.end.y);
   });
 });

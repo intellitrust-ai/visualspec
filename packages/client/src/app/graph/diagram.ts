@@ -10,7 +10,14 @@ import type {
   ViewNode,
 } from '@visualspec/protocol';
 import { placeNew } from './incremental';
-import { directionOf, elkGraph, readLayout, shapesLayout, type Point } from './layout';
+import {
+  directionOf,
+  elkGraph,
+  readLayout,
+  shapesLayout,
+  type Direction,
+  type Point,
+} from './layout';
 import { MESSAGES, type NotationText } from '../i18n';
 import type { LayoutEngine } from './layout-engine';
 import { FONT, linkStyle, nodeShape, type Measure, type NodeShape } from './notation';
@@ -41,8 +48,8 @@ export interface DiagramEvents {
   open(node: ViewNode): void;
   /** Modifiche del layout da salvare (Requisito 5; ADR-007 D2 e D3). */
   layout(change: LayoutChange): void;
-  /** La vista disegnata è fissata (ha un layout salvato) oppure automatica. */
-  fixed(fixed: boolean): void;
+  /** Il modo del layout della vista disegnata: fissata (`manual`) oppure automatica, nella sua direzione. */
+  mode(mode: LayoutMode): void;
   /** Il collegamento selezionato per modificarne la forma, o nessuno (Requisito 5). */
   link(selection: LinkSelection | null): void;
 }
@@ -54,6 +61,9 @@ export interface LayoutChange {
   nodes: Record<string, NodePosition>;
   links: Record<string, LinkShape>;
 }
+
+/** Il modo del layout di una vista (ADR-007 D2): manuale, cioè fissata, oppure automatico in una direzione. */
+export type LayoutMode = 'manual' | Direction;
 
 export interface LinkSelection {
   key: string;
@@ -94,6 +104,8 @@ export class Diagram {
   private viewId: ViewId | undefined;
   private fixedView = false;
   private saved: ViewLayout | undefined;
+  /** La direzione del layout automatico della vista disegnata (ADR-007 D1). */
+  private direction: Direction = 'down';
   /** Nodi e collegamenti modificati dall'utente e non ancora inviati. */
   private readonly dirtyNodes = new Set<string>();
   private readonly dirtyLinks = new Set<string>();
@@ -188,7 +200,9 @@ export class Diagram {
     );
     // Ridisegnando la stessa vista (altri filtri, altra lingua, ripristino del layout automatico) vale lo stato del
     // layout di questo disegno, che comprende le modifiche appena fatte; una vista nuova porta il suo layout salvato.
-    const saved = view.id === this.viewId ? (this.fixedView ? this.saved : undefined) : view.layout;
+    const same = view.id === this.viewId;
+    const saved = same ? (this.fixedView ? this.saved : undefined) : view.layout;
+    const direction = same ? this.direction : directionOf(view);
 
     const positions = new Map<string, Point>();
     const shapesOf = new Map<string, LinkShape>();
@@ -206,7 +220,7 @@ export class Diagram {
         const placed = new Map<string, Box>();
         for (const [id, p] of positions) placed.set(id, { ...p, ...sizes.get(id)! });
         const added = placeNew({
-          direction: directionOf(view.id),
+          direction,
           placed,
           sizes: new Map(fresh.map((id) => [id, sizes.get(id)!])),
           links: view.links,
@@ -216,7 +230,7 @@ export class Diagram {
     } else {
       let result;
       try {
-        result = await this.engine.layout(elkGraph(view, sizes));
+        result = await this.engine.layout(elkGraph(view, sizes, direction));
       } catch (e) {
         if (request !== this.request) return false;
         this.nodes = new Map();
@@ -225,12 +239,13 @@ export class Diagram {
         this.viewId = undefined;
         this.fixedView = false;
         this.saved = undefined;
+        this.direction = direction;
         this.graph.resetCells([]);
         this.host.dataset['view'] = view.id;
         this.host.dataset['ready'] = 'error';
         this.events.select(null);
         this.events.link(null);
-        this.events.fixed(false);
+        this.events.mode(direction);
         throw e;
       }
       if (request !== this.request) return false;
@@ -253,6 +268,7 @@ export class Diagram {
     this.selectedLink = null;
     this.viewId = view.id;
     this.fixedView = !!saved;
+    this.direction = direction;
     this.saved = saved && cloneLayout(saved);
     const cells: dia.Cell[] = view.nodes.map((n) =>
       nodeCell(n, shapesById.get(n.id)!, positions.get(n.id) ?? { x: 0, y: 0 }),
@@ -282,22 +298,30 @@ export class Diagram {
     this.place(options, true);
     this.host.dataset['view'] = view.id;
     this.host.dataset['fixed'] = String(this.fixedView);
+    this.host.dataset['direction'] = direction;
     this.host.dataset['ready'] = 'true';
     if (hadLink) this.events.link(null);
-    this.events.fixed(this.fixedView);
+    this.events.mode(this.fixedView ? 'manual' : direction);
     return true;
   }
 
   /**
-   * La vista torna automatica (Requisito 5.1): si dimenticano il layout salvato e le modifiche non ancora inviate. Il
-   * chiamante la ridisegna con `show`, senza layout.
+   * La vista torna automatica nella direzione indicata (Requisito 5.1; ADR-007 D2): si dimenticano il layout salvato
+   * e le modifiche non ancora inviate. Il chiamante la ridisegna con `show`, senza layout.
    */
-  unfix(): void {
+  unfix(direction: Direction): void {
     clearTimeout(this.saveTimer);
     this.dirtyNodes.clear();
     this.dirtyLinks.clear();
     this.fixedView = false;
     this.saved = undefined;
+    this.direction = direction;
+  }
+
+  /** Il layout manuale (ADR-007 D2): una vista automatica viene fissata così come è disegnata, come alla prima modifica. */
+  fix(): void {
+    if (!this.viewId || this.fixedView || this.host.dataset['ready'] !== 'true') return;
+    this.flush(true);
   }
 
   /**
@@ -317,10 +341,10 @@ export class Diagram {
    * Invia subito le modifiche raccolte (ADR-001 D3). Alla prima modifica di una vista automatica la vista viene
    * fissata: si inviano tutti i nodi e tutti i collegamenti disegnati, con la forma calcolata (ADR-007 D2).
    */
-  flush(): void {
+  flush(force = false): void {
     clearTimeout(this.saveTimer);
     this.saveTimer = undefined;
-    if (!this.viewId || (!this.dirtyNodes.size && !this.dirtyLinks.size)) return;
+    if (!this.viewId || (!force && !this.dirtyNodes.size && !this.dirtyLinks.size)) return;
     const replace = !this.fixedView;
     const nodes: Record<string, NodePosition> = {};
     const links: Record<string, LinkShape> = {};
@@ -355,7 +379,7 @@ export class Diagram {
     if (replace) {
       this.fixedView = true;
       this.host.dataset['fixed'] = 'true';
-      this.events.fixed(true);
+      this.events.mode('manual');
     }
     this.events.layout(change);
   }
@@ -430,7 +454,8 @@ export class Diagram {
   fit(): void {
     if (!this.graph.getElements().length) return;
     this.paper.transformToFitContent({
-      padding: 30,
+      // Sopra resta spazio per la barra degli strumenti, che sta sulla vista.
+      padding: { top: 56, right: 30, bottom: 30, left: 30 },
       maxScale: 1,
       minScale: MIN_SCALE,
       useModelGeometry: true,

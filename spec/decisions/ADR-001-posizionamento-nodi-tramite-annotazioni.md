@@ -54,13 +54,14 @@ sezione 1; Requisito 8.1). Se il file non esiste, viene creato al primo salvatag
 
 ### D2. Ogni annotazione occupa una riga e descrive un solo elemento di una vista
 
-Ogni riga ha la forma `%% <vista> <tipo> <chiave> <json>`:
+Ogni riga ha la forma `%% <vista> <tipo> <chiave> <json>`, oppure `%% <vista> view <json>` per le impostazioni della
+vista:
 - `<vista>` è l'identificatore della vista (model.md, sezione 5): `requirements` per la vista dei requisiti,
   l'identificatore del requisito principale (es. `Req-1`) per la vista di un file di requisito, l'identificatore
   dell'ADR (es. `ADR-001`) per la vista di un ADR, `decisions` per la vista di tutti gli ADR, l'identificatore del
   piano (es. `PLAN-1`) per la vista di un piano, `plans` per la vista di tutti i piani, `all` per la vista
   d'insieme;
-- `<tipo>` è `node` per un nodo oppure `edge` per un collegamento;
+- `<tipo>` è `node` per un nodo, `edge` per un collegamento oppure `view` per la vista stessa, che non ha chiave;
 - `<chiave>` è l'identificatore completo dell'elemento ([format.md](../format.md), sezione 5) per un nodo, oppure
   `<origine>><relazione>><destinazione>` con gli identificatori dei due nodi per un collegamento (es. `ADR-001>correlato>Req-5`);
 - `<json>` è un oggetto JSON su una riga: `{"x":..,"y":..}` per un nodo, con la posizione del suo angolo in alto a
@@ -74,10 +75,15 @@ Ogni riga ha la forma `%% <vista> <tipo> <chiave> <json>`:
     sullo stesso punto del lato anche se il nodo cambia dimensione, ad esempio cambiando la lingua dell'interfaccia.
     Senza ancoraggio il collegamento parte dal bordo del nodo, nella direzione dell'altro estremo.
 
+  Per la vista, la direzione in cui la dispone il layout automatico (`"direction"`): `"down"` dall'alto in basso,
+  `"right"` da sinistra a destra, `"up"` dal basso verso l'alto (ADR-007 D1). La riga c'è solo se l'utente ha scelto
+  una direzione diversa da quella predefinita della vista.
+
 Esempio:
 
 ```
 %% visualspec:layout v1
+%% ADR-001 view {"direction":"up"}
 %% ADR-001 node ADR-001/D1 {"x":0,"y":0}
 %% ADR-001 node Req-5 {"x":400,"y":0}
 %% all node ADR-001 {"x":320,"y":40}
@@ -87,16 +93,17 @@ Esempio:
 ```
 
 La prima riga indica la versione del formato. Le righe che non iniziano con `%%` vengono ignorate.
-Se la stessa vista ha più righe per lo stesso nodo o per lo stesso collegamento vale la prima, e le altre vengono
+Se la stessa vista ha più righe per lo stesso nodo, per lo stesso collegamento o per la vista stessa vale la prima, e le altre vengono
 segnalate come avviso (Requisito 14).
 Una riga per elemento, invece di una riga per vista come in archyne, fa sì che lo spostamento di un nodo cambi una
 sola riga, riducendo differenze e conflitti nel controllo di versione.
 
 ### D3. Il file è scritto in modo deterministico
 
-Le righe sono ordinate per vista, poi i nodi prima dei collegamenti, poi per chiave, con i numeri confrontati come
-numeri (`Req-2` prima di `Req-10`) e senza distinguere maiuscole e minuscole; le coordinate sono arrotondate a numeri
-interi e la posizione degli ancoraggi a due decimali. Così salvare lo stesso layout produce sempre lo stesso file. Le
+Le righe sono ordinate per vista; in ogni vista viene prima la riga della vista, poi i nodi e poi i collegamenti, in
+ordine di chiave. Viste e chiavi si confrontano con i numeri come numeri (`Req-2` prima di `Req-10`) e senza
+distinguere maiuscole e minuscole; le coordinate sono arrotondate a numeri interi e la posizione degli ancoraggi a due
+decimali. Così salvare lo stesso layout produce sempre lo stesso file. Le
 righe che l'applicazione non interpreta (D4) e quelle che non iniziano con `%%` restano in fondo al file, nell'ordine
 in cui erano; le righe ripetute (D2) si tolgono. Il salvataggio avviene dopo ogni modifica del layout, raggruppando le
 modifiche ravvicinate.
@@ -104,7 +111,7 @@ modifiche ravvicinate.
 ### D4. Le annotazioni di elementi che non esistono più vengono conservate
 
 Come richiesto dal Requisito 5.1, le righe che si riferiscono a elementi assenti restano nel file finché l'utente non
-le elimina con il comando dedicato. Una riga è **orfana** se la sua vista non esiste più, oppure se il suo nodo o il
+le elimina con il comando dedicato. Una riga è **orfana** se la sua vista non esiste più (anche la riga della vista), oppure se il suo nodo o il
 suo collegamento non compaiono nella vista con tutti gli elementi e le relazioni (citazioni, nodi esterni e relazioni
 in ingresso mostrati, nessun filtro; nella vista d'insieme requisiti, ADR e piani). Il comando elimina le righe
 orfane di tutte le viste. Le righe non interpretabili vengono conservate e segnalate come avviso

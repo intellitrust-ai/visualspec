@@ -99,9 +99,29 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
 
   it('ripristina il layout automatico di una vista', async () => {
     const res = await send('DELETE', '/api/layout?view=all');
-    expect(JSON.parse(res.body)).toEqual({ view: 'all', layout: null });
+    expect(JSON.parse(res.body)).toEqual({ view: 'all', layout: null, direction: null });
     expect((await get<View>('/api/view?id=all')).layout).toBeUndefined();
     expect(readFileSync(layoutFile, 'utf8')).not.toContain('%% all ');
+  });
+
+  it('torna al layout automatico in una direzione scelta, che la vista riporta (ADR-007 D2)', async () => {
+    const res = await send('DELETE', '/api/layout?view=requirements&direction=up');
+    expect(JSON.parse(res.body)).toEqual({ view: 'requirements', layout: null, direction: 'up' });
+    const view = await get<View>('/api/view?id=requirements');
+    expect(view.direction).toBe('up');
+    expect(view.layout).toBeUndefined();
+    expect(readFileSync(layoutFile, 'utf8')).toContain('%% requirements view {"direction":"up"}\n');
+    // Fissare la vista non toglie la direzione.
+    await send('PUT', '/api/layout', {
+      view: 'requirements',
+      replace: true,
+      nodes: { 'Req-1': { x: 0, y: 0 } },
+    });
+    expect((await get<View>('/api/view?id=requirements')).direction).toBe('up');
+    expect((await send('DELETE', '/api/layout?view=requirements&direction=left')).status).toBe(400);
+    expect((await send('DELETE', '/api/layout?view=ADR-404&direction=up')).status).toBe(404);
+    await send('DELETE', '/api/layout?view=requirements');
+    expect((await get<View>('/api/view?id=requirements')).direction).toBeUndefined();
   });
 
   it('elimina le voci orfane', async () => {

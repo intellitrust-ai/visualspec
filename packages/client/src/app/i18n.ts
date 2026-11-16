@@ -118,9 +118,15 @@ export interface Messages {
     zoomIn: string;
     fit: string;
     layoutFailed: string;
-    /** Riporta la vista al layout automatico (Requisito 5.1). */
-    resetLayout: string;
-    resetLayoutHint: string;
+    /**
+     * Il modo del layout della vista (Requisito 5.1; ADR-007 D2): manuale, oppure automatico in una direzione. `short`
+     * è il testo del pulsante, `name` il nome per le tecnologie assistive, `hint` la spiegazione.
+     */
+    layout: string;
+    layoutModes: Record<
+      'manual' | 'up' | 'right' | 'down',
+      { short: string; name: string; hint: string }
+    >;
     /** Elimina le voci di layout di elementi che non esistono più (Requisito 5.1). */
     removeOrphans(n: number): string;
     removeOrphansHint: string;
@@ -265,8 +271,29 @@ const IT: Messages = {
     zoomIn: 'Ingrandisci',
     fit: 'Adatta',
     layoutFailed: 'Impossibile disporre la vista',
-    resetLayout: 'Layout automatico',
-    resetLayoutHint: 'Dimentica le posizioni salvate di questa vista e la dispone automaticamente',
+    layout: 'Layout',
+    layoutModes: {
+      manual: {
+        short: 'manuale',
+        name: 'Layout manuale',
+        hint: 'Fissa la vista così com’è: le posizioni restano finché non le cambi',
+      },
+      up: {
+        short: 'auto ↑',
+        name: 'Layout automatico verso l’alto',
+        hint: 'Dispone la vista dal basso verso l’alto, con le frecce che salgono; dimentica le posizioni salvate',
+      },
+      right: {
+        short: 'auto →',
+        name: 'Layout automatico verso destra',
+        hint: 'Dispone la vista da sinistra a destra; dimentica le posizioni salvate',
+      },
+      down: {
+        short: 'auto ↓',
+        name: 'Layout automatico verso il basso',
+        hint: 'Dispone la vista dall’alto in basso; dimentica le posizioni salvate',
+      },
+    },
     removeOrphans: (n) => (n === 1 ? 'Elimina 1 voce orfana' : `Elimina ${n} voci orfane`),
     removeOrphansHint:
       'Toglie dal layout le posizioni di elementi e collegamenti che non esistono più, in tutte le viste',
@@ -448,8 +475,29 @@ const EN: Messages = {
     zoomIn: 'Zoom in',
     fit: 'Fit',
     layoutFailed: 'Unable to lay out the view',
-    resetLayout: 'Automatic layout',
-    resetLayoutHint: 'Forgets the saved positions of this view and lays it out automatically',
+    layout: 'Layout',
+    layoutModes: {
+      manual: {
+        short: 'manual',
+        name: 'Manual layout',
+        hint: 'Fixes the view as it is: positions stay until you change them',
+      },
+      up: {
+        short: 'auto ↑',
+        name: 'Automatic layout upwards',
+        hint: 'Lays out the view from bottom to top, with arrows pointing up; forgets the saved positions',
+      },
+      right: {
+        short: 'auto →',
+        name: 'Automatic layout to the right',
+        hint: 'Lays out the view from left to right; forgets the saved positions',
+      },
+      down: {
+        short: 'auto ↓',
+        name: 'Automatic layout downwards',
+        hint: 'Lays out the view from top to bottom; forgets the saved positions',
+      },
+    },
     removeOrphans: (n) => (n === 1 ? 'Remove 1 orphan entry' : `Remove ${n} orphan entries`),
     removeOrphansHint:
       'Removes from the layout the positions of elements and links that no longer exist, in every view',

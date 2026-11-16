@@ -24,7 +24,7 @@ function run(input: Omit<IncrementalInput, 'sizes'> & { added: string[] }) {
 describe('posizionamento incrementale (ADR-007 D3)', () => {
   it('un figlio aggiunto va sotto il padre, accanto agli altri figli', () => {
     const out = run({
-      direction: 'DOWN',
+      direction: 'down',
       placed: boxes({ 'Req-1': [0, 0], 'Req-1.1': [0, 110], 'Req-1.2': [130, 110] }),
       added: ['Req-1.3'],
       links: [
@@ -38,7 +38,7 @@ describe('posizionamento incrementale (ADR-007 D3)', () => {
 
   it('una decisione aggiunta va a destra del suo ADR, sotto le altre', () => {
     const out = run({
-      direction: 'RIGHT',
+      direction: 'right',
       placed: boxes({ 'ADR-1': [0, 0], 'ADR-1/D1': [170, 0] }),
       added: ['ADR-1/D2'],
       links: [contains('ADR-1', 'ADR-1/D1'), contains('ADR-1', 'ADR-1/D2')],
@@ -48,7 +48,7 @@ describe('posizionamento incrementale (ADR-007 D3)', () => {
 
   it('un nodo collegato va dopo i suoi vicini, nella direzione della vista', () => {
     const out = run({
-      direction: 'DOWN',
+      direction: 'down',
       placed: boxes({ A: [0, 0], B: [200, 0] }),
       added: ['C'],
       links: [
@@ -61,9 +61,36 @@ describe('posizionamento incrementale (ADR-007 D3)', () => {
     expect(out.get('C')).toEqual({ x: 100, y: 110 });
   });
 
+  it('dal basso verso l’alto, un nodo va sotto i nodi a cui punta e sopra quelli che puntano a lui', () => {
+    const out = run({
+      direction: 'up',
+      placed: boxes({ 'Req-5': [0, 0], 'ADR-1': [0, 110] }),
+      added: ['ADR-2', 'PLAN-1', 'Req-9'],
+      links: [
+        { from: 'ADR-2', to: 'Req-5', type: 'correlato' },
+        { from: 'PLAN-1', to: 'ADR-1', type: 'realizza' },
+        { from: 'ADR-1', to: 'Req-9', type: 'soddisfa' },
+      ],
+    });
+    // Accanto ad ADR-1, che occupa già il posto sotto Req-5.
+    expect(out.get('ADR-2')).toEqual({ x: 120, y: 110 });
+    expect(out.get('PLAN-1')).toEqual({ x: 0, y: 220 });
+    expect(out.get('Req-9')).toEqual({ x: 120, y: 0 });
+  });
+
+  it('dal basso verso l’alto, un figlio va sotto il padre', () => {
+    const out = run({
+      direction: 'up',
+      placed: boxes({ 'ADR-1': [0, 0] }),
+      added: ['ADR-1/D1'],
+      links: [contains('ADR-1', 'ADR-1/D1')],
+    });
+    expect(out.get('ADR-1/D1')).toEqual({ x: 0, y: 110 });
+  });
+
   it('i nodi senza collegamenti vanno in una fascia sotto la vista, in ordine di identificatore', () => {
     const out = run({
-      direction: 'RIGHT',
+      direction: 'right',
       placed: boxes({ A: [0, 0], B: [300, 200] }),
       added: ['Req-10', 'Req-2'],
       links: [],
@@ -78,7 +105,7 @@ describe('posizionamento incrementale (ADR-007 D3)', () => {
     for (let i = 0; i < 10; i++) placed.set(`R${i}`, { x: i * 110, y: 110, ...size });
     placed.set('P', { x: 0, y: 0, ...size });
     const out = run({
-      direction: 'DOWN',
+      direction: 'down',
       placed,
       added: ['N'],
       links: [contains('P', 'N')],
@@ -87,7 +114,7 @@ describe('posizionamento incrementale (ADR-007 D3)', () => {
   });
 
   it('senza nodi posizionati parte dall’origine', () => {
-    expect(run({ direction: 'DOWN', placed: new Map(), added: ['A'], links: [] }).get('A')).toEqual(
+    expect(run({ direction: 'down', placed: new Map(), added: ['A'], links: [] }).get('A')).toEqual(
       {
         x: 0,
         y: 0,

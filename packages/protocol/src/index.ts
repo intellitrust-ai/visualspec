@@ -80,6 +80,11 @@ export interface View {
    * salva nulla finché l'utente non la modifica (ADR-007 D2).
    */
   layout?: ViewLayout;
+  /**
+   * La direzione del layout automatico scelta dall'utente (ADR-007 D2). Assente se vale quella predefinita della
+   * vista, che decide il client.
+   */
+  direction?: LayoutDirection;
 }
 
 // ---------- Layout (ADR-001; model.md, sezione 6)
@@ -92,6 +97,9 @@ export interface NodePosition {
 
 /** Percorso di un collegamento: segmenti diritti tra gli snodi, oppure orizzontali e verticali (ADR-001 D2). */
 export type LinkRoute = 'straight' | 'orthogonal';
+
+/** Direzione del layout automatico: dall'alto in basso, da sinistra a destra, dal basso verso l'alto (ADR-007 D1). */
+export type LayoutDirection = 'down' | 'right' | 'up';
 
 /** Lato di un nodo su cui si ancora un collegamento. */
 export type AnchorSide = 'left' | 'right' | 'top' | 'bottom';
@@ -128,12 +136,14 @@ export interface LayoutRequest {
 }
 
 /**
- * Risposta di `PUT /api/layout` e di `DELETE /api/layout?view=...` (ripristino del layout automatico): il layout
- * salvato della vista, `null` se la vista è automatica.
+ * Risposta di `PUT /api/layout` e di `DELETE /api/layout?view=...[&direction=...]` (ritorno al layout automatico,
+ * nella direzione indicata o in quella predefinita): il layout salvato della vista, `null` se la vista è automatica,
+ * e la direzione scelta, `null` se vale quella predefinita.
  */
 export interface LayoutResponse {
   view: ViewId;
   layout: ViewLayout | null;
+  direction: LayoutDirection | null;
 }
 
 /** Risposta di `POST /api/layout/orphans`: elimina le voci orfane di tutte le viste (ADR-001 D4). */

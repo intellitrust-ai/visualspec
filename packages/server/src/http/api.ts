@@ -10,10 +10,13 @@ import {
   search,
   updateView,
   viewLayout,
+  layoutDirection,
+  LAYOUT_DIRECTIONS,
 } from '@visualspec/core';
 import type {
   ErrorResponse,
   HealthResponse,
+  LayoutDirection,
   LayoutResponse,
   OpenProjectRequest,
   OrphansResponse,
@@ -130,7 +133,12 @@ export async function handleApi(
       const view = projectView(resolved, id, viewOptions(q));
       if (!view) return fail(res, 404, 'Vista non trovata');
       const layout = viewLayout(project.layout, id);
-      return sendJson(res, 200, layout ? { ...view, layout } : view);
+      const direction = layoutDirection(project.layout, id);
+      return sendJson(res, 200, {
+        ...view,
+        ...(layout ? { layout } : {}),
+        ...(direction ? { direction } : {}),
+      });
     }
     case '/api/document': {
       const path = q.get('path') ?? '';
@@ -190,7 +198,15 @@ async function handleLayout(
   } else if (route === 'DELETE /api/layout') {
     view = url.searchParams.get('view') ?? '';
     if (!view) return fail(res, 400, 'Indicare la vista');
-    ({ saved } = project.changeLayout((l) => clearView(l, view)));
+    const direction = url.searchParams.get('direction') ?? undefined;
+    if (direction !== undefined && !LAYOUT_DIRECTIONS.includes(direction as LayoutDirection))
+      return fail(res, 400, 'Direzione non valida');
+    // Una direzione si scrive nel file solo per una vista che esiste (ADR-001 D2).
+    if (direction && !projectView(project.resolved, view))
+      return fail(res, 404, 'Vista non trovata');
+    ({ saved } = project.changeLayout((l) =>
+      clearView(l, view, direction as LayoutDirection | undefined),
+    ));
   } else {
     view = '';
     ({ result: removed, saved } = project.changeLayout((l) => removeOrphans(l, project.resolved)));
@@ -207,6 +223,7 @@ async function handleLayout(
   return sendJson(res, 200, {
     view,
     layout: viewLayout(project.layout, view) ?? null,
+    direction: layoutDirection(project.layout, view) ?? null,
   } satisfies LayoutResponse);
 }
 

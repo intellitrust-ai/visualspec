@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
   ErrorResponse,
+  LayoutDirection,
   LayoutRequest,
   LayoutResponse,
   OrphansResponse,
@@ -24,11 +25,13 @@ export class LayoutStore {
     return this.enqueue(() => this.http.put<LayoutResponse>('/api/layout', body));
   }
 
-  /** Riporta la vista al layout automatico (Requisito 5.1). */
-  reset(view: ViewId): Promise<LayoutResponse> {
-    return this.enqueue(() =>
-      this.http.delete<LayoutResponse>('/api/layout', { params: { view } }),
-    );
+  /**
+   * Riporta la vista al layout automatico (Requisito 5.1), nella direzione indicata; senza direzione, in quella
+   * predefinita (ADR-007 D2).
+   */
+  reset(view: ViewId, direction?: LayoutDirection): Promise<LayoutResponse> {
+    const params: Record<string, string> = direction ? { view, direction } : { view };
+    return this.enqueue(() => this.http.delete<LayoutResponse>('/api/layout', { params }));
   }
 
   /** Elimina le voci orfane di tutte le viste (Requisito 5.1; ADR-001 D4). */

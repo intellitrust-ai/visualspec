@@ -3,6 +3,7 @@ import {
   clearView,
   emptyLayout,
   layoutChange,
+  layoutDirection,
   layoutOrphans,
   naturalCompare,
   normalizeAnchor,
@@ -21,6 +22,7 @@ describe('visualspec.layout (ADR-001)', () => {
   it("legge l'esempio di ADR-001 e lo riscrive uguale", () => {
     const text = [
       '%% visualspec:layout v1',
+      '%% ADR-001 view {"direction":"up"}',
       '%% ADR-001 node ADR-001/D1 {"x":0,"y":0}',
       '%% ADR-001 node Req-5 {"x":400,"y":0}',
       '%% all node ADR-001 {"x":320,"y":40}',
@@ -42,7 +44,28 @@ describe('visualspec.layout (ADR-001)', () => {
         },
       },
     });
+    expect(layoutDirection(file, 'ADR-001')).toBe('up');
+    expect(layoutDirection(file, 'all')).toBeUndefined();
     expect(serializeLayout(file)).toBe(text);
+  });
+
+  it('la direzione di una vista resta fissandola, e cambia tornando al layout automatico (ADR-007 D2)', () => {
+    const file = emptyLayout(PATH);
+    clearView(file, 'ADR-001', 'up');
+    // Una vista automatica con una direzione scelta: solo la riga della vista.
+    expect(viewLayout(file, 'ADR-001')).toBeUndefined();
+    expect(serializeLayout(file)).toBe(
+      '%% visualspec:layout v1\n%% ADR-001 view {"direction":"up"}\n',
+    );
+    updateView(file, 'ADR-001', { nodes: { 'ADR-001': { x: 0, y: 0 } } }, true);
+    expect(layoutDirection(file, 'ADR-001')).toBe('up');
+    clearView(file, 'ADR-001', 'down');
+    expect(serializeLayout(file)).toBe(
+      '%% visualspec:layout v1\n%% ADR-001 view {"direction":"down"}\n',
+    );
+    // Senza direzione vale quella predefinita, e la vista sparisce dal file.
+    clearView(file, 'ADR-001');
+    expect(serializeLayout(file)).toBe('%% visualspec:layout v1\n');
   });
 
   it('scrive in modo deterministico: ordine, numeri interi, ancoraggi normalizzati (D3)', () => {
@@ -94,6 +117,9 @@ describe('visualspec.layout (ADR-001)', () => {
       '%% all edge A>b>C {"from":"left 2"}',
       '%% commento qualunque',
       '%% all node Req-3 {non json}',
+      '%% all view {"direction":"left"}',
+      '%% all view {"direction":"up"}',
+      '%% all view {"direction":"down"}',
     ].join('\n');
     const file = parseLayout(text, PATH);
     expect(viewLayout(file, 'all')?.nodes).toEqual({ 'Req-1': { x: 0, y: 0 } });
@@ -105,11 +131,15 @@ describe('visualspec.layout (ADR-001)', () => {
       ['layout-riga-non-valida', 7],
       ['layout-riga-non-valida', 8],
       ['layout-riga-non-valida', 9],
+      ['layout-riga-non-valida', 10],
+      ['layout-voce-duplicata', 12],
     ]);
+    expect(layoutDirection(file, 'all')).toBe('up');
     expect(file.warnings[0]).toMatchObject({ params: { view: 'all', key: 'Req-1' }, path: PATH });
     // Le righe conservate vanno in fondo, nell'ordine originale; il duplicato si toglie.
     expect(serializeLayout(file).split('\n')).toEqual([
       '%% visualspec:layout v1',
+      '%% all view {"direction":"up"}',
       '%% all node Req-1 {"x":0,"y":0}',
       'righe scritte a mano',
       '%% all node Req-2 {"x":"a","y":0}',
@@ -118,6 +148,7 @@ describe('visualspec.layout (ADR-001)', () => {
       '%% all edge A>b>C {"from":"left 2"}',
       '%% commento qualunque',
       '%% all node Req-3 {non json}',
+      '%% all view {"direction":"left"}',
       '',
     ]);
   });
@@ -187,15 +218,18 @@ describe('visualspec.layout (ADR-001)', () => {
         '%% requirements edge Req-1.1>citazione>Req-1 {}',
         '%% requirements edge Req-1>correlato>Req-1.1 {}',
         '%% ADR-009 node ADR-009 {"x":0,"y":0}',
+        '%% ADR-009 view {"direction":"up"}',
+        '%% requirements view {"direction":"up"}',
       ].join('\n'),
       PATH,
     );
     expect(layoutOrphans(file, project)).toEqual([
       { view: 'requirements', type: 'node', key: 'Req-9' },
       { view: 'requirements', type: 'edge', key: 'Req-1>correlato>Req-1.1' },
+      { view: 'ADR-009', type: 'view', key: 'view' },
       { view: 'ADR-009', type: 'node', key: 'ADR-009' },
     ]);
-    expect(removeOrphans(file, project)).toBe(3);
+    expect(removeOrphans(file, project)).toBe(4);
     expect(layoutOrphans(file, project)).toEqual([]);
     expect([...file.views.keys()]).toEqual(['requirements']);
   });

@@ -19,4 +19,5 @@ Il layout è ricordato separatamente per ogni vista: la vista d'insieme e la vis
 - Gli elementi nuovi vengono posizionati automaticamente senza spostare quelli già posizionati dall'utente.
 - I dati di layout degli elementi che non esistono più vengono conservati, così un elemento rimosso temporaneamente
   ritrova la sua posizione. L'utente può eliminarli con un comando esplicito.
-- L'utente può ripristinare il posizionamento automatico di una vista.
+- L'utente può ripristinare il posizionamento automatico di una vista, scegliendo la direzione in cui si dispone:
+  dall'alto in basso, da sinistra a destra o dal basso verso l'alto. La scelta è ricordata per quella vista.

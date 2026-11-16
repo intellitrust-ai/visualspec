@@ -179,7 +179,8 @@ test('si modifica il percorso di un collegamento e si torna al layout automatico
     .poll(() => readFileSync(layoutFile(), 'utf8'))
     .toMatch(/%% requirements edge Req-2>correlato>Req-1 \{"route":"orthogonal"/);
 
-  await page.getByRole('button', { name: 'Layout automatico' }).click();
+  // Il layout automatico nella direzione predefinita non scrive nulla (ADR-001 D2).
+  await page.getByRole('button', { name: 'Layout automatico verso il basso' }).click();
   await expect(graph(page)).toHaveAttribute('data-fixed', 'false');
   await expect.poll(() => readFileSync(layoutFile(), 'utf8')).toBe('%% visualspec:layout v1\n');
 });
@@ -195,4 +196,36 @@ test('le voci orfane si eliminano con il comando dedicato', async ({ page }) => 
   await page.getByRole('button', { name: 'Elimina 1 voce orfana' }).click();
   await expect(page.getByRole('button', { name: /voce orfana/ })).toHaveCount(0);
   expect(readFileSync(layoutFile(), 'utf8')).not.toContain('Req-9');
+});
+
+test('si sceglie la direzione del layout automatico, e il layout manuale fissa la vista', async ({
+  page,
+}) => {
+  await open(page);
+  const modes = page.getByRole('group', { name: 'Layout' });
+  await expect(
+    modes.getByRole('button', { name: 'Layout automatico verso il basso' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await modes.getByRole('button', { name: 'Layout automatico verso l’alto' }).click();
+  await expect(graph(page)).toHaveAttribute('data-direction', 'up');
+  await expect(graph(page)).toHaveAttribute('data-ready', 'true');
+  // Le frecce salgono: Req-2 (correlato a Req-1) e i figli stanno sotto Req-1 (ADR-007 D1).
+  const req1 = await position(page, 'Req-1');
+  expect((await position(page, 'Req-2')).y).toBeGreaterThan(req1.y);
+  expect((await position(page, 'Req-1.1')).y).toBeGreaterThan(req1.y);
+  await expect
+    .poll(() => existsSync(layoutFile()) && readFileSync(layoutFile(), 'utf8'))
+    .toBe('%% visualspec:layout v1\n%% requirements view {"direction":"up"}\n');
+
+  // La direzione resta dopo un riavvio.
+  await stop();
+  await start();
+  await open(page);
+  await expect(graph(page)).toHaveAttribute('data-direction', 'up');
+
+  await modes.getByRole('button', { name: 'Layout manuale' }).click();
+  await expect(graph(page)).toHaveAttribute('data-fixed', 'true');
+  await expect
+    .poll(() => readFileSync(layoutFile(), 'utf8'))
+    .toMatch(/%% requirements view \{"direction":"up"\}\n%% requirements node Req-1 /);
 });

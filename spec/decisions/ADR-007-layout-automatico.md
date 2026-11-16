@@ -44,22 +44,36 @@ le posizioni mancanti, in un web worker. Il risultato è deterministico: nodi e 
 per identificatore e per chiave, così gli stessi dati producono lo stesso layout.
 
 Impostazioni di ELK (algoritmo `layered`, percorsi ortogonali):
-- viste dei requisiti (di tutti i requisiti o di un file di requisito) e vista d'insieme: dall'alto in basso, così
-  la gerarchia dei requisiti scende;
-- vista di un ADR e vista delle decisioni: da sinistra a destra, con l'ADR a sinistra, le decisioni al centro e i nodi
-  esterni a destra;
-- vista di un piano e vista dei piani: da sinistra a destra, con il piano a sinistra e ciò che realizza a destra;
+- la direzione predefinita dipende dalla vista:
+  - viste dei requisiti (di tutti i requisiti o di un file di requisito) e vista d'insieme: dall'alto in basso, così
+    la gerarchia dei requisiti scende;
+  - vista di un ADR e vista delle decisioni: da sinistra a destra, con l'ADR a sinistra, le decisioni al centro e i
+    nodi esterni a destra;
+  - vista di un piano e vista dei piani: da sinistra a destra, con il piano a sinistra e ciò che realizza a destra;
+- l'utente può scegliere per ogni vista un'altra direzione (D2), salvata nel file (ADR-001 D2);
+- dall'alto in basso e da sinistra a destra, i nodi esterni stanno dopo gli elementi del documento, qualunque sia il
+  verso della relazione;
+- dal basso verso l'alto, le relazioni tipizzate seguono il loro verso, quindi le frecce salgono: in una vista di un
+  ADR, in alto i requisiti che l'ADR soddisfa e gli ADR a cui è correlato, al centro l'ADR, in basso le sue
+  decisioni. Il contenimento va dal figlio al padre, così i figli stanno sotto il padre. Con relazioni circolari ELK
+  ne inverte qualcuna, e quella freccia scende;
 - le citazioni non contano per il layout: sono molte e, se pesassero, disperderebbero i nodi. Contano le relazioni
   tipizzate e i contenimenti.
 
 ### D2. Una vista resta automatica finché l'utente non la modifica, poi viene fissata per intero
 
-- **Vista automatica**: nel file non c'è nessuna voce per la vista. A ogni apertura il layout viene calcolato da ELK
-  (D1) e non viene scritto nulla. Aprire una vista non modifica mai il file.
+- **Vista automatica**: nel file non ci sono posizioni né collegamenti della vista, al più la riga con la sua
+  direzione. A ogni apertura il layout viene calcolato da ELK (D1) e non viene scritto nulla. Aprire una vista non modifica mai il file.
 - **Prima modifica**: quando l'utente sposta un nodo o modifica un collegamento in una vista automatica, la vista
   viene **fissata**: nel file si salvano le posizioni di tutti i suoi nodi e la forma di tutti i suoi collegamenti,
   compresi gli snodi calcolati da ELK, non solo l'elemento modificato. Da quel momento la vista non cambia più da sola.
-- **Ripristino** (Requisito 5.1): il comando toglie dal file tutte le voci della vista, che torna automatica.
+- **Comandi**: per ogni vista l'utente sceglie fra quattro modi:
+  - **layout manuale**: fissa subito la vista così come è disegnata, come farebbe la prima modifica;
+  - **layout automatico** in una delle tre direzioni (D1): toglie dal file le posizioni e i collegamenti della vista,
+    che torna automatica e si ridispone con ELK in quella direzione (Requisito 5.1). Le posizioni scelte a mano si
+    perdono. La direzione si salva nella riga della vista, solo se è diversa da quella predefinita.
+
+  Il modo attuale è sempre indicato: "manuale" per una vista fissata, la sua direzione per una vista automatica.
 
 Così il file cambia solo per un'azione dell'utente o per un cambiamento dei documenti (D3), e una vista sistemata
 appare uguale a chiunque apra il progetto.
@@ -70,6 +84,7 @@ Quando in una vista fissata compare un nodo senza posizione salvata (un elemento
 posiziona con un algoritmo proprio, senza ELK:
 - un requisito figlio va sotto il padre, accanto agli altri figli;
 - un nodo con collegamenti verso nodi già posizionati va vicino a loro, sul lato indicato dalla direzione della vista;
+  dal basso verso l'alto, sotto i nodi a cui punta, oppure sopra quelli che puntano a lui;
 - un nodo senza collegamenti va in una fascia sotto l'area occupata dalla vista;
 - partendo da quel punto, si cerca il primo spazio libero che non si sovrapponga ad altri nodi, con un margine.
 

@@ -1,4 +1,5 @@
 import type {
+  LayoutDirection,
   LinkRoute,
   LinkShape,
   NodePosition,
@@ -14,6 +15,8 @@ import type {
 
 /** Le voci di una vista. */
 export interface ViewEntries {
+  /** La direzione del layout automatico scelta dall'utente (riga `view`); assente se vale quella predefinita. */
+  direction?: LayoutDirection;
   nodes: Map<string, NodePosition>;
   links: Map<string, LinkShape>;
 }
@@ -31,6 +34,8 @@ export const LAYOUT_HEADER = '%% visualspec:layout v1';
 
 const HEADER = /^%%\s*visualspec:layout\b/;
 const ENTRY = /^%%\s+(\S+)\s+(node|edge)\s+(\S+)\s+(\{.*\})\s*$/;
+const VIEW_ENTRY = /^%%\s+(\S+)\s+view\s+(\{.*\})\s*$/;
+export const LAYOUT_DIRECTIONS: readonly LayoutDirection[] = ['down', 'right', 'up'];
 const ANCHOR = /^(left|right|top|bottom)(?: (0(?:\.\d+)?|1(?:\.0+)?))?$/;
 const ROUTES: readonly LinkRoute[] = ['straight', 'orthogonal'];
 /** Limiti per i valori che arrivano dal file o dal client: coordinate assurde vengono rifiutate. */
@@ -62,8 +67,9 @@ export function parseLayout(text: string, path: string): LayoutFile {
       return;
     }
     const v = entriesOf(file, entry.view);
-    const map: Map<string, unknown> = entry.type === 'node' ? v.nodes : v.links;
-    if (map.has(entry.key)) {
+    const map: Map<string, unknown> | undefined =
+      entry.type === 'node' ? v.nodes : entry.type === 'edge' ? v.links : undefined;
+    if (map ? map.has(entry.key) : v.direction !== undefined) {
       file.warnings.push({
         kind: 'layout-voce-duplicata',
         params: { view: entry.view, key: entry.key },
@@ -72,26 +78,29 @@ export function parseLayout(text: string, path: string): LayoutFile {
       });
       return;
     }
-    map.set(entry.key, entry.value);
+    if (map) map.set(entry.key, entry.value);
+    else v.direction = entry.value as LayoutDirection;
   });
   return file;
 }
 
 type Entry =
   | { view: string; type: 'node'; key: string; value: NodePosition }
-  | { view: string; type: 'edge'; key: string; value: LinkShape };
+  | { view: string; type: 'edge'; key: string; value: LinkShape }
+  | { view: string; type: 'view'; key: 'view'; value: LayoutDirection };
 
 function parseEntry(line: string): Entry | undefined {
+  const viewLine = VIEW_ENTRY.exec(line);
+  if (viewLine) {
+    const [, view, json] = viewLine as unknown as [string, string, string];
+    const direction = view.length <= MAX_KEY ? viewDirection(parseJson(json)) : undefined;
+    return direction && { view, type: 'view', key: 'view', value: direction };
+  }
   const m = ENTRY.exec(line);
   if (!m) return undefined;
   const [, view, type, key, json] = m as unknown as [string, string, string, string, string];
   if (key.length > MAX_KEY || view.length > MAX_KEY) return undefined;
-  let data: unknown;
-  try {
-    data = JSON.parse(json);
-  } catch {
-    return undefined;
-  }
+  const data = parseJson(json);
   if (type === 'node') {
     const value = nodePosition(data);
     return value && { view, type, key, value };
@@ -99,6 +108,23 @@ function parseEntry(line: string): Entry | undefined {
   if (!isLinkKey(key)) return undefined;
   const value = linkShape(data);
   return value && { view, type: 'edge', key, value };
+}
+
+function parseJson(json: string): unknown {
+  try {
+    return JSON.parse(json);
+  } catch {
+    return undefined;
+  }
+}
+
+/** La direzione della riga di una vista, `{"direction":"up"}` (ADR-001 D2); `undefined` se non è valida. */
+function viewDirection(data: unknown): LayoutDirection | undefined {
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) return undefined;
+  const { direction } = data as Record<string, unknown>;
+  return LAYOUT_DIRECTIONS.includes(direction as LayoutDirection)
+    ? (direction as LayoutDirection)
+    : undefined;
 }
 
 /** `origine>tipo>destinazione`, con tre parti non vuote. */
@@ -196,6 +222,7 @@ export function serializeLayout(file: LayoutFile): string {
   const out = [LAYOUT_HEADER];
   for (const view of [...file.views.keys()].sort(naturalCompare)) {
     const v = file.views.get(view)!;
+    if (v.direction) out.push(`%% ${view} view {"direction":"${v.direction}"}`);
     for (const key of [...v.nodes.keys()].sort(naturalCompare)) {
       const p = v.nodes.get(key)!;
       out.push(`%% ${view} node ${key} {"x":${Math.round(p.x)},"y":${Math.round(p.y)}}`);
@@ -225,9 +252,14 @@ export function viewLayout(file: LayoutFile, view: ViewId): ViewLayout | undefin
   return { nodes: Object.fromEntries(v.nodes), links: Object.fromEntries(v.links) };
 }
 
+/** La direzione del layout automatico scelta per una vista; `undefined` se vale quella predefinita (ADR-007 D2). */
+export function layoutDirection(file: LayoutFile, view: ViewId): LayoutDirection | undefined {
+  return file.views.get(view)?.direction;
+}
+
 /**
- * Salva voci di una vista. Con `replace` la vista viene fissata per intero: le sue voci precedenti si tolgono
- * (ADR-007 D2). Modifica `file`.
+ * Salva voci di una vista. Con `replace` la vista viene fissata per intero: le sue posizioni e i suoi collegamenti
+ * precedenti si tolgono, la direzione resta (ADR-007 D2). Modifica `file`.
  */
 export function updateView(
   file: LayoutFile,
@@ -235,16 +267,33 @@ export function updateView(
   change: { nodes?: Record<string, NodePosition>; links?: Record<string, LinkShape> },
   replace = false,
 ): void {
-  if (replace) file.views.delete(view);
   const v = entriesOf(file, view);
+  if (replace) {
+    v.nodes.clear();
+    v.links.clear();
+  }
   for (const [key, p] of Object.entries(change.nodes ?? {})) v.nodes.set(key, p);
   for (const [key, s] of Object.entries(change.links ?? {})) v.links.set(key, s);
-  if (!v.nodes.size && !v.links.size) file.views.delete(view);
+  pruneView(file, view);
 }
 
-/** Toglie tutte le voci di una vista, che torna automatica (ADR-007 D2). Modifica `file`. */
-export function clearView(file: LayoutFile, view: ViewId): void {
-  file.views.delete(view);
+/**
+ * Toglie posizioni e collegamenti di una vista, che torna automatica, e ne imposta la direzione: senza direzione vale
+ * quella predefinita (ADR-007 D2). Modifica `file`.
+ */
+export function clearView(file: LayoutFile, view: ViewId, direction?: LayoutDirection): void {
+  const v = entriesOf(file, view);
+  v.nodes.clear();
+  v.links.clear();
+  if (direction) v.direction = direction;
+  else delete v.direction;
+  pruneView(file, view);
+}
+
+/** Una vista senza voci non resta nella mappa. */
+export function pruneView(file: LayoutFile, view: ViewId): void {
+  const v = file.views.get(view);
+  if (v && !v.direction && !v.nodes.size && !v.links.size) file.views.delete(view);
 }
 
 const isKey = (key: string) => key.length > 0 && key.length <= MAX_KEY && !/\s/.test(key);

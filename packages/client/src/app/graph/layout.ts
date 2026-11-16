@@ -1,4 +1,4 @@
-import type { View, ViewId } from '@visualspec/protocol';
+import type { LayoutDirection, View, ViewId } from '@visualspec/protocol';
 import type { ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk-api';
 
 /**
@@ -18,16 +18,22 @@ export interface Layout {
   links: Map<string, { start: Point; end: Point; bends: Point[] }>;
 }
 
-export type Direction = 'DOWN' | 'RIGHT';
+export type Direction = LayoutDirection;
 
 /**
- * Viste dei requisiti e d'insieme dall'alto in basso; gli ADR, le decisioni, i piani da sinistra a destra (ADR-007
- * D1), come la vista di un ADR.
+ * La direzione predefinita (ADR-007 D1): viste dei requisiti e d'insieme dall'alto in basso; gli ADR, le decisioni, i
+ * piani da sinistra a destra, come la vista di un ADR.
  */
-export const directionOf = (view: ViewId): Direction =>
+export const defaultDirection = (view: ViewId): Direction =>
   view.startsWith('ADR-') || view.startsWith('PLAN-') || view === 'decisions' || view === 'plans'
-    ? 'RIGHT'
-    : 'DOWN';
+    ? 'right'
+    : 'down';
+
+/** La direzione in cui si dispone una vista: quella scelta dall'utente, o la predefinita. */
+export const directionOf = (view: Pick<View, 'id' | 'direction'>): Direction =>
+  view.direction ?? defaultDirection(view.id);
+
+const ELK_DIRECTION: Record<Direction, string> = { down: 'DOWN', right: 'RIGHT', up: 'UP' };
 
 /** Ordine deterministico degli identificatori, con i numeri confrontati come numeri (`Req-2` prima di `Req-10`). */
 export const byId = (a: string, b: string) =>
@@ -38,12 +44,14 @@ export const shapesLayout = (type: string) => type !== 'citazione';
 
 /**
  * Il grafo per ELK. Nodi e collegamenti sono ordinati per identificatore e per chiave, così gli stessi dati danno
- * lo stesso layout (ADR-007 D1). Nelle viste di un documento i collegamenti sono orientati dagli elementi del
- * documento verso i nodi esterni, che così stanno dopo: a destra o in basso.
+ * lo stesso layout (ADR-007 D1). Dall'alto in basso e da sinistra a destra, i collegamenti sono orientati dagli
+ * elementi del documento verso i nodi esterni, che così stanno dopo. Dal basso verso l'alto le relazioni seguono il
+ * loro verso, così le frecce salgono, e il contenimento va dal figlio al padre, così i figli stanno sotto.
  */
 export function elkGraph(
   view: View,
   sizes: Map<string, { width: number; height: number }>,
+  direction: Direction = directionOf(view),
 ): ElkNode {
   const external = new Set(view.nodes.filter((n) => n.external).map((n) => n.id));
   const children: ElkNode[] = view.nodes
@@ -53,14 +61,17 @@ export function elkGraph(
     .filter((l) => shapesLayout(l.type) && l.from !== l.to && sizes.has(l.from) && sizes.has(l.to))
     .sort((a, b) => byId(a.key, b.key))
     .map((l) => {
-      const reverse = external.has(l.from) && !external.has(l.to);
+      const reverse =
+        direction === 'up'
+          ? l.type === 'contenimento'
+          : external.has(l.from) && !external.has(l.to);
       return { id: l.key, sources: [reverse ? l.to : l.from], targets: [reverse ? l.from : l.to] };
     });
   return {
     id: 'root',
     layoutOptions: {
       'elk.algorithm': 'layered',
-      'elk.direction': directionOf(view.id),
+      'elk.direction': ELK_DIRECTION[direction],
       'elk.edgeRouting': 'ORTHOGONAL',
       'elk.padding': '[top=20,left=20,bottom=20,right=20]',
       'elk.spacing.nodeNode': '30',
