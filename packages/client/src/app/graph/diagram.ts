@@ -300,11 +300,15 @@ export class Diagram {
     this.saved = undefined;
   }
 
-  /** Il percorso del collegamento selezionato diventa diretto od ortogonale (Requisito 5). */
+  /**
+   * Il percorso del collegamento selezionato diventa diretto od ortogonale (Requisito 5), con la forma ricalcolata
+   * subito (ADR-007 D4): diretto senza snodi, ortogonale instradato di nuovo con `manhattan`.
+   */
   setRoute(route: LinkRoute): void {
     const link = this.selectedLink ? this.graph.getCell(this.selectedLink) : undefined;
     if (!link?.isLink() || link.get('vsRoute') === route) return;
-    link.set({ vsRoute: route, router: routerOf(route) });
+    if (route === 'straight') link.set({ vertices: [], vsRoute: route, router: routerOf(route) });
+    else this.reroute(link);
     this.touchLink(String(link.id));
     this.events.link({ key: String(link.id), route });
   }

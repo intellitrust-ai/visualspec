@@ -160,6 +160,14 @@ test('si modifica il percorso di un collegamento e si torna al layout automatico
   await expect
     .poll(() => existsSync(layoutFile()) && readFileSync(layoutFile(), 'utf8'))
     .toMatch(/%% requirements edge Req-2>correlato>Req-1 \{"route":"straight"/);
+  // Il percorso diretto perde subito gli snodi (ADR-007 D4).
+  expect(readFileSync(layoutFile(), 'utf8')).not.toMatch(
+    /%% requirements edge Req-2>correlato>Req-1 \{"route":"straight","points"/,
+  );
+  await bar.getByRole('button', { name: 'Ortogonale' }).click();
+  await expect
+    .poll(() => readFileSync(layoutFile(), 'utf8'))
+    .toMatch(/%% requirements edge Req-2>correlato>Req-1 \{"route":"orthogonal"/);
 
   await page.getByRole('button', { name: 'Layout automatico' }).click();
   await expect(graph(page)).toHaveAttribute('data-fixed', 'false');
