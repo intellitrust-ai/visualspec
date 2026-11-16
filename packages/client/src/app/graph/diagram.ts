@@ -597,7 +597,8 @@ export class Diagram {
 
   /**
    * Al primo movimento di un trascinamento i collegamenti del nodo lasciano il percorso calcolato da ELK e seguono
-   * un percorso ad angoli retti economico; `manhattan` si calcola una volta sola, alla fine (ADR-003 D2).
+   * un percorso ad angoli retti economico; `manhattan` si calcola una volta sola, alla fine (ADR-003 D2). I
+   * collegamenti diretti restano diretti: seguono il nodo con i loro snodi e ancoraggi (ADR-007 D4).
    */
   private dragMove(): void {
     if (!this.drag || this.drag.moved) return;
@@ -605,7 +606,7 @@ export class Diagram {
     const cell = this.graph.getCell(this.drag.id);
     if (!cell?.isElement()) return;
     for (const l of this.graph.getConnectedLinks(cell)) {
-      if (!shapesLayout(String(l.get('vsType')))) continue;
+      if (!shapesLayout(String(l.get('vsType'))) || l.get('vsRoute') === 'straight') continue;
       l.set({
         vertices: [],
         router: { name: 'rightAngle', args: { margin: 12 } },
@@ -617,7 +618,7 @@ export class Diagram {
 
   /**
    * Alla fine del trascinamento i collegamenti del nodo si instradano con `manhattan`, una volta (ADR-007 D4), e nodo
-   * e collegamenti si salvano.
+   * e collegamenti si salvano. I collegamenti diretti non cambiano forma: ancoraggi proporzionali e snodi restano.
    */
   private dragEnd(): void {
     const drag = this.drag;
@@ -627,7 +628,7 @@ export class Diagram {
     if (!cell?.isElement()) return;
     this.dirtyNodes.add(drag.id);
     for (const l of this.graph.getConnectedLinks(cell)) {
-      if (!shapesLayout(String(l.get('vsType')))) continue;
+      if (!shapesLayout(String(l.get('vsType'))) || l.get('vsRoute') === 'straight') continue;
       this.reroute(l);
       this.dirtyLinks.add(String(l.id));
     }

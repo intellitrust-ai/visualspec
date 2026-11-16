@@ -81,8 +81,9 @@ instradati una volta con `manhattan`. Posizioni e percorsi nuovi vengono salvati
 Per rispettare ADR-003 D2 senza instradare tutto con `manhattan`:
 - in una vista automatica i collegamenti usano come snodi il percorso ortogonale calcolato da ELK;
 - in una vista fissata usano la forma salvata;
-- quando l'utente sposta un nodo, i collegamenti che lo toccano vengono instradati di nuovo con `manhattan` alla fine
-  del trascinamento, e la nuova forma viene salvata;
+- quando l'utente sposta un nodo, i collegamenti ortogonali che lo toccano vengono instradati di nuovo con
+  `manhattan` alla fine del trascinamento, e la nuova forma viene salvata. I collegamenti diretti restano diretti:
+  seguono il nodo, con i loro snodi e i loro ancoraggi;
 - quando l'utente cambia il percorso di un collegamento, la forma si ricalcola subito: un percorso diretto perde gli
   snodi e diventa un segmento solo tra i due ancoraggi, un percorso ortogonale viene instradato di nuovo con
   `manhattan`. Gli snodi aggiunti dopo restano.

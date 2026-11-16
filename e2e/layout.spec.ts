@@ -164,6 +164,16 @@ test('si modifica il percorso di un collegamento e si torna al layout automatico
   expect(readFileSync(layoutFile(), 'utf8')).not.toMatch(
     /%% requirements edge Req-2>correlato>Req-1 \{"route":"straight","points"/,
   );
+  // Spostando un nodo, il collegamento diretto resta diretto (ADR-007 D4).
+  await drag(page, 'Req-2', 60, 40);
+  await expect
+    .poll(() => readFileSync(layoutFile(), 'utf8'))
+    .toMatch(/%% requirements node Req-2 /);
+  await page.waitForTimeout(800);
+  expect(readFileSync(layoutFile(), 'utf8')).toMatch(
+    /%% requirements edge Req-2>correlato>Req-1 \{"route":"straight"/,
+  );
+  await link.click({ force: true });
   await bar.getByRole('button', { name: 'Ortogonale' }).click();
   await expect
     .poll(() => readFileSync(layoutFile(), 'utf8'))
