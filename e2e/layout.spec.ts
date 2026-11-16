@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
@@ -228,4 +228,54 @@ test('si sceglie la direzione del layout automatico, e il layout manuale fissa l
   await expect
     .poll(() => readFileSync(layoutFile(), 'utf8'))
     .toMatch(/%% requirements view \{"direction":"up"}\n%% requirements node Req-1 /);
+});
+
+/** Zoom e spostamento della vista disegnata. */
+async function transform(page: Page): Promise<number[]> {
+  const t = await page
+    .locator('[data-testid=graph] .joint-layers')
+    .first()
+    .getAttribute('transform');
+  return (t?.match(/-?\d+(\.\d+)?(e-?\d+)?/g) ?? []).map(Number);
+}
+
+/** La stessa inquadratura: nel file l'origine è arrotondata a numeri interi (ADR-001 D3). */
+const same = (a: number[], b: number[]) =>
+  a.length === b.length && a.every((n, i) => Math.abs(n - b[i]!) <= 1);
+
+test("l'inquadratura di una vista si salva e si ritrova, anche arrivando da un nodo esterno", async ({
+  page,
+}) => {
+  // Un ADR che soddisfa Req-2: nella sua vista Req-2 è un nodo esterno, che apre la vista dei requisiti.
+  await stop();
+  mkdirSync(join(folder, 'spec', 'decisions'));
+  writeFileSync(
+    join(folder, 'spec', 'decisions', 'ADR-001-prova.md'),
+    '# ADR 001 - Prova\n\n- **Stato:** ✅ accettato\n- **Soddisfa:** Req-2\n',
+  );
+  await start();
+  await open(page);
+  await page.getByRole('button', { name: 'Riduci' }).click();
+  await expect
+    .poll(() => existsSync(layoutFile()) && readFileSync(layoutFile(), 'utf8'))
+    .toMatch(
+      /^%% visualspec:layout v1\n%% requirements view \{"zoom":0\.8,"origin":\[-?\d+,-?\d+\]\}\n$/,
+    );
+  // L'inquadratura non fissa la vista (ADR-007 D2).
+  await expect(graph(page)).toHaveAttribute('data-fixed', 'false');
+  const left = await transform(page);
+
+  // Arrivando da un nodo esterno la vista è come l'utente l'ha lasciata, con il nodo selezionato.
+  await open(page, 'ADR-001');
+  await node(page, 'Req-2').click();
+  await expect(graph(page)).toHaveAttribute('data-view', 'requirements');
+  await expect(graph(page)).toHaveAttribute('data-ready', 'true');
+  await expect(page.getByTestId('detail')).toContainText('Req-2');
+  await expect.poll(async () => same(await transform(page), left)).toBe(true);
+
+  // E dopo un riavvio, dall'elenco dei file.
+  await stop();
+  await start();
+  await open(page);
+  await expect.poll(async () => same(await transform(page), left)).toBe(true);
 });

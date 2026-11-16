@@ -11,6 +11,7 @@ import {
   updateView,
   viewLayout,
   layoutDirection,
+  layoutFrame,
   LAYOUT_DIRECTIONS,
 } from '@visualspec/core';
 import type {
@@ -134,10 +135,12 @@ export async function handleApi(
       if (!view) return fail(res, 404, 'Vista non trovata');
       const layout = viewLayout(project.layout, id);
       const direction = layoutDirection(project.layout, id);
+      const frame = layoutFrame(project.layout, id);
       return sendJson(res, 200, {
         ...view,
         ...(layout ? { layout } : {}),
         ...(direction ? { direction } : {}),
+        ...(frame ? { frame } : {}),
       });
     }
     case '/api/document': {
@@ -224,6 +227,7 @@ async function handleLayout(
     view,
     layout: viewLayout(project.layout, view) ?? null,
     direction: layoutDirection(project.layout, view) ?? null,
+    frame: layoutFrame(project.layout, view) ?? null,
   } satisfies LayoutResponse);
 }
 

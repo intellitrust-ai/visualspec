@@ -15,7 +15,8 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     {
-      command: `node packages/server/dist/visualspec.mjs spec --port ${PORT} --no-open`,
+      // Su una copia di spec/: le prove salvano inquadrature e posizioni (ADR-001).
+      command: `node e2e/serve-copy.ts spec ${PORT}`,
       url: `http://127.0.0.1:${PORT}/?token=${TOKEN}`,
       env: { VISUALSPEC_TOKEN: TOKEN },
       reuseExistingServer: false,

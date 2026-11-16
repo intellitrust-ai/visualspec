@@ -306,7 +306,9 @@ elementi senza un valore riconosciuto; la priorità riguarda solo i requisiti.
 **Layout**: la disposizione salvata di tutte le viste del progetto (Requisiti 5 e 5.1; formato in ADR-001). Per ogni
 vista contiene:
 - la **posizione** dei nodi, indicizzata per identificatore dell'elemento;
-- la **forma** dei collegamenti (percorso, snodi, punti di ancoraggio), indicizzata per chiave del collegamento.
+- la **forma** dei collegamenti (percorso, snodi, punti di ancoraggio), indicizzata per chiave del collegamento;
+- la **direzione** del layout automatico, se l'utente ne ha scelta una diversa da quella predefinita;
+- l'**inquadratura** con cui l'utente ha lasciato la vista: lo zoom e il punto del diagramma in alto a sinistra.
 
 Il layout può contenere voci di elementi o collegamenti che non esistono più: vengono conservate finché l'utente non
 le elimina (Requisito 5.1). I nodi senza posizione salvata ricevono una posizione automatica, senza spostare gli altri.
@@ -339,7 +341,10 @@ classDiagram
   class Relazione
   class Contenimento
   class Layout
-  class LayoutVista
+  class LayoutVista {
+    direzione
+    inquadratura
+  }
   class PosizioneNodo {
     x
     y

@@ -63,7 +63,7 @@ Impostazioni di ELK (algoritmo `layered`, percorsi ortogonali):
 ### D2. Una vista resta automatica finché l'utente non la modifica, poi viene fissata per intero
 
 - **Vista automatica**: nel file non ci sono posizioni né collegamenti della vista, al più la riga con la sua
-  direzione. A ogni apertura il layout viene calcolato da ELK (D1) e non viene scritto nulla. Aprire una vista non modifica mai il file.
+  direzione e la sua inquadratura (ADR-001 D2), che l'utente può cambiare senza fissare la vista. A ogni apertura il layout viene calcolato da ELK (D1) e non viene scritto nulla. Aprire una vista non modifica mai il file.
 - **Prima modifica**: quando l'utente sposta un nodo o modifica un collegamento in una vista automatica, la vista
   viene **fissata**: nel file si salvano le posizioni di tutti i suoi nodi e la forma di tutti i suoi collegamenti,
   compresi gli snodi calcolati da ELK, non solo l'elemento modificato. Da quel momento la vista non cambia più da sola.
@@ -71,7 +71,7 @@ Impostazioni di ELK (algoritmo `layered`, percorsi ortogonali):
   - **layout manuale**: fissa subito la vista così come è disegnata, come farebbe la prima modifica;
   - **layout automatico** in una delle tre direzioni (D1): toglie dal file le posizioni e i collegamenti della vista,
     che torna automatica e si ridispone con ELK in quella direzione (Requisito 5.1). Le posizioni scelte a mano si
-    perdono. La direzione si salva nella riga della vista, solo se è diversa da quella predefinita.
+    perdono, e anche l'inquadratura, che si riferiva alla disposizione precedente. La direzione si salva nella riga della vista, solo se è diversa da quella predefinita.
 
   Il modo attuale è sempre indicato: "manuale" per una vista fissata, la sua direzione per una vista automatica.
 

@@ -75,15 +75,23 @@ vista:
     sullo stesso punto del lato anche se il nodo cambia dimensione, ad esempio cambiando la lingua dell'interfaccia.
     Senza ancoraggio il collegamento parte dal bordo del nodo, nella direzione dell'altro estremo.
 
-  Per la vista, la direzione in cui la dispone il layout automatico (`"direction"`): `"down"` dall'alto in basso,
-  `"right"` da sinistra a destra, `"up"` dal basso verso l'alto (ADR-007 D1). La riga c'è solo se l'utente ha scelto
-  una direzione diversa da quella predefinita della vista.
+  Per la vista, tutti facoltativi:
+  - la direzione in cui la dispone il layout automatico (`"direction"`): `"down"` dall'alto in basso, `"right"` da
+    sinistra a destra, `"up"` dal basso verso l'alto (ADR-007 D1). C'è solo se l'utente ha scelto una direzione
+    diversa da quella predefinita della vista;
+  - l'inquadratura con cui l'utente ha lasciato la vista (Requisito 5): lo zoom (`"zoom"`, 1 per la dimensione reale)
+    e il punto del diagramma nell'angolo in alto a sinistra della tela (`"origin"`, come coppia `[x,y]`). Si salva
+    quando l'utente sposta o ingrandisce la vista, e non la fissa (ADR-007 D2). Si usa l'angolo in alto a sinistra,
+    e non il centro, perché il pannello di dettaglio si apre a destra e restringe la tela: la parte che l'utente
+    guardava resta al suo posto.
+
+  La riga c'è solo se ha almeno una di queste impostazioni.
 
 Esempio:
 
 ```
 %% visualspec:layout v1
-%% ADR-001 view {"direction":"up"}
+%% ADR-001 view {"direction":"up","zoom":0.8,"origin":[-40,-60]}
 %% ADR-001 node ADR-001/D1 {"x":0,"y":0}
 %% ADR-001 node Req-5 {"x":400,"y":0}
 %% all node ADR-001 {"x":320,"y":40}
@@ -103,7 +111,8 @@ sola riga, riducendo differenze e conflitti nel controllo di versione.
 Le righe sono ordinate per vista; in ogni vista viene prima la riga della vista, poi i nodi e poi i collegamenti, in
 ordine di chiave. Viste e chiavi si confrontano con i numeri come numeri (`Req-2` prima di `Req-10`) e senza
 distinguere maiuscole e minuscole; le coordinate sono arrotondate a numeri interi e la posizione degli ancoraggi a due
-decimali. Così salvare lo stesso layout produce sempre lo stesso file. Le
+decimali, lo zoom a due decimali. Le impostazioni della vista sono scritte nell'ordine `direction`, `zoom`,
+`origin`. Così salvare lo stesso layout produce sempre lo stesso file. Le
 righe che l'applicazione non interpreta (D4) e quelle che non iniziano con `%%` restano in fondo al file, nell'ordine
 in cui erano; le righe ripetute (D2) si tolgono. Il salvataggio avviene dopo ogni modifica del layout, raggruppando le
 modifiche ravvicinate.
@@ -122,6 +131,8 @@ orfane di tutte le viste. Le righe non interpretabili vengono conservate e segna
 - I documenti dei requisiti e gli ADR non vengono mai modificati dall'applicazione.
 - Il layout è versionabile e condivisibile insieme ai documenti; i conflitti di merge sono limitati alle singole
   righe degli elementi spostati da entrambe le parti.
+- Anche l'inquadratura delle viste è nel file, quindi è condivisa con chi apre il progetto, e spostare o ingrandire
+  una vista cambia la riga di quella vista.
 - Rinumerare un requisito, un ADR o una decisione ne cambia l'identificatore, quindi il nodo perde la posizione
   salvata e viene riposizionato automaticamente. La vecchia riga resta nel file finché non viene eliminata.
 - L'applicazione deve poter scrivere nella cartella del progetto: questo vincola la scelta della tecnologia

@@ -89,7 +89,7 @@ test('il selettore Grafo / Documento passa alla vista documento e torna al grafo
 const transform = (page: Page) =>
   page.locator('[data-testid=graph] .joint-layers').first().getAttribute('transform');
 
-test('il nodo centrato arrivando da un nodo esterno è anche la selezione del guscio', async ({
+test('un nodo esterno apre la vista intera, con l’elemento selezionato anche nel guscio', async ({
   page,
 }) => {
   await page.goto('/?view=ADR-004');
@@ -98,6 +98,30 @@ test('il nodo centrato arrivando da un nodo esterno è anche la selezione del gu
   await ready(page, 'Req-15');
   await expect(node(page, 'Req-15')).toHaveClass(/vs-selected/);
   await expect(page.getByTestId('detail')).toContainText('Req-15');
+  // La vista si presenta intera, come aprendola dall'elenco dei file (Requisito 4): tutti i nodi stanno nella tela
+  // rimasta accanto al pannello di dettaglio, che si apre dopo il disegno.
+  const inside = async () => {
+    const area = (await graph(page).boundingBox())!;
+    const boxes = await page
+      .locator('[data-testid=graph] [model-id]:not(.joint-link)')
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON() as DOMRect));
+    return boxes.every(
+      (b) =>
+        b.left >= area.x - 1 &&
+        b.top >= area.y - 1 &&
+        b.right <= area.x + area.width + 1 &&
+        b.bottom <= area.y + area.height + 1,
+    );
+  };
+  await expect.poll(inside).toBe(true);
+  const rounded = async () =>
+    (await transform(page))?.replace(/-?\d+(\.\d+)?(e-?\d+)?/g, (n) => String(Math.round(+n)));
+  const fromNode = await rounded();
+  // Come aprendo la vista con l'elemento già selezionato, con il pannello aperto.
+  await page.goto('/?view=Req-15&focus=Req-15');
+  await ready(page, 'Req-15');
+  await expect(page.getByTestId('detail')).toContainText('Req-15');
+  await expect.poll(rounded).toBe(fromNode);
 });
 
 test("sulla stessa vista, un luogo senza elemento toglie la selezione e Indietro ritrova l'inquadratura", async ({

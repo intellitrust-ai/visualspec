@@ -85,6 +85,8 @@ export interface View {
    * vista, che decide il client.
    */
   direction?: LayoutDirection;
+  /** L'inquadratura con cui l'utente ha lasciato la vista (Requisito 5); assente se non l'ha mai spostata. */
+  frame?: ViewFrame;
 }
 
 // ---------- Layout (ADR-001; model.md, sezione 6)
@@ -100,6 +102,15 @@ export type LinkRoute = 'straight' | 'orthogonal';
 
 /** Direzione del layout automatico: dall'alto in basso, da sinistra a destra, dal basso verso l'alto (ADR-007 D1). */
 export type LayoutDirection = 'down' | 'right' | 'up';
+
+/**
+ * L'inquadratura di una vista (ADR-001 D2): lo zoom e il punto del diagramma nell'angolo in alto a sinistra della tela.
+ * Se la tela si restringe, ad esempio aprendo il pannello di dettaglio a destra, la parte in alto a sinistra resta.
+ */
+export interface ViewFrame {
+  zoom: number;
+  origin: [number, number];
+}
 
 /** Lato di un nodo su cui si ancora un collegamento. */
 export type AnchorSide = 'left' | 'right' | 'top' | 'bottom';
@@ -133,17 +144,21 @@ export interface LayoutRequest {
   replace?: boolean;
   nodes?: Record<string, NodePosition>;
   links?: Record<string, LinkShape>;
+  /** L'inquadratura della vista; salvarla non fissa la vista. */
+  frame?: ViewFrame;
 }
 
 /**
  * Risposta di `PUT /api/layout` e di `DELETE /api/layout?view=...[&direction=...]` (ritorno al layout automatico,
  * nella direzione indicata o in quella predefinita): il layout salvato della vista, `null` se la vista è automatica,
- * e la direzione scelta, `null` se vale quella predefinita.
+ * la direzione scelta, `null` se vale quella predefinita, e l'inquadratura salvata, `null` se non c'è. Il ritorno al
+ * layout automatico toglie anche l'inquadratura.
  */
 export interface LayoutResponse {
   view: ViewId;
   layout: ViewLayout | null;
   direction: LayoutDirection | null;
+  frame: ViewFrame | null;
 }
 
 /** Risposta di `POST /api/layout/orphans`: elimina le voci orfane di tutte le viste (ADR-001 D4). */

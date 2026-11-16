@@ -4,6 +4,7 @@ import type {
   LinkShape,
   NodePosition,
   View,
+  ViewFrame,
   ViewId,
   ViewLayout,
   ViewLink,
@@ -54,12 +55,16 @@ export interface DiagramEvents {
   link(selection: LinkSelection | null): void;
 }
 
-/** Voci del layout di una vista da salvare: con `replace` la vista viene fissata per intero (ADR-007 D2). */
+/**
+ * Voci del layout di una vista da salvare: con `replace` la vista viene fissata per intero (ADR-007 D2). L'inquadratura
+ * da sola non la fissa.
+ */
 export interface LayoutChange {
   view: ViewId;
   replace: boolean;
   nodes: Record<string, NodePosition>;
   links: Record<string, LinkShape>;
+  frame?: ViewFrame;
 }
 
 /** Il modo del layout di una vista (ADR-007 D2): manuale, cioè fissata, oppure automatico in una direzione. */
@@ -78,13 +83,15 @@ export interface Viewport {
 }
 
 export interface ShowOptions {
-  /** Elemento da selezionare e centrare (Requisiti 4 e 10). */
+  /** Elemento da selezionare (Requisiti 4 e 10). */
   focus?: string;
   /** Inquadratura da ripristinare, ad esempio tornando alla vista precedente. */
   viewport?: Viewport;
 }
 
 const MIN_SCALE = 0.05;
+/** Sotto questa scala il testo dei nodi non si legge più: una vista aperta su un elemento si centra su di esso. */
+const READABLE_SCALE = 0.5;
 const MAX_SCALE = 3;
 const ARROW = 'M 9 -4.5 0 0 9 4.5 z';
 /** Attesa dopo l'ultima modifica prima di inviarla: le modifiche ravvicinate vanno insieme (ADR-001 D3). */
@@ -114,6 +121,15 @@ export class Diagram {
   private readonly onWheel = (e: WheelEvent) => this.wheel(e);
   private readonly resizes: ResizeObserver | undefined;
   private size = { width: 0, height: 0 };
+  /** L'inquadratura salvata della vista disegnata (Requisito 5), e se quella attuale è ancora da inviare. */
+  private savedFrame: ViewFrame | undefined;
+  private dirtyFrame = false;
+  /**
+   * La vista appena aperta è stata inquadrata e l'utente non l'ha ancora toccata: se la tela cambia dimensione (il
+   * pannello di dettaglio che si apre o si chiude dopo il disegno) l'inquadratura si rifà. Vale l'elemento da
+   * selezionare, o `null`; `undefined` quando non c'è nulla da rifare.
+   */
+  private framing: string | null | undefined;
 
   constructor(
     private readonly host: HTMLElement,
@@ -153,6 +169,8 @@ export class Diagram {
         if (opt.ui && cell.isLink()) this.touchLink(String(cell.id));
       },
     );
+    // Dopo un gesto dell'utente l'inquadratura è la sua: non la si rifà più.
+    this.paper.on('cell:pointerdown blank:pointerdown', () => (this.framing = undefined));
     this.paper.on('element:pointerdown', (v: dia.ElementView) => {
       this.drag = { id: String(v.model.id), moved: false };
     });
@@ -170,7 +188,12 @@ export class Diagram {
         );
       }
     });
-    this.paper.on('blank:pointerup', () => (this.pan = undefined));
+    this.paper.on('blank:pointerup', () => {
+      const pan = this.pan;
+      this.pan = undefined;
+      const { tx, ty } = this.paper.translate();
+      if (pan && (pan.tx !== tx || pan.ty !== ty)) this.frameChanged();
+    });
     host.addEventListener('wheel', this.onWheel, { passive: false });
     this.size = { width: host.clientWidth, height: host.clientHeight };
     if (typeof ResizeObserver !== 'undefined') {
@@ -203,6 +226,7 @@ export class Diagram {
     const same = view.id === this.viewId;
     const saved = same ? (this.fixedView ? this.saved : undefined) : view.layout;
     const direction = same ? this.direction : directionOf(view);
+    const frame = same ? this.savedFrame : view.frame;
 
     const positions = new Map<string, Point>();
     const shapesOf = new Map<string, LinkShape>();
@@ -270,6 +294,7 @@ export class Diagram {
     this.fixedView = !!saved;
     this.direction = direction;
     this.saved = saved && cloneLayout(saved);
+    this.savedFrame = frame;
     const cells: dia.Cell[] = view.nodes.map((n) =>
       nodeCell(n, shapesById.get(n.id)!, positions.get(n.id) ?? { x: 0, y: 0 }),
     );
@@ -315,6 +340,8 @@ export class Diagram {
     this.dirtyLinks.clear();
     this.fixedView = false;
     this.saved = undefined;
+    this.savedFrame = undefined;
+    this.dirtyFrame = false;
     this.direction = direction;
   }
 
@@ -344,7 +371,16 @@ export class Diagram {
   flush(force = false): void {
     clearTimeout(this.saveTimer);
     this.saveTimer = undefined;
-    if (!this.viewId || (!force && !this.dirtyNodes.size && !this.dirtyLinks.size)) return;
+    if (!this.viewId) return;
+    const frame = this.dirtyFrame ? this.currentFrame() : undefined;
+    this.dirtyFrame = false;
+    if (frame) this.savedFrame = frame;
+    if (!force && !this.dirtyNodes.size && !this.dirtyLinks.size) {
+      // Solo l'inquadratura: la vista resta com'è, automatica o fissata.
+      if (frame)
+        this.events.layout({ view: this.viewId, replace: false, nodes: {}, links: {}, frame });
+      return;
+    }
     const replace = !this.fixedView;
     const nodes: Record<string, NodePosition> = {};
     const links: Record<string, LinkShape> = {};
@@ -369,7 +405,13 @@ export class Diagram {
     }
     this.dirtyNodes.clear();
     this.dirtyLinks.clear();
-    const change: LayoutChange = { view: this.viewId, replace, nodes, links };
+    const change: LayoutChange = {
+      view: this.viewId,
+      replace,
+      nodes,
+      links,
+      ...(frame ? { frame } : {}),
+    };
     this.saved = replace
       ? { nodes: { ...nodes }, links: { ...links } }
       : {
@@ -394,12 +436,51 @@ export class Diagram {
 
   private place(options: ShowOptions, drawn: boolean): void {
     const focus = options.focus && this.nodes.has(options.focus) ? options.focus : null;
+    this.framing = undefined;
     if (options.viewport) this.setViewport(options.viewport);
-    else if (focus) this.center(focus, drawn ? 1 : undefined);
-    else if (drawn) this.fit();
+    else if (drawn) this.present(focus);
+    else if (focus) this.center(focus);
     this.highlight(focus);
     // Il guscio deve sapere che cosa è selezionato, anche quando la selezione non viene da un clic.
     this.events.select(this.selected);
+  }
+
+  /**
+   * Una vista appena aperta, dall'elenco dei file o da un nodo esterno, si mostra come l'utente l'ha lasciata
+   * (Requisito 5); se l'elemento selezionato resta fuori, la vista scorre quanto basta a mostrarlo. Se l'utente non
+   * l'ha mai spostata si mostra intera, e si centra sull'elemento solo se intera non si leggerebbe (Requisito 4).
+   */
+  private present(focus: string | null): void {
+    if (this.savedFrame) {
+      this.setFrame(this.savedFrame);
+      if (focus) this.reveal(focus);
+    } else {
+      this.fitContent();
+      if (focus && this.paper.scale().sx < READABLE_SCALE) this.center(focus, 1);
+    }
+    this.framing = focus;
+  }
+
+  /** L'inquadratura attuale: lo zoom e il punto del diagramma nell'angolo in alto a sinistra della tela. */
+  private currentFrame(): ViewFrame {
+    const s = this.paper.scale().sx;
+    const { tx, ty } = this.paper.translate();
+    return { zoom: s, origin: [-tx / s, -ty / s] };
+  }
+
+  private setFrame(frame: ViewFrame): void {
+    const s = clamp(frame.zoom);
+    this.paper.scale(s, s);
+    const [x, y] = frame.origin;
+    this.paper.translate(-x * s, -y * s);
+  }
+
+  /** L'utente ha spostato o ingrandito la vista: l'inquadratura è sua, e si salva (Requisito 5). */
+  private frameChanged(): void {
+    this.framing = undefined;
+    if (!this.viewId) return;
+    this.dirtyFrame = true;
+    this.scheduleSave();
   }
 
   /** Seleziona un nodo ed evidenzia quelli collegati direttamente (Requisito 10), senza avvisare il guscio. */
@@ -450,8 +531,14 @@ export class Diagram {
     this.paper.translate(this.host.clientWidth / 2 - c.x * s, this.host.clientHeight / 2 - c.y * s);
   }
 
-  /** Inquadra tutta la vista, senza ingrandire oltre la dimensione reale. */
+  /** Inquadra tutta la vista, su richiesta dell'utente: l'inquadratura si salva. */
   fit(): void {
+    this.fitContent();
+    this.frameChanged();
+  }
+
+  /** Inquadra tutta la vista, senza ingrandire oltre la dimensione reale. */
+  private fitContent(): void {
     if (!this.graph.getElements().length) return;
     this.paper.transformToFitContent({
       // Sopra resta spazio per la barra degli strumenti, che sta sulla vista.
@@ -471,6 +558,7 @@ export class Diagram {
         this.host.getBoundingClientRect().top + this.host.clientHeight / 2,
       ),
     );
+    this.frameChanged();
   }
 
   /** Il nodo selezionato, o `null`. */
@@ -510,11 +598,17 @@ export class Diagram {
     this.size = { width, height };
     // La prima misura, o una tela nascosta: non c'è nulla da mostrare.
     if (!before.width || !before.height || !width || !height) return;
-    const cell = this.selected ? this.graph.getCell(this.selected) : undefined;
+    if (this.framing !== undefined) return this.present(this.framing);
+    if (this.selected) this.reveal(this.selected);
+  }
+
+  /** Se il nodo esce dalla tela, la vista scorre quanto basta a mostrarlo. */
+  private reveal(id: string): void {
+    const cell = this.graph.getCell(id);
     if (!cell?.isElement()) return;
     const box = this.paper.localToPaperRect(cell.getBBox());
-    const dx = shift(box.x, box.width, width);
-    const dy = shift(box.y, box.height, height);
+    const dx = shift(box.x, box.width, this.host.clientWidth);
+    const dy = shift(box.y, box.height, this.host.clientHeight);
     if (dx || dy) {
       const { tx, ty } = this.paper.translate();
       this.paper.translate(tx + dx, ty + dy);
@@ -672,10 +766,11 @@ export class Diagram {
     if (e.shiftKey) {
       const { tx, ty } = this.paper.translate();
       this.paper.translate(tx - d.x, ty - d.y);
-      return;
+    } else {
+      const s = clamp(this.paper.scale().sx * wheelZoom(d.y, e.ctrlKey || e.metaKey));
+      this.paper.scaleUniformAtPoint(s, this.paper.clientToLocalPoint(e.clientX, e.clientY));
     }
-    const s = clamp(this.paper.scale().sx * wheelZoom(d.y, e.ctrlKey || e.metaKey));
-    this.paper.scaleUniformAtPoint(s, this.paper.clientToLocalPoint(e.clientX, e.clientY));
+    this.frameChanged();
   }
 }
 

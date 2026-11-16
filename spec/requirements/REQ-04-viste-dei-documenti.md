@@ -27,7 +27,10 @@ Un progetto può avere molti ADR, anche lunghi: per questo la navigazione è org
   Allo stesso modo, le relazioni nate da un unico riferimento `Req-N.*` (Requisito 9.2) verso requisiti esterni sono
   mostrate come un solo collegamento verso il nodo di `Req-N`, con il numero dei discendenti come etichetta
   (es. "+ 4 figli").
-- Selezionando un nodo esterno si apre la vista grafica del suo documento, centrata sull'elemento.
+- Selezionando un nodo esterno si apre la vista grafica del suo documento, con l'elemento selezionato. La vista si
+  presenta come aprendola dall'elenco dei file: con l'inquadratura in cui l'utente l'ha lasciata (Requisito 5), e se
+  l'elemento resta fuori scorre quanto basta a mostrarlo. Se l'utente non l'ha mai spostata, si presenta intera; solo
+  se è così grande che intera non si leggerebbe, si centra sull'elemento.
 - È sempre possibile tornare alla vista precedente.
 
 ---

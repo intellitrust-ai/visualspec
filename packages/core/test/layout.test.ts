@@ -4,6 +4,7 @@ import {
   emptyLayout,
   layoutChange,
   layoutDirection,
+  layoutFrame,
   layoutOrphans,
   naturalCompare,
   normalizeAnchor,
@@ -22,7 +23,7 @@ describe('visualspec.layout (ADR-001)', () => {
   it("legge l'esempio di ADR-001 e lo riscrive uguale", () => {
     const text = [
       '%% visualspec:layout v1',
-      '%% ADR-001 view {"direction":"up"}',
+      '%% ADR-001 view {"direction":"up","zoom":0.8,"origin":[-40,-60]}',
       '%% ADR-001 node ADR-001/D1 {"x":0,"y":0}',
       '%% ADR-001 node Req-5 {"x":400,"y":0}',
       '%% all node ADR-001 {"x":320,"y":40}',
@@ -46,6 +47,7 @@ describe('visualspec.layout (ADR-001)', () => {
     });
     expect(layoutDirection(file, 'ADR-001')).toBe('up');
     expect(layoutDirection(file, 'all')).toBeUndefined();
+    expect(layoutFrame(file, 'ADR-001')).toEqual({ zoom: 0.8, origin: [-40, -60] });
     expect(serializeLayout(file)).toBe(text);
   });
 
@@ -66,6 +68,40 @@ describe('visualspec.layout (ADR-001)', () => {
     // Senza direzione vale quella predefinita, e la vista sparisce dal file.
     clearView(file, 'ADR-001');
     expect(serializeLayout(file)).toBe('%% visualspec:layout v1\n');
+  });
+
+  it("l'inquadratura sta nella riga della vista, non fissa la vista e si toglie col layout automatico", () => {
+    const file = parseLayout(
+      '%% visualspec:layout v1\n%% PLAN-1 view {"origin":[10,20],"direction":"right","zoom":0.8}\n',
+      PATH,
+    );
+    expect(file.warnings).toEqual([]);
+    expect(layoutFrame(file, 'PLAN-1')).toEqual({ zoom: 0.8, origin: [10, 20] });
+    expect(layoutDirection(file, 'PLAN-1')).toBe('right');
+    // Le proprietà sempre nello stesso ordine, zoom a due decimali e origine intera (ADR-001 D3).
+    updateView(file, 'PLAN-1', { frame: { zoom: 1.2345, origin: [3.6, -4.2] } });
+    expect(viewLayout(file, 'PLAN-1')).toBeUndefined();
+    expect(serializeLayout(file)).toBe(
+      '%% visualspec:layout v1\n%% PLAN-1 view {"direction":"right","zoom":1.23,"origin":[4,-4]}\n',
+    );
+    // Fissare la vista la tiene; il ritorno al layout automatico la toglie.
+    updateView(file, 'PLAN-1', { nodes: { 'PLAN-1': { x: 0, y: 0 } } }, true);
+    expect(layoutFrame(file, 'PLAN-1')).toBeDefined();
+    clearView(file, 'PLAN-1', 'right');
+    expect(serializeLayout(file)).toBe(
+      '%% visualspec:layout v1\n%% PLAN-1 view {"direction":"right"}\n',
+    );
+    // Una riga con un'inquadratura non valida resta nel file come avviso.
+    const bad = parseLayout('%% PLAN-1 view {"zoom":0,"origin":[0,0]}\n', PATH);
+    expect(bad.warnings.map((w) => w.kind)).toEqual(['layout-riga-non-valida']);
+    expect(layoutChange({ view: 'PLAN-1', frame: { zoom: 'x' } })).toBe('Inquadratura non valida');
+    expect(layoutChange({ view: 'PLAN-1', frame: { zoom: 2, origin: [1, 2] } })).toEqual({
+      view: 'PLAN-1',
+      replace: false,
+      nodes: {},
+      links: {},
+      frame: { zoom: 2, origin: [1, 2] },
+    });
   });
 
   it('scrive in modo deterministico: ordine, numeri interi, ancoraggi normalizzati (D3)', () => {

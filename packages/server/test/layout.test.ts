@@ -99,14 +99,24 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
 
   it('ripristina il layout automatico di una vista', async () => {
     const res = await send('DELETE', '/api/layout?view=all');
-    expect(JSON.parse(res.body)).toEqual({ view: 'all', layout: null, direction: null });
+    expect(JSON.parse(res.body)).toEqual({
+      view: 'all',
+      layout: null,
+      direction: null,
+      frame: null,
+    });
     expect((await get<View>('/api/view?id=all')).layout).toBeUndefined();
     expect(readFileSync(layoutFile, 'utf8')).not.toContain('%% all ');
   });
 
   it('torna al layout automatico in una direzione scelta, che la vista riporta (ADR-007 D2)', async () => {
     const res = await send('DELETE', '/api/layout?view=requirements&direction=up');
-    expect(JSON.parse(res.body)).toEqual({ view: 'requirements', layout: null, direction: 'up' });
+    expect(JSON.parse(res.body)).toEqual({
+      view: 'requirements',
+      layout: null,
+      direction: 'up',
+      frame: null,
+    });
     const view = await get<View>('/api/view?id=requirements');
     expect(view.direction).toBe('up');
     expect(view.layout).toBeUndefined();
@@ -122,6 +132,28 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
     expect((await send('DELETE', '/api/layout?view=ADR-404&direction=up')).status).toBe(404);
     await send('DELETE', '/api/layout?view=requirements');
     expect((await get<View>('/api/view?id=requirements')).direction).toBeUndefined();
+  });
+
+  it("salva l'inquadratura di una vista automatica senza fissarla", async () => {
+    const res = await send('PUT', '/api/layout', {
+      view: 'requirements',
+      frame: { zoom: 0.75, origin: [100, 200] },
+    });
+    expect(JSON.parse(res.body)).toMatchObject({
+      layout: null,
+      frame: { zoom: 0.75, origin: [100, 200] },
+    });
+    const view = await get<View>('/api/view?id=requirements');
+    expect(view.frame).toEqual({ zoom: 0.75, origin: [100, 200] });
+    expect(view.layout).toBeUndefined();
+    expect(readFileSync(layoutFile, 'utf8')).toContain(
+      '%% requirements view {"zoom":0.75,"origin":[100,200]}\n',
+    );
+    expect(
+      (await send('PUT', '/api/layout', { view: 'requirements', frame: { zoom: -1 } })).status,
+    ).toBe(400);
+    await send('DELETE', '/api/layout?view=requirements');
+    expect((await get<View>('/api/view?id=requirements')).frame).toBeUndefined();
   });
 
   it('elimina le voci orfane', async () => {

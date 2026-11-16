@@ -4,6 +4,7 @@ import type {
   LinkShape,
   NodePosition,
   ViewId,
+  ViewFrame,
   ViewLayout,
   Warning,
 } from '@visualspec/protocol';
@@ -17,6 +18,8 @@ import type {
 export interface ViewEntries {
   /** La direzione del layout automatico scelta dall'utente (riga `view`); assente se vale quella predefinita. */
   direction?: LayoutDirection;
+  /** L'inquadratura con cui l'utente ha lasciato la vista (riga `view`). */
+  frame?: ViewFrame;
   nodes: Map<string, NodePosition>;
   links: Map<string, LinkShape>;
 }
@@ -42,6 +45,8 @@ const ROUTES: readonly LinkRoute[] = ['straight', 'orthogonal'];
 const MAX_COORD = 1e7;
 const MAX_POINTS = 500;
 const MAX_KEY = 400;
+const MIN_ZOOM = 0.01;
+const MAX_ZOOM = 10;
 
 /** Un file vuoto, come quando `visualspec.layout` non esiste. */
 export function emptyLayout(path: string): LayoutFile {
@@ -52,6 +57,8 @@ export function emptyLayout(path: string): LayoutFile {
 export function parseLayout(text: string, path: string): LayoutFile {
   const file = emptyLayout(path);
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
+  /** Le viste di cui si è già letta la riga `view`. */
+  const viewLines = new Set<string>();
   lines.forEach((raw, i) => {
     const line = raw.trimEnd();
     if (!line.trim()) return;
@@ -69,7 +76,7 @@ export function parseLayout(text: string, path: string): LayoutFile {
     const v = entriesOf(file, entry.view);
     const map: Map<string, unknown> | undefined =
       entry.type === 'node' ? v.nodes : entry.type === 'edge' ? v.links : undefined;
-    if (map ? map.has(entry.key) : v.direction !== undefined) {
+    if (map ? map.has(entry.key) : viewLines.has(entry.view)) {
       file.warnings.push({
         kind: 'layout-voce-duplicata',
         params: { view: entry.view, key: entry.key },
@@ -79,7 +86,10 @@ export function parseLayout(text: string, path: string): LayoutFile {
       return;
     }
     if (map) map.set(entry.key, entry.value);
-    else v.direction = entry.value as LayoutDirection;
+    else {
+      viewLines.add(entry.view);
+      Object.assign(v, entry.value);
+    }
   });
   return file;
 }
@@ -87,14 +97,17 @@ export function parseLayout(text: string, path: string): LayoutFile {
 type Entry =
   | { view: string; type: 'node'; key: string; value: NodePosition }
   | { view: string; type: 'edge'; key: string; value: LinkShape }
-  | { view: string; type: 'view'; key: 'view'; value: LayoutDirection };
+  | { view: string; type: 'view'; key: 'view'; value: ViewSettings };
+
+/** Le impostazioni della riga di una vista. */
+type ViewSettings = { direction?: LayoutDirection; frame?: ViewFrame };
 
 function parseEntry(line: string): Entry | undefined {
   const viewLine = VIEW_ENTRY.exec(line);
   if (viewLine) {
     const [, view, json] = viewLine as unknown as [string, string, string];
-    const direction = view.length <= MAX_KEY ? viewDirection(parseJson(json)) : undefined;
-    return direction && { view, type: 'view', key: 'view', value: direction };
+    const value = view.length <= MAX_KEY ? viewSettings(parseJson(json)) : undefined;
+    return value && { view, type: 'view', key: 'view', value };
   }
   const m = ENTRY.exec(line);
   if (!m) return undefined;
@@ -118,13 +131,36 @@ function parseJson(json: string): unknown {
   }
 }
 
-/** La direzione della riga di una vista, `{"direction":"up"}` (ADR-001 D2); `undefined` se non è valida. */
-function viewDirection(data: unknown): LayoutDirection | undefined {
+/**
+ * Le impostazioni della riga di una vista, `{"direction":"up","zoom":0.8,"origin":[320,240]}` (ADR-001 D2): ognuna è
+ * facoltativa, ma quelle presenti devono essere valide e almeno una deve esserci; altrimenti `undefined`.
+ */
+function viewSettings(data: unknown): ViewSettings | undefined {
   if (typeof data !== 'object' || data === null || Array.isArray(data)) return undefined;
-  const { direction } = data as Record<string, unknown>;
-  return LAYOUT_DIRECTIONS.includes(direction as LayoutDirection)
-    ? (direction as LayoutDirection)
-    : undefined;
+  const { direction, zoom, origin } = data as Record<string, unknown>;
+  const out: ViewSettings = {};
+  if (direction !== undefined) {
+    if (!LAYOUT_DIRECTIONS.includes(direction as LayoutDirection)) return undefined;
+    out.direction = direction as LayoutDirection;
+  }
+  if (zoom !== undefined || origin !== undefined) {
+    const frame = viewFrame({ zoom, origin });
+    if (!frame) return undefined;
+    out.frame = frame;
+  }
+  return out.direction || out.frame ? out : undefined;
+}
+
+/** Un'inquadratura valida, normalizzata come nel file: zoom a due decimali, origine intera; altrimenti `undefined`. */
+export function viewFrame(data: unknown): ViewFrame | undefined {
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) return undefined;
+  const { zoom, origin } = data as Record<string, unknown>;
+  if (typeof zoom !== 'number' || !(zoom >= MIN_ZOOM && zoom <= MAX_ZOOM)) return undefined;
+  if (!Array.isArray(origin) || origin.length !== 2) return undefined;
+  if (!origin.every((c) => typeof c === 'number' && Number.isFinite(c) && Math.abs(c) <= MAX_COORD))
+    return undefined;
+  const [x, y] = origin as [number, number];
+  return { zoom: Math.round(zoom * 100) / 100, origin: [Math.round(x), Math.round(y)] };
 }
 
 /** `origine>tipo>destinazione`, con tre parti non vuote. */
@@ -222,7 +258,7 @@ export function serializeLayout(file: LayoutFile): string {
   const out = [LAYOUT_HEADER];
   for (const view of [...file.views.keys()].sort(naturalCompare)) {
     const v = file.views.get(view)!;
-    if (v.direction) out.push(`%% ${view} view {"direction":"${v.direction}"}`);
+    if (v.direction || v.frame) out.push(`%% ${view} view ${settingsJson(v)}`);
     for (const key of [...v.nodes.keys()].sort(naturalCompare)) {
       const p = v.nodes.get(key)!;
       out.push(`%% ${view} node ${key} {"x":${Math.round(p.x)},"y":${Math.round(p.y)}}`);
@@ -233,6 +269,17 @@ export function serializeLayout(file: LayoutFile): string {
   }
   out.push(...file.kept);
   return out.join('\n') + '\n';
+}
+
+/** Le impostazioni della vista, sempre nello stesso ordine. */
+function settingsJson(v: ViewEntries): string {
+  const o: Record<string, unknown> = {};
+  if (v.direction) o['direction'] = v.direction;
+  if (v.frame) {
+    o['zoom'] = Math.round(v.frame.zoom * 100) / 100;
+    o['origin'] = v.frame.origin.map(Math.round);
+  }
+  return JSON.stringify(o);
 }
 
 /** Le proprietà sempre nello stesso ordine. */
@@ -257,14 +304,24 @@ export function layoutDirection(file: LayoutFile, view: ViewId): LayoutDirection
   return file.views.get(view)?.direction;
 }
 
+/** L'inquadratura salvata di una vista; `undefined` se l'utente non l'ha mai spostata. */
+export function layoutFrame(file: LayoutFile, view: ViewId): ViewFrame | undefined {
+  return file.views.get(view)?.frame;
+}
+
 /**
  * Salva voci di una vista. Con `replace` la vista viene fissata per intero: le sue posizioni e i suoi collegamenti
- * precedenti si tolgono, la direzione resta (ADR-007 D2). Modifica `file`.
+ * precedenti si tolgono, direzione e inquadratura restano (ADR-007 D2). L'inquadratura da sola non fissa la vista.
+ * Modifica `file`.
  */
 export function updateView(
   file: LayoutFile,
   view: ViewId,
-  change: { nodes?: Record<string, NodePosition>; links?: Record<string, LinkShape> },
+  change: {
+    nodes?: Record<string, NodePosition>;
+    links?: Record<string, LinkShape>;
+    frame?: ViewFrame;
+  },
   replace = false,
 ): void {
   const v = entriesOf(file, view);
@@ -274,17 +331,19 @@ export function updateView(
   }
   for (const [key, p] of Object.entries(change.nodes ?? {})) v.nodes.set(key, p);
   for (const [key, s] of Object.entries(change.links ?? {})) v.links.set(key, s);
+  if (change.frame) v.frame = change.frame;
   pruneView(file, view);
 }
 
 /**
- * Toglie posizioni e collegamenti di una vista, che torna automatica, e ne imposta la direzione: senza direzione vale
- * quella predefinita (ADR-007 D2). Modifica `file`.
+ * Toglie posizioni, collegamenti e inquadratura di una vista, che torna automatica, e ne imposta la direzione: senza
+ * direzione vale quella predefinita (ADR-007 D2). Modifica `file`.
  */
 export function clearView(file: LayoutFile, view: ViewId, direction?: LayoutDirection): void {
   const v = entriesOf(file, view);
   v.nodes.clear();
   v.links.clear();
+  delete v.frame;
   if (direction) v.direction = direction;
   else delete v.direction;
   pruneView(file, view);
@@ -293,7 +352,7 @@ export function clearView(file: LayoutFile, view: ViewId, direction?: LayoutDire
 /** Una vista senza voci non resta nella mappa. */
 export function pruneView(file: LayoutFile, view: ViewId): void {
   const v = file.views.get(view);
-  if (v && !v.direction && !v.nodes.size && !v.links.size) file.views.delete(view);
+  if (v && !v.direction && !v.frame && !v.nodes.size && !v.links.size) file.views.delete(view);
 }
 
 const isKey = (key: string) => key.length > 0 && key.length <= MAX_KEY && !/\s/.test(key);
@@ -309,10 +368,11 @@ export function layoutChange(data: unknown):
       replace: boolean;
       nodes: Record<string, NodePosition>;
       links: Record<string, LinkShape>;
+      frame?: ViewFrame;
     }
   | string {
   if (typeof data !== 'object' || data === null) return 'Richiesta non valida';
-  const { view, replace, nodes = {}, links = {} } = data as Record<string, unknown>;
+  const { view, replace, nodes = {}, links = {}, frame } = data as Record<string, unknown>;
   if (typeof view !== 'string' || !isKey(view)) return 'Vista non valida';
   if (replace !== undefined && typeof replace !== 'boolean') return '`replace` non valido';
   if (typeof nodes !== 'object' || nodes === null || Array.isArray(nodes)) return 'Nodi non validi';
@@ -333,5 +393,13 @@ export function layoutChange(data: unknown):
     if (!isKey(key) || !isLinkKey(key) || !s) return `Forma non valida: ${key}`;
     Object.defineProperty(outLinks, key, { value: s, enumerable: true });
   }
-  return { view, replace: replace ?? false, nodes: outNodes, links: outLinks };
+  const outFrame = frame === undefined ? undefined : viewFrame(frame);
+  if (frame !== undefined && !outFrame) return 'Inquadratura non valida';
+  return {
+    view,
+    replace: replace ?? false,
+    nodes: outNodes,
+    links: outLinks,
+    ...(outFrame ? { frame: outFrame } : {}),
+  };
 }

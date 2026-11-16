@@ -7,6 +7,8 @@ sistema deve ricordare le posizioni dei nodi decise dall'utente nella vista graf
 Allo stesso modo occorre ricordare il formato e gli snodi delle frecce che collegano i nodi così come il loro
 punto di ancoraggio.
 Il layout è ricordato separatamente per ogni vista: la vista d'insieme e la vista di ogni documento.
+Per ogni vista si ricorda anche l'inquadratura, cioè lo zoom e la parte del diagramma mostrata, come l'utente l'ha
+lasciata: tornando sulla vista, dall'elenco dei file o da un nodo esterno, la si ritrova uguale.
 
 ---
 
@@ -20,4 +22,5 @@ Il layout è ricordato separatamente per ogni vista: la vista d'insieme e la vis
 - I dati di layout degli elementi che non esistono più vengono conservati, così un elemento rimosso temporaneamente
   ritrova la sua posizione. L'utente può eliminarli con un comando esplicito.
 - L'utente può ripristinare il posizionamento automatico di una vista, scegliendo la direzione in cui si dispone:
-  dall'alto in basso, da sinistra a destra o dal basso verso l'alto. La scelta è ricordata per quella vista.
+  dall'alto in basso, da sinistra a destra o dal basso verso l'alto. La scelta è ricordata per quella vista;
+  l'inquadratura salvata si perde, perché la disposizione cambia.
