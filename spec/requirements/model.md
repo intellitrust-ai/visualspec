@@ -54,8 +54,8 @@ altri documenti markdown e i file di diagramma, il layout e gli avvisi correnti.
 È uno di questi:
 - un **documento dei requisiti**: il file unico `requirements.md`, con tutti i requisiti, oppure un file della
   cartella `requirements/`, con un requisito e i suoi figli;
-- un **documento ADR**: un file delle cartelle `decisions/` o `adr/`, con un solo ADR, oppure il file unico
-  `decisions.md`, con tutti gli ADR;
+- un **documento ADR**: un file della cartella `decisions/`, con un solo ADR, oppure il file unico `decisions.md`,
+  con tutti gli ADR;
 - un **documento di piano**: un file della cartella `plans/`, con un solo piano;
 - un **altro documento markdown**, che non contiene elementi ma si consulta nella vista documento (Requisito 4.3).
 

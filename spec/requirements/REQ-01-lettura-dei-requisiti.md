@@ -45,5 +45,5 @@ L'applicazione usa l'identificatore `Req-N` ([format.md](../format.md), sezione 
 (Requisito 9) e per ricordare il layout (Requisito 5.1), e ricava dalla numerazione la gerarchia dei requisiti
 (Requisito 3.2).
 Due requisiti con lo stesso numero, nello stesso file o in file diversi, vengono segnalati come avviso; nel grafo
-viene mostrato solo il primo, cercando prima in `requirements.md` e poi nei file di `requirements/` in ordine di
-nome.
+viene mostrato solo il primo, cercando prima in `requirements.md`, poi nella cartella `requirements/`, poi in `analysis/` e poi in `intents/`
+([format.md](../format.md), sezione 1), in ordine di nome.

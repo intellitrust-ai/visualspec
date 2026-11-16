@@ -15,7 +15,7 @@ Gli ADR possono essere scritti in un file per ADR o tutti in un unico documento.
 - **Stato:** 🟢 implementato
 
 L'applicazione individua titolo, identificatore e sezioni di ogni ADR secondo [format.md](../format.md),
-sezioni 1, 4.1, 4.3 e 4.5. I file delle cartelle `decisions/` e `adr/` il cui nome non inizia con un numero di ADR non
+sezioni 1, 4.1, 4.3 e 4.5. I file della cartella `decisions/` il cui nome non inizia con un numero di ADR non
 sono ADR e non producono avvisi: sono trattati come altri documenti markdown (Requisito 4.3). Vengono segnalati come
 avviso (Requisito 14):
 - un file di ADR senza titolo di livello 1;
@@ -24,7 +24,8 @@ avviso (Requisito 14):
 - in `decisions.md`, un titolo di livello 2 che non è il titolo di un ADR con il suo numero, che viene ignorato nel
   grafo;
 - due ADR con lo stesso numero, nella stessa forma o in forme diverse: nel grafo viene mostrato solo il primo,
-  cercando prima in `decisions.md`, poi nella cartella `decisions/` e poi in `adr/`, in ordine di nome.
+  cercando prima in `decisions.md`, poi nella cartella `decisions/`, poi in `design/` e poi in `adr/`
+  ([format.md](../format.md), sezione 1), in ordine di nome.
 
 Le sezioni con altri nomi vengono conservate e mostrate nel dettaglio dell'ADR.
 

@@ -78,8 +78,9 @@ describe('link (format.md, sezione 6.1)', () => {
     ['../requirements/REQ-5-ricerca.md#req-5.2', 'Req-5.2'],
     ['./ADR-001-autenticazione.md', 'ADR-001'],
     ['./ADR-001-autenticazione.md#d2', 'ADR-001/D2'],
-    // `NNNN-...md` è un ADR solo in una cartella `decisions/` o `adr/`.
+    // `NNNN-...md` è un ADR solo in una cartella degli ADR: `decisions/`, `design/` o `adr/`.
     ['../adr/0001-autenticazione.md', 'ADR-001'],
+    ['../design/0001-autenticazione.md', 'ADR-001'],
     ['../decisions/0001-autenticazione.md#d2', 'ADR-001/D2'],
     ['./0001-autenticazione.md#d2', undefined],
     ['../docs/01-introduzione.md', undefined],

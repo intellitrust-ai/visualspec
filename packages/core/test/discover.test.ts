@@ -44,6 +44,25 @@ describe('discoverFiles (format.md, sezione 1)', () => {
     expect(files.map((f) => f.kind)).toEqual(['adr-file', 'requirements']);
   });
 
+  it('riconosce le cartelle con gli altri nomi, senza distinguere maiuscole e minuscole', () => {
+    const { files } = discoverFiles([
+      'spec/analysis/REQ-1-a.md',
+      'spec/Intents/REQ-2-b.md',
+      'spec/design/0003-c.md',
+      'spec/implementation/PLAN-1-d.md',
+      'spec/tasks/PLAN-2-e.md',
+      'spec/tasks/note.md',
+    ]);
+    expect(files.map((f) => [f.path, f.kind, f.number])).toEqual([
+      ['spec/Intents/REQ-2-b.md', 'requirement-file', [2]],
+      ['spec/analysis/REQ-1-a.md', 'requirement-file', [1]],
+      ['spec/design/0003-c.md', 'adr-file', [3]],
+      ['spec/implementation/PLAN-1-d.md', 'plan-file', [1]],
+      ['spec/tasks/PLAN-2-e.md', 'plan-file', [2]],
+      ['spec/tasks/note.md', 'markdown', undefined],
+    ]);
+  });
+
   it('riconosce requisiti e ADR solo nelle loro cartelle', () => {
     const { files } = discoverFiles(['spec/altro/ADR-001-x.md', 'spec/REQ-1-x.md']);
     expect(files.map((f) => f.kind)).toEqual(['markdown', 'markdown']);

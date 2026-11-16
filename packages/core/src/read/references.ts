@@ -1,4 +1,5 @@
 import type { Token } from 'markdown-it';
+import { ADR_FOLDERS, isIn } from './discover';
 import { adrId, decisionId, parseNumber, planId, reqId } from './ids';
 import type { RawReference } from './types';
 
@@ -88,19 +89,17 @@ export function linkTarget(href: string, ctx: RefContext): string | undefined {
     return m[2] ? decisionId(+m[1]!, +m[2]) : adrId(+m[1]!);
   }
   if ((m = /^plan-(\d+)(?=[-.])/i.exec(lower)) && lower.endsWith('.md')) return planId(+m[1]!);
-  // `ADR-NNN-...md` ovunque; `NNNN-...md` solo in una cartella `decisions/` o `adr/`, che altrimenti non si
-  // distinguerebbe da altri file numerati.
+  // `ADR-NNN-...md` ovunque; `NNNN-...md` solo in una cartella degli ADR (`decisions/` o un suo altro nome), che
+  // altrimenti non si distinguerebbe da altri file numerati.
   const adrFile =
     /^adr-(\d+)(?=[-.])/i.exec(lower) ??
-    (ADR_FOLDERS.has(targetFolder(pathPart, ctx) ?? '') ? /^(\d+)(?=[-.])/.exec(lower) : null);
+    (isIn(ADR_FOLDERS, targetFolder(pathPart, ctx)) ? /^(\d+)(?=[-.])/.exec(lower) : null);
   if ((m = adrFile) && lower.endsWith('.md')) {
     const d = D_ANCHOR.exec(anchor);
     return d ? decisionId(+m[1]!, +d[1]!) : adrId(+m[1]!);
   }
   return undefined;
 }
-
-const ADR_FOLDERS = new Set(['decisions', 'adr']);
 
 /**
  * Nome (in minuscolo) della cartella che contiene la destinazione di un link, risolto a partire dalla cartella del

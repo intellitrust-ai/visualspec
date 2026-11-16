@@ -40,6 +40,29 @@ describe('readProject', () => {
     ]);
   });
 
+  it('tra le cartelle con altri nomi cerca prima in quella principale (format.md, sezione 1)', () => {
+    const p = readProject([
+      { path: 'spec/intents/REQ-1-c.md', text: '# Requisito 1 - Da intents/\n' },
+      { path: 'spec/analysis/REQ-1-b.md', text: '# Requisito 1 - Da analysis/\n' },
+      { path: 'spec/requirements/REQ-1-a.md', text: '# Requisito 1 - Da requirements/\n' },
+      { path: 'spec/adr/ADR-001-c.md', text: '# ADR 1 - Da adr/\n' },
+      { path: 'spec/design/ADR-001-b.md', text: '# ADR 1 - Da design/\n' },
+      { path: 'spec/tasks/PLAN-1-c.md', text: '# PLAN 1 - Da tasks/\n' },
+      { path: 'spec/implementation/PLAN-1-b.md', text: '# PLAN 1 - Da implementation/\n' },
+      { path: 'spec/plans/PLAN-1-a.md', text: '# PLAN 1 - Da plans/\n' },
+    ]);
+    expect(p.elements.get('Req-1')!.title).toBe('Da requirements/');
+    expect(p.elements.get('ADR-001')!.title).toBe('Da design/');
+    expect(p.elements.get('PLAN-1')!.title).toBe('Da plans/');
+    expect(p.warnings.map((w) => [w.kind, w.path])).toEqual([
+      ['requisito-duplicato', 'spec/analysis/REQ-1-b.md'],
+      ['requisito-duplicato', 'spec/intents/REQ-1-c.md'],
+      ['adr-duplicato', 'spec/adr/ADR-001-c.md'],
+      ['piano-duplicato', 'spec/implementation/PLAN-1-b.md'],
+      ['piano-duplicato', 'spec/tasks/PLAN-1-c.md'],
+    ]);
+  });
+
   it('toglie le decisioni di un ADR duplicato anche nello stesso decisions.md', () => {
     const p = readProject([
       {

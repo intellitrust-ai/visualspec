@@ -78,14 +78,14 @@ project/
 └── spec/
     ├── proposal.md
     ├── requirements.md          # all requirements in one file, or…
-    ├── requirements/            # …one file per requirement, with its children
+    ├── requirements/            # …one file per requirement, with its children (or analysis/, intents/)
     │   ├── REQ-1-authentication.md
     │   └── model.md             # analysis model, with Mermaid diagrams
     ├── decisions.md             # all ADRs in one file, or…
-    ├── decisions/               # …one file per ADR (adr/ works too)
+    ├── decisions/               # …one file per ADR (or design/, adr/)
     │   ├── ADR-001-token-authentication.md
     │   └── model.md             # design model, with Mermaid diagrams
-    └── plans/
+    └── plans/                   # one file per plan (or implementation/, tasks/)
         └── PLAN-1-first-release.md
 ```
 

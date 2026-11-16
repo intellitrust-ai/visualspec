@@ -20,7 +20,7 @@ progetto stessa se `spec/` non esiste. Le posizioni che seguono sono relative a 
 
 **ADR**, in una o più di queste forme:
 - un unico file `decisions.md`, con tutti gli ADR (sezione 4.5);
-- una cartella `decisions/` oppure `adr/` con un file per ADR, il cui nome inizia con il numero dell'ADR in una di
+- una cartella `decisions/` con un file per ADR, il cui nome inizia con il numero dell'ADR in una di
   queste forme:
   - `ADR-NNN-descrizione.md`, ad esempio `ADR-001-autenticazione.md`;
   - `NNNN-descrizione.md`, ad esempio `0001-autenticazione.md`.
@@ -31,10 +31,21 @@ ADR di tutte le forme presenti vengono letti insieme.
 **Piani**: una cartella `plans/` con un file per piano, il cui nome inizia con l'identificatore del piano:
 `PLAN-N-descrizione.md`, ad esempio `PLAN-1-prima-versione.md` (sezione 7).
 
+Le cartelle dei requisiti, degli ADR e dei piani si possono chiamare anche in altri modi:
+
+| Cartella | Altri nomi |
+|---|---|
+| `requirements/` | `analysis/`, `intents/` |
+| `decisions/` | `design/`, `adr/` |
+| `plans/` | `implementation/`, `tasks/` |
+
+I nomi delle cartelle non distinguono maiuscole e minuscole. In questo documento e nei requisiti, `requirements/`,
+`decisions/` e `plans/` indicano anche le cartelle con gli altri nomi.
+
 **Altri documenti markdown**: tutti gli altri file `*.md` della cartella delle specifiche e delle sue sottocartelle,
 escluse quelle nascoste (il cui nome inizia con `.`) e le cartelle `node_modules`, che contengono le dipendenze di un
 progetto e non i suoi documenti. Lo sono anche i file delle cartelle `requirements/`,
-`decisions/`, `adr/` e `plans/` il cui nome non inizia con un identificatore, ad esempio un `model.md` con il modello di analisi
+`decisions/` e `plans/` il cui nome non inizia con un identificatore, ad esempio un `model.md` con il modello di analisi
 o un registro delle modifiche. Possono contenere testo libero e diagrammi (sezione 2.1); oltre a questo, la loro
 struttura non è definita da questo documento.
 
@@ -230,7 +241,7 @@ Le credenziali memorizzate devono essere protette da accessi non autorizzati.
 
 ## 4. ADR
 
-Gli ADR si scrivono uno per file nella cartella `decisions/` o `adr/` (sezioni da 4.1 a 4.4), oppure tutti in un unico
+Gli ADR si scrivono uno per file nella cartella `decisions/` (sezioni da 4.1 a 4.4), oppure tutti in un unico
 file `decisions.md` (sezione 4.5).
 
 ### 4.1 Titolo e identificatore
@@ -414,7 +425,7 @@ riferimenti in entrambe le direzioni tra qualunque coppia di elementi.
   il requisito figlio `Req-N.x` scritto in quel file.
 - Un link al file di un ADR indica l'ADR; con ancora `#dn` indica la sua decisione `Dn`. Un file nella forma
   `ADR-NNN-...md` è un ADR ovunque si trovi; un file nella forma `NNNN-...md` è un ADR solo se sta in una cartella
-  `decisions/` o `adr/`, ricavata dal percorso del link a partire dal file in cui è scritto: `./0018-...md` scritto in
+  `decisions/` (o con uno dei suoi altri nomi, sezione 1), ricavata dal percorso del link a partire dal file in cui è scritto: `./0018-...md` scritto in
   un ADR di `adr/`, oppure `../adr/0018-...md`. Un link a `../docs/01-introduzione.md` non è un riferimento.
 - Un link a `decisions.md` con ancora `#adr-NNN` indica l'ADR; con ancora `#adr-NNN-dn` la sua decisione `Dn`.
 - Un link al file di un piano (`PLAN-N-...md`) indica il piano.
