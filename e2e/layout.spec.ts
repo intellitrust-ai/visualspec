@@ -1,0 +1,180 @@
+import { spawn, type ChildProcess } from 'node:child_process';
+import { cpSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+
+// Layout salvato e modifica delle frecce (PLAN-1, tappa 6; Requisiti 5 e 5.1; ADR-001, ADR-007).
+// Ogni prova ha la sua copia di e2e/layout e il suo server, che la prova stessa riavvia.
+const TOKEN = 'token-layout';
+const PORT = 4796;
+const URL = `http://127.0.0.1:${PORT}`;
+
+let server: ChildProcess | undefined;
+let folder: string;
+const layoutFile = () => join(folder, 'spec', 'visualspec.layout');
+
+async function start(): Promise<void> {
+  server = spawn(
+    process.execPath,
+    ['packages/server/dist/visualspec.mjs', folder, '--port', String(PORT), '--no-open'],
+    { env: { ...process.env, VISUALSPEC_TOKEN: TOKEN }, stdio: ['ignore', 'pipe', 'inherit'] },
+  );
+  await new Promise<void>((ok, fail) => {
+    server!.stdout!.on('data', (chunk: Buffer) => {
+      if (chunk.toString().includes('VisualSpec')) ok();
+    });
+    server!.once('exit', (code) => fail(new Error(`Il server è uscito: ${code}`)));
+  });
+}
+
+/** Ferma il server come con Ctrl+C: le modifiche in attesa vengono scritte (ADR-001 D3). */
+async function stop(): Promise<void> {
+  const s = server;
+  server = undefined;
+  if (!s || s.exitCode !== null) return;
+  await new Promise<void>((ok) => {
+    s.once('exit', () => ok());
+    s.kill('SIGINT');
+  });
+}
+
+test.describe.configure({ mode: 'serial' });
+
+test.beforeEach(async () => {
+  folder = mkdtempSync(join(tmpdir(), 'visualspec-layout-'));
+  cpSync('e2e/layout', folder, { recursive: true });
+  await start();
+});
+test.afterEach(stop);
+
+const graph = (page: Page) => page.getByTestId('graph');
+const node = (page: Page, id: string) => page.locator(`[data-testid=graph] [model-id="${id}"]`);
+
+async function open(page: Page, view = 'requirements') {
+  await page.goto(`${URL}/?token=${TOKEN}`);
+  await page.goto(`${URL}/?view=${view}`);
+  await expect(graph(page)).toHaveAttribute('data-view', view);
+  await expect(graph(page)).toHaveAttribute('data-ready', 'true');
+}
+
+/** Posizione del nodo nel modello (`translate(x,y)`), indipendente da zoom e spostamento della vista. */
+async function position(page: Page, id: string): Promise<{ x: number; y: number }> {
+  const t = (await node(page, id).getAttribute('transform')) ?? '';
+  const m = /translate\(([-\d.]+),\s*([-\d.]+)\)/.exec(t);
+  return { x: Number(m?.[1]), y: Number(m?.[2]) };
+}
+
+async function drag(page: Page, id: string, dx: number, dy: number) {
+  const box = (await node(page, id).boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx / 2, y + dy / 2, { steps: 5 });
+  await page.mouse.move(x + dx, y + dy, { steps: 5 });
+  await page.mouse.up();
+}
+
+test('una vista resta automatica finché non la si modifica, poi è fissata per intero', async ({
+  page,
+}) => {
+  await open(page);
+  await expect(graph(page)).toHaveAttribute('data-fixed', 'false');
+  expect(existsSync(layoutFile())).toBe(false);
+
+  await drag(page, 'Req-2', 150, 60);
+  await expect(graph(page)).toHaveAttribute('data-fixed', 'true');
+  await expect
+    .poll(() => existsSync(layoutFile()) && readFileSync(layoutFile(), 'utf8'))
+    .toContain('%% requirements node Req-2 ');
+  const text = readFileSync(layoutFile(), 'utf8');
+  // Tutti i nodi e tutti i collegamenti, non solo quello spostato (ADR-007 D2).
+  for (const id of ['Req-1', 'Req-1.1', 'Req-1.2', 'Req-2'])
+    expect(text).toContain(`%% requirements node ${id} `);
+  expect(text).toContain('%% requirements edge Req-1>contenimento>Req-1.1 ');
+  expect(text).toContain('%% requirements edge Req-2>correlato>Req-1 ');
+});
+
+test('sposta un nodo, riavvia il server e ritrova la posizione', async ({ page }) => {
+  await open(page);
+  const before = await position(page, 'Req-2');
+  await drag(page, 'Req-2', 160, 80);
+  const moved = await position(page, 'Req-2');
+  expect(moved.x).not.toBe(before.x);
+  await expect
+    .poll(() => existsSync(layoutFile()) && readFileSync(layoutFile(), 'utf8'))
+    .toContain(`%% requirements node Req-2 {"x":${Math.round(moved.x)},`);
+
+  await stop();
+  await start();
+  await open(page);
+  await expect(graph(page)).toHaveAttribute('data-fixed', 'true');
+  expect(await position(page, 'Req-2')).toEqual({ x: Math.round(moved.x), y: Math.round(moved.y) });
+});
+
+test('un requisito nuovo in una vista fissata va sotto il padre, senza spostare gli altri', async ({
+  page,
+}) => {
+  await open(page);
+  await drag(page, 'Req-2', 100, 0);
+  await expect
+    .poll(() => existsSync(layoutFile()) && readFileSync(layoutFile(), 'utf8'))
+    .toContain('%% requirements node Req-2 ');
+  const others = Object.fromEntries(
+    await Promise.all(
+      ['Req-1', 'Req-1.1', 'Req-1.2', 'Req-2'].map(async (id) => [id, await position(page, id)]),
+    ),
+  );
+
+  // Il documento cambia mentre il server è fermo: l'aggiornamento automatico arriva nella tappa 7.
+  await stop();
+  const req = join(folder, 'spec', 'requirements.md');
+  writeFileSync(req, readFileSync(req, 'utf8') + '\n## Requisito 1.3 - Accesso con token\n');
+  await start();
+  await open(page);
+  await expect(node(page, 'Req-1.3')).toBeAttached();
+  for (const [id, p] of Object.entries(others)) expect(await position(page, id)).toEqual(p);
+  const parent = await position(page, 'Req-1');
+  const child = await position(page, 'Req-1.3');
+  expect(child.y).toBeGreaterThan(parent.y);
+  // La posizione del nodo nuovo è salvata subito (ADR-007 D3).
+  await expect
+    .poll(() => readFileSync(layoutFile(), 'utf8'))
+    .toContain('%% requirements node Req-1.3 ');
+});
+
+test('si modifica il percorso di un collegamento e si torna al layout automatico', async ({
+  page,
+}) => {
+  await open(page);
+  const link = page.locator('[model-id="Req-2>correlato>Req-1"] [joint-selector="wrapper"]');
+  await link.click({ force: true });
+  const bar = page.getByRole('group', { name: 'Percorso del collegamento' });
+  await expect(bar).toBeVisible();
+  await bar.getByRole('button', { name: 'Diretto' }).click();
+  await expect(bar.getByRole('button', { name: 'Diretto' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect
+    .poll(() => existsSync(layoutFile()) && readFileSync(layoutFile(), 'utf8'))
+    .toMatch(/%% requirements edge Req-2>correlato>Req-1 \{"route":"straight"/);
+
+  await page.getByRole('button', { name: 'Layout automatico' }).click();
+  await expect(graph(page)).toHaveAttribute('data-fixed', 'false');
+  await expect.poll(() => readFileSync(layoutFile(), 'utf8')).toBe('%% visualspec:layout v1\n');
+});
+
+test('le voci orfane si eliminano con il comando dedicato', async ({ page }) => {
+  await stop();
+  writeFileSync(
+    layoutFile(),
+    '%% visualspec:layout v1\n%% requirements node Req-9 {"x":0,"y":0}\n%% requirements node Req-1 {"x":0,"y":0}\n',
+  );
+  await start();
+  await open(page);
+  await page.getByRole('button', { name: 'Elimina 1 voce orfana' }).click();
+  await expect(page.getByRole('button', { name: /voce orfana/ })).toHaveCount(0);
+  expect(readFileSync(layoutFile(), 'utf8')).not.toContain('Req-9');
+});

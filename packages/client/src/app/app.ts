@@ -273,7 +273,8 @@ export class App {
     if (w.element && !DUPLICATES.has(w.kind)) {
       if (await this.goToElement(w.element, 'graph')) return;
     }
-    if (w.path) this.open(this.documentAt(w.path, w.line));
+    // `visualspec.layout` non è un documento: i suoi avvisi non portano da nessuna parte.
+    if (w.path && !w.kind.startsWith('layout-')) this.open(this.documentAt(w.path, w.line));
   }
 
   /**

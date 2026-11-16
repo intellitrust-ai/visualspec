@@ -7,6 +7,7 @@ const files: FilesResponse = {
   views: ['all', 'requirements', 'decisions'],
   warnings: [],
   relationTypes: [],
+  layoutOrphans: 0,
   files: [
     {
       path: 'requirements.md',
@@ -115,6 +116,7 @@ describe("l'elenco dei file (Requisito 4)", () => {
       views: [],
       warnings: [],
       relationTypes: [],
+      layoutOrphans: 0,
       files: [
         { path: 'decisions.md', kind: 'decisions', adrs: [adr, { ...adr, line: 9 }], warnings: [] },
         {

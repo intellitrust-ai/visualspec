@@ -1,22 +1,63 @@
-import { dia, shapes } from '@joint/core';
-import type { View, ViewLink, ViewNode } from '@visualspec/protocol';
-import { elkGraph, readLayout, shapesLayout, type Layout, type Point } from './layout';
+import { dia, linkTools, shapes, type anchors } from '@joint/core';
+import type {
+  LinkRoute,
+  LinkShape,
+  NodePosition,
+  View,
+  ViewId,
+  ViewLayout,
+  ViewLink,
+  ViewNode,
+} from '@visualspec/protocol';
+import { placeNew } from './incremental';
+import { directionOf, elkGraph, readLayout, shapesLayout, type Point } from './layout';
 import { MESSAGES, type NotationText } from '../i18n';
 import type { LayoutEngine } from './layout-engine';
 import { FONT, linkStyle, nodeShape, type Measure, type NodeShape } from './notation';
+import {
+  anchorAt,
+  anchorOffset,
+  elkShape,
+  formatAnchor,
+  orthogonalRoute,
+  parseAnchor,
+  type Anchor,
+  type Box,
+} from './shapes';
 
 /**
  * La vista grafica disegnata con JointJS (ADR-003). È il confine della libreria (ADR-003 D3): il resto del client
- * passa una `View` e riceve gli eventi qui sotto, senza vedere i tipi di JointJS.
+ * passa una `View` e riceve gli eventi qui sotto, senza vedere i tipi di JointJS; le modifiche del layout escono nel
+ * formato di ADR-001.
  *
  * Regola per le prestazioni (ADR-005 D3): durante un trascinamento non si chiama nessun evento verso Angular. Gli
- * eventi arrivano solo per azioni che cambiano lo stato del guscio: selezione e apertura di un'altra vista.
+ * eventi arrivano solo per azioni che cambiano lo stato del guscio: selezione, apertura di un'altra vista, e le
+ * modifiche del layout, raccolte e inviate poco dopo la fine di un'azione dell'utente.
  */
 export interface DiagramEvents {
   /** Un nodo del documento è stato selezionato, oppure la selezione è stata tolta (`null`). */
   select(id: string | null): void;
   /** È stato scelto un nodo esterno: si apre la vista del suo documento (Requisito 4). */
   open(node: ViewNode): void;
+  /** Modifiche del layout da salvare (Requisito 5; ADR-007 D2 e D3). */
+  layout(change: LayoutChange): void;
+  /** La vista disegnata è fissata (ha un layout salvato) oppure automatica. */
+  fixed(fixed: boolean): void;
+  /** Il collegamento selezionato per modificarne la forma, o nessuno (Requisito 5). */
+  link(selection: LinkSelection | null): void;
+}
+
+/** Voci del layout di una vista da salvare: con `replace` la vista viene fissata per intero (ADR-007 D2). */
+export interface LayoutChange {
+  view: ViewId;
+  replace: boolean;
+  nodes: Record<string, NodePosition>;
+  links: Record<string, LinkShape>;
+}
+
+export interface LinkSelection {
+  key: string;
+  route: LinkRoute;
 }
 
 /** Zoom e spostamento della vista, per tornare alla stessa inquadratura. */
@@ -36,6 +77,9 @@ export interface ShowOptions {
 const MIN_SCALE = 0.05;
 const MAX_SCALE = 3;
 const ARROW = 'M 9 -4.5 0 0 9 4.5 z';
+/** Attesa dopo l'ultima modifica prima di inviarla: le modifiche ravvicinate vanno insieme (ADR-001 D3). */
+const SAVE_DELAY = 300;
+const MANHATTAN = { name: 'manhattan', args: { padding: 12, maxAllowedDirectionChange: 90 } };
 
 export class Diagram {
   private readonly graph = new dia.Graph({}, { cellNamespace: shapes });
@@ -46,6 +90,15 @@ export class Diagram {
   private request = 0;
   private pan: { x: number; y: number; tx: number; ty: number } | undefined;
   private drag: { id: string; moved: boolean } | undefined;
+  /** La vista disegnata, e se è fissata: allora `saved` è il suo layout come è stato salvato. */
+  private viewId: ViewId | undefined;
+  private fixedView = false;
+  private saved: ViewLayout | undefined;
+  /** Nodi e collegamenti modificati dall'utente e non ancora inviati. */
+  private readonly dirtyNodes = new Set<string>();
+  private readonly dirtyLinks = new Set<string>();
+  private saveTimer: ReturnType<typeof setTimeout> | undefined;
+  private selectedLink: string | null = null;
   private readonly onWheel = (e: WheelEvent) => this.wheel(e);
   private readonly resizes: ResizeObserver | undefined;
   private size = { width: 0, height: 0 };
@@ -66,14 +119,28 @@ export class Diagram {
       async: false,
       frozen: true,
       background: { color: '#ffffff' },
-      // Si spostano solo i nodi; la modifica delle frecce arriva con il layout salvato (PLAN-1, tappa 6).
+      // Si spostano i nodi; i collegamenti si modificano con gli strumenti del collegamento selezionato.
       interactive: (view: dia.CellView) => (view.model.isElement() ? { elementMove: true } : false),
       defaultConnectionPoint: { name: 'boundary', args: { stroke: false } },
       defaultConnector: { name: 'rounded', args: { radius: 6 } },
       clickThreshold: 3,
     });
-    this.paper.on('element:pointerclick', (v: dia.ElementView) => this.click(String(v.model.id)));
-    this.paper.on('blank:pointerclick', () => this.choose(null));
+    this.paper.on('element:pointerclick', (v: dia.ElementView) => {
+      this.chooseLink(null);
+      this.click(String(v.model.id));
+    });
+    this.paper.on('blank:pointerclick', () => {
+      this.chooseLink(null);
+      this.choose(null);
+    });
+    this.paper.on('link:pointerclick', (v: dia.LinkView) => this.chooseLink(String(v.model.id)));
+    // Gli strumenti del collegamento cambiano snodi ed estremi con `ui`: le modifiche del codice non hanno `ui`.
+    this.graph.on(
+      'change:vertices change:source change:target',
+      (cell: dia.Cell, _value: unknown, opt: { ui?: boolean }) => {
+        if (opt.ui && cell.isLink()) this.touchLink(String(cell.id));
+      },
+    );
     this.paper.on('element:pointerdown', (v: dia.ElementView) => {
       this.drag = { id: String(v.model.id), moved: false };
     });
@@ -112,45 +179,181 @@ export class Diagram {
     text: NotationText = MESSAGES.it.notation,
   ): Promise<boolean> {
     const request = ++this.request;
+    // Le modifiche della vista precedente partono prima che la si sostituisca.
+    this.flush();
     this.host.dataset['ready'] = 'false';
     const shapesById = new Map(view.nodes.map((n) => [n.id, nodeShape(n, this.measure, text)]));
     const sizes = new Map(
       [...shapesById].map(([id, s]) => [id, { width: s.width, height: s.height }]),
     );
-    let result;
-    try {
-      result = await this.engine.layout(elkGraph(view, sizes));
-    } catch (e) {
+    // Ridisegnando la stessa vista (altri filtri, altra lingua, ripristino del layout automatico) vale lo stato del
+    // layout di questo disegno, che comprende le modifiche appena fatte; una vista nuova porta il suo layout salvato.
+    const saved = view.id === this.viewId ? (this.fixedView ? this.saved : undefined) : view.layout;
+
+    const positions = new Map<string, Point>();
+    const shapesOf = new Map<string, LinkShape>();
+    /** Nodi e collegamenti che la vista fissata non conosceva: si posizionano qui e si salvano subito (ADR-007 D3). */
+    let fresh: string[] = [];
+    if (saved) {
+      for (const n of view.nodes) {
+        if (Object.hasOwn(saved.nodes, n.id)) positions.set(n.id, saved.nodes[n.id]!);
+      }
+      for (const l of view.links) {
+        if (Object.hasOwn(saved.links, l.key)) shapesOf.set(l.key, saved.links[l.key]!);
+      }
+      fresh = view.nodes.filter((n) => !positions.has(n.id)).map((n) => n.id);
+      if (fresh.length) {
+        const placed = new Map<string, Box>();
+        for (const [id, p] of positions) placed.set(id, { ...p, ...sizes.get(id)! });
+        const added = placeNew({
+          direction: directionOf(view.id),
+          placed,
+          sizes: new Map(fresh.map((id) => [id, sizes.get(id)!])),
+          links: view.links,
+        });
+        for (const [id, p] of added) positions.set(id, p);
+      }
+    } else {
+      let result;
+      try {
+        result = await this.engine.layout(elkGraph(view, sizes));
+      } catch (e) {
+        if (request !== this.request) return false;
+        this.nodes = new Map();
+        this.selected = null;
+        this.selectedLink = null;
+        this.viewId = undefined;
+        this.fixedView = false;
+        this.saved = undefined;
+        this.graph.resetCells([]);
+        this.host.dataset['view'] = view.id;
+        this.host.dataset['ready'] = 'error';
+        this.events.select(null);
+        this.events.link(null);
+        this.events.fixed(false);
+        throw e;
+      }
       if (request !== this.request) return false;
-      this.nodes = new Map();
-      this.selected = null;
-      this.graph.resetCells([]);
-      this.host.dataset['view'] = view.id;
-      this.host.dataset['ready'] = 'error';
-      this.events.select(null);
-      throw e;
+      const layout = readLayout(result, view);
+      for (const [id, p] of layout.nodes) positions.set(id, p);
+      const box = (id: string): Box => ({
+        ...(positions.get(id) ?? { x: 0, y: 0 }),
+        ...sizes.get(id)!,
+      });
+      for (const l of view.links) {
+        const route = layout.links.get(l.key);
+        if (route && sizes.has(l.from) && sizes.has(l.to))
+          shapesOf.set(l.key, elkShape(route, box(l.from), box(l.to)));
+      }
     }
-    if (request !== this.request) return false;
-    const layout = readLayout(result, view);
 
     this.nodes = new Map(view.nodes.map((n) => [n.id, n]));
     this.selected = null;
+    const hadLink = this.selectedLink !== null;
+    this.selectedLink = null;
+    this.viewId = view.id;
+    this.fixedView = !!saved;
+    this.saved = saved && cloneLayout(saved);
     const cells: dia.Cell[] = view.nodes.map((n) =>
-      nodeCell(n, shapesById.get(n.id)!, layout.nodes.get(n.id) ?? { x: 0, y: 0 }),
+      nodeCell(n, shapesById.get(n.id)!, positions.get(n.id) ?? { x: 0, y: 0 }),
     );
+    /** In una vista fissata, i collegamenti senza forma salvata si instradano una volta (ADR-007 D3). */
+    const unrouted: string[] = [];
     for (const l of view.links) {
-      if (this.nodes.has(l.from) && this.nodes.has(l.to) && l.from !== l.to)
-        cells.push(linkCell(l, layout, text));
+      if (!this.nodes.has(l.from) || !this.nodes.has(l.to) || l.from === l.to) continue;
+      const shape = shapesOf.get(l.key);
+      if (saved && !shape && shapesLayout(l.type)) unrouted.push(l.key);
+      cells.push(linkCell(l, shape, text));
     }
     this.paper.freeze();
     this.graph.resetCells(cells);
     this.paper.unfreeze();
     this.mark(this.matched);
 
+    if (unrouted.length) {
+      for (const key of unrouted) this.reroute(this.graph.getCell(key) as dia.Link);
+    }
+    if (fresh.length || unrouted.length) {
+      for (const id of fresh) this.dirtyNodes.add(id);
+      for (const key of unrouted) this.dirtyLinks.add(key);
+      this.flush();
+    }
+
     this.place(options, true);
     this.host.dataset['view'] = view.id;
+    this.host.dataset['fixed'] = String(this.fixedView);
     this.host.dataset['ready'] = 'true';
+    if (hadLink) this.events.link(null);
+    this.events.fixed(this.fixedView);
     return true;
+  }
+
+  /**
+   * La vista torna automatica (Requisito 5.1): si dimenticano il layout salvato e le modifiche non ancora inviate. Il
+   * chiamante la ridisegna con `show`, senza layout.
+   */
+  unfix(): void {
+    clearTimeout(this.saveTimer);
+    this.dirtyNodes.clear();
+    this.dirtyLinks.clear();
+    this.fixedView = false;
+    this.saved = undefined;
+  }
+
+  /** Il percorso del collegamento selezionato diventa diretto od ortogonale (Requisito 5). */
+  setRoute(route: LinkRoute): void {
+    const link = this.selectedLink ? this.graph.getCell(this.selectedLink) : undefined;
+    if (!link?.isLink() || link.get('vsRoute') === route) return;
+    link.set({ vsRoute: route, router: routerOf(route) });
+    this.touchLink(String(link.id));
+    this.events.link({ key: String(link.id), route });
+  }
+
+  /**
+   * Invia subito le modifiche raccolte (ADR-001 D3). Alla prima modifica di una vista automatica la vista viene
+   * fissata: si inviano tutti i nodi e tutti i collegamenti disegnati, con la forma calcolata (ADR-007 D2).
+   */
+  flush(): void {
+    clearTimeout(this.saveTimer);
+    this.saveTimer = undefined;
+    if (!this.viewId || (!this.dirtyNodes.size && !this.dirtyLinks.size)) return;
+    const replace = !this.fixedView;
+    const nodes: Record<string, NodePosition> = {};
+    const links: Record<string, LinkShape> = {};
+    const nodeIds = replace
+      ? this.graph.getElements().map((c) => String(c.id))
+      : [...this.dirtyNodes];
+    const linkIds = replace
+      ? this.graph
+          .getLinks()
+          .filter((l) => shapesLayout(String(l.get('vsType'))) || this.dirtyLinks.has(String(l.id)))
+          .map((l) => String(l.id))
+      : [...this.dirtyLinks];
+    for (const id of nodeIds) {
+      const cell = this.graph.getCell(id);
+      if (!cell?.isElement()) continue;
+      const p = cell.position();
+      setEntry(nodes, id, { x: Math.round(p.x), y: Math.round(p.y) });
+    }
+    for (const id of linkIds) {
+      const link = this.graph.getCell(id);
+      if (link?.isLink()) setEntry(links, id, this.shapeOf(link));
+    }
+    this.dirtyNodes.clear();
+    this.dirtyLinks.clear();
+    const change: LayoutChange = { view: this.viewId, replace, nodes, links };
+    this.saved = replace
+      ? { nodes: { ...nodes }, links: { ...links } }
+      : {
+          nodes: { ...this.saved?.nodes, ...nodes },
+          links: { ...this.saved?.links, ...links },
+        };
+    if (replace) {
+      this.fixedView = true;
+      this.host.dataset['fixed'] = 'true';
+      this.events.fixed(true);
+    }
+    this.events.layout(change);
   }
 
   /**
@@ -257,6 +460,7 @@ export class Diagram {
   }
 
   destroy(): void {
+    this.flush();
     this.request++;
     this.host.removeEventListener('wheel', this.onWheel);
     this.resizes?.disconnect();
@@ -300,6 +504,94 @@ export class Diagram {
   }
 
   /**
+   * Seleziona un collegamento per modificarne la forma (Requisito 5): snodi da trascinare, aggiungere con un clic
+   * sulla linea e togliere con un doppio clic, estremità da spostare sul bordo dei nodi.
+   */
+  private chooseLink(key: string | null): void {
+    if (key === this.selectedLink) return;
+    const previous = this.selectedLink ? this.graph.getCell(this.selectedLink) : undefined;
+    if (previous) {
+      const v = this.paper.findViewByModel(previous);
+      v?.removeTools();
+      v?.el.classList.remove('vs-link-selected');
+    }
+    const link = key ? this.graph.getCell(key) : undefined;
+    this.selectedLink = link?.isLink() ? key : null;
+    if (link?.isLink()) {
+      const v = this.paper.findViewByModel(link) as dia.LinkView;
+      // L'estremità spostata si aggancia al lato più vicino, in proporzione: resta lì se il nodo cambia dimensione.
+      // Arrotondato come nel file, così ciò che si vede è ciò che si salva.
+      const anchor: linkTools.AnchorCallback<anchors.AnchorJSON> = (coords, view) =>
+        anchorJsonOf(parseAnchor(formatAnchor(anchorAt(coords, view.model.getBBox())))!);
+      v.addTools(
+        new dia.ToolsView({
+          tools: [
+            new linkTools.Vertices({ snapRadius: 8, redundancyRemoval: true }),
+            new linkTools.SourceAnchor({ restrictArea: false, snapRadius: 0, anchor }),
+            new linkTools.TargetAnchor({ restrictArea: false, snapRadius: 0, anchor }),
+          ],
+        }),
+      );
+      v.el.classList.add('vs-link-selected');
+    }
+    this.events.link(
+      link?.isLink() ? { key: String(link.id), route: link.get('vsRoute') as LinkRoute } : null,
+    );
+  }
+
+  /** Un collegamento modificato dall'utente: si salva poco dopo l'ultima modifica. */
+  private touchLink(key: string): void {
+    this.dirtyLinks.add(key);
+    this.scheduleSave();
+  }
+
+  private scheduleSave(): void {
+    clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => this.flush(), SAVE_DELAY);
+  }
+
+  /** La forma di un collegamento disegnato, nel formato di ADR-001 D2. */
+  private shapeOf(link: dia.Link): LinkShape {
+    const shape: LinkShape = { route: (link.get('vsRoute') as LinkRoute) ?? 'straight' };
+    const points = link
+      .vertices()
+      .map((p) => [Math.round(p.x), Math.round(p.y)] as [number, number]);
+    if (points.length) shape.points = points;
+    const view = this.paper.findViewByModel(link) as dia.LinkView | undefined;
+    const end = (which: 'source' | 'target'): string | undefined => {
+      const def = which === 'source' ? link.source() : link.target();
+      const node = def.id ? this.graph.getCell(def.id) : undefined;
+      const point = which === 'source' ? view?.sourceAnchor : view?.targetAnchor;
+      if (!def.anchor || !node?.isElement() || !point) return undefined;
+      return formatAnchor(anchorAt(point, node.getBBox()));
+    };
+    const from = end('source');
+    const to = end('target');
+    if (from) shape.from = from;
+    if (to) shape.to = to;
+    return shape;
+  }
+
+  /**
+   * Instrada un collegamento con `manhattan`, una volta, e ne fissa il percorso come snodi ortogonali: i disegni
+   * successivi non lo ricalcolano (ADR-003 D2).
+   */
+  private reroute(link: dia.Link): void {
+    link.set({
+      source: { id: link.source().id },
+      target: { id: link.target().id },
+      vertices: [],
+      router: MANHATTAN,
+    });
+    const route = (this.paper.findViewByModel(link) as dia.LinkView | undefined)?.route ?? [];
+    link.set({
+      vertices: route.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) })),
+      vsRoute: 'orthogonal',
+      router: routerOf('orthogonal'),
+    });
+  }
+
+  /**
    * Al primo movimento di un trascinamento i collegamenti del nodo lasciano il percorso calcolato da ELK e seguono
    * un percorso ad angoli retti economico; `manhattan` si calcola una volta sola, alla fine (ADR-003 D2).
    */
@@ -319,22 +611,23 @@ export class Diagram {
     }
   }
 
+  /**
+   * Alla fine del trascinamento i collegamenti del nodo si instradano con `manhattan`, una volta (ADR-007 D4), e nodo
+   * e collegamenti si salvano.
+   */
   private dragEnd(): void {
     const drag = this.drag;
     this.drag = undefined;
     if (!drag?.moved) return;
     const cell = this.graph.getCell(drag.id);
     if (!cell?.isElement()) return;
+    this.dirtyNodes.add(drag.id);
     for (const l of this.graph.getConnectedLinks(cell)) {
       if (!shapesLayout(String(l.get('vsType')))) continue;
-      l.router({ name: 'manhattan', args: { padding: 12, maxAllowedDirectionChange: 90 } });
-      // Il percorso trovato diventa una serie di snodi: i trascinamenti successivi non lo ricalcolano.
-      const route = (this.paper.findViewByModel(l) as dia.LinkView | undefined)?.route ?? [];
-      l.set({
-        vertices: route.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) })),
-        router: { name: 'normal' },
-      });
+      this.reroute(l);
+      this.dirtyLinks.add(String(l.id));
     }
+    this.scheduleSave();
   }
 
   /**
@@ -451,32 +744,24 @@ function nodeCell(n: ViewNode, shape: NodeShape, position: Point): dia.Element {
   return new dia.Element(json);
 }
 
-function linkCell(l: ViewLink, layout: Layout, text: NotationText): dia.Link {
+function linkCell(l: ViewLink, shape: LinkShape | undefined, text: NotationText): dia.Link {
   const style = linkStyle(l, text);
-  const route = layout.links.get(l.key);
   const source: dia.Link.EndJSON = { id: l.from };
   const target: dia.Link.EndJSON = { id: l.to };
-  const vertices: Point[] = [];
-  // Il percorso ortogonale di ELK, con i punti di partenza e di arrivo come ancoraggi (ADR-007 D4).
-  const from = layout.nodes.get(l.from);
-  const to = layout.nodes.get(l.to);
-  if (route && from && to) {
-    source.anchor = {
-      name: 'topLeft',
-      args: { dx: route.start.x - from.x, dy: route.start.y - from.y },
-    };
-    source.connectionPoint = { name: 'anchor' };
-    target.anchor = { name: 'topLeft', args: { dx: route.end.x - to.x, dy: route.end.y - to.y } };
-    target.connectionPoint = { name: 'anchor' };
-    vertices.push(...route.bends);
-  }
+  // La forma salvata o calcolata da ELK: snodi, percorso e ancoraggi proporzionali (ADR-007 D4).
+  const from = anchorJson(shape?.from);
+  const to = anchorJson(shape?.to);
+  if (from) Object.assign(source, { anchor: from, connectionPoint: { name: 'anchor' } });
+  if (to) Object.assign(target, { anchor: to, connectionPoint: { name: 'anchor' } });
+  const route: LinkRoute = shape?.route ?? (shapesLayout(l.type) ? 'orthogonal' : 'straight');
   return new shapes.standard.Link({
     id: l.key,
     vsType: l.type,
+    vsRoute: route,
     source,
     target,
-    vertices,
-    router: { name: 'normal' },
+    vertices: (shape?.points ?? []).map(([x, y]) => ({ x, y })),
+    router: shape ? routerOf(route) : { name: 'normal' },
     z: 1,
     attrs: {
       root: { 'data-type': l.type },
@@ -488,6 +773,8 @@ function linkCell(l: ViewLink, layout: Layout, text: NotationText): dia.Link {
           ? { type: 'path', d: ARROW, fill: style.color, stroke: style.color }
           : { type: 'path', d: '' },
       },
+      // Una fascia trasparente più larga della linea: il collegamento si seleziona senza mirare al pixel.
+      wrapper: { strokeWidth: 10, cursor: 'pointer' },
     },
     labels: style.label
       ? [
@@ -501,3 +788,47 @@ function linkCell(l: ViewLink, layout: Layout, text: NotationText): dia.Link {
       : [],
   });
 }
+
+/**
+ * Il router per un percorso. `orthogonal` passa per gli snodi ad angoli retti senza aggirare i nodi (`orthogonalRoute`):
+ * costa poco anche durante il trascinamento di uno snodo, e lascia identico un percorso già ortogonale. Il router
+ * `orthogonal` di JointJS invece aggira i riquadri dei nodi e aggiunge giri ai percorsi di ELK.
+ */
+const routerOf = (route: LinkRoute): dia.Link.Attributes['router'] =>
+  route === 'orthogonal'
+    ? (orthogonalRouter as unknown as dia.Link.Attributes['router'])
+    : { name: 'normal' };
+
+function orthogonalRouter(vertices: Point[], _args: unknown, view: dia.LinkView): Point[] {
+  const start = view.sourceAnchor;
+  const end = view.targetAnchor;
+  const source = view.model.getSourceElement();
+  const side = source ? anchorAt(start, source.getBBox()).side : 'left';
+  return orthogonalRoute(start, vertices, end, side === 'left' || side === 'right');
+}
+
+/** L'ancoraggio di JointJS per un ancoraggio del file (`right 0.35`), in percentuale del riquadro del nodo. */
+function anchorJson(text: string | undefined): anchors.AnchorJSON | undefined {
+  const a = parseAnchor(text);
+  return a && anchorJsonOf(a);
+}
+
+const anchorJsonOf = (a: Anchor): anchors.AnchorJSON => ({
+  name: 'topLeft',
+  args: { ...anchorOffset(a), rotate: false },
+});
+
+/** Assegna una voce anche se la chiave è un nome come `__proto__`. */
+function setEntry<T>(record: Record<string, T>, key: string, value: T): void {
+  Object.defineProperty(record, key, {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
+}
+
+const cloneLayout = (l: ViewLayout): ViewLayout => ({
+  nodes: { ...l.nodes },
+  links: { ...l.links },
+});

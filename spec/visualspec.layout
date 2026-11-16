@@ -1,0 +1,15 @@
+%% visualspec:layout v1
+%% Req-1 node ADR-006 {"x":584,"y":141}
+%% Req-1 node PLAN-1 {"x":586,"y":262}
+%% Req-1 node Req-1 {"x":110,"y":20}
+%% Req-1 node Req-1.1 {"x":29,"y":313}
+%% Req-1 node Req-1.2 {"x":72,"y":449}
+%% Req-1 node Req-1.3 {"x":110,"y":617}
+%% Req-1 edge ADR-006>correlato>Req-1 {"route":"orthogonal","points":[[371,173],[371,71]]}
+%% Req-1 edge PLAN-1>realizza>Req-1 {"route":"orthogonal","points":[[370,286],[370,71]]}
+%% Req-1 edge PLAN-1>realizza>Req-1.1 {"route":"orthogonal","points":[[290,286],[290,356]]}
+%% Req-1 edge PLAN-1>realizza>Req-1.2 {"route":"orthogonal","points":[[332,286],[332,492]]}
+%% Req-1 edge PLAN-1>realizza>Req-1.3 {"route":"orthogonal","points":[[548,294],[548,660]]}
+%% Req-1 edge Req-1>contenimento>Req-1.1 {"route":"straight","points":[[166,232],[148,280]],"to":"top 0.42"}
+%% Req-1 edge Req-1>contenimento>Req-1.2 {"route":"straight","points":[[230,171],[209,272],[158,458]]}
+%% Req-1 edge Req-1>contenimento>Req-1.3 {"route":"straight","points":[[300,125],[241,596]]}

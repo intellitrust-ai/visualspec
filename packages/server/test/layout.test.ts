@@ -1,0 +1,173 @@
+import { readFileSync, existsSync, symlinkSync, writeFileSync } from 'node:fs';
+import type { Server } from 'node:http';
+import { join } from 'node:path';
+import type { FilesResponse, LayoutResponse, OrphansResponse, View } from '@visualspec/protocol';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { AppState } from '../src/http/api';
+import { startServer } from '../src/http/server';
+import { Project } from '../src/project/project';
+import { call, tempFolder } from './helpers';
+
+const TOKEN = 'token-layout';
+let server: Server;
+let port: number;
+let state: AppState;
+
+const root = tempFolder({
+  'spec/requirements.md': '# R\n\n## Requisito 1 - A\n\n## Requisito 1.1 - B\n',
+  'spec/visualspec.layout': [
+    '%% visualspec:layout v1',
+    '%% requirements node Req-1 {"x":10,"y":20}',
+    '%% requirements node Req-1 {"x":99,"y":99}',
+    '%% Req-9 node Req-9 {"x":0,"y":0}',
+    'scritta a mano',
+    '',
+  ].join('\n'),
+});
+const layoutFile = join(root, 'spec/visualspec.layout');
+
+beforeAll(async () => {
+  state = { version: '1.0.0', project: await Project.open(root), cwd: root };
+  ({ server, port } = await startServer({ token: TOKEN, publicDir: undefined, state }, 0));
+});
+afterAll(() => new Promise<void>((ok) => server.close(() => ok())));
+
+const headers = () => ({ cookie: `visualspec-token-${port}=${TOKEN}` });
+const get = async <T>(path: string) =>
+  JSON.parse((await call(port, path, { headers: headers() })).body) as T;
+const send = (method: string, path: string, body?: unknown) =>
+  call(port, path, {
+    method,
+    headers: { ...headers(), 'content-type': 'application/json' },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+
+describe('layout salvato (ADR-001; ADR-007 D2)', () => {
+  it('legge il file: la vista con il suo layout, gli avvisi e le voci orfane', async () => {
+    const view = await get<View>('/api/view?id=requirements');
+    expect(view.layout).toEqual({ nodes: { 'Req-1': { x: 10, y: 20 } }, links: {} });
+    const files = await get<FilesResponse>('/api/files');
+    const layoutWarnings = (f: FilesResponse) =>
+      f.warnings.filter((w) => w.path.endsWith('.layout'));
+    expect(layoutWarnings(files).map((w) => [w.kind, w.path, w.line])).toEqual([
+      ['layout-voce-duplicata', 'spec/visualspec.layout', 3],
+    ]);
+    expect(files.layoutOrphans).toBe(1);
+    expect(files.files.some((f) => f.kind === 'layout')).toBe(false);
+  });
+
+  it('fissa una vista, la aggiorna e risponde quando il file è scritto', async () => {
+    const fixed = await send('PUT', '/api/layout', {
+      view: 'requirements',
+      replace: true,
+      nodes: { 'Req-1': { x: 0, y: 0 }, 'Req-1.1': { x: 0, y: 100 } },
+      links: { 'Req-1>contenimento>Req-1.1': { route: 'orthogonal', from: 'bottom', to: 'top' } },
+    });
+    expect(fixed.status).toBe(200);
+    expect((JSON.parse(fixed.body) as LayoutResponse).layout?.nodes).toEqual({
+      'Req-1': { x: 0, y: 0 },
+      'Req-1.1': { x: 0, y: 100 },
+    });
+    // Due modifiche ravvicinate: una sola scrittura, ed entrambe nel file.
+    const [a, b] = await Promise.all([
+      send('PUT', '/api/layout', { view: 'requirements', nodes: { 'Req-1': { x: 5, y: 6 } } }),
+      send('PUT', '/api/layout', { view: 'all', nodes: { 'Req-1': { x: 1, y: 1 } } }),
+    ]);
+    expect([a.status, b.status]).toEqual([200, 200]);
+    expect(readFileSync(layoutFile, 'utf8')).toBe(
+      [
+        '%% visualspec:layout v1',
+        '%% all node Req-1 {"x":1,"y":1}',
+        '%% Req-9 node Req-9 {"x":0,"y":0}',
+        '%% requirements node Req-1 {"x":5,"y":6}',
+        '%% requirements node Req-1.1 {"x":0,"y":100}',
+        '%% requirements edge Req-1>contenimento>Req-1.1 {"route":"orthogonal","from":"bottom","to":"top"}',
+        'scritta a mano',
+        '',
+      ].join('\n'),
+    );
+    // Il duplicato è sparito con la riscrittura.
+    const after = await get<FilesResponse>('/api/files');
+    expect(after.warnings.filter((w) => w.path.endsWith('.layout'))).toEqual([]);
+  });
+
+  it('dopo un riavvio la posizione salvata è ancora lì', async () => {
+    const reopened = await Project.open(root);
+    const { viewLayout } = await import('@visualspec/core');
+    expect(viewLayout(reopened.layout, 'requirements')?.nodes['Req-1']).toEqual({ x: 5, y: 6 });
+  });
+
+  it('ripristina il layout automatico di una vista', async () => {
+    const res = await send('DELETE', '/api/layout?view=all');
+    expect(JSON.parse(res.body)).toEqual({ view: 'all', layout: null });
+    expect((await get<View>('/api/view?id=all')).layout).toBeUndefined();
+    expect(readFileSync(layoutFile, 'utf8')).not.toContain('%% all ');
+  });
+
+  it('elimina le voci orfane', async () => {
+    const res = await send('POST', '/api/layout/orphans');
+    expect(JSON.parse(res.body) as OrphansResponse).toEqual({ removed: 1 });
+    expect(readFileSync(layoutFile, 'utf8')).not.toContain('Req-9');
+    expect((await get<FilesResponse>('/api/files')).layoutOrphans).toBe(0);
+  });
+
+  it('rifiuta richieste non valide', async () => {
+    const bad = async (body: unknown, status = 400) =>
+      expect((await send('PUT', '/api/layout', body)).status).toBe(status);
+    await bad({ view: 'requirements', nodes: { 'Req-1': { x: 'a', y: 0 } } });
+    await bad({ view: 'requirements', links: { 'Req-1>x>Req-2': { route: 'curva' } } });
+    await bad({ view: 'ADR-404', nodes: {} }, 404);
+    expect((await send('GET', '/api/layout')).status).toBe(405);
+    const text = await call(port, '/api/layout', {
+      method: 'PUT',
+      headers: { ...headers(), 'content-type': 'text/plain' },
+      body: '{}',
+    });
+    expect(text.status).toBe(400);
+    const origin = await call(port, '/api/layout?view=all', {
+      method: 'DELETE',
+      headers: { ...headers(), origin: 'http://evil.example' },
+    });
+    expect(origin.status).toBe(403);
+  });
+
+  it('crea il file al primo salvataggio, anche senza spec/', async () => {
+    const plain = tempFolder({ 'requirements.md': '# R\n\n## Requisito 1 - A\n' });
+    const project = await Project.open(plain);
+    const { updateView } = await import('@visualspec/core');
+    await project.changeLayout((l) =>
+      updateView(l, 'requirements', { nodes: { 'Req-1': { x: 1, y: 2 } } }),
+    ).saved;
+    expect(readFileSync(join(plain, 'visualspec.layout'), 'utf8')).toContain('Req-1 {"x":1,"y":2}');
+  });
+
+  it('scrive attraverso un collegamento interno al progetto, senza sostituirlo', async () => {
+    const linked = tempFolder({
+      'spec/requirements.md': '# R\n\n## Requisito 1 - A\n',
+      'spec/data/layout.txt': '%% visualspec:layout v1\n',
+    });
+    symlinkSync(join(linked, 'spec/data/layout.txt'), join(linked, 'spec/visualspec.layout'));
+    const project = await Project.open(linked);
+    const { updateView } = await import('@visualspec/core');
+    await project.changeLayout((l) =>
+      updateView(l, 'requirements', { nodes: { 'Req-1': { x: 0, y: 0 } } }),
+    ).saved;
+    expect(readFileSync(join(linked, 'spec/data/layout.txt'), 'utf8')).toContain('Req-1');
+    expect(existsSync(join(linked, 'spec/visualspec.layout'))).toBe(true);
+  });
+
+  it('un errore di scrittura arriva al client', async () => {
+    const ro = tempFolder({ 'spec/requirements.md': '# R\n\n## Requisito 1 - A\n' });
+    // Una cartella al posto del file: la sostituzione non riesce.
+    writeFileSync(join(ro, 'spec/requirements.md'), '# R\n\n## Requisito 1 - A\n');
+    const { mkdirSync } = await import('node:fs');
+    mkdirSync(join(ro, 'spec/visualspec.layout'));
+    const project = await Project.open(ro);
+    const { updateView } = await import('@visualspec/core');
+    await expect(
+      project.changeLayout((l) =>
+        updateView(l, 'requirements', { nodes: { 'Req-1': { x: 0, y: 0 } } }),
+      ).saved,
+    ).rejects.toThrow();
+  });
+});

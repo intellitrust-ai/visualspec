@@ -59,6 +59,13 @@ async function main() {
     );
   }
   if (options.open) openBrowser(url);
+
+  // Chiudendo il programma si scrivono le modifiche del layout ancora in attesa (ADR-001 D3).
+  const stop = () => {
+    void state.project?.flush().finally(() => process.exit(0));
+  };
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
 }
 
 main().catch((err: unknown) => {

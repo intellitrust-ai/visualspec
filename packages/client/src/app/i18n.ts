@@ -113,7 +113,24 @@ export interface Messages {
     label: string;
     warnings(n: number): string;
   };
-  graph: { zoomOut: string; zoomIn: string; fit: string; layoutFailed: string };
+  graph: {
+    zoomOut: string;
+    zoomIn: string;
+    fit: string;
+    layoutFailed: string;
+    /** Riporta la vista al layout automatico (Requisito 5.1). */
+    resetLayout: string;
+    resetLayoutHint: string;
+    /** Elimina le voci di layout di elementi che non esistono più (Requisito 5.1). */
+    removeOrphans(n: number): string;
+    removeOrphansHint: string;
+    /** Il percorso del collegamento selezionato (Requisito 5). */
+    route: string;
+    straight: string;
+    orthogonal: string;
+    linkHint: string;
+    saveFailed(reason: string): string;
+  };
   picker: {
     title: string;
     parent: string;
@@ -225,6 +242,10 @@ const IT: Messages = {
         'Il file contiene sequenze UTF-8 non valide: i caratteri sono stati sostituiti',
       'file-non-leggibile': (p) => `Il file non si può leggere: ${p.reason}`,
       'errore-interno': (p) => `Errore interno nella lettura del documento: ${p.reason}`,
+      'layout-riga-non-valida': () =>
+        'Riga del layout non valida: resta nel file, ma non viene usata',
+      'layout-voce-duplicata': (p) =>
+        `${p.key} ha già una voce nel layout della vista ${p.view}: vale la prima`,
     },
     reasons: {
       EACCES: 'permesso negato',
@@ -244,6 +265,17 @@ const IT: Messages = {
     zoomIn: 'Ingrandisci',
     fit: 'Adatta',
     layoutFailed: 'Impossibile disporre la vista',
+    resetLayout: 'Layout automatico',
+    resetLayoutHint: 'Dimentica le posizioni salvate di questa vista e la dispone automaticamente',
+    removeOrphans: (n) => (n === 1 ? 'Elimina 1 voce orfana' : `Elimina ${n} voci orfane`),
+    removeOrphansHint:
+      'Toglie dal layout le posizioni di elementi e collegamenti che non esistono più, in tutte le viste',
+    route: 'Percorso del collegamento',
+    straight: 'Diretto',
+    orthogonal: 'Ortogonale',
+    linkHint:
+      'Trascina gli snodi o le estremità; clic sulla linea per aggiungere uno snodo, doppio clic per toglierlo',
+    saveFailed: (reason) => `Layout non salvato: ${reason}`,
   },
   picker: {
     title: 'Scegli la cartella del progetto',
@@ -394,6 +426,9 @@ const EN: Messages = {
         'The file contains invalid UTF-8 sequences: the characters were replaced',
       'file-non-leggibile': (p) => `The file cannot be read: ${p.reason}`,
       'errore-interno': (p) => `Internal error while reading the document: ${p.reason}`,
+      'layout-riga-non-valida': () => 'Invalid layout line: it stays in the file but is not used',
+      'layout-voce-duplicata': (p) =>
+        `${p.key} already has an entry in the layout of view ${p.view}: the first one applies`,
     },
     reasons: {
       EACCES: 'permission denied',
@@ -413,6 +448,16 @@ const EN: Messages = {
     zoomIn: 'Zoom in',
     fit: 'Fit',
     layoutFailed: 'Unable to lay out the view',
+    resetLayout: 'Automatic layout',
+    resetLayoutHint: 'Forgets the saved positions of this view and lays it out automatically',
+    removeOrphans: (n) => (n === 1 ? 'Remove 1 orphan entry' : `Remove ${n} orphan entries`),
+    removeOrphansHint:
+      'Removes from the layout the positions of elements and links that no longer exist, in every view',
+    route: 'Link route',
+    straight: 'Straight',
+    orthogonal: 'Orthogonal',
+    linkHint: 'Drag the bends or the ends; click the line to add a bend, double-click to remove it',
+    saveFailed: (reason) => `Layout not saved: ${reason}`,
   },
   picker: {
     title: 'Choose the project folder',

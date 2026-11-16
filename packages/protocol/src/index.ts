@@ -75,6 +75,70 @@ export interface View {
   id: ViewId;
   nodes: ViewNode[];
   links: ViewLink[];
+  /**
+   * Il layout salvato della vista (ADR-001). Assente se la vista è automatica: il client la dispone con ELK e non
+   * salva nulla finché l'utente non la modifica (ADR-007 D2).
+   */
+  layout?: ViewLayout;
+}
+
+// ---------- Layout (ADR-001; model.md, sezione 6)
+
+/** Posizione dell'angolo in alto a sinistra di un nodo. */
+export interface NodePosition {
+  x: number;
+  y: number;
+}
+
+/** Percorso di un collegamento: segmenti diritti tra gli snodi, oppure orizzontali e verticali (ADR-001 D2). */
+export type LinkRoute = 'straight' | 'orthogonal';
+
+/** Lato di un nodo su cui si ancora un collegamento. */
+export type AnchorSide = 'left' | 'right' | 'top' | 'bottom';
+
+/** La forma salvata di un collegamento (ADR-001 D2). */
+export interface LinkShape {
+  /** Senza percorso vale `straight`. */
+  route?: LinkRoute;
+  /** Snodi, come coppie `[x, y]`. */
+  points?: [number, number][];
+  /**
+   * Ancoraggi su origine e destinazione: il lato (`right`, il centro del lato) oppure il lato seguito dalla posizione
+   * lungo il lato tra 0 e 1, da sinistra o dall'alto (`right 0.35`). Senza ancoraggio il collegamento parte dal bordo.
+   */
+  from?: string;
+  to?: string;
+}
+
+/** Il layout di una vista: posizione dei nodi per identificatore, forma dei collegamenti per chiave. */
+export interface ViewLayout {
+  nodes: Record<string, NodePosition>;
+  links: Record<string, LinkShape>;
+}
+
+/**
+ * Corpo di `PUT /api/layout`: salva il layout di una vista. Con `replace` sostituisce tutte le voci della vista, come
+ * quando una vista automatica viene fissata (ADR-007 D2); altrimenti aggiunge o aggiorna solo le voci indicate.
+ */
+export interface LayoutRequest {
+  view: ViewId;
+  replace?: boolean;
+  nodes?: Record<string, NodePosition>;
+  links?: Record<string, LinkShape>;
+}
+
+/**
+ * Risposta di `PUT /api/layout` e di `DELETE /api/layout?view=...` (ripristino del layout automatico): il layout
+ * salvato della vista, `null` se la vista è automatica.
+ */
+export interface LayoutResponse {
+  view: ViewId;
+  layout: ViewLayout | null;
+}
+
+/** Risposta di `POST /api/layout/orphans`: elimina le voci orfane di tutte le viste (ADR-001 D4). */
+export interface OrphansResponse {
+  removed: number;
 }
 
 /** Opzioni e filtri di una vista (Requisiti 3 e 11; model.md, sezione 5). */
@@ -133,8 +197,8 @@ export type FileKind =
   | 'requirements' // requirements.md
   | 'requirement-file' // requirements/REQ-N-*.md
   | 'decisions' // decisions.md
-  | 'adr-file' // decisions/ o adr/, un ADR per file
-  | 'plan-file' // plans/PLAN-N-*.md
+  | 'adr-file' // decisions/ (o design/, adr/), un ADR per file
+  | 'plan-file' // plans/PLAN-N-*.md (o implementation/, tasks/)
   | 'markdown' // altro documento markdown
   | 'diagram' // *.mermaid
   | 'layout'; // visualspec.layout
@@ -177,6 +241,10 @@ export interface WarningParams {
   /** Il file non si può leggere: `reason` è il codice dell'errore del sistema (es. `EACCES`) o il suo messaggio. */
   'file-non-leggibile': { reason: string };
   'errore-interno': { reason: string };
+  /** Una riga di `visualspec.layout` che non si interpreta: resta nel file (ADR-001 D4). */
+  'layout-riga-non-valida': Record<string, never>;
+  /** Una seconda riga per lo stesso nodo o collegamento di una vista: vale la prima (ADR-001 D2). */
+  'layout-voce-duplicata': { view: ViewId; key: string };
 }
 
 export type WarningKind = keyof WarningParams;
@@ -234,6 +302,8 @@ export interface FilesResponse {
    * prima i tipi noti nell'ordine di format.md, sezione 6.3, poi gli altri. `type` e `label` come in `ViewLink`.
    */
   relationTypes: { type: string; label: string }[];
+  /** Numero delle voci orfane di `visualspec.layout`, che il comando dedicato elimina (ADR-001 D4). */
+  layoutOrphans: number;
 }
 
 // ---------- Progetto e selettore delle cartelle (ADR-002 D2)

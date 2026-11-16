@@ -1,6 +1,6 @@
 # Requisito 5 - Il posizionamento dei nodi nella vista grafica è deciso dall'utente
 - **Priorità:** alta
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 Il posizionamento dei nodi nella vista grafica all'inizio è automatico, ma l'utente può spostare i nodi a piacere e il
 sistema deve ricordare le posizioni dei nodi decise dall'utente nella vista grafica tra un run e l'altro.
@@ -12,7 +12,7 @@ Il layout è ricordato separatamente per ogni vista: la vista d'insieme e la vis
 
 ## Requisito 5.1 - Il layout salvato resiste all'evoluzione dei documenti
 - **Priorità:** alta
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 - Il layout è associato agli identificatori degli elementi ([format.md](../format.md), sezione 5), non ai titoli: cambiare il
   titolo o il testo di un elemento non ne cambia la posizione.

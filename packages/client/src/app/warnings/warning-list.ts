@@ -13,7 +13,12 @@ export interface WarningGroup {
 /** Gli avvisi del progetto, prima quelli sul progetto intero, poi per file nell'ordine dell'elenco dei file. */
 export function warningGroups(files: FilesResponse): WarningGroup[] {
   const groups: WarningGroup[] = [];
-  if (files.warnings.length) groups.push({ path: '', warnings: files.warnings });
+  // Gli avvisi che non riguardano un file dell'elenco: del progetto intero, poi di `visualspec.layout`.
+  for (const w of files.warnings) {
+    const group = groups.find((g) => g.path === w.path);
+    if (group) group.warnings.push(w);
+    else groups.push({ path: w.path, warnings: [w] });
+  }
   for (const f of files.files) {
     if (f.warnings.length) groups.push({ path: f.path, warnings: f.warnings });
   }

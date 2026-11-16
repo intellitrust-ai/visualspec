@@ -10,6 +10,7 @@ const files: FilesResponse = {
   views: ['all', 'requirements', 'decisions'],
   warnings: [],
   relationTypes: [],
+  layoutOrphans: 0,
   files: [
     {
       path: 'adr/ADR-001-layout.md',

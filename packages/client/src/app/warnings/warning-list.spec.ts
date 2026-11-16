@@ -14,6 +14,7 @@ describe('elenco degli avvisi (Requisito 14)', () => {
     const files: FilesResponse = {
       views: [],
       relationTypes: [],
+      layoutOrphans: 0,
       warnings: [w],
       files: [
         { path: 'model.md', kind: 'markdown', warnings: [] },

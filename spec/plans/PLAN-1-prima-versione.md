@@ -157,7 +157,17 @@ l'editor dei file di diagramma, per cui i Requisiti 4 e 4.3 non sono ancora impl
 Verifica: end-to-end dei percorsi principali di consultazione; la misura di `e2e/prestazioni.spec.ts` ripetuta con il
 pannello di dettaglio aperto (ADR-005 D3).
 
-## Tappa 6 - Layout salvato e modifica delle frecce · L
+## Tappa 6 - Layout salvato e modifica delle frecce · L ✅
+
+Fatta: il file `visualspec.layout` in `packages/core/src/layout/` (lettura, scrittura, voci orfane), la scrittura sul
+disco in `packages/server/src/project/project.ts` (in memoria subito, sul disco poco dopo, una scrittura per le
+modifiche ravvicinate e in modo atomico) e le API `PUT`/`DELETE /api/layout` e `POST /api/layout/orphans`; nel client
+il salvataggio e gli strumenti dei collegamenti in `graph/diagram.ts`, il posizionamento incrementale in
+`graph/incremental.ts` e gli ancoraggi in `graph/shapes.ts`. Gli end-to-end, su una copia temporanea di
+`e2e/layout/` con il server riavviato dalla prova, sono in `e2e/layout.spec.ts`. Gli ancoraggi si scrivono come lato e
+posizione lungo il lato (ADR-001 D2). Il percorso ortogonale usa un router nostro, che passa per gli snodi ad angoli
+retti senza aggirare i nodi: il router `orthogonal` di JointJS aggiungeva giri ai percorsi di ELK. Misura del
+2026-11-16: circa 59 fotogrammi al secondo durante il trascinamento sul grafo sintetico, primo disegno in circa 1,4 s.
 
 - File `visualspec.layout`: lettura tollerante con avvisi, scrittura deterministica e raggruppata, voci orfane
   conservate e comando per eliminarle (ADR-001; Requisito 5.1).

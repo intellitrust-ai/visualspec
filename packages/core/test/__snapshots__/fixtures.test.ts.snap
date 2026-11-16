@@ -238,7 +238,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "citations": [],
     "id": "Req-5",
     "line": 1,
-    "status": "accettato",
+    "status": "implementato",
     "title": "Il posizionamento dei nodi nella vista grafica è deciso dall'utente",
   },
   {
@@ -250,7 +250,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-5.1",
     "line": 13,
     "parent": "Req-5",
-    "status": "accettato",
+    "status": "implementato",
     "title": "Il layout salvato resiste all'evoluzione dei documenti",
   },
   {
@@ -499,16 +499,21 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
   },
   {
     "attributes": [],
-    "citations": [],
+    "citations": [
+      "Req-14",
+    ],
     "id": "ADR-001/D2",
     "line": 55,
     "title": "Ogni annotazione occupa una riga e descrive un solo elemento di una vista",
   },
   {
     "attributes": [],
-    "citations": [],
+    "citations": [
+      "ADR-001/D4",
+      "ADR-001/D2",
+    ],
     "id": "ADR-001/D3",
-    "line": 85,
+    "line": 95,
     "title": "Il file è scritto in modo deterministico",
   },
   {
@@ -518,7 +523,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "Req-14",
     ],
     "id": "ADR-001/D4",
-    "line": 91,
+    "line": 104,
     "title": "Le annotazioni di elementi che non esistono più vengono conservate",
   },
   {
@@ -1212,6 +1217,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "Req-4.3",
       "Req-18",
       "ADR-005/D3",
+      "ADR-001/D2",
       "ADR-001",
       "Req-5.1",
       "ADR-007/D2",

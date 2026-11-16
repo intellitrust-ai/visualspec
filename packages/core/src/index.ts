@@ -4,3 +4,4 @@ export * from './read';
 export * from './resolve';
 export * from './project';
 export * from './render';
+export * from './layout';

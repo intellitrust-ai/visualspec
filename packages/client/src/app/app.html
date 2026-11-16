@@ -118,6 +118,8 @@
                     [matches]="search.ids()"
                     (selected)="selected.set($event)"
                     (openNode)="openExternal($event)"
+                    [orphans]="filesValue()?.layoutOrphans ?? 0"
+                    (layoutChanged)="files.reload()"
                   />
                 }
                 @if (viewLoading()) {

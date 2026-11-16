@@ -9,6 +9,7 @@ const files: FilesResponse = {
   views: [],
   warnings: [],
   relationTypes: [],
+  layoutOrphans: 0,
   files: [
     {
       path: 'decisions.md',

@@ -1,9 +1,22 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { elementDetail, fileList, projectView, renderDocument, search } from '@visualspec/core';
+import {
+  clearView,
+  elementDetail,
+  fileList,
+  layoutChange,
+  projectView,
+  removeOrphans,
+  renderDocument,
+  search,
+  updateView,
+  viewLayout,
+} from '@visualspec/core';
 import type {
   ErrorResponse,
   HealthResponse,
+  LayoutResponse,
   OpenProjectRequest,
+  OrphansResponse,
   ProjectInfo,
   SearchResponse,
 } from '@visualspec/protocol';
@@ -26,10 +39,13 @@ export interface AppState {
 
 /** Le richieste che riguardano il progetto aperto, e le altre. */
 const PROJECT_ROUTES = ['/api/files', '/api/view', '/api/document', '/api/element', '/api/search'];
+const LAYOUT_ROUTES = ['/api/layout', '/api/layout/orphans'];
 const ALL_ROUTES = ['/api/health', '/api/project', '/api/folders'];
 
 const JSON_TYPE = 'application/json; charset=utf-8';
 const MAX_BODY = 64 * 1024;
+/** Il layout di una vista fissata per intero può essere grande: centinaia di nodi e collegamenti (ADR-007). */
+const MAX_LAYOUT_BODY = 4 * 1024 * 1024;
 
 export function sendJson(res: ServerResponse, status: number, body: unknown) {
   res.writeHead(status, { 'content-type': JSON_TYPE, 'cache-control': 'no-store' });
@@ -97,6 +113,8 @@ export async function handleApi(
       }
   }
 
+  if (LAYOUT_ROUTES.includes(url.pathname)) return handleLayout(req, res, url, state);
+
   const known = PROJECT_ROUTES.includes(url.pathname) || ALL_ROUTES.includes(url.pathname);
   if (!known) return fail(res, 404, 'Non trovato');
   if (req.method !== 'GET') return fail(res, 405, 'Metodo non ammesso');
@@ -106,10 +124,13 @@ export async function handleApi(
 
   switch (url.pathname) {
     case '/api/files':
-      return sendJson(res, 200, fileList(resolved));
+      return sendJson(res, 200, fileList(resolved, project.layout));
     case '/api/view': {
-      const view = projectView(resolved, q.get('id') ?? '', viewOptions(q));
-      return view ? sendJson(res, 200, view) : fail(res, 404, 'Vista non trovata');
+      const id = q.get('id') ?? '';
+      const view = projectView(resolved, id, viewOptions(q));
+      if (!view) return fail(res, 404, 'Vista non trovata');
+      const layout = viewLayout(project.layout, id);
+      return sendJson(res, 200, layout ? { ...view, layout } : view);
     }
     case '/api/document': {
       const path = q.get('path') ?? '';
@@ -135,13 +156,67 @@ export async function handleApi(
   }
 }
 
+/**
+ * Il layout (ADR-001; ADR-007 D2): `PUT /api/layout` salva voci di una vista, `DELETE /api/layout?view=...` la
+ * riporta automatica, `POST /api/layout/orphans` elimina le voci orfane. Si risponde quando il file è scritto.
+ */
+async function handleLayout(
+  req: IncomingMessage,
+  res: ServerResponse,
+  url: URL,
+  state: AppState,
+): Promise<void> {
+  const route = `${req.method} ${url.pathname}`;
+  const allowed = ['PUT /api/layout', 'DELETE /api/layout', 'POST /api/layout/orphans'];
+  if (!allowed.includes(route)) return fail(res, 405, 'Metodo non ammesso');
+  // Il corpo si legge prima di guardare il progetto, così la risposta non arriva mentre il client sta ancora inviando.
+  const body =
+    route === 'PUT /api/layout'
+      ? await readJson<unknown>(req, MAX_LAYOUT_BODY).catch((e: Error) => e)
+      : undefined;
+  const project = state.project;
+  if (!project) return fail(res, 409, 'Nessun progetto aperto');
+  if (body instanceof Error) return fail(res, 400, body.message);
+
+  let view: string;
+  let saved: Promise<void>;
+  let removed = 0;
+  if (route === 'PUT /api/layout') {
+    const change = layoutChange(body);
+    if (typeof change === 'string') return fail(res, 400, change);
+    if (!projectView(project.resolved, change.view)) return fail(res, 404, 'Vista non trovata');
+    view = change.view;
+    ({ saved } = project.changeLayout((l) => updateView(l, change.view, change, change.replace)));
+  } else if (route === 'DELETE /api/layout') {
+    view = url.searchParams.get('view') ?? '';
+    if (!view) return fail(res, 400, 'Indicare la vista');
+    ({ saved } = project.changeLayout((l) => clearView(l, view)));
+  } else {
+    view = '';
+    ({ result: removed, saved } = project.changeLayout((l) => removeOrphans(l, project.resolved)));
+  }
+  try {
+    await saved;
+  } catch (e) {
+    const reason = (e as NodeJS.ErrnoException).code ?? (e as Error).message;
+    return fail(res, 500, reason);
+  }
+  if (route === 'POST /api/layout/orphans') {
+    return sendJson(res, 200, { removed } satisfies OrphansResponse);
+  }
+  return sendJson(res, 200, {
+    view,
+    layout: viewLayout(project.layout, view) ?? null,
+  } satisfies LayoutResponse);
+}
+
 function projectInfo(project: Project | undefined): ProjectInfo {
   if (!project) return { folder: null };
   return { folder: project.folder, name: project.name, specRoot: project.resolved.read.specRoot };
 }
 
 /** Il corpo JSON di una richiesta, con un limite di dimensione; solo `application/json`. */
-async function readJson<T>(req: IncomingMessage): Promise<T> {
+async function readJson<T>(req: IncomingMessage, max = MAX_BODY): Promise<T> {
   if (!/^application\/json\b/i.test(req.headers['content-type'] ?? '')) {
     throw new Error('Il corpo della richiesta deve essere JSON');
   }
@@ -149,7 +224,7 @@ async function readJson<T>(req: IncomingMessage): Promise<T> {
   const chunks: Buffer[] = [];
   for await (const chunk of req) {
     size += (chunk as Buffer).length;
-    if (size > MAX_BODY) throw new Error('Corpo della richiesta troppo grande');
+    if (size > max) throw new Error('Corpo della richiesta troppo grande');
     chunks.push(chunk as Buffer);
   }
   try {

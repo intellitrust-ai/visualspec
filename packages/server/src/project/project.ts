@@ -1,12 +1,16 @@
-import { stat } from 'node:fs/promises';
-import { basename, resolve } from 'node:path';
+import { realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { basename, dirname, join, resolve } from 'node:path';
 import {
+  emptyLayout,
+  parseLayout,
   readProject,
   resolveProject,
+  serializeLayout,
+  type LayoutFile,
   type ProjectFile,
   type ResolvedProject,
 } from '@visualspec/core';
-import { listFiles, readText } from './fs';
+import { inside, listFiles, readText, safePath } from './fs';
 
 /**
  * Il progetto aperto (Requisito 7): il testo dei documenti e il progetto risolto, tenuti in memoria (ADR-006 D3).
@@ -19,7 +23,13 @@ export class Project {
     /** Testo dei documenti markdown, per percorso relativo. */
     private readonly texts: Map<string, string>,
     readonly resolved: ResolvedProject,
+    /** Il layout salvato (ADR-001), modificato in memoria subito e scritto sul disco poco dopo. */
+    private layoutFile: LayoutFile,
   ) {}
+
+  get layout(): LayoutFile {
+    return this.layoutFile;
+  }
 
   get name() {
     return basename(this.folder);
@@ -37,14 +47,82 @@ export class Project {
         : Promise.resolve<ProjectFile>({ path: f.path }),
     );
     const texts = new Map(files.flatMap((f) => (f.text !== undefined ? [[f.path, f.text]] : [])));
-    return new Project(path, texts, resolveProject(readProject(files)));
+    const resolved = resolveProject(readProject(files));
+    const layoutPath = layoutPathOf(resolved.read.specRoot);
+    const listedLayout = listed.find((f) => f.path === layoutPath);
+    const layoutText = listedLayout ? (await readText(listedLayout)).text : undefined;
+    const layout =
+      layoutText === undefined ? emptyLayout(layoutPath) : parseLayout(layoutText, layoutPath);
+    return new Project(path, texts, resolved, layout);
   }
 
   /** Testo di un documento markdown del progetto, come è stato letto. */
   text(path: string): string | undefined {
     return this.texts.get(path);
   }
+
+  private pending: Promise<void> | undefined;
+  private writing: Promise<void> = Promise.resolve();
+
+  /**
+   * Modifica il layout e lo salva (ADR-001 D3). La modifica vale subito per le richieste successive; la scrittura
+   * avviene poco dopo, una sola per le modifiche ravvicinate, e la promessa si risolve quando il file è scritto.
+   */
+  changeLayout<T>(change: (layout: LayoutFile) => T): { result: T; saved: Promise<void> } {
+    const result = change(this.layoutFile);
+    // Rileggendo il testo scritto, gli avvisi tornano sulle righe giuste e le voci ripetute spariscono.
+    this.layoutFile = parseLayout(serializeLayout(this.layoutFile), this.layoutFile.path);
+    return { result, saved: (this.pending ??= this.scheduleWrite()) };
+  }
+
+  /** Scrive subito le modifiche in attesa, ad esempio prima di chiudere il programma. */
+  async flush(): Promise<void> {
+    await this.pending?.catch(() => {});
+    await this.writing.catch(() => {});
+  }
+
+  private scheduleWrite(): Promise<void> {
+    return new Promise<void>((ok) => setTimeout(ok, WRITE_DELAY)).then(() => {
+      this.pending = undefined;
+      // Una scrittura alla volta, nell'ordine delle modifiche.
+      const text = serializeLayout(this.layoutFile);
+      const write = this.writing.catch(() => {}).then(() => this.write(text));
+      this.writing = write;
+      return write;
+    });
+  }
+
+  /** Scrive il file in modo atomico: un file temporaneo accanto, poi la sostituzione. */
+  private async write(text: string): Promise<void> {
+    const target = await this.layoutDiskPath();
+    const temp = join(dirname(target), `.visualspec.layout.${process.pid}.tmp`);
+    try {
+      await writeFile(temp, text, 'utf8');
+      await rename(temp, target);
+    } catch (e) {
+      await unlink(temp).catch(() => {});
+      throw e;
+    }
+  }
+
+  /** Il file sul disco: quello che esiste già (anche tramite un collegamento interno), oppure uno nuovo. */
+  private async layoutDiskPath(): Promise<string> {
+    const existing = await safePath(this.folder, this.layoutFile.path).catch(() => undefined);
+    if (existing) return existing;
+    const root = await realpath(this.folder);
+    const target = join(root, ...this.layoutFile.path.split('/'));
+    if (!inside(root, target))
+      throw new Error(`Percorso fuori dal progetto: ${this.layoutFile.path}`);
+    return target;
+  }
 }
+
+/** Attesa prima di scrivere il layout: le modifiche ravvicinate finiscono in una sola scrittura (ADR-001 D3). */
+const WRITE_DELAY = 200;
+
+/** `visualspec.layout` nella cartella delle specifiche (ADR-001 D1). */
+const layoutPathOf = (specRoot: string) =>
+  specRoot ? `${specRoot}/visualspec.layout` : 'visualspec.layout';
 
 /** Letture contemporanee all'apertura: abbastanza per non aspettare il disco, poche per non esaurire i descrittori. */
 const READ_CONCURRENCY = 32;

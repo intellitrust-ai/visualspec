@@ -9,23 +9,73 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { View, ViewNode } from '@visualspec/protocol';
+import type { LinkRoute, View, ViewNode } from '@visualspec/protocol';
 import { HlmAlert } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { I18n, type NotationText } from '../i18n';
-import { Diagram, type ShowOptions, type Viewport } from './diagram';
+import {
+  Diagram,
+  type LayoutChange,
+  type LinkSelection,
+  type ShowOptions,
+  type Viewport,
+} from './diagram';
 import { LAYOUT_ENGINE } from './layout-engine';
+import { LayoutStore, errorReason } from './layout-store';
 import { canvasMeasure } from './notation';
 
 /**
  * Il componente che ospita la vista grafica. JointJS resta dentro `Diagram` (ADR-003 D3), e questo componente non
- * scrive stato di Angular durante i trascinamenti (ADR-005 D3): emette solo selezione e apertura di una vista.
+ * scrive stato di Angular durante i trascinamenti (ADR-005 D3): riceve selezione, apertura di una vista e modifiche
+ * del layout, che salva sul server (Requisito 5).
  */
 @Component({
   selector: 'app-graph',
   imports: [HlmAlert, HlmButton],
   template: `
+    @if (link(); as l) {
+      <div
+        class="tools link-tools"
+        role="group"
+        [attr.aria-label]="t().graph.route"
+        [title]="t().graph.linkHint"
+      >
+        @for (r of routes; track r) {
+          <button
+            hlmBtn
+            size="sm"
+            [variant]="l.route === r ? 'secondary' : 'ghost'"
+            [attr.aria-pressed]="l.route === r"
+            (click)="setRoute(r)"
+          >
+            {{ r === 'straight' ? t().graph.straight : t().graph.orthogonal }}
+          </button>
+        }
+      </div>
+    }
     <div class="tools">
+      @if (orphans() > 0) {
+        <button
+          hlmBtn
+          variant="ghost"
+          size="sm"
+          [title]="t().graph.removeOrphansHint"
+          (click)="removeOrphans()"
+        >
+          {{ t().graph.removeOrphans(orphans()) }}
+        </button>
+      }
+      @if (fixed()) {
+        <button
+          hlmBtn
+          variant="ghost"
+          size="sm"
+          [title]="t().graph.resetLayoutHint"
+          (click)="resetLayout()"
+        >
+          {{ t().graph.resetLayout }}
+        </button>
+      }
       <button
         hlmBtn
         variant="ghost"
@@ -49,6 +99,10 @@ import { canvasMeasure } from './notation';
     <div #canvas class="canvas vs-paper" data-testid="graph"></div>
     @if (layoutError()) {
       <div hlmAlert variant="destructive" class="error">{{ t().graph.layoutFailed }}</div>
+    } @else if (saveError(); as reason) {
+      <div hlmAlert variant="destructive" class="error" role="alert">
+        {{ t().graph.saveFailed(t().warnings.reasons[reason] ?? reason) }}
+      </div>
     }
   `,
   styles: `
@@ -78,6 +132,10 @@ import { canvasMeasure } from './notation';
       border: 1px solid var(--border);
       border-radius: 6px;
     }
+    .tools.link-tools {
+      right: auto;
+      left: 0.5rem;
+    }
   `,
 })
 export class GraphView {
@@ -90,11 +148,22 @@ export class GraphView {
   readonly place = input<ShowOptions>({});
   /** Gli elementi trovati dalla ricerca, evidenziati nella vista (Requisito 11). */
   readonly matches = input<ReadonlySet<string>>(new Set());
+  /** Numero delle voci orfane del layout, che il comando elimina (Requisito 5.1). */
+  readonly orphans = input(0);
 
   readonly selected = output<string | null>();
   readonly openNode = output<ViewNode>();
+  /** Il layout è cambiato per un comando (ripristino, voci orfane): l'elenco dei file va riletto. */
+  readonly layoutChanged = output<void>();
 
   protected readonly layoutError = signal(false);
+  /** Il motivo dell'ultimo salvataggio non riuscito; si toglie al primo che riesce. */
+  protected readonly saveError = signal<string | null>(null);
+  /** La vista disegnata ha un layout salvato. */
+  protected readonly fixed = signal(false);
+  protected readonly link = signal<LinkSelection | null>(null);
+  protected readonly routes: readonly LinkRoute[] = ['straight', 'orthogonal'];
+  private readonly store = inject(LayoutStore);
   protected readonly t = inject(I18n).t;
 
   private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
@@ -142,7 +211,13 @@ export class GraphView {
     return (this.diagram ??= new Diagram(
       this.canvas().nativeElement,
       this.engine,
-      { select: (id) => this.selected.emit(id), open: (n) => this.openNode.emit(n) },
+      {
+        select: (id) => this.selected.emit(id),
+        open: (n) => this.openNode.emit(n),
+        layout: (change) => this.save(change),
+        fixed: (fixed) => this.fixed.set(fixed),
+        link: (selection) => this.link.set(selection),
+      },
       canvasMeasure(),
     ));
   }
@@ -150,6 +225,53 @@ export class GraphView {
   /** L'inquadratura attuale, da salvare prima di lasciare la vista. */
   currentViewport(): Viewport | undefined {
     return this.diagram?.viewport();
+  }
+
+  private save(change: LayoutChange): void {
+    this.store.save(change).then(
+      () => this.saveError.set(null),
+      (e: unknown) => this.saveError.set(errorReason(e)),
+    );
+  }
+
+  protected setRoute(route: LinkRoute): void {
+    this.diagram?.setRoute(route);
+  }
+
+  /**
+   * Il layout automatico (Requisito 5.1; ADR-007 D2): le voci della vista si tolgono dal file e la vista si ridispone,
+   * con la stessa inquadratura e la stessa selezione.
+   */
+  protected async resetLayout(): Promise<void> {
+    const diagram = this.diagram;
+    const view = this.shown;
+    if (!diagram || !view) return;
+    diagram.unfix();
+    try {
+      await this.store.reset(view.id);
+      this.saveError.set(null);
+    } catch (e) {
+      this.saveError.set(errorReason(e));
+      return;
+    }
+    if (this.shown !== view) return;
+    diagram
+      .show(view, relabel(diagram.viewport(), diagram.selection()), this.t().notation)
+      .catch((e: unknown) => {
+        console.error('Layout della vista non riuscito', e);
+        if (this.shown === view) this.layoutError.set(true);
+      });
+    this.layoutChanged.emit();
+  }
+
+  protected async removeOrphans(): Promise<void> {
+    try {
+      await this.store.removeOrphans();
+      this.saveError.set(null);
+    } catch (e) {
+      this.saveError.set(errorReason(e));
+    }
+    this.layoutChanged.emit();
   }
 
   protected zoom(factor: number): void {
