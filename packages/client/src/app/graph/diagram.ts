@@ -499,23 +499,25 @@ export class Diagram {
   // ---------- interazioni
 
   /**
-   * La tela cambia dimensione, ad esempio quando si apre il pannello di dettaglio: la vista resta centrata sullo
-   * stesso punto, e il nodo selezionato resta visibile.
+   * La tela cambia dimensione, ad esempio quando si apre il pannello di dettaglio: la vista non si sposta, così resta
+   * l'inquadratura scelta dall'utente (Requisito 10). Solo se il nodo selezionato resta fuori, la vista scorre quanto
+   * basta a mostrarlo.
    */
   private resized(): void {
     const width = this.host.clientWidth;
     const height = this.host.clientHeight;
     const before = this.size;
     this.size = { width, height };
-    // La prima misura, o una tela nascosta: non c'è un centro da mantenere.
+    // La prima misura, o una tela nascosta: non c'è nulla da mostrare.
     if (!before.width || !before.height || !width || !height) return;
-    const { tx, ty } = this.paper.translate();
-    this.paper.translate(tx + (width - before.width) / 2, ty + (height - before.height) / 2);
     const cell = this.selected ? this.graph.getCell(this.selected) : undefined;
     if (!cell?.isElement()) return;
     const box = this.paper.localToPaperRect(cell.getBBox());
-    if (box.x < 0 || box.y < 0 || box.x + box.width > width || box.y + box.height > height) {
-      this.center(String(cell.id));
+    const dx = shift(box.x, box.width, width);
+    const dy = shift(box.y, box.height, height);
+    if (dx || dy) {
+      const { tx, ty } = this.paper.translate();
+      this.paper.translate(tx + dx, ty + dy);
     }
   }
 
@@ -826,6 +828,20 @@ function linkCell(l: ViewLink, shape: LinkShape | undefined, text: NotationText)
  */
 // PROVA: true usa il router `orthogonal` di JointJS al posto del nostro.
 const JOINT_ORTHOGONAL = false;
+
+/** Margine tra un nodo riportato in vista e il bordo della tela. */
+const VISIBLE_MARGIN = 20;
+
+/**
+ * Lo spostamento minimo che porta un intervallo `[start, start + size]` dentro `[0, limit]`, con un margine; zero se
+ * è già dentro. Se non ci sta, si mostra l'inizio.
+ */
+function shift(start: number, size: number, limit: number): number {
+  if (start < 0) return -start + VISIBLE_MARGIN;
+  const over = start + size - limit;
+  if (over > 0) return -Math.min(over + VISIBLE_MARGIN, start);
+  return 0;
+}
 
 const routerOf = (route: LinkRoute): dia.Link.Attributes['router'] =>
   route === 'orthogonal'

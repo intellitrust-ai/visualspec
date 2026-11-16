@@ -94,6 +94,23 @@ test.describe('su spec/', () => {
     await expect(node(page, 'ADR-002/D3')).not.toHaveClass(/vs-selected/);
   });
 
+  test('selezionare un nodo apre il pannello senza spostare la vista', async ({ page }) => {
+    // Un nodo nella metà sinistra, che il pannello non copre.
+    const target = node(page, 'Req-1');
+    const center = async () => {
+      const b = (await target.boundingBox())!;
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    };
+    const before = await center();
+    await target.click();
+    await expect(detail(page)).toContainText('Req-1');
+    await expect(target).toHaveClass(/vs-selected/);
+    // Il bordo della selezione è più spesso: si confronta il centro.
+    const after = await center();
+    expect(Math.abs(after.x - before.x)).toBeLessThan(1);
+    expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+  });
+
   test('da una vista di raccolta, il pannello apre la vista del documento di un elemento interno', async ({
     page,
   }) => {
