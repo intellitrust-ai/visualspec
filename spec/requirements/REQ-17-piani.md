@@ -1,6 +1,6 @@
 # Requisito 17 - L'applicazione legge i piani
 - **Priorità:** media
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 Il processo descritto dalla proposal prevede, dopo l'analisi e il design, un piano di implementazione, e un piano per
 ogni cambiamento successivo. L'applicazione legge i piani della cartella `plans/` secondo

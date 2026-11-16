@@ -1,6 +1,6 @@
 # Requisito 2 - L'applicazione è in grado di leggere e visualizzare graficamente uno o più documenti ADR
 - **Priorità:** alta
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 L'applicazione deve essere in grado di leggere e individuare la struttura di uno o più documenti ADR scritti in
 linguaggio naturale (come esemplificato nella proposal) e deve essere in grado di visualizzare graficamente
@@ -12,7 +12,7 @@ Gli ADR possono essere scritti in un file per ADR o tutti in un unico documento.
 
 ## Requisito 2.1 - L'applicazione riconosce la struttura degli ADR
 - **Priorità:** alta
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 L'applicazione individua titolo, identificatore e sezioni di ogni ADR secondo [format.md](../format.md),
 sezioni 1, 4.1, 4.3 e 4.5. I file delle cartelle `decisions/` e `adr/` il cui nome non inizia con un numero di ADR non
@@ -44,7 +44,7 @@ decisioni, senza avvisi.
 
 ## Requisito 2.3 - L'applicazione mostra gli attributi degli ADR
 - **Priorità:** media
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 L'applicazione legge il blocco di attributi di ogni ADR ([format.md](../format.md), sezione 4.2) con le stesse regole
 del Requisito 1.2 per lo stato e per gli attributi con altri nomi.

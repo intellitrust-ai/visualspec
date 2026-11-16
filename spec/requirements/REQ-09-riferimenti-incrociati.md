@@ -35,7 +35,7 @@ i riferimenti nel testo sono citazioni senza tipo.
 
 ## Requisito 9.3 - I riferimenti non risolti sono segnalati
 - **Priorità:** media
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 Un riferimento a un elemento che non esiste (requisito, ADR o decisione) non genera un collegamento verso un nodo
 inesistente: viene segnalato come avviso (Requisito 14) e mostrato come tale nel dettaglio dell'elemento che lo

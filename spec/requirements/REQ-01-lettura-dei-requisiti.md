@@ -1,6 +1,6 @@
 # Requisito 1 - L'applicazione è in grado di leggere e visualizzare graficamente un documento dei requisiti
 - **Priorità:** alta
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 L'applicazione deve essere in grado di leggere e individuare la struttura di un documento dei requisiti scritto in
 linguaggio naturale (come esemplificato nella proposal) e deve essere in grado di visualizzare graficamente
@@ -12,7 +12,7 @@ definito in [format.md](../format.md), sezioni 1, 2 e 3.
 
 ## Requisito 1.1 - L'applicazione riconosce la struttura dei documenti dei requisiti
 - **Priorità:** alta
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 L'applicazione individua i requisiti secondo [format.md](../format.md), sezioni 3.1, 3.2 e 3.6.
 - Nel file unico `requirements.md`, il preambolo viene mostrato come descrizione del documento e non genera nodi, e
@@ -28,7 +28,7 @@ L'applicazione individua i requisiti secondo [format.md](../format.md), sezioni 
 
 ## Requisito 1.2 - L'applicazione mostra gli attributi dei requisiti
 - **Priorità:** alta
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 L'applicazione legge il blocco di attributi di ogni requisito ([format.md](../format.md), sezioni 2.2 e 3.3).
 - Priorità e stato vengono riconosciuti ignorando emoji e formattazione, ma sono mostrati così come sono scritti.
@@ -39,7 +39,7 @@ L'applicazione legge il blocco di attributi di ogni requisito ([format.md](../fo
 
 ## Requisito 1.3 - L'applicazione usa l'identificatore e la gerarchia dei requisiti
 - **Priorità:** alta
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 L'applicazione usa l'identificatore `Req-N` ([format.md](../format.md), sezione 3.4) per i riferimenti
 (Requisito 9) e per ricordare il layout (Requisito 5.1), e ricava dalla numerazione la gerarchia dei requisiti
