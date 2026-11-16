@@ -249,7 +249,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "citations": [],
     "id": "Req-5.1",
-    "line": 15,
+    "line": 17,
     "parent": "Req-5",
     "status": "implementato",
     "title": "Il layout salvato resiste all'evoluzione dei documenti",
@@ -527,7 +527,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "Req-14",
     ],
     "id": "ADR-001/D4",
-    "line": 120,
+    "line": 122,
     "title": "Le annotazioni di elementi che non esistono più vengono conservate",
   },
   {

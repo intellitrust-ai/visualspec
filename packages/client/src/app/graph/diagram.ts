@@ -53,6 +53,8 @@ export interface DiagramEvents {
   mode(mode: LayoutMode): void;
   /** Il collegamento selezionato per modificarne la forma, o nessuno (Requisito 5). */
   link(selection: LinkSelection | null): void;
+  /** C'è una modifica del layout in attesa di essere inviata: una sola volta, finché non parte (`layout`). */
+  unsaved(): void;
 }
 
 /**
@@ -96,6 +98,11 @@ const MAX_SCALE = 3;
 const ARROW = 'M 9 -4.5 0 0 9 4.5 z';
 /** Attesa dopo l'ultima modifica prima di inviarla: le modifiche ravvicinate vanno insieme (ADR-001 D3). */
 const SAVE_DELAY = 300;
+/**
+ * Attesa per l'inquadratura, più lunga: chi sposta e ingrandisce la vista fa molti gesti di fila, e ognuno cambierebbe
+ * il file (ADR-001 D3).
+ */
+const FRAME_SAVE_DELAY = 1500;
 const MANHATTAN = { name: 'manhattan', args: { padding: 12, maxAllowedDirectionChange: 90 } };
 
 export class Diagram {
@@ -671,8 +678,15 @@ export class Diagram {
   }
 
   private scheduleSave(): void {
+    if (this.saveTimer === undefined) this.events.unsaved();
     clearTimeout(this.saveTimer);
-    this.saveTimer = setTimeout(() => this.flush(), SAVE_DELAY);
+    const delay = this.dirtyNodes.size || this.dirtyLinks.size ? SAVE_DELAY : FRAME_SAVE_DELAY;
+    this.saveTimer = setTimeout(() => this.flush(), delay);
+  }
+
+  /** Se ci sono modifiche raccolte e non ancora inviate. */
+  pending(): boolean {
+    return this.saveTimer !== undefined;
   }
 
   /** La forma di un collegamento disegnato, nel formato di ADR-001 D2. */

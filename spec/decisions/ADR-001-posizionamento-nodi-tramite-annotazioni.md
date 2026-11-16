@@ -115,7 +115,9 @@ decimali, lo zoom a due decimali. Le impostazioni della vista sono scritte nell'
 `origin`. Così salvare lo stesso layout produce sempre lo stesso file. Le
 righe che l'applicazione non interpreta (D4) e quelle che non iniziano con `%%` restano in fondo al file, nell'ordine
 in cui erano; le righe ripetute (D2) si tolgono. Il salvataggio avviene dopo ogni modifica del layout, raggruppando le
-modifiche ravvicinate.
+modifiche ravvicinate: poco dopo l'ultima modifica di nodi e collegamenti, e dopo un secondo e mezzo senza gesti per
+l'inquadratura, perché chi sposta e ingrandisce la vista fa molti gesti di fila. Le modifiche in attesa si salvano
+comunque quando si passa a un'altra vista.
 
 ### D4. Le annotazioni di elementi che non esistono più vengono conservate
 

@@ -56,6 +56,9 @@ import { canvasMeasure } from './notation';
       </div>
     }
     <div class="tools">
+      <span class="save-state" role="status" data-testid="save-state">{{
+        saveState() === 'saving' ? t().graph.saving : saveState() === 'saved' ? t().graph.saved : ''
+      }}</span>
       @if (orphans() > 0) {
         <button
           hlmBtn
@@ -141,6 +144,16 @@ import { canvasMeasure } from './notation';
       border: 1px solid var(--border);
       border-radius: 6px;
     }
+    .save-state {
+      align-self: center;
+      padding: 0 0.5rem;
+      font-size: 0.75rem;
+      color: var(--muted-foreground);
+      white-space: nowrap;
+    }
+    .save-state:empty {
+      display: none;
+    }
     .modes {
       display: flex;
       align-items: center;
@@ -180,6 +193,13 @@ export class GraphView {
   protected readonly layoutError = signal(false);
   /** Il motivo dell'ultimo salvataggio non riuscito; si toglie al primo che riesce. */
   protected readonly saveError = signal<string | null>(null);
+  /**
+   * Lo stato del salvataggio del layout (Requisito 5): `saving` dalla prima modifica finché il server non l'ha scritta,
+   * `saved` per qualche secondo dopo.
+   */
+  protected readonly saveState = signal<'idle' | 'saving' | 'saved'>('idle');
+  private saving = 0;
+  private savedTimer: ReturnType<typeof setTimeout> | undefined;
   /** Il modo del layout della vista disegnata; `null` finché non è disegnata. */
   protected readonly mode = signal<LayoutMode | null>(null);
   protected readonly modes: readonly LayoutMode[] = ['manual', 'up', 'right', 'down'];
@@ -221,7 +241,10 @@ export class GraphView {
       });
     });
     afterRenderEffect(() => this.create().mark(this.matches()));
-    inject(DestroyRef).onDestroy(() => this.diagram?.destroy());
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(this.savedTimer);
+      this.diagram?.destroy();
+    });
   }
 
   /** Seleziona un nodo, o nessuno (es. chiudendo il pannello di dettaglio). */
@@ -239,6 +262,10 @@ export class GraphView {
         layout: (change) => this.save(change),
         mode: (mode) => this.mode.set(mode),
         link: (selection) => this.link.set(selection),
+        unsaved: () => {
+          clearTimeout(this.savedTimer);
+          this.saveState.set('saving');
+        },
       },
       canvasMeasure(),
     ));
@@ -250,10 +277,27 @@ export class GraphView {
   }
 
   private save(change: LayoutChange): void {
+    this.saving++;
+    clearTimeout(this.savedTimer);
+    this.saveState.set('saving');
     this.store.save(change).then(
-      () => this.saveError.set(null),
-      (e: unknown) => this.saveError.set(errorReason(e)),
+      () => {
+        this.saveError.set(null);
+        this.saved(true);
+      },
+      (e: unknown) => {
+        this.saveError.set(errorReason(e));
+        this.saved(false);
+      },
     );
+  }
+
+  /** Una richiesta è finita: se non ne restano altre né modifiche in attesa, si mostra "salvato" per un po'. */
+  private saved(ok: boolean): void {
+    this.saving--;
+    if (this.saving > 0 || this.diagram?.pending()) return;
+    this.saveState.set(ok ? 'saved' : 'idle');
+    if (ok) this.savedTimer = setTimeout(() => this.saveState.set('idle'), SAVED_VISIBLE);
   }
 
   protected setRoute(route: LinkRoute): void {
@@ -275,6 +319,8 @@ export class GraphView {
     const view = this.shown;
     if (!diagram || !view) return;
     diagram.unfix(direction);
+    // Le modifiche in attesa si sono perse con il layout: non c'è più nulla da salvare.
+    if (!this.saving) this.saveState.set('idle');
     try {
       // La direzione predefinita non si scrive nel file (ADR-001 D2).
       await this.store.reset(
@@ -314,6 +360,9 @@ export class GraphView {
     this.diagram?.fit();
   }
 }
+
+/** Per quanto resta l'indicazione "salvato". */
+const SAVED_VISIBLE = 2000;
 
 const relabel = (viewport: Viewport, focus: string | null): ShowOptions => ({
   viewport,

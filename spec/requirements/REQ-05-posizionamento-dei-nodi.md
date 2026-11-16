@@ -9,6 +9,8 @@ punto di ancoraggio.
 Il layout è ricordato separatamente per ogni vista: la vista d'insieme e la vista di ogni documento.
 Per ogni vista si ricorda anche l'inquadratura, cioè lo zoom e la parte del diagramma mostrata, come l'utente l'ha
 lasciata: tornando sulla vista, dall'elenco dei file o da un nodo esterno, la si ritrova uguale.
+Le modifiche si salvano da sole; l'utente vede quando sono in salvataggio, quando sono salvate e se il salvataggio
+non è riuscito.
 
 ---
 

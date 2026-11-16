@@ -136,6 +136,8 @@ export interface Messages {
     orthogonal: string;
     linkHint: string;
     saveFailed(reason: string): string;
+    saving: string;
+    saved: string;
   };
   picker: {
     title: string;
@@ -303,6 +305,8 @@ const IT: Messages = {
     linkHint:
       'Trascina gli snodi o le estremità; clic sulla linea per aggiungere uno snodo, doppio clic per toglierlo',
     saveFailed: (reason) => `Layout non salvato: ${reason}`,
+    saving: 'Salvataggio…',
+    saved: 'Salvato',
   },
   picker: {
     title: 'Scegli la cartella del progetto',
@@ -506,6 +510,8 @@ const EN: Messages = {
     orthogonal: 'Orthogonal',
     linkHint: 'Drag the bends or the ends; click the line to add a bend, double-click to remove it',
     saveFailed: (reason) => `Layout not saved: ${reason}`,
+    saving: 'Saving…',
+    saved: 'Saved',
   },
   picker: {
     title: 'Choose the project folder',

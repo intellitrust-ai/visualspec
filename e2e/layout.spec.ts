@@ -256,6 +256,12 @@ test("l'inquadratura di una vista si salva e si ritrova, anche arrivando da un n
   await start();
   await open(page);
   await page.getByRole('button', { name: 'Riduci' }).click();
+  // L'inquadratura si salva dopo una pausa, e l'utente vede lo stato del salvataggio (Requisito 5).
+  const state = page.getByTestId('save-state');
+  await expect(state).toHaveText('Salvataggio…');
+  expect(existsSync(layoutFile())).toBe(false);
+  await expect(state).toHaveText('Salvato');
+  await expect(state).toHaveText('');
   await expect
     .poll(() => existsSync(layoutFile()) && readFileSync(layoutFile(), 'utf8'))
     .toMatch(
