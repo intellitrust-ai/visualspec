@@ -35,6 +35,8 @@ const CODE_TIMEOUT = 1000;
  * Dopo `loaded`, per quanto tempo un `change` con un testo diverso da quello caricato non è dell'utente: archyne, appena
  * aperto, manda in ritardo (circa 700 ms dall'avvio) il suo diagramma di esempio e torna a mostrarlo, anche se nel
  * frattempo ha caricato il nostro. Succede quando archyne è già nella cache del browser e il `load` arriva presto.
+ * Provvisorio: il difetto è corretto nel fork di archyne; con quella versione questa protezione (`SETTLE`, `accepts`,
+ * `data-settled`) si toglie (ADR-004 D6).
  */
 const SETTLE = 1500;
 /** Quante volte, nell'attesa, si rimanda il testo ad archyne prima di arrendersi (e di non salvare nulla). */

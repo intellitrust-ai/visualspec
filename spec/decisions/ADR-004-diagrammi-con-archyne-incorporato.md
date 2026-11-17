@@ -112,6 +112,15 @@ L'editor e `archyne-render` sono i pacchetti `archyne` e `archyne-render` del pr
   disegnare: la vista documento li disegna con Mermaid (D5). Il supporto SysML esiste in un fork del PO
   (`intellitrust-ai/archyne`); se servirà prima che entri nel progetto originale, si potrà passare a quel fork
   cambiando solo le dipendenze.
+- Nella versione in uso archyne, appena aperto, può tornare al suo diagramma di esempio dopo aver caricato quello
+  inviato con `load`, e lo invia con `change` come se fosse una modifica dell'utente. Succede quando archyne è già
+  nella cache del browser e il diagramma caricato ha le posizioni salvate. Per non scriverlo nel file, l'editor dei
+  diagrammi ignora i `change` che arrivano prima di `loaded`. Per 1,5 secondi dopo `loaded`, poi, tratta un testo
+  diverso da quello caricato come un ritorno all'esempio: lo rimanda con `load` e non lo salva (`SETTLE` in
+  `diagram-editor.ts`, con l'attributo `data-settled` che i test end-to-end aspettano). Il difetto è corretto nel
+  fork del PO (`applyCode` e il bridge di `embed.ts`). Quando VisualSpec userà una versione con la correzione, la
+  protezione si toglie insieme al test end-to-end che la verifica ("archyne che torna al suo diagramma di esempio")
+  e all'attesa di `data-settled` nei test.
 
 ## Conseguenze
 
