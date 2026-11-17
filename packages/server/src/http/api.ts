@@ -89,6 +89,9 @@ export async function handleApi(
       const request = (state.openRequest = (state.openRequest ?? 0) + 1);
       let project: Project;
       try {
+        // Le modifiche in attesa del progetto aperto finiscono sul disco prima di leggere: riaprendo la stessa
+        // cartella si legge il file aggiornato, e una scrittura in ritardo non sostituisce lo stato più recente.
+        await Project.flushAll();
         project = await Project.open(body.folder);
       } catch (e) {
         if (e instanceof ProjectError) return fail(res, 400, e.message);
@@ -188,6 +191,8 @@ async function handleLayout(
   const project = state.project;
   if (!project) return fail(res, 409, 'Nessun progetto aperto');
   if (body instanceof Error) return fail(res, 400, body.message);
+  // Un file che esiste ma non si legge non si sovrascrive: il motivo è il codice dell'errore, che il client traduce.
+  if (project.layoutUnreadable !== undefined) return fail(res, 409, project.layoutUnreadable);
 
   let view: string;
   let saved: Promise<void>;

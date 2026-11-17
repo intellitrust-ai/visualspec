@@ -136,6 +136,8 @@ export interface Messages {
     orthogonal: string;
     linkHint: string;
     saveFailed(reason: string): string;
+    /** Il motivo di un salvataggio non riuscito che non è un errore del sistema (`SaveFailure` in `layout-store.ts`). */
+    saveReasons: { offline: string; stale: string; rejected: string; server: string };
     saving: string;
     saved: string;
   };
@@ -305,6 +307,12 @@ const IT: Messages = {
     linkHint:
       'Trascina gli snodi o le estremità; clic sulla linea per aggiungere uno snodo, doppio clic per toglierlo',
     saveFailed: (reason) => `Layout non salvato: ${reason}`,
+    saveReasons: {
+      offline: 'il server non risponde',
+      stale: 'la vista o il progetto non sono più aperti sul server',
+      rejected: 'il server ha rifiutato la richiesta',
+      server: 'errore del server',
+    },
     saving: 'Salvataggio…',
     saved: 'Salvato',
   },
@@ -510,6 +518,12 @@ const EN: Messages = {
     orthogonal: 'Orthogonal',
     linkHint: 'Drag the bends or the ends; click the line to add a bend, double-click to remove it',
     saveFailed: (reason) => `Layout not saved: ${reason}`,
+    saveReasons: {
+      offline: 'the server does not respond',
+      stale: 'the view or the project is no longer open on the server',
+      rejected: 'the server rejected the request',
+      server: 'server error',
+    },
     saving: 'Saving…',
     saved: 'Saved',
   },

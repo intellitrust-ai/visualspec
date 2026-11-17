@@ -25,7 +25,20 @@ export class Project {
     readonly resolved: ResolvedProject,
     /** Il layout salvato (ADR-001), modificato in memoria subito e scritto sul disco poco dopo. */
     private layoutFile: LayoutFile,
+    /**
+     * Il motivo per cui `visualspec.layout` esiste ma non si è potuto leggere (es. `EACCES`): il layout resta in sola
+     * lettura, perché scriverlo sostituirebbe il file dell'utente con le sole modifiche di questa sessione.
+     */
+    readonly layoutUnreadable?: string,
   ) {}
+
+  /** I progetti con scritture del layout in attesa o in corso, anche se nel frattempo se n'è aperto un altro. */
+  private static readonly unsaved = new Set<Project>();
+
+  /** Scrive le modifiche del layout in attesa di tutti i progetti: prima di chiudere, o di aprire un progetto. */
+  static async flushAll(): Promise<void> {
+    await Promise.all([...Project.unsaved].map((p) => p.flush()));
+  }
 
   get layout(): LayoutFile {
     return this.layoutFile;
@@ -48,11 +61,23 @@ export class Project {
     );
     const texts = new Map(files.flatMap((f) => (f.text !== undefined ? [[f.path, f.text]] : [])));
     const resolved = resolveProject(readProject(files));
-    const layoutPath = layoutPathOf(resolved.read.specRoot);
-    const listedLayout = listed.find((f) => f.path === layoutPath);
-    const layoutText = listedLayout ? (await readText(listedLayout)).text : undefined;
+    // Il file si riconosce senza badare alle maiuscole, come nel nucleo: su un disco che non le distingue, un file
+    // `VisualSpec.layout` non trovato verrebbe sostituito dal primo salvataggio.
+    const expected = layoutPathOf(resolved.read.specRoot).toLowerCase();
+    const listedLayout = listed.find((f) => f.path.toLowerCase() === expected);
+    const layoutPath = listedLayout?.path ?? layoutPathOf(resolved.read.specRoot);
+    const read = listedLayout && (await readText(listedLayout));
+    if (read?.unreadable !== undefined) {
+      const layout = emptyLayout(layoutPath);
+      layout.warnings.push({
+        kind: 'file-non-leggibile',
+        params: { reason: read.unreadable },
+        path: layoutPath,
+      });
+      return new Project(path, texts, resolved, layout, read.unreadable);
+    }
     const layout =
-      layoutText === undefined ? emptyLayout(layoutPath) : parseLayout(layoutText, layoutPath);
+      read?.text === undefined ? emptyLayout(layoutPath) : parseLayout(read.text, layoutPath);
     return new Project(path, texts, resolved, layout);
   }
 
@@ -69,6 +94,8 @@ export class Project {
    * avviene poco dopo, una sola per le modifiche ravvicinate, e la promessa si risolve quando il file è scritto.
    */
   changeLayout<T>(change: (layout: LayoutFile) => T): { result: T; saved: Promise<void> } {
+    if (this.layoutUnreadable !== undefined) throw new LayoutUnreadableError(this.layoutUnreadable);
+    Project.unsaved.add(this);
     const result = change(this.layoutFile);
     // Rileggendo il testo scritto, gli avvisi tornano sulle righe giuste e le voci ripetute spariscono.
     this.layoutFile = parseLayout(serializeLayout(this.layoutFile), this.layoutFile.path);
@@ -88,6 +115,11 @@ export class Project {
       const text = serializeLayout(this.layoutFile);
       const write = this.writing.catch(() => {}).then(() => this.write(text));
       this.writing = write;
+      void write
+        .catch(() => {})
+        .then(() => {
+          if (!this.pending && this.writing === write) Project.unsaved.delete(this);
+        });
       return write;
     });
   }
@@ -147,3 +179,10 @@ async function mapLimited<T, R>(
 
 /** Un errore da mostrare all'utente, non un errore interno. */
 export class ProjectError extends Error {}
+
+/** Il layout non si può modificare: il file esiste ma non si è potuto leggere; `code` è il motivo (es. `EACCES`). */
+export class LayoutUnreadableError extends Error {
+  constructor(readonly code: string) {
+    super(`visualspec.layout non leggibile: ${code}`);
+  }
+}

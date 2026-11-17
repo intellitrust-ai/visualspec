@@ -46,11 +46,19 @@ export class LayoutStore {
   }
 }
 
-/** Il motivo di un errore del server, da mostrare. */
-export function errorReason(e: unknown): string {
-  if (e instanceof HttpErrorResponse) {
-    const body = e.error as Partial<ErrorResponse> | null;
-    return body?.error ?? e.message;
-  }
-  return e instanceof Error ? e.message : String(e);
+/**
+ * Il motivo di un salvataggio non riuscito: il codice di un errore del sistema (es. `EACCES`), che il client traduce
+ * come negli avvisi, oppure una categoria. I messaggi del server sono in italiano e non si mostrano (Requisito 18).
+ */
+export type SaveFailure = 'offline' | 'stale' | 'rejected' | 'server' | (string & {});
+
+export function errorReason(e: unknown): SaveFailure {
+  if (!(e instanceof HttpErrorResponse)) return 'server';
+  const code = (e.error as Partial<ErrorResponse> | null)?.error;
+  if (typeof code === 'string' && /^E[A-Z]+$/.test(code)) return code;
+  if (e.status === 0) return 'offline';
+  // La vista o il progetto non ci sono più sul server.
+  if (e.status === 404 || e.status === 409) return 'stale';
+  if (e.status >= 400 && e.status < 500) return 'rejected';
+  return 'server';
 }

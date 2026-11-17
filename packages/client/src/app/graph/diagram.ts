@@ -339,17 +339,34 @@ export class Diagram {
 
   /**
    * La vista torna automatica nella direzione indicata (Requisito 5.1; ADR-007 D2): si dimenticano il layout salvato
-   * e le modifiche non ancora inviate. Il chiamante la ridisegna con `show`, senza layout.
+   * e le modifiche non ancora inviate. Il chiamante la ridisegna con `show`, senza layout; se il server rifiuta, chiama
+   * la funzione restituita, che rimette il layout salvato.
    */
-  unfix(direction: Direction): void {
+  unfix(direction: Direction): () => void {
     clearTimeout(this.saveTimer);
+    this.saveTimer = undefined;
     this.dirtyNodes.clear();
     this.dirtyLinks.clear();
+    const before = {
+      fixedView: this.fixedView,
+      saved: this.saved,
+      savedFrame: this.savedFrame,
+      direction: this.direction,
+    };
     this.fixedView = false;
     this.saved = undefined;
     this.savedFrame = undefined;
     this.dirtyFrame = false;
     this.direction = direction;
+    // Se il server non riporta la vista automatica, si torna allo stato salvato: client e server restano d'accordo.
+    return () => {
+      ({
+        fixedView: this.fixedView,
+        saved: this.saved,
+        savedFrame: this.savedFrame,
+        direction: this.direction,
+      } = before);
+    };
   }
 
   /** Il layout manuale (ADR-007 D2): una vista automatica viene fissata così come è disegnata, come alla prima modifica. */

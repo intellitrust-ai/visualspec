@@ -23,7 +23,7 @@ import {
 } from './diagram';
 import { defaultDirection, type Direction } from './layout';
 import { LAYOUT_ENGINE } from './layout-engine';
-import { LayoutStore, errorReason } from './layout-store';
+import { LayoutStore, errorReason, type SaveFailure } from './layout-store';
 import { canvasMeasure } from './notation';
 
 /**
@@ -113,7 +113,7 @@ import { canvasMeasure } from './notation';
       <div hlmAlert variant="destructive" class="error">{{ t().graph.layoutFailed }}</div>
     } @else if (saveError(); as reason) {
       <div hlmAlert variant="destructive" class="error" role="alert">
-        {{ t().graph.saveFailed(t().warnings.reasons[reason] ?? reason) }}
+        {{ t().graph.saveFailed(reasonText(reason)) }}
       </div>
     }
   `,
@@ -300,6 +300,14 @@ export class GraphView {
     if (ok) this.savedTimer = setTimeout(() => this.saveState.set('idle'), SAVED_VISIBLE);
   }
 
+  /** Il motivo di un salvataggio non riuscito, nella lingua dell'interfaccia. */
+  protected reasonText(reason: SaveFailure): string {
+    const t = this.t();
+    return reason in t.graph.saveReasons
+      ? t.graph.saveReasons[reason as keyof typeof t.graph.saveReasons]
+      : (t.warnings.reasons[reason] ?? reason);
+  }
+
   protected setRoute(route: LinkRoute): void {
     this.diagram?.setRoute(route);
   }
@@ -318,8 +326,9 @@ export class GraphView {
     const diagram = this.diagram;
     const view = this.shown;
     if (!diagram || !view) return;
-    diagram.unfix(direction);
-    // Le modifiche in attesa si sono perse con il layout: non c'è più nulla da salvare.
+    // Le modifiche in attesa partono prima del ripristino: se il server lo rifiuta, il file ha ciò che si vede.
+    diagram.flush();
+    const restore = diagram.unfix(direction);
     if (!this.saving) this.saveState.set('idle');
     try {
       // La direzione predefinita non si scrive nel file (ADR-001 D2).
@@ -329,6 +338,8 @@ export class GraphView {
       );
       this.saveError.set(null);
     } catch (e) {
+      // La vista resta com'era sul server: fissata, o automatica nella direzione di prima; il modo non è cambiato.
+      if (this.diagram === diagram && this.shown === view) restore();
       this.saveError.set(errorReason(e));
       return;
     }

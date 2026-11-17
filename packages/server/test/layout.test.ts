@@ -5,7 +5,7 @@ import type { FilesResponse, LayoutResponse, OrphansResponse, View } from '@visu
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AppState } from '../src/http/api';
 import { startServer } from '../src/http/server';
-import { Project } from '../src/project/project';
+import { LayoutUnreadableError, Project } from '../src/project/project';
 import { call, tempFolder } from './helpers';
 
 const TOKEN = 'token-layout';
@@ -221,5 +221,62 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
         updateView(l, 'requirements', { nodes: { 'Req-1': { x: 0, y: 0 } } }),
       ).saved,
     ).rejects.toThrow();
+  });
+
+  it('un file che esiste ma non si legge non viene sovrascritto', async () => {
+    if (process.getuid?.() === 0) return; // root legge anche i file senza permessi
+    const locked = tempFolder({
+      'spec/requirements.md': '# R\n\n## Requisito 1 - A\n',
+      'spec/visualspec.layout': '%% visualspec:layout v1\n%% all node Req-1 {"x":1,"y":1}\n',
+    });
+    const file = join(locked, 'spec/visualspec.layout');
+    const { chmodSync } = await import('node:fs');
+    chmodSync(file, 0o000);
+    try {
+      const project = await Project.open(locked);
+      expect(project.layoutUnreadable).toBe('EACCES');
+      expect(project.layout.warnings.map((w) => [w.kind, w.params, w.path])).toEqual([
+        ['file-non-leggibile', { reason: 'EACCES' }, 'spec/visualspec.layout'],
+      ]);
+      const { updateView } = await import('@visualspec/core');
+      expect(() =>
+        project.changeLayout((l) =>
+          updateView(l, 'requirements', { nodes: { 'Req-1': { x: 0, y: 0 } } }),
+        ),
+      ).toThrow(LayoutUnreadableError);
+    } finally {
+      chmodSync(file, 0o644);
+    }
+    expect(readFileSync(file, 'utf8')).toContain('%% all node Req-1 {"x":1,"y":1}');
+  });
+
+  it('riconosce il file senza badare alle maiuscole e scrive in quello', async () => {
+    const mixed = tempFolder({
+      'spec/requirements.md': '# R\n\n## Requisito 1 - A\n',
+      'spec/VisualSpec.layout': '%% visualspec:layout v1\n%% all node Req-1 {"x":1,"y":1}\n',
+    });
+    const project = await Project.open(mixed);
+    expect(project.layout.path).toBe('spec/VisualSpec.layout');
+    expect(project.layout.views.get('all')?.nodes.get('Req-1')).toEqual({ x: 1, y: 1 });
+    const { updateView } = await import('@visualspec/core');
+    await project.changeLayout((l) =>
+      updateView(l, 'requirements', { nodes: { 'Req-1': { x: 0, y: 0 } } }),
+    ).saved;
+    const text = readFileSync(join(mixed, 'spec/VisualSpec.layout'), 'utf8');
+    expect(text).toContain('%% all node Req-1 {"x":1,"y":1}');
+    expect(text).toContain('%% requirements node Req-1 {"x":0,"y":0}');
+  });
+
+  it('scrive le modifiche in attesa di tutti i progetti, anche di uno non più aperto', async () => {
+    const first = tempFolder({ 'spec/requirements.md': '# R\n\n## Requisito 1 - A\n' });
+    const project = await Project.open(first);
+    const { updateView } = await import('@visualspec/core');
+    void project.changeLayout((l) =>
+      updateView(l, 'requirements', { nodes: { 'Req-1': { x: 3, y: 4 } } }),
+    ).saved;
+    await Project.flushAll();
+    expect(readFileSync(join(first, 'spec/visualspec.layout'), 'utf8')).toContain(
+      'Req-1 {"x":3,"y":4}',
+    );
   });
 });
