@@ -39,6 +39,14 @@ export class LayoutStore {
     return this.enqueue(() => this.http.post<OrphansResponse>('/api/layout/orphans', null));
   }
 
+  /** Si risolve quando le richieste già partite sono finite, riuscite o no. */
+  idle(): Promise<void> {
+    return this.queue.then(
+      () => {},
+      () => {},
+    );
+  }
+
   private enqueue<T>(request: () => ReturnType<HttpClient['get']>): Promise<T> {
     const next = this.queue.catch(() => {}).then(() => firstValueFrom(request()) as Promise<T>);
     this.queue = next;

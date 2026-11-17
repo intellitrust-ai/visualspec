@@ -285,3 +285,30 @@ test("l'inquadratura di una vista si salva e si ritrova, anche arrivando da un n
   await open(page);
   await expect.poll(async () => same(await transform(page), left)).toBe(true);
 });
+
+test('si cambia progetto: le modifiche in attesa vengono scritte e si apre un altro progetto (Requisito 7)', async ({
+  page,
+}) => {
+  // Due progetti nella stessa cartella: il selettore riparte da lì.
+  await stop();
+  const base = mkdtempSync(join(tmpdir(), 'visualspec-progetti-'));
+  cpSync('e2e/layout', join(base, 'primo'), { recursive: true });
+  cpSync('e2e/avvisi', join(base, 'secondo'), { recursive: true });
+  folder = join(base, 'primo');
+  await start();
+
+  await open(page);
+  await drag(page, 'Req-2', 150, 60);
+  // Subito, prima che scada l'attesa del salvataggio.
+  await page.getByRole('button', { name: 'Cambia progetto' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Scegli la cartella del progetto' }),
+  ).toBeVisible();
+  expect(readFileSync(layoutFile(), 'utf8')).toContain('%% requirements node Req-2 ');
+  expect(page.url()).not.toContain('view=');
+
+  await page.getByRole('button', { name: 'secondo' }).click();
+  await page.getByRole('button', { name: 'Apri questa cartella' }).click();
+  await expect(page.locator('.project')).toHaveText('secondo');
+  await expect(graph(page)).toHaveAttribute('data-ready', 'true');
+});

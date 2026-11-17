@@ -1,5 +1,13 @@
 import { HttpClient, httpResource, type HttpResourceRef } from '@angular/common/http';
-import { Component, computed, effect, inject, linkedSignal, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import type {
   ElementDetail,
   FilesResponse,
@@ -25,6 +33,7 @@ import { documentOf, fileTree, nodeForPlace } from './files/file-tree';
 import { FilterPanel } from './filters/filter-panel';
 import { ViewFilters, filterParams } from './filters/filters';
 import { GraphView } from './graph/graph-view';
+import { LayoutStore } from './graph/layout-store';
 import { I18n, LANGS, type Lang } from './i18n';
 import type { ShowOptions } from './graph/diagram';
 import {
@@ -346,4 +355,42 @@ export class App {
   protected projectOpened(): void {
     this.project.reload();
   }
+
+  private readonly layoutStore = inject(LayoutStore);
+  protected readonly closing = signal(false);
+  /** Dove parte il selettore dopo aver chiuso un progetto: la cartella che lo contiene. */
+  protected readonly pickerStart = signal<string | undefined>(undefined);
+
+  /**
+   * Chiude il progetto e torna al selettore della cartella, per aprirne un altro (Requisito 7; ADR-002 D2). Prima si
+   * inviano le modifiche del layout ancora in attesa, che dopo la chiusura il server rifiuterebbe.
+   */
+  protected async closeProject(): Promise<void> {
+    const folder = this.info()?.folder;
+    this.closing.set(true);
+    try {
+      this.graph()?.flushLayout();
+      await this.layoutStore.idle();
+      const closed = await firstValueFrom(this.http.delete<ProjectInfo>('/api/project'));
+      // Il progetto chiuso sparisce subito, con l'elenco dei file: la vista iniziale non torna nell'indirizzo.
+      this.pickerStart.set(folder ? parentFolder(folder) : undefined);
+      this.project.set(closed);
+      this.nav.clear();
+    } catch {
+      // Se la chiusura non riesce, lo stato vero lo dice il server.
+      this.project.reload();
+    } finally {
+      this.closing.set(false);
+    }
+  }
+}
+
+/** La cartella che contiene `folder`, con i separatori di POSIX o di Windows; nessuna per la radice. */
+export function parentFolder(folder: string): string | undefined {
+  const trimmed = folder.replace(/[\\/]+$/, '');
+  const i = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'));
+  if (i < 0) return undefined;
+  const parent = trimmed.slice(0, i);
+  // `/progetto` → `/`, `C:\progetto` → `C:\`.
+  return parent === '' || /^[A-Za-z]:$/.test(parent) ? trimmed.slice(0, i + 1) : parent;
 }

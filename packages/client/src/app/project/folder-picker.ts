@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, computed, inject, output, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import type {
   ErrorResponse,
   FolderListing,
@@ -11,7 +11,10 @@ import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmSpinner } from '@spartan-ng/helm/spinner';
 import { I18n } from '../i18n';
 
-/** Il selettore della cartella del progetto, quando il comando è avviato senza cartella (ADR-002 D2). */
+/**
+ * Il selettore della cartella del progetto, quando il comando è avviato senza cartella o dopo aver chiuso un progetto
+ * (ADR-002 D2; Requisito 7).
+ */
 @Component({
   selector: 'app-folder-picker',
   imports: [HlmAlert, HlmButton, HlmSpinner],
@@ -114,7 +117,9 @@ export class FolderPicker {
   readonly opened = output<ProjectInfo>();
   protected readonly t = inject(I18n).t;
 
-  protected readonly path = signal<string | undefined>(undefined);
+  /** La cartella da cui partire; senza, quella in cui è stato avviato il comando. */
+  readonly start = input<string | undefined>(undefined);
+  protected readonly path = linkedSignal(() => this.start());
   protected readonly listing = httpResource<FolderListing>(() => {
     const path = this.path();
     return { url: '/api/folders', ...(path ? { params: { path } } : {}) };

@@ -31,6 +31,9 @@ export interface NotationText {
 
 export interface Messages {
   langName: string;
+  /** Chiude il progetto e torna al selettore della cartella (Requisito 7). */
+  changeProject: string;
+  changeProjectHint: string;
   serverUnreachable: string;
   serverNotResponding: string;
   back: string;
@@ -156,6 +159,8 @@ export interface Messages {
 const IT: Messages = {
   langName: 'Italiano',
   serverUnreachable: 'server non raggiungibile',
+  changeProject: 'Cambia progetto',
+  changeProjectHint: 'Chiude questo progetto e torna alla scelta della cartella',
   serverNotResponding: 'Il server non risponde',
   back: '← Indietro',
   overviewContent: "Contenuto della vista d'insieme",
@@ -369,6 +374,8 @@ const PRIORITY_EN: Record<Priority, string> = { alta: 'high', media: 'medium', b
 const EN: Messages = {
   langName: 'English',
   serverUnreachable: 'server unreachable',
+  changeProject: 'Change project',
+  changeProjectHint: 'Closes this project and goes back to choosing the folder',
   serverNotResponding: 'The server is not responding',
   back: '← Back',
   overviewContent: 'Overview content',

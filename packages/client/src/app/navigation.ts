@@ -123,6 +123,18 @@ export class Navigation {
     this.place.set(place);
   }
 
+  /** Dimentica il luogo attuale, ad esempio chiudendo il progetto: il prossimo progetto parte dalla sua vista iniziale. */
+  clear(): void {
+    this.history.replaceState(
+      { depth: 0 } satisfies HistoryState,
+      '',
+      this.window.location.pathname,
+    );
+    this.viewport.set(undefined);
+    this.canGoBack.set(false);
+    this.place.set(undefined);
+  }
+
   back(): void {
     if (this.canGoBack()) this.history.back();
   }

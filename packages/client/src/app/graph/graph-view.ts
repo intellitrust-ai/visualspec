@@ -247,6 +247,11 @@ export class GraphView {
     });
   }
 
+  /** Invia subito le modifiche del layout raccolte e non ancora inviate (es. prima di chiudere il progetto). */
+  flushLayout(): void {
+    this.diagram?.flush();
+  }
+
   /** Seleziona un nodo, o nessuno (es. chiudendo il pannello di dettaglio). */
   select(id: string | null): void {
     this.diagram?.select(id);

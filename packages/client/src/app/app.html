@@ -2,6 +2,16 @@
   <h1>VisualSpec</h1>
   @if (info()?.name; as name) {
     <span class="project" [title]="info()?.folder ?? ''">{{ name }}</span>
+    <button
+      hlmBtn
+      variant="ghost"
+      size="sm"
+      [title]="t().changeProjectHint"
+      [disabled]="closing()"
+      (click)="closeProject()"
+    >
+      {{ t().changeProject }}
+    </button>
   }
   @if (info()?.folder) {
     <app-search-box class="search" (choose)="openResult($event)" />
@@ -36,7 +46,7 @@
 
 @if (info(); as info) {
   @if (!info.folder) {
-    <app-folder-picker (opened)="projectOpened()" />
+    <app-folder-picker [start]="pickerStart()" (opened)="projectOpened()" />
   } @else {
     <div class="body">
       <aside class="files">

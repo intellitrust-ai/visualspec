@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { FilesResponse, HealthResponse, ProjectInfo } from '@visualspec/protocol';
-import { App } from './app';
+import { App, parentFolder } from './app';
 
 const health: HealthResponse = { name: 'visualspec', version: '1.2.3' };
 const project: ProjectInfo = { folder: '/progetto', name: 'progetto', specRoot: 'spec' };
@@ -85,5 +85,16 @@ describe('App', () => {
     await settle();
     expect(text()).toContain('server non raggiungibile');
     expect(text()).toContain('Il server non risponde');
+  });
+});
+
+describe('parentFolder', () => {
+  it('la cartella che contiene il progetto, con i separatori di POSIX o di Windows', () => {
+    expect(parentFolder('/home/me/progetto')).toBe('/home/me');
+    expect(parentFolder('/home/me/progetto/')).toBe('/home/me');
+    expect(parentFolder('/progetto')).toBe('/');
+    expect(parentFolder('C:\\lavoro\\progetto')).toBe('C:\\lavoro');
+    expect(parentFolder('C:\\progetto')).toBe('C:\\');
+    expect(parentFolder('progetto')).toBeUndefined();
   });
 });
