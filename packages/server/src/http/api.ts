@@ -131,7 +131,11 @@ export async function handleApi(
 
   switch (url.pathname) {
     case '/api/files':
-      return sendJson(res, 200, fileList(resolved, project.layout));
+      return sendJson(
+        res,
+        200,
+        fileList(resolved, { warnings: project.layout.warnings, orphans: project.layoutOrphans }),
+      );
     case '/api/view': {
       const id = q.get('id') ?? '';
       const view = projectView(resolved, id, viewOptions(q));

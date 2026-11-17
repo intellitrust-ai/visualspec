@@ -1,5 +1,4 @@
-import type { FileElement, FileEntry, FilesResponse } from '@visualspec/protocol';
-import { layoutOrphans, type LayoutFile } from '../layout';
+import type { FileElement, FileEntry, FilesResponse, Warning } from '@visualspec/protocol';
 import type { Element } from '../read/types';
 import { CITATION, KNOWN_TYPES } from '../resolve/relation-types';
 import type { ResolvedProject } from '../resolve/types';
@@ -9,9 +8,13 @@ import { COLLECTION_VIEWS, viewIds, viewOf } from './views';
  * L'elenco dei file a sinistra (Requisito 4): tutti i documenti markdown e i file di diagramma della cartella delle
  * specifiche, con numero, titolo e stato dei file di requisito, di ADR e di piano, gli ADR di `decisions.md` e gli
  * avvisi di ogni file (Requisito 14). Gli avvisi di `visualspec.layout`, che non è nell'elenco, sono tra quelli del
- * progetto, con il loro percorso.
+ * progetto, con il loro percorso. Il numero delle voci orfane del layout lo calcola chi chiama (`layoutOrphans`), che
+ * può ricordarlo finché layout e progetto non cambiano.
  */
-export function fileList(project: ResolvedProject, layout?: LayoutFile): FilesResponse {
+export function fileList(
+  project: ResolvedProject,
+  layout: { warnings: Warning[]; orphans: number } = { warnings: [], orphans: 0 },
+): FilesResponse {
   const documents = new Map(project.read.documents.map((d) => [d.path, d]));
   const warningsOf = new Map<string, FileEntry['warnings']>();
   for (const w of project.warnings) {
@@ -65,9 +68,9 @@ export function fileList(project: ResolvedProject, layout?: LayoutFile): FilesRe
   return {
     views: viewIds(project).filter((v) => COLLECTION_VIEWS.includes(v)),
     files,
-    warnings: [...(warningsOf.get('') ?? []), ...(layout?.warnings ?? [])],
+    warnings: [...(warningsOf.get('') ?? []), ...layout.warnings],
     relationTypes: relationTypes(project),
-    layoutOrphans: layout ? layoutOrphans(layout, project).length : 0,
+    layoutOrphans: layout.orphans,
   };
 }
 

@@ -2,6 +2,7 @@ import { realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import {
   emptyLayout,
+  layoutOrphans,
   parseLayout,
   readProject,
   resolveProject,
@@ -42,6 +43,17 @@ export class Project {
 
   get layout(): LayoutFile {
     return this.layoutFile;
+  }
+
+  private orphanCount: number | undefined;
+
+  /**
+   * Il numero delle voci orfane del layout (Requisito 5.1; ADR-001 D4). Per contarle si proietta ogni vista salvata,
+   * quindi il numero si calcola quando serve e si ricorda finché il layout non cambia (`changeLayout`); quando il
+   * progetto risolto potrà cambiare (aggiornamento automatico, ADR-008), andrà dimenticato anche allora.
+   */
+  get layoutOrphans(): number {
+    return (this.orphanCount ??= layoutOrphans(this.layoutFile, this.resolved).length);
   }
 
   get name() {
@@ -98,6 +110,7 @@ export class Project {
     Project.unsaved.add(this);
     // La modifica vale solo in memoria: il testo si ricava una volta, alla scrittura, non a ogni richiesta.
     const result = change(this.layoutFile);
+    this.orphanCount = undefined;
     return { result, saved: (this.pending ??= this.scheduleWrite()) };
   }
 

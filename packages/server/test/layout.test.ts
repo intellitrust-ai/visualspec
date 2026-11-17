@@ -301,4 +301,19 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
       ['layout-riga-non-valida', 3],
     ]);
   });
+
+  it('ricorda il numero delle voci orfane finché il layout non cambia', async () => {
+    const folder = tempFolder({
+      'spec/requirements.md': '# R\n\n## Requisito 1 - A\n',
+      'spec/visualspec.layout':
+        '%% visualspec:layout v1\n%% requirements node Req-9 {"x":0,"y":0}\n',
+    });
+    const project = await Project.open(folder);
+    expect(project.layoutOrphans).toBe(1);
+    const { updateView } = await import('@visualspec/core');
+    await project.changeLayout((l) =>
+      updateView(l, 'requirements', { nodes: { 'Req-8': { x: 0, y: 0 } } }),
+    ).saved;
+    expect(project.layoutOrphans).toBe(2);
+  });
 });
