@@ -1,6 +1,7 @@
 import { httpResource } from '@angular/common/http';
-import { Injectable, computed, effect, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import type { SearchResponse, SearchResult } from '@visualspec/protocol';
+import { Live, onNotice } from '../live/live';
 
 /** Attesa dopo l'ultimo tasto prima di cercare. */
 const DEBOUNCE_MS = 200;
@@ -40,6 +41,10 @@ export class Search {
   readonly places = computed(() => matchedPlaces(this.results()));
 
   constructor() {
+    // I documenti sono cambiati sul disco: la ricerca in corso si ripete (ADR-008 D4).
+    onNotice(inject(Live).documents, () => {
+      if (this.searched()) this.resource.reload();
+    });
     effect((onCleanup) => {
       const q = this.query().trim();
       if (!q) {

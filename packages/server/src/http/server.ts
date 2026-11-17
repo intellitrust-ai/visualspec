@@ -3,7 +3,9 @@ import { stat } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, normalize, resolve, sep } from 'node:path';
+import type { Duplex } from 'node:stream';
 import { handleApi, sendJson, type AppState } from './api';
+import { EVENTS_PATH } from './events';
 import { cookieName, cookieToken, hostAllowed, originAllowed, sameToken } from './security';
 
 export interface ServerConfig {
@@ -50,11 +52,32 @@ export async function startServer(
       send(res, 500, 'Errore interno');
     });
   });
+  // Il WebSocket delle notifiche (ADR-008 D3), con gli stessi controlli delle richieste HTTP (ADR-002 D3).
+  server.on('upgrade', (req, socket, head) => {
+    const port = (server.address() as AddressInfo).port;
+    const events = config.state.live?.events;
+    const path = new URL(req.url ?? '/', `http://127.0.0.1:${port}`).pathname;
+    if (!events || path !== EVENTS_PATH) return refuse(socket, 404);
+    // Un browser manda sempre `Origin` con un WebSocket: senza, la connessione non viene da una nostra pagina.
+    const allowed =
+      hostAllowed(req.headers.host, port) &&
+      req.headers.origin !== undefined &&
+      originAllowed(req.headers.origin, port) &&
+      sameToken(cookieToken(req, port), config.token);
+    if (!allowed) return refuse(socket, 403);
+    events.upgrade(req, socket, head);
+  });
   await new Promise<void>((ok, fail) => {
     server.once('error', fail);
     server.listen(port, '127.0.0.1', () => ok());
   });
   return { server, port: (server.address() as AddressInfo).port };
+}
+
+/** Rifiuta una richiesta di WebSocket con una risposta HTTP e chiude la connessione. */
+function refuse(socket: Duplex, status: 403 | 404): void {
+  const text = status === 403 ? 'Forbidden' : 'Not Found';
+  socket.end(`HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
 }
 
 async function handle(

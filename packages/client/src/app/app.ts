@@ -1,4 +1,9 @@
-import { HttpClient, httpResource, type HttpResourceRef } from '@angular/common/http';
+import {
+  HttpClient,
+  HttpErrorResponse,
+  httpResource,
+  type HttpResourceRef,
+} from '@angular/common/http';
 import {
   Component,
   computed,
@@ -6,6 +11,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import type {
@@ -36,6 +42,7 @@ import { ViewFilters, filterParams } from './filters/filters';
 import { GraphView } from './graph/graph-view';
 import { LayoutStore } from './graph/layout-store';
 import { I18n, LANGS, type Lang } from './i18n';
+import { Live, onNotice } from './live/live';
 import type { ShowOptions } from './graph/diagram';
 import {
   ALL_OVERVIEW,
@@ -216,22 +223,90 @@ export class App {
   private readonly graph = viewChild(GraphView);
   private readonly documentView = viewChild(DocumentView);
 
+  private readonly live = inject(Live);
+  /** Cresce quando il layout della vista mostrata è cambiato altrove (ADR-008): la vista grafica usa quello ricevuto. */
+  protected readonly layoutRevision = signal(0);
+  /** Il documento o la vista mostrati non esistono più (ADR-008 D4): lo si dice all'utente. */
+  protected readonly removed = signal<{ kind: 'document' | 'view'; name: string } | null>(null);
+  /**
+   * Il luogo mostrato quando sono arrivati gli ultimi cambiamenti dei documenti: se il suo documento o la sua vista
+   * spariscono, sono stati eliminati. Un luogo che non è mai esistito (un indirizzo sbagliato) mostra invece l'errore.
+   */
+  private noticePlace: Place | undefined;
+
   constructor() {
     // Senza un luogo nell'indirizzo si apre la vista dei requisiti, o la vista d'insieme se non ci sono requisiti.
     effect(() => {
       const files = this.filesValue();
       if (!files || this.place()) return;
-      const view = files.views.includes('requirements') ? 'requirements' : files.views[0];
-      if (view)
-        this.nav.replace({
-          mode: 'graph',
-          view,
-          ...(view === 'all' ? { overview: ALL_OVERVIEW } : {}),
-        });
+      untracked(() => this.goHome(files));
+    });
+
+    // Aggiornamento automatico (ADR-008 D4): si richiede di nuovo solo ciò che si mostra; vista, inquadratura e
+    // selezione restano, perché il luogo non cambia.
+    onNotice(this.live.documents, () => {
+      this.noticePlace = this.place();
+      this.files.reload();
+      if (this.viewRequest()) this.viewResource.reload();
+    });
+    onNotice(this.live.layout, (change) => {
+      this.files.reload(); // il numero delle voci orfane
+      const p = this.place();
+      const shown = p?.mode === 'graph' ? p.view : undefined;
+      if (!shown || !this.viewRequest()) return;
+      if (change.views !== null && !change.views.includes(shown)) return;
+      this.layoutRevision.update((n) => n + 1);
+      this.viewResource.reload();
+    });
+    // Un'altra scheda ha aperto o chiuso un progetto: il server ne ha uno solo (Requisito 7).
+    onNotice(this.live.opening, () => {
+      this.nav.clear();
+      this.project.reload();
+      this.files.reload(); // stesso indirizzo, altro progetto
+    });
+
+    // Il documento mostrato è stato eliminato: lo si dice e si torna alla vista iniziale.
+    effect(() => {
+      const files = this.filesValue();
+      const place = this.place();
+      const path = place?.path;
+      if (!files || !path || files.files.some((f) => f.path === path)) return;
+      if (place !== untracked(() => this.noticePlace)) return;
+      untracked(() => {
+        this.removed.set({ kind: 'document', name: path });
+        this.goHome(files);
+      });
+    });
+    // Lo stesso per una vista che non esiste più (es. l'ADR è stato eliminato o rinumerato).
+    effect(() => {
+      const error = this.viewResource.error();
+      const place = this.place();
+      const view = place?.view;
+      const files = this.filesValue();
+      if (!(error instanceof HttpErrorResponse) || error.status !== 404 || !view || !files) return;
+      if (place !== untracked(() => this.noticePlace)) return;
+      // Se manca la vista iniziale stessa resta il messaggio di errore: tornarci non servirebbe.
+      if (view === homeView(files)) return;
+      untracked(() => {
+        this.removed.set({ kind: 'view', name: view });
+        this.goHome(files);
+      });
+    });
+  }
+
+  /** La vista iniziale: quella dei requisiti, o la prima vista di raccolta; senza viste, nessun luogo. */
+  private goHome(files: FilesResponse): void {
+    const view = homeView(files);
+    if (!view) return this.nav.clear();
+    this.nav.replace({
+      mode: 'graph',
+      view,
+      ...(view === 'all' ? { overview: ALL_OVERVIEW } : {}),
     });
   }
 
   protected open(place: Place): void {
+    this.removed.set(null);
     this.nav.go(place, this.graph()?.currentViewport());
   }
 
@@ -395,4 +470,9 @@ export function parentFolder(folder: string): string | undefined {
   const parent = trimmed.slice(0, i);
   // `/progetto` → `/`, `C:\progetto` → `C:\`.
   return parent === '' || /^[A-Za-z]:$/.test(parent) ? trimmed.slice(0, i + 1) : parent;
+}
+
+/** La vista iniziale di un progetto: quella dei requisiti, o la prima vista di raccolta. */
+function homeView(files: FilesResponse): string | undefined {
+  return files.views.includes('requirements') ? 'requirements' : files.views[0];
 }

@@ -8,8 +8,9 @@ import { COLLECTION_VIEWS, viewIds, viewOf } from './views';
  * L'elenco dei file a sinistra (Requisito 4): tutti i documenti markdown e i file di diagramma della cartella delle
  * specifiche, con numero, titolo e stato dei file di requisito, di ADR e di piano, gli ADR di `decisions.md` e gli
  * avvisi di ogni file (Requisito 14). Gli avvisi di `visualspec.layout`, che non è nell'elenco, sono tra quelli del
- * progetto, con il loro percorso. Il numero delle voci orfane del layout lo calcola chi chiama (`layoutOrphans`), che
- * può ricordarlo finché layout e progetto non cambiano.
+ * progetto, con il loro percorso, insieme agli altri avvisi che non vengono dai documenti (es. osservazione della
+ * cartella non riuscita). Il numero delle voci orfane del layout lo calcola chi chiama (`layoutOrphans`), che può
+ * ricordarlo finché layout e progetto non cambiano.
  */
 export function fileList(
   project: ResolvedProject,

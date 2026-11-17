@@ -9,9 +9,9 @@ import type { ProjectFile } from '@visualspec/core';
  */
 
 /** File che il nucleo riconosce (format.md, sezione 1): solo questi si elencano. */
-const RELEVANT = /\.(md|mermaid)$|^visualspec\.layout$/i;
+export const RELEVANT = /\.(md|mermaid)$|^visualspec\.layout$/i;
 /** Cartelle saltate: nascoste e dipendenze (format.md, sezione 1). */
-const skipDir = (name: string) => name.startsWith('.') || name === 'node_modules';
+export const skipDir = (name: string) => name.startsWith('.') || name === 'node_modules';
 
 /** `child` è `root` o sta dentro `root`. */
 export const inside = (root: string, child: string) =>

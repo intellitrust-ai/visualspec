@@ -181,6 +181,12 @@ viste dense); end-to-end che sposta un nodo, riavvia il server e ritrova la posi
 
 ## Tappa 7 - Aggiornamento automatico e diagrammi · L
 
+Fatto l'aggiornamento automatico: l'osservazione in `packages/server/src/project/watch.ts`, la rilettura in
+`Project.refresh` (`packages/server/src/project/project.ts`), che rilegge solo i file cambiati e risolve di nuovo il
+progetto (circa 25 ms sul grafo sintetico, misura del 2026-11-17), il WebSocket in `packages/server/src/http/events.ts`
+e, nel client, `live/live.ts`. Gli end-to-end sono in `e2e/aggiornamento.spec.ts`. Restano i diagrammi, che aspettano
+la release del fork di archyne.
+
 Aggiornamento automatico (ADR-008):
 - osservazione con chokidar, raggruppamento degli eventi, opzione `--poll`;
 - riconoscimento delle proprie scritture tramite l'impronta del contenuto;

@@ -64,21 +64,26 @@ funziona anche se l'evento arriva in ritardo o due volte, a differenza di un int
 
 ### D3. Il server avvisa i client con un WebSocket
 
-Ogni scheda apre un WebSocket verso il server, con il token di sessione nell'indirizzo; il server controlla token e
-`Origin` come per le richieste HTTP (ADR-002 D3). Il canale va solo dal server al client: le richieste e le modifiche
-continuano a passare da HTTP (ADR-002 D6).
+Ogni scheda apre un WebSocket verso il server (`/api/events`). Il server controlla Host, `Origin` e token come per le
+richieste HTTP (ADR-002 D3): il token arriva nel cookie di sessione, che il browser manda anche con il WebSocket, e
+l'`Origin` è obbligatorio, perché un browser lo manda sempre. Il canale va solo dal server al client: le richieste e
+le modifiche continuano a passare da HTTP (ADR-002 D6).
 
-I messaggi sono piccoli e dicono solo cosa è cambiato; i dati si richiedono poi con HTTP:
-- `progetto`: sono cambiati documenti; contiene un numero di revisione che cresce a ogni cambiamento e i percorsi dei
-  file toccati;
-- `layout`: è cambiato il layout di alcune viste, con i loro identificatori;
+I messaggi sono piccoli e dicono solo cosa è cambiato; i dati si richiedono poi con HTTP. Ognuno contiene un numero di
+revisione che cresce a ogni cambiamento:
+- `benvenuto`: alla connessione, con la revisione attuale;
+- `apertura`: è stato aperto o chiuso un progetto (Requisito 7);
+- `progetto`: sono cambiati documenti, con i percorsi dei file toccati;
+- `layout`: è cambiato il layout di alcune viste, con i loro identificatori, oppure di tutte (il file cambiato da
+  fuori);
 - `diagramma`: è cambiato un file di diagramma o un blocco di diagramma, con percorso e numero del blocco.
 
-Ogni messaggio porta l'identificativo della scheda che ha causato il cambiamento, se è stata una scheda: quella scheda
-lo ignora, perché ha già lo stato aggiornato.
+Ogni scheda manda il proprio identificativo nelle richieste che modificano qualcosa (intestazione
+`x-visualspec-tab`); il messaggio di un cambiamento causato da una scheda lo riporta, e quella scheda lo ignora, perché
+ha già lo stato aggiornato.
 
-Alla riconnessione, il client confronta la revisione con l'ultima che conosce e, se è cambiata, richiede di nuovo ciò
-che sta mostrando.
+Alla riconnessione, il client confronta la revisione del messaggio `benvenuto` con l'ultima che conosce e, se è
+diversa, richiede di nuovo ciò che sta mostrando.
 
 ### D4. Il client richiede di nuovo solo ciò che sta mostrando
 

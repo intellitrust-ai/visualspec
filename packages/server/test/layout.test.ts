@@ -316,4 +316,29 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
     ).saved;
     expect(project.layoutOrphans).toBe(2);
   });
+
+  it("riconosce come proprie anche le scritture precedenti all'ultima (ADR-008 D2)", async () => {
+    const folder = tempFolder({ 'spec/requirements.md': '# R\n\n## Requisito 1 - A\n' });
+    const project = await Project.open(folder);
+    const file = join(folder, 'spec/visualspec.layout');
+    const { updateView } = await import('@visualspec/core');
+    await project.changeLayout((l) =>
+      updateView(l, 'requirements', { nodes: { 'Req-1': { x: 1, y: 1 } } }),
+    ).saved;
+    const first = readFileSync(file, 'utf8');
+    await project.changeLayout((l) =>
+      updateView(l, 'requirements', { nodes: { 'Req-1': { x: 2, y: 2 } } }),
+    ).saved;
+    // L'evento della prima scrittura arriva tardi e il file letto è ancora quello: non è un cambiamento esterno.
+    writeFileSync(file, first);
+    expect(await project.refresh(['spec/visualspec.layout'])).toEqual({
+      documents: [],
+      layout: false,
+    });
+    expect(project.layout.views.get('requirements')?.nodes.get('Req-1')).toEqual({ x: 2, y: 2 });
+    // Un contenuto mai scritto dall'applicazione è un cambiamento esterno.
+    writeFileSync(file, '%% visualspec:layout v1\n%% requirements node Req-1 {"x":7,"y":7}\n');
+    expect((await project.refresh(['spec/visualspec.layout'])).layout).toBe(true);
+    expect(project.layout.views.get('requirements')?.nodes.get('Req-1')).toEqual({ x: 7, y: 7 });
+  });
 });

@@ -7,6 +7,7 @@ import {
   input,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import type { LinkRoute, View, ViewNode } from '@visualspec/protocol';
@@ -184,6 +185,12 @@ export class GraphView {
   readonly matches = input<ReadonlySet<string>>(new Set());
   /** Numero delle voci orfane del layout, che il comando elimina (Requisito 5.1). */
   readonly orphans = input(0);
+  /**
+   * Cresce quando il layout della vista è cambiato altrove (ADR-008): la prossima vista ricevuta porta il layout da
+   * usare, anche se è la stessa vista già disegnata. Il guscio la fa crescere prima di richiedere la vista.
+   */
+  readonly layoutRevision = input(0);
+  private shownLayoutRevision = 0;
 
   readonly selected = output<string | null>();
   readonly openNode = output<ViewNode>();
@@ -230,7 +237,13 @@ export class GraphView {
       // La stessa vista ricevuta di nuovo con altri filtri (Requisito 11), o con le etichette in un'altra lingua
       // (Requisito 18): il layout si ricalcola con la stessa inquadratura e la stessa selezione.
       const again = view.id === this.shown?.id && place === this.shownPlace;
-      const options: ShowOptions = again ? relabel(diagram.viewport(), diagram.selection()) : place;
+      const revision = untracked(this.layoutRevision);
+      const serverLayout = revision !== this.shownLayoutRevision;
+      this.shownLayoutRevision = revision;
+      const options: ShowOptions = {
+        ...(again ? relabel(diagram.viewport(), diagram.selection()) : place),
+        ...(serverLayout ? { serverLayout } : {}),
+      };
       this.shown = view;
       this.shownText = text;
       this.shownPlace = place;

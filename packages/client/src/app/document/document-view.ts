@@ -13,6 +13,7 @@ import type { DocumentResponse } from '@visualspec/protocol';
 import { HlmAlert } from '@spartan-ng/helm/alert';
 import { HlmSpinner } from '@spartan-ng/helm/spinner';
 import { RichHtml } from '../content/rich-html';
+import { Live, onNotice } from '../live/live';
 import { I18n } from '../i18n';
 
 /** Dove portare la vista documento: l'elemento o la riga da mostrare in cima. Ogni oggetto nuovo è una nuova visita. */
@@ -96,6 +97,8 @@ export class DocumentView {
   private applied: { place: DocumentPlace; path: string } | undefined;
 
   constructor() {
+    // I documenti sono cambiati sul disco: si rilegge questo, che può citare gli altri (ADR-008 D4).
+    onNotice(inject(Live).documents, () => this.resource.reload());
     afterRenderEffect(() => {
       const rich = this.rich();
       const doc = this.doc();

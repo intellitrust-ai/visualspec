@@ -26,6 +26,8 @@ import type {
 } from '@visualspec/protocol';
 import { listFolders } from '../project/folders';
 import { Project, ProjectError } from '../project/project';
+import { tabOf, type Events } from './events';
+import { setProject } from './live';
 import { viewOptions } from './options';
 
 /** Lo stato del server: il progetto aperto, al più uno (Requisito 7; ADR-002 D2). */
@@ -39,6 +41,10 @@ export interface AppState {
    * più recente non cambia il progetto aperto, così vale l'ultima scelta dell'utente.
    */
   openRequest?: number;
+  /** Aggiornamento automatico (ADR-008): le notifiche alle schede e il modo di osservare la cartella. */
+  live?: { events: Events; poll: boolean };
+  /** Smette di osservare la cartella del progetto aperto. */
+  stopWatching?: () => Promise<void>;
 }
 
 /** Le richieste che riguardano il progetto aperto, e le altre. */
@@ -100,12 +106,12 @@ export async function handleApi(
       if (state.openRequest !== request) {
         return fail(res, 409, "Apertura annullata: nel frattempo è stata scelta un'altra cartella");
       }
-      state.project = project;
+      await setProject(state, project, tabOf(req));
       return sendJson(res, 200, projectInfo(project));
     }
     case 'DELETE /api/project':
       state.openRequest = (state.openRequest ?? 0) + 1;
-      state.project = undefined;
+      await setProject(state, undefined, tabOf(req));
       return sendJson(res, 200, projectInfo(undefined));
     case 'GET /api/folders':
       try {
@@ -134,7 +140,10 @@ export async function handleApi(
       return sendJson(
         res,
         200,
-        fileList(resolved, { warnings: project.layout.warnings, orphans: project.layoutOrphans }),
+        fileList(resolved, {
+          warnings: [...project.watchWarnings, ...project.layout.warnings],
+          orphans: project.layoutOrphans,
+        }),
       );
     case '/api/view': {
       const id = q.get('id') ?? '';
@@ -229,6 +238,13 @@ async function handleLayout(
     const reason = (e as NodeJS.ErrnoException).code ?? (e as Error).message;
     return fail(res, 500, reason);
   }
+  // Le altre schede rileggono le viste cambiate; questa ha già lo stato aggiornato (ADR-008 D3).
+  const source = tabOf(req);
+  state.live?.events.send({
+    type: 'layout',
+    views: route === 'POST /api/layout/orphans' ? null : [view],
+    ...(source ? { source } : {}),
+  });
   if (route === 'POST /api/layout/orphans') {
     return sendJson(res, 200, { removed } satisfies OrphansResponse);
   }

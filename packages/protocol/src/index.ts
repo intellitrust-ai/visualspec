@@ -270,6 +270,11 @@ export interface WarningParams {
   'layout-riga-non-valida': Record<string, never>;
   /** Una seconda riga per lo stesso nodo o collegamento di una vista: vale la prima (ADR-001 D2). */
   'layout-voce-duplicata': { view: ViewId; key: string };
+  /**
+   * La cartella non si può osservare: l'applicazione continua senza aggiornamento automatico (ADR-008 D1). `reason` è
+   * il codice dell'errore del sistema (es. `EMFILE`) o il suo messaggio.
+   */
+  'osservazione-non-riuscita': { reason: string };
 }
 
 export type WarningKind = keyof WarningParams;
@@ -455,3 +460,28 @@ export interface SearchResponse {
  *   (`kinds=`) non sceglie niente, un parametro assente non filtra.
  */
 export type ViewResponse = View;
+
+// ---------- Aggiornamento automatico (ADR-008)
+
+/**
+ * L'intestazione `x-visualspec-tab` con cui una scheda indica le richieste che fa: le notifiche dei cambiamenti che ha
+ * causato portano il suo identificativo, e lei le ignora (ADR-008 D3).
+ */
+export type TabHeader = 'x-visualspec-tab';
+
+/** Indirizzo del WebSocket delle notifiche (ADR-008 D3), con gli stessi controlli di Host, Origin e token delle API. */
+export type EventsPath = '/api/events';
+
+/**
+ * Una notifica del server sul WebSocket (ADR-008 D3). Dice solo cosa è cambiato: i dati si richiedono poi con HTTP.
+ * `revision` cresce a ogni cambiamento; `source` è la scheda che l'ha causato, se è stata una scheda.
+ */
+export type ServerEvent =
+  /** Alla connessione: la revisione attuale, da confrontare con l'ultima nota dopo una riconnessione. */
+  | { type: 'benvenuto'; revision: number }
+  /** È stato aperto o chiuso un progetto. */
+  | { type: 'apertura'; revision: number; source?: string }
+  /** Sono cambiati documenti del progetto aperto: i percorsi dei file toccati, relativi al progetto. */
+  | { type: 'progetto'; revision: number; paths: string[]; source?: string }
+  /** È cambiato il layout di alcune viste; `views` è `null` se può essere cambiata ogni vista (es. il file da fuori). */
+  | { type: 'layout'; revision: number; views: ViewId[] | null; source?: string };

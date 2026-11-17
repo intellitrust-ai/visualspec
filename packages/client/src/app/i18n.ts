@@ -44,6 +44,10 @@ export interface Messages {
   loading: string;
   loadingView: string;
   viewNotFound: string;
+  /** Il documento o la vista mostrati sono stati eliminati sul disco (ADR-008 D4). */
+  removedDocument(path: string): string;
+  removedView(view: string): string;
+  dismiss: string;
   diagramEditorUnavailable: string;
   document: {
     notFound: string;
@@ -178,6 +182,9 @@ const IT: Messages = {
   loading: 'Caricamento',
   loadingView: 'Caricamento della vista',
   viewNotFound: 'Vista non trovata',
+  removedDocument: (path) => `Il documento ${path} non esiste più: torni alla vista iniziale`,
+  removedView: (view) => `La vista ${view} non esiste più: torni alla vista iniziale`,
+  dismiss: 'Chiudi',
   diagramEditorUnavailable: "L'editor dei diagrammi non è ancora disponibile.",
   document: {
     notFound: 'Documento non trovato',
@@ -264,12 +271,16 @@ const IT: Messages = {
         'Riga del layout non valida: resta nel file, ma non viene usata',
       'layout-voce-duplicata': (p) =>
         `${p.key} ha già una voce nel layout della vista ${p.view}: vale la prima`,
+      'osservazione-non-riuscita': (p) =>
+        `Impossibile osservare la cartella (${p.reason}): le viste non si aggiornano da sole`,
     },
     reasons: {
       EACCES: 'permesso negato',
       EPERM: 'permesso negato',
       ENOENT: 'il file non esiste più',
       EISDIR: 'è una cartella',
+      EMFILE: 'troppi file aperti',
+      ENOSPC: 'limite dei file osservati raggiunto',
     },
   },
   files: {
@@ -395,6 +406,9 @@ const EN: Messages = {
   loading: 'Loading',
   loadingView: 'Loading the view',
   viewNotFound: 'View not found',
+  removedDocument: (path) => `The document ${path} no longer exists: back to the initial view`,
+  removedView: (view) => `The view ${view} no longer exists: back to the initial view`,
+  dismiss: 'Close',
   diagramEditorUnavailable: 'The diagram editor is not available yet.',
   document: {
     notFound: 'Document not found',
@@ -480,12 +494,16 @@ const EN: Messages = {
       'layout-riga-non-valida': () => 'Invalid layout line: it stays in the file but is not used',
       'layout-voce-duplicata': (p) =>
         `${p.key} already has an entry in the layout of view ${p.view}: the first one applies`,
+      'osservazione-non-riuscita': (p) =>
+        `Unable to watch the folder (${p.reason}): the views do not update by themselves`,
     },
     reasons: {
       EACCES: 'permission denied',
       EPERM: 'permission denied',
       ENOENT: 'the file no longer exists',
       EISDIR: 'it is a folder',
+      EMFILE: 'too many open files',
+      ENOSPC: 'limit of watched files reached',
     },
   },
   files: {
@@ -581,10 +599,9 @@ export const MESSAGES: Record<Lang, Messages> = { it: IT, en: EN };
 
 /** Il testo di un avviso nella lingua dei testi `t` (Requisiti 14 e 18). */
 export function warningText(w: Warning, t: Messages): string {
-  if (w.kind === 'file-non-leggibile') {
-    return t.warnings.kinds[w.kind]({
-      reason: t.warnings.reasons[w.params.reason] ?? w.params.reason,
-    });
+  if (w.kind === 'file-non-leggibile' || w.kind === 'osservazione-non-riuscita') {
+    const text = t.warnings.kinds[w.kind] as (p: { reason: string }) => string;
+    return text({ reason: t.warnings.reasons[w.params.reason] ?? w.params.reason });
   }
   const text = t.warnings.kinds[w.kind] as (p: Warning['params']) => string;
   return text(w.params);

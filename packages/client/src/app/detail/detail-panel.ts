@@ -7,6 +7,7 @@ import { HlmSpinner } from '@spartan-ng/helm/spinner';
 import { RichHtml } from '../content/rich-html';
 import { STATUS_COLOR } from '../graph/notation';
 import { I18n, warningText } from '../i18n';
+import { Live, onNotice } from '../live/live';
 
 /** Un elemento verso cui andare dal pannello: l'identificatore e la vista del suo documento. */
 export interface DetailTarget {
@@ -303,6 +304,11 @@ export class DetailPanel {
       ? this.resource.value()
       : undefined,
   );
+
+  constructor() {
+    // I documenti sono cambiati sul disco: il dettaglio si rilegge (ADR-008 D4).
+    onNotice(inject(Live).documents, () => this.resource.reload());
+  }
   protected readonly groups = computed(() => {
     const d = this.detail();
     if (!d) return [];

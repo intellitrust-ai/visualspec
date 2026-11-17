@@ -33,10 +33,24 @@ h1 {
   overflow: hidden;
 }
 .content {
+  position: relative;
   display: grid;
   grid-template-rows: auto 1fr;
   min-width: 0;
   min-height: 0;
+}
+/* Il documento o la vista mostrati non esistono più (ADR-008 D4): sopra il contenuto, finché non lo si chiude. */
+.removed {
+  position: absolute;
+  top: 3.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: auto;
+  max-width: calc(100% - 2rem);
 }
 .bar {
   display: flex;

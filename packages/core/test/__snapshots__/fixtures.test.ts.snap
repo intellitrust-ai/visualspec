@@ -976,6 +976,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "citations": [
       "ADR-002/D3",
       "ADR-002/D6",
+      "Req-7",
     ],
     "id": "ADR-008/D3",
     "line": 65,
@@ -991,7 +992,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-005/D3",
     ],
     "id": "ADR-008/D4",
-    "line": 83,
+    "line": 88,
     "title": "Il client richiede di nuovo solo ciò che sta mostrando",
   },
   {

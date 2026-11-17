@@ -89,6 +89,11 @@ export interface ShowOptions {
   focus?: string;
   /** Inquadratura da ripristinare, ad esempio tornando alla vista precedente. */
   viewport?: Viewport;
+  /**
+   * Il layout della vista è cambiato altrove (un'altra scheda, il file modificato da fuori; ADR-008): vale quello
+   * ricevuto, anche ridisegnando la stessa vista.
+   */
+  serverLayout?: boolean;
 }
 
 const MIN_SCALE = 0.05;
@@ -114,6 +119,8 @@ export class Diagram {
   private request = 0;
   private pan: { x: number; y: number; tx: number; ty: number } | undefined;
   private drag: { id: string; moved: boolean } | undefined;
+  /** Chi aspetta la fine di un trascinamento o di uno spostamento della vista per ridisegnare (ADR-008 D4). */
+  private gestureWaiters: (() => void)[] = [];
   /** La vista disegnata, e se è fissata: allora `saved` è il suo layout come è stato salvato. */
   private viewId: ViewId | undefined;
   private fixedView = false;
@@ -182,7 +189,10 @@ export class Diagram {
       this.drag = { id: String(v.model.id), moved: false };
     });
     this.paper.on('element:pointermove', () => this.dragMove());
-    this.paper.on('element:pointerup', () => this.dragEnd());
+    this.paper.on('element:pointerup', () => {
+      this.dragEnd();
+      this.gestureEnded();
+    });
     this.paper.on('blank:pointerdown', (e: dia.Event) => {
       const { tx, ty } = this.paper.translate();
       this.pan = { x: e.clientX ?? 0, y: e.clientY ?? 0, tx, ty };
@@ -200,6 +210,7 @@ export class Diagram {
       this.pan = undefined;
       const { tx, ty } = this.paper.translate();
       if (pan && (pan.tx !== tx || pan.ty !== ty)) this.frameChanged();
+      this.gestureEnded();
     });
     host.addEventListener('wheel', this.onWheel, { passive: false });
     this.size = { width: host.clientWidth, height: host.clientHeight };
@@ -221,6 +232,11 @@ export class Diagram {
     text: NotationText = MESSAGES.it.notation,
   ): Promise<boolean> {
     const request = ++this.request;
+    // Un aggiornamento non interrompe un trascinamento: la vista si ridisegna alla sua fine (ADR-008 D4; ADR-005 D3).
+    if (this.drag || this.pan) {
+      await new Promise<void>((ok) => this.gestureWaiters.push(ok));
+      if (request !== this.request) return false;
+    }
     // Le modifiche della vista precedente partono prima che la si sostituisca.
     this.flush();
     this.host.dataset['ready'] = 'false';
@@ -230,7 +246,7 @@ export class Diagram {
     );
     // Ridisegnando la stessa vista (altri filtri, altra lingua, ripristino del layout automatico) vale lo stato del
     // layout di questo disegno, che comprende le modifiche appena fatte; una vista nuova porta il suo layout salvato.
-    const same = view.id === this.viewId;
+    const same = view.id === this.viewId && !options.serverLayout;
     const saved = same ? (this.fixedView ? this.saved : undefined) : view.layout;
     const direction = same ? this.direction : directionOf(view);
     const frame = same ? this.savedFrame : view.frame;
@@ -766,6 +782,13 @@ export class Diagram {
         target: { id: l.target().id },
       });
     }
+  }
+
+  /** Un trascinamento o uno spostamento della vista è finito: i ridisegni in attesa possono partire. */
+  private gestureEnded(): void {
+    const waiters = this.gestureWaiters;
+    this.gestureWaiters = [];
+    for (const ok of waiters) ok();
   }
 
   /**

@@ -117,6 +117,16 @@
           }
         </div>
 
+        @if (removed(); as r) {
+          <div hlmAlert class="removed" role="status">
+            <span>{{
+              r.kind === 'document' ? t().removedDocument(r.name) : t().removedView(r.name)
+            }}</span>
+            <button hlmBtn variant="ghost" size="sm" (click)="removed.set(null)">
+              {{ t().dismiss }}
+            </button>
+          </div>
+        }
         @if (place(); as p) {
           @if (p.mode === 'graph' && p.view) {
             <div class="stage" [class.with-detail]="!!selected()">
@@ -130,6 +140,7 @@
                     (selected)="selected.set($event)"
                     (openNode)="openExternal($event)"
                     [orphans]="filesValue()?.layoutOrphans ?? 0"
+                    [layoutRevision]="layoutRevision()"
                     (layoutChanged)="files.reload()"
                   />
                 }

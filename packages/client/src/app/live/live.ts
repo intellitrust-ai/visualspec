@@ -1,0 +1,114 @@
+import { DOCUMENT } from '@angular/common';
+import type { HttpInterceptorFn } from '@angular/common/http';
+import { Injectable, effect, inject, signal, untracked } from '@angular/core';
+import type { EventsPath, ServerEvent, TabHeader, ViewId } from '@visualspec/protocol';
+
+const EVENTS_PATH: EventsPath = '/api/events';
+const TAB_HEADER: TabHeader = 'x-visualspec-tab';
+/** Attese prima di riprovare a collegarsi: crescono fino al massimo e tornano al minimo quando la connessione riesce. */
+const RETRY_MIN = 500;
+const RETRY_MAX = 10_000;
+
+/** Un cambiamento notificato; `revision` distingue due notifiche uguali. */
+export interface DocumentsChange {
+  revision: number;
+  paths: string[];
+}
+export interface LayoutChange {
+  revision: number;
+  /** Le viste cambiate; `null` se può essere cambiata ogni vista. */
+  views: ViewId[] | null;
+}
+
+/**
+ * Le notifiche del server (ADR-008 D3): un WebSocket per scheda, riaperto quando cade. Espone come signals i cambiamenti
+ * causati da altri (altre schede, editor, git); quelli causati da questa scheda si ignorano, perché li conosce già.
+ * Dopo una riconnessione, se la revisione del server non è quella nota, si notifica tutto: qualcosa è sfuggito.
+ */
+@Injectable({ providedIn: 'root' })
+export class Live {
+  private readonly window = inject(DOCUMENT).defaultView;
+  /** L'identificativo di questa scheda, nelle richieste che modificano qualcosa (`liveInterceptor`). */
+  readonly tab = newTab(this.window);
+
+  /** Sono cambiati documenti del progetto. */
+  readonly documents = signal<DocumentsChange | null>(null);
+  /** È cambiato il layout di alcune viste. */
+  readonly layout = signal<LayoutChange | null>(null);
+  /** È stato aperto o chiuso un progetto (in un'altra scheda); il valore cresce a ogni notifica. */
+  readonly opening = signal(0);
+
+  private revision: number | undefined;
+  private retry = RETRY_MIN;
+  private started = false;
+
+  /** Apre la connessione; si chiama una volta, all'avvio dell'applicazione (`main.ts`). */
+  start(): void {
+    if (this.started || !this.window || typeof this.window.WebSocket === 'undefined') return;
+    this.started = true;
+    this.connect();
+  }
+
+  private connect(): void {
+    const w = this.window!;
+    const scheme = w.location.protocol === 'https:' ? 'wss' : 'ws';
+    const socket = new w.WebSocket(`${scheme}://${w.location.host}${EVENTS_PATH}`);
+    socket.onmessage = (m: MessageEvent) => {
+      try {
+        this.receive(JSON.parse(String(m.data)) as ServerEvent);
+      } catch {
+        // Un messaggio che non si interpreta non cambia nulla.
+      }
+    };
+    socket.onclose = () => {
+      w.setTimeout(() => this.connect(), this.retry);
+      this.retry = Math.min(this.retry * 2, RETRY_MAX);
+    };
+  }
+
+  private receive(event: ServerEvent): void {
+    const known = this.revision;
+    this.revision = event.revision;
+    if (event.type === 'benvenuto') {
+      this.retry = RETRY_MIN;
+      // Dopo una riconnessione: se il server è andato avanti (o è ripartito), si rilegge ciò che si mostra.
+      if (known !== undefined && known !== event.revision) {
+        this.opening.update((n) => n + 1);
+        this.documents.set({ revision: event.revision, paths: [] });
+        this.layout.set({ revision: event.revision, views: null });
+      }
+      return;
+    }
+    if (event.source === this.tab) return;
+    if (event.type === 'apertura') this.opening.update((n) => n + 1);
+    else if (event.type === 'progetto')
+      this.documents.set({ revision: event.revision, paths: event.paths });
+    else this.layout.set({ revision: event.revision, views: event.views });
+  }
+}
+
+/**
+ * Esegue `run` a ogni notifica nuova di `source` (es. `Live.documents`), non alla prima lettura: un componente creato
+ * dopo una notifica non rifà le richieste appena fatte. Va chiamata in un contesto di iniezione.
+ */
+export function onNotice<T>(source: () => T | null, run: (value: T) => void): void {
+  let seen = untracked(source);
+  effect(() => {
+    const value = source();
+    if (value === seen || value === null) return;
+    seen = value;
+    untracked(() => run(value));
+  });
+}
+
+/** Aggiunge l'identificativo della scheda alle richieste delle API che modificano qualcosa (ADR-008 D3). */
+export const liveInterceptor: HttpInterceptorFn = (req, next) => {
+  if (req.method === 'GET' || !req.url.startsWith('/api/')) return next(req);
+  return next(req.clone({ setHeaders: { [TAB_HEADER]: inject(Live).tab } }));
+};
+
+function newTab(w: Window | null): string {
+  const c = w?.crypto;
+  if (c?.randomUUID) return c.randomUUID();
+  return Math.random().toString(36).slice(2) + Date.now().toString(36);
+}

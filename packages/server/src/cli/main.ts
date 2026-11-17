@@ -3,6 +3,9 @@ import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { AppState } from '../http/api';
+import { Events } from '../http/events';
+import { setProject } from '../http/live';
 import { startServer } from '../http/server';
 import { Project } from '../project/project';
 import { nodeVersionOk, parseCommand, USAGE } from './args';
@@ -48,7 +51,14 @@ async function main() {
 
   // Con la cartella sulla riga di comando il progetto si apre subito; senza, lo si sceglie dall'interfaccia (ADR-002 D2).
   const project = options.folder ? await Project.open(options.folder) : undefined;
-  const state = { version: VERSION, project, cwd: process.cwd() };
+  const state: AppState = {
+    version: VERSION,
+    project: undefined,
+    cwd: process.cwd(),
+    live: { events: new Events(), poll: options.poll },
+  };
+  // Si osserva la cartella del progetto da subito: l'aggiornamento automatico vale anche prima che si apra una scheda.
+  if (project) await setProject(state, project);
   const { port } = await startServer({ token, publicDir, state }, options.port);
   const url = `http://127.0.0.1:${port}/?token=${token}`;
   console.log(`VisualSpec ${VERSION}: ${url}`);
