@@ -31,6 +31,14 @@ export type EditorConflict = DiagramConflict | 'diagramma-esterno';
 
 /** Attesa massima della risposta di archyne a `getCode`, prima di lasciare l'editor. */
 const CODE_TIMEOUT = 1000;
+/**
+ * Dopo `loaded`, per quanto tempo un `change` con un testo diverso da quello caricato non è dell'utente: archyne, appena
+ * aperto, manda in ritardo (circa 700 ms dall'avvio) il suo diagramma di esempio e torna a mostrarlo, anche se nel
+ * frattempo ha caricato il nostro. Succede quando archyne è già nella cache del browser e il `load` arriva presto.
+ */
+const SETTLE = 1500;
+/** Quante volte, nell'attesa, si rimanda il testo ad archyne prima di arrendersi (e di non salvare nulla). */
+const MAX_RELOADS = 3;
 
 /**
  * L'editor dei diagrammi (ADR-004 D1 e D2): archyne in un iframe, nel suo modo incorporato, su un file `.mermaid` o
@@ -41,6 +49,8 @@ const CODE_TIMEOUT = 1000;
 @Component({
   selector: 'app-diagram-editor',
   imports: [HlmAlert, HlmButton],
+  // Per i test end-to-end: archyne ha caricato il diagramma ed è passata l'attesa (`SETTLE`).
+  host: { '[attr.data-settled]': 'settled()' },
   template: `
     <div class="bar">
       <code class="path"
@@ -176,6 +186,14 @@ export class DiagramEditor {
   /** La scrittura in corso. */
   private writing: Promise<void> | undefined;
   private ready = false;
+  /** Il testo mandato ad archyne con `load`, finché non risponde `loaded`. */
+  private loading: string | undefined;
+  /** Il testo che archyne mostra per nostro `load`; `undefined` finché non l'ha caricato. */
+  private shown: string | undefined;
+  private settleUntil = 0;
+  private reloads = 0;
+  private settleTimer: number | undefined;
+  protected readonly settled = signal(false);
   /** Chi aspetta la risposta di archyne a `getCode`. */
   private codeWaiters: ((code: string | undefined) => void)[] = [];
 
@@ -188,7 +206,10 @@ export class DiagramEditor {
     });
     const onMessage = (e: MessageEvent) => this.message(e);
     this.window.addEventListener('message', onMessage);
-    inject(DestroyRef).onDestroy(() => this.window.removeEventListener('message', onMessage));
+    inject(DestroyRef).onDestroy(() => {
+      this.window.removeEventListener('message', onMessage);
+      this.window.clearTimeout(this.settleTimer);
+    });
 
     // Il diagramma è cambiato altrove (Requisito 13): un file con la notifica `diagramma`, un blocco con il suo documento.
     const live = inject(Live);
@@ -290,13 +311,17 @@ export class DiagramEditor {
     this.error.set(null);
     this.unsavedLeave.set(false);
     this.stale = false;
+    this.reloads = 0;
+    // Fino al `loaded` del testo nuovo, ciò che archyne manda è del diagramma di prima.
+    this.shown = undefined;
+    this.loading = undefined;
     const source = await this.read(path, block);
     if (path !== this.path() || block !== this.block()) return;
     if (typeof source === 'string') return this.conflict.set(source);
     if ('error' in source) return this.error.set({ reason: source.error, read: true });
     this.base = source.text;
     this.state.set('idle');
-    if (this.ready) this.post({ type: 'load', code: source.text });
+    if (this.ready) this.load(source.text);
   }
 
   /** Il diagramma è cambiato sul disco: senza modifiche in sospeso lo si ricarica, altrimenti si chiede all'utente. */
@@ -312,7 +337,7 @@ export class DiagramEditor {
     if (source.text === this.base) return;
     if (this.latest === undefined && !this.writing && !this.conflict()) {
       this.base = source.text;
-      if (this.ready) this.post({ type: 'load', code: source.text });
+      if (this.ready) this.load(source.text);
       return;
     }
     this.conflict.set('diagramma-esterno');
@@ -325,10 +350,19 @@ export class DiagramEditor {
     switch (data?.type) {
       case 'ready':
         this.ready = true;
-        if (this.base !== undefined) this.post({ type: 'load', code: this.base });
+        if (this.base !== undefined) this.load(this.base);
+        break;
+      case 'loaded':
+        // Solo il `loaded` del nostro `load`: da qui le modifiche sono dell'utente, dopo l'attesa.
+        if (this.loading === undefined) return;
+        this.shown = this.loading;
+        this.loading = undefined;
+        this.settleUntil = performance.now() + SETTLE;
+        this.window.clearTimeout(this.settleTimer);
+        this.settleTimer = this.window.setTimeout(() => this.settled.set(true), SETTLE);
         break;
       case 'change':
-        if (typeof data.code !== 'string') return;
+        if (typeof data.code !== 'string' || !this.accepts(data.code)) return;
         this.latest = data.code;
         this.unsavedLeave.set(false);
         this.pump();
@@ -340,6 +374,30 @@ export class DiagramEditor {
         break;
       }
     }
+  }
+
+  /** Manda un testo ad archyne; i suoi `change` contano solo dopo il `loaded` di questo testo (`accepts`). */
+  private load(code: string): void {
+    this.loading = code;
+    this.shown = undefined;
+    this.settled.set(false);
+    this.window.clearTimeout(this.settleTimer);
+    this.post({ type: 'load', code });
+  }
+
+  /**
+   * Un testo mandato da archyne è una modifica dell'utente da salvare? No prima che archyne abbia caricato il nostro
+   * testo (è il suo diagramma iniziale), né subito dopo se è diverso da quello caricato: archyne è tornato al suo
+   * diagramma di esempio, e gli si rimanda il nostro.
+   */
+  private accepts(code: string): boolean {
+    if (this.shown === undefined) return false;
+    if (performance.now() >= this.settleUntil || code === this.shown) return true;
+    if (this.reloads < MAX_RELOADS) {
+      this.reloads++;
+      this.load(this.shown);
+    }
+    return false;
   }
 
   /** Manda l'ultimo testo, se ce n'è uno nuovo e nessuna scrittura è in corso o bloccata da un conflitto. */
@@ -402,7 +460,8 @@ export class DiagramEditor {
 
   /** Il testo che archyne mostra ora, o niente se non risponde. */
   private currentCode(): Promise<string | undefined> {
-    if (!this.ready) return Promise.resolve(undefined);
+    // Prima del `loaded` del nostro testo archyne mostra il suo diagramma iniziale, non il nostro.
+    if (!this.ready || this.shown === undefined) return Promise.resolve(undefined);
     return new Promise((ok) => {
       const timer = this.window.setTimeout(() => ok(undefined), CODE_TIMEOUT);
       this.codeWaiters.push((code) => {

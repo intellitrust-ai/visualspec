@@ -58,14 +58,24 @@ async function editor(page: Page): Promise<Frame> {
   const handle = await page.locator('app-diagram-editor iframe').elementHandle();
   const frame = (await handle!.contentFrame())!;
   await frame.waitForLoadState();
+  // Le modifiche contano dopo il `loaded` del diagramma e l'attesa in cui archyne può tornare al suo esempio.
+  await settled(page);
   return frame;
+}
+
+/** archyne ha caricato il diagramma, ed è passata l'attesa in cui può tornare al suo esempio. */
+async function settled(page: Page) {
+  await expect(page.locator('app-diagram-editor')).toHaveAttribute('data-settled', 'true', {
+    timeout: 20000,
+  });
 }
 
 /**
  * Una modifica dell'utente in archyne: il testo nuovo entra nell'editor (così `getCode` lo restituisce) e archyne
  * lo manda con `change`, come dopo un cambiamento fatto con il mouse o nel pannello del testo.
  */
-async function change(page: Page, frame: Frame, code: string) {
+async function change(page: Page, frame: Frame, code: string, wait = true) {
+  if (wait) await settled(page);
   await page.evaluate((c) => {
     const iframe = document.querySelector<HTMLIFrameElement>('app-diagram-editor iframe')!;
     iframe.contentWindow!.postMessage({ type: 'load', code: c }, location.origin);
@@ -110,6 +120,28 @@ test('un blocco si modifica in archyne: si scrive solo il blocco, e chiudendo si
   await expect(page.locator('.vs-diagram').nth(1)).toContainText('Decisione', { timeout: 15000 });
 });
 
+test('archyne che torna al suo diagramma di esempio subito dopo il caricamento non sovrascrive il blocco', async ({
+  page,
+}) => {
+  await open(page, 'doc=spec%2Fmodel.md&diagram=0&edit=1');
+  const handle = await page.locator('app-diagram-editor iframe').elementHandle();
+  const frame = (await handle!.contentFrame())!;
+  await expect(frame.getByText('Inizio').first()).toBeVisible({ timeout: 20000 });
+  // Come archyne appena aperto: dopo `loaded` manda il suo esempio, e lo mostra.
+  await expect(page.locator('app-diagram-editor')).not.toHaveAttribute('data-settled', 'true');
+  const example = 'flowchart TD\n  start(["Start"]) --> done(["Done"])\n';
+  await frame.evaluate(
+    (c) => parent.postMessage({ type: 'change', code: c }, location.origin),
+    example,
+  );
+  await expect(page.locator('app-diagram-editor')).toHaveAttribute('data-settled', 'true', {
+    timeout: 20000,
+  });
+  await expect(frame.getByText('Inizio').first()).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(readFileSync(file('model.md'), 'utf8')).toBe(MODEL);
+});
+
 test('il blocco cambiato sul disco durante la modifica è un conflitto, e si sceglie la versione', async ({
   page,
 }) => {
@@ -120,9 +152,11 @@ test('il blocco cambiato sul disco durante la modifica è un conflitto, e si sce
   writeFileSync(file('model.md'), MODEL.replace('b[Fine]', 'b[Arrivo]'));
   await expect(frame.getByText('Arrivo').first()).toBeVisible({ timeout: 10000 });
 
-  // Con una scrittura che parte da un testo vecchio, il server rifiuta: lo si dice all'utente.
+  // Con una scrittura che parte da un testo vecchio, il server rifiuta: lo si dice all'utente. La modifica parte
+  // subito dopo la scrittura sul disco, prima che l'osservatore la segnali.
+  await settled(page);
   writeFileSync(file('model.md'), MODEL.replace('b[Fine]', 'b[Altrove]'));
-  await change(page, frame, 'flowchart LR\n  a[Inizio] --> c[Mio]\n');
+  await change(page, frame, 'flowchart LR\n  a[Inizio] --> c[Mio]\n', false);
   await expect(page.getByTestId('diagram-conflict')).toBeVisible();
   expect(readFileSync(file('model.md'), 'utf8')).toContain('b[Altrove]');
 
