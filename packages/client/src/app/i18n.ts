@@ -115,6 +115,9 @@ export interface Messages {
     empty: string;
     label: string;
     warnings(n: number): string;
+    /** La maniglia che allarga o restringe l'elenco dei file. */
+    resize: string;
+    resizeHint: string;
   };
   graph: {
     zoomOut: string;
@@ -274,6 +277,8 @@ const IT: Messages = {
     empty: 'Nessun file',
     label: 'File del progetto',
     warnings: (n) => (n === 1 ? '1 avviso' : `${n} avvisi`),
+    resize: "Larghezza dell'elenco dei file",
+    resizeHint: 'Trascina per allargare o restringere; doppio clic per la larghezza iniziale',
   },
   graph: {
     zoomOut: 'Riduci',
@@ -488,6 +493,8 @@ const EN: Messages = {
     empty: 'No files',
     label: 'Project files',
     warnings: (n) => (n === 1 ? '1 warning' : `${n} warnings`),
+    resize: 'File list width',
+    resizeHint: 'Drag to widen or narrow; double-click for the initial width',
   },
   graph: {
     zoomOut: 'Zoom out',

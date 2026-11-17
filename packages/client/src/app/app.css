@@ -23,11 +23,12 @@ h1 {
 }
 .body {
   display: grid;
-  grid-template-columns: minmax(16rem, 22rem) 1fr;
+  /* La larghezza dell'elenco la sceglie l'utente con la maniglia (files-resizer.ts); mai oltre il 60% della pagina. */
+  grid-template-columns: calc(min(var(--files-width, 22rem), 60%) - 1px) 1px minmax(0, 1fr);
   min-height: 0;
 }
 .files {
-  border-right: 1px solid var(--border);
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
 }

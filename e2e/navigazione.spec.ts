@@ -290,3 +290,29 @@ test("l'elenco dei file si usa da tastiera e si filtra", async ({ page }) => {
   await page.getByRole('searchbox', { name: 'Filtra i file' }).fill('');
   await expect(tree.locator('[data-key="file:proposal.md"]')).toHaveCount(1);
 });
+
+test("l'elenco dei file si allarga trascinando la maniglia, e la larghezza resta", async ({
+  page,
+}) => {
+  await page.goto(`/?token=${TOKEN}`);
+  const files = page.locator('aside.files');
+  const handle = page.getByRole('separator', { name: "Larghezza dell'elenco dei file" });
+  const before = (await files.boundingBox())!.width;
+  const box = (await handle.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + 100);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 120, box.y + 100, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => (await files.boundingBox())!.width).toBeGreaterThan(before + 100);
+  const widened = (await files.boundingBox())!.width;
+
+  await page.reload();
+  await expect.poll(async () => (await files.boundingBox())!.width).toBeCloseTo(widened, 0);
+
+  // Con la tastiera, e il doppio clic torna alla larghezza iniziale.
+  await handle.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(async () => (await files.boundingBox())!.width).toBeCloseTo(widened - 16, 0);
+  await handle.dblclick();
+  await expect.poll(async () => (await files.boundingBox())!.width).toBeCloseTo(before, 0);
+});
