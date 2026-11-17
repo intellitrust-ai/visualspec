@@ -74,7 +74,7 @@ test.describe('su spec/', () => {
     await expect(page).toHaveURL(/view=ADR-004&focus=ADR-004%2FD6/);
     await expect(node(page, 'ADR-004/D6')).toHaveClass(/vs-selected/);
     await expect(node(page, 'ADR-004/D6')).toBeInViewport();
-    await expect(detail(page)).toContainText('Archyne viene dal fork del PO');
+    await expect(detail(page)).toContainText('Archyne viene dai pacchetti pubblicati su npm');
 
     // Un elemento di un altro documento apre la sua vista.
     await node(page, 'ADR-004/D2').click();

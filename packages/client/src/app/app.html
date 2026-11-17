@@ -56,6 +56,37 @@
           [matches]="search.places()"
           (open)="open($event)"
         />
+        <div class="new-diagram">
+          @if (newDiagram() === null) {
+            <button hlmBtn variant="ghost" size="sm" (click)="startNewDiagram()">
+              + {{ t().files.newDiagram }}
+            </button>
+          } @else {
+            <form (submit)="$event.preventDefault(); createDiagram()">
+              <input
+                class="new-diagram-path"
+                [attr.aria-label]="t().files.newDiagramPath"
+                [value]="newDiagram()"
+                (input)="newDiagram.set($any($event.target).value)"
+              />
+              <span class="new-diagram-actions">
+                <button hlmBtn size="sm" type="submit">{{ t().files.create }}</button>
+                <button
+                  hlmBtn
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  (click)="newDiagram.set(null)"
+                >
+                  {{ t().files.cancel }}
+                </button>
+              </span>
+              @if (newDiagramError(); as e) {
+                <p class="new-diagram-error" role="alert">{{ t().files.createFailed(e) }}</p>
+              }
+            </form>
+          }
+        </div>
       </aside>
       <app-files-resizer />
       <main class="content">
@@ -164,7 +195,14 @@
                 />
               }
             </div>
-          } @else if (documentPath() && !isDiagram()) {
+          } @else if (documentPath() && (isDiagram() || (p.edit && p.diagram !== undefined))) {
+            <app-diagram-editor
+              class="editor"
+              [path]="documentPath()!"
+              [block]="isDiagram() ? undefined : p.diagram"
+              (closed)="closeEditor()"
+            />
+          } @else if (documentPath()) {
             <app-document-view
               class="document"
               [path]="documentPath()!"
@@ -172,14 +210,8 @@
               (openRef)="goToElement($event, 'document')"
               (openFile)="openFile($event)"
               (showInGraph)="goToElement($event, 'graph')"
+              (editDiagram)="editDiagram($event)"
             />
-          } @else {
-            <div class="placeholder">
-              <p>{{ t().diagramEditorUnavailable }}</p>
-              @if (p.path) {
-                <code>{{ p.path }}</code>
-              }
-            </div>
           }
         } @else if (files.isLoading()) {
           <hlm-spinner class="loading" [aria-label]="t().loading" />

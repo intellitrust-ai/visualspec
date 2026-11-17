@@ -15,6 +15,8 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  CreateDiagramRequest,
+  DiagramSource,
   ElementDetail,
   FilesResponse,
   HealthResponse,
@@ -39,6 +41,7 @@ import { FilesResizer } from './files/files-resizer';
 import { documentOf, fileTree, nodeForPlace } from './files/file-tree';
 import { FilterPanel } from './filters/filter-panel';
 import { ViewFilters, filterParams } from './filters/filters';
+import { DiagramEditor } from './diagram/diagram-editor';
 import { GraphView } from './graph/graph-view';
 import { LayoutStore } from './graph/layout-store';
 import { I18n, LANGS, type Lang } from './i18n';
@@ -87,6 +90,7 @@ const sameRequest = (a: ViewRequest | undefined, b: ViewRequest | undefined) =>
   selector: 'app-root',
   imports: [
     DetailPanel,
+    DiagramEditor,
     DocumentView,
     FileList,
     FilesResizer,
@@ -140,7 +144,11 @@ export class App {
   /** Dove portare la vista documento: cambia solo con il luogo, così ogni visita si raggiunge una volta. */
   protected readonly documentPlace = computed<DocumentPlace>(() => {
     const p = this.place();
-    return { ...(p?.focus ? { focus: p.focus } : {}), ...(p?.line ? { line: p.line } : {}) };
+    return {
+      ...(p?.focus ? { focus: p.focus } : {}),
+      ...(p?.line ? { line: p.line } : {}),
+      ...(p?.diagram !== undefined ? { diagram: p.diagram } : {}),
+    };
   });
 
   /**
@@ -221,6 +229,7 @@ export class App {
   protected readonly allOverview = ALL_OVERVIEW;
 
   private readonly graph = viewChild(GraphView);
+  private readonly diagramEditor = viewChild(DiagramEditor);
   private readonly documentView = viewChild(DocumentView);
 
   private readonly live = inject(Live);
@@ -307,7 +316,69 @@ export class App {
 
   protected open(place: Place): void {
     this.removed.set(null);
-    this.nav.go(place, this.graph()?.currentViewport());
+    const go = () => this.nav.go(place, this.graph()?.currentViewport());
+    // Lasciando l'editor dei diagrammi si salva prima il testo che mostra (ADR-004 D2).
+    const editor = this.diagramEditor();
+    if (editor) void editor.leave().then(go);
+    else go();
+  }
+
+  /** Un blocco di diagramma della vista documento si apre nell'editor (ADR-004 D1). */
+  protected editDiagram(index: number): void {
+    const p = this.place();
+    const path = this.documentPath();
+    if (!p || !path) return;
+    this.open({
+      mode: 'document',
+      path,
+      ...(p.view ? { view: p.view } : {}),
+      diagram: index,
+      edit: true,
+    });
+  }
+
+  /** Chiudendo l'editor di un blocco si torna alla vista documento, sul blocco (ADR-004 D1). */
+  protected closeEditor(): void {
+    const p = this.place();
+    if (!p) return;
+    const next: Place = { ...p };
+    delete next.edit;
+    this.nav.replace(next);
+  }
+
+  /** Il percorso proposto per un diagramma nuovo, relativo alla cartella delle specifiche; `null` senza il modulo. */
+  protected readonly newDiagram = signal<string | null>(null);
+  protected readonly newDiagramError = signal<string | null>(null);
+
+  protected startNewDiagram(): void {
+    this.newDiagramError.set(null);
+    this.newDiagram.set('diagramma.mermaid');
+  }
+
+  /** Crea un file di diagramma e lo apre nell'editor (Requisito 15). */
+  protected async createDiagram(): Promise<void> {
+    const name = (this.newDiagram() ?? '').trim().replace(/^\/+/, '');
+    if (!name) return;
+    const specRoot = this.info()?.specRoot ?? '';
+    const file = /\.mermaid$/i.test(name) ? name : `${name}.mermaid`;
+    const path = specRoot ? `${specRoot}/${file}` : file;
+    try {
+      await firstValueFrom(
+        this.http.post<DiagramSource>('/api/diagram', { path } satisfies CreateDiagramRequest),
+      );
+    } catch (e) {
+      const error =
+        e instanceof HttpErrorResponse ? (e.error as { error?: string } | null)?.error : '';
+      this.newDiagramError.set(
+        error && /^E[A-Z]+$/.test(error)
+          ? (this.t().warnings.reasons[error] ?? error)
+          : this.t().files.invalidPath,
+      );
+      return;
+    }
+    this.newDiagram.set(null);
+    this.files.reload();
+    this.open({ mode: 'document', path });
   }
 
   /** Un nodo esterno apre la vista del suo documento, centrata sull'elemento (Requisito 4). */

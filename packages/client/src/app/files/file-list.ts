@@ -166,7 +166,11 @@ export class FileList {
 
   protected readonly childrenOf = (n: FileNode) => n.children ?? [];
   protected readonly keyOf = (n: FileNode) => n.key;
-  protected readonly trackByKey = (_: number, n: FileNode) => n.key;
+  /**
+   * Una voce si riusa solo se la voce e tutto ciò che contiene sono uguali: una voce con figli riusata dal `CdkTree`
+   * continuerebbe a mostrare i figli di prima, e un file nuovo in una cartella aperta non comparirebbe (ADR-008 D4).
+   */
+  protected readonly trackByKey = (_: number, n: FileNode) => `${n.key}\u0000${signature(n)}`;
 
   protected filter(text: string): void {
     this.query.set(text);
@@ -216,4 +220,16 @@ export class FileList {
   protected color(status: Status): string {
     return STATUS_COLOR[status];
   }
+}
+
+const signatures = new WeakMap<FileNode, string>();
+
+/** Il contenuto di una voce e dei suoi figli, per riconoscere una voce cambiata. */
+function signature(n: FileNode): string {
+  let s = signatures.get(n);
+  if (s === undefined) {
+    s = JSON.stringify(n);
+    signatures.set(n, s);
+  }
+  return s;
 }

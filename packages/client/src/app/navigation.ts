@@ -23,6 +23,10 @@ export interface Place {
   line?: number;
   /** Solo per la vista d'insieme. */
   overview?: OverviewOptions;
+  /** Un blocco di diagramma del documento, da 0: la vista documento lo mostra (ADR-004 D1). */
+  diagram?: number;
+  /** Il blocco `diagram` è aperto nell'editor dei diagrammi (ADR-004 D1). */
+  edit?: boolean;
 }
 
 export const ALL_OVERVIEW: OverviewOptions = { requirements: true, adrs: true, plans: true };
@@ -47,6 +51,8 @@ export function encodePlace(p: Place): string {
   if (p.mode === 'document') q.set('mode', 'document');
   if (p.focus) q.set('focus', p.focus);
   if (p.line) q.set('line', String(p.line));
+  if (p.diagram !== undefined) q.set('diagram', String(p.diagram));
+  if (p.edit && p.diagram !== undefined) q.set('edit', '1');
   if (p.view === 'all' && p.overview) {
     for (const [k, v] of Object.entries(overviewParams(p.overview))) q.set(k, v);
   }
@@ -66,6 +72,11 @@ export function decodePlace(search: string): Place | undefined {
   if (focus) place.focus = focus;
   const line = Number(q.get('line'));
   if (Number.isInteger(line) && line > 0) place.line = line;
+  const diagram = q.get('diagram');
+  if (diagram !== null && /^\d+$/.test(diagram)) {
+    place.diagram = Number(diagram);
+    if (q.get('edit') === '1') place.edit = true;
+  }
   if (view === 'all') {
     place.overview = { ...ALL_OVERVIEW };
     for (const k of OVERVIEW_KEYS) place.overview[k] = q.get(k) !== '0';

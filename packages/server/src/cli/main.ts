@@ -46,6 +46,12 @@ async function main() {
   const publicDir = [join(here, 'public'), join(here, '../../../client/dist/client/browser')].find(
     (d) => existsSync(d),
   );
+  // L'applicazione di archyne (ADR-004 D2): copiata accanto al server nel pacchetto (ADR-009 D2), durante lo sviluppo
+  // quella installata nel workspace.
+  const archyneDir = [
+    join(here, 'archyne'),
+    join(here, '../../../../node_modules/archyne/dist'),
+  ].find((d) => existsSync(join(d, 'index.html')));
   // Solo per i test end-to-end: un token fisso al posto di quello casuale.
   const token = process.env.VISUALSPEC_TOKEN ?? randomBytes(24).toString('base64url');
 
@@ -59,7 +65,7 @@ async function main() {
   };
   // Si osserva la cartella del progetto da subito: l'aggiornamento automatico vale anche prima che si apra una scheda.
   if (project) await setProject(state, project);
-  const { port } = await startServer({ token, publicDir, state }, options.port);
+  const { port } = await startServer({ token, publicDir, archyneDir, state }, options.port);
   const url = `http://127.0.0.1:${port}/?token=${token}`;
   console.log(`VisualSpec ${VERSION}: ${url}`);
   if (project) {

@@ -36,6 +36,7 @@ export async function setProject(
             if (change.documents.length)
               live.events.send({ type: 'progetto', paths: change.documents });
             if (change.layout) live.events.send({ type: 'layout', views: null });
+            for (const path of change.diagrams) live.events.send({ type: 'diagramma', path });
           },
           (e: unknown) => console.error('visualspec: aggiornamento non riuscito', e),
         );

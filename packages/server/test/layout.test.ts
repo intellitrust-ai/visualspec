@@ -334,6 +334,7 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
     expect(await project.refresh(['spec/visualspec.layout'])).toEqual({
       documents: [],
       layout: false,
+      diagrams: [],
     });
     expect(project.layout.views.get('requirements')?.nodes.get('Req-1')).toEqual({ x: 2, y: 2 });
     // Un contenuto mai scritto dall'applicazione è un cambiamento esterno.

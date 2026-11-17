@@ -14,6 +14,45 @@ export interface DiagramBlock {
   code: string;
 }
 
+/**
+ * Un diagramma da modificare (ADR-004 D3): un file `.mermaid`, oppure il blocco `block` di un documento markdown.
+ * Risposta di `GET /api/diagram?path=...[&block=N]`, e di `PUT /api/diagram` dopo la scrittura.
+ */
+export interface DiagramSource {
+  /** Percorso del file, relativo alla cartella del progetto. */
+  path: string;
+  /** Numero d'ordine del blocco nel documento, da 0; assente per un file di diagramma. */
+  block?: number;
+  /** Il testo Mermaid, com'è ora sul disco. */
+  text: string;
+}
+
+/**
+ * Corpo di `PUT /api/diagram`: scrive un diagramma. Il server rilegge il file e scrive solo se il diagramma ha ancora il
+ * testo `base`, quello che aveva quando è stato aperto o dopo l'ultima scrittura; il resto del documento resta
+ * identico byte per byte (ADR-004 D3). Altrimenti risponde 409 con `DiagramConflict`.
+ */
+export interface DiagramWrite {
+  path: string;
+  block?: number;
+  base: string;
+  text: string;
+}
+
+/**
+ * Perché un diagramma non è stato scritto (risposta 409 di `PUT /api/diagram`, nel campo `error`): il diagramma è
+ * cambiato sul disco, il blocco non si ritrova più, o il testo nuovo chiuderebbe il blocco prima della sua fine.
+ */
+export type DiagramConflict = 'diagramma-cambiato' | 'diagramma-mancante' | 'diagramma-non-valido';
+
+/**
+ * Corpo di `POST /api/diagram`: crea un file di diagramma vuoto (Requisito 15). `path` è relativo alla cartella del
+ * progetto, dentro la cartella delle specifiche, con estensione `.mermaid`; il file non deve esistere.
+ */
+export interface CreateDiagramRequest {
+  path: string;
+}
+
 // ---------- Elementi e viste (model.md, sezioni 3 e 5; ADR-006 D2)
 
 /** Stato riconosciuto di un requisito, di un ADR o di un piano (format.md, sezione 2.4). */
@@ -484,4 +523,9 @@ export type ServerEvent =
   /** Sono cambiati documenti del progetto aperto: i percorsi dei file toccati, relativi al progetto. */
   | { type: 'progetto'; revision: number; paths: string[]; source?: string }
   /** È cambiato il layout di alcune viste; `views` è `null` se può essere cambiata ogni vista (es. il file da fuori). */
-  | { type: 'layout'; revision: number; views: ViewId[] | null; source?: string };
+  | { type: 'layout'; revision: number; views: ViewId[] | null; source?: string }
+  /**
+   * È cambiato un file di diagramma (`.mermaid`). Un blocco di diagramma cambia con il suo documento: lo dice il
+   * messaggio `progetto`.
+   */
+  | { type: 'diagramma'; revision: number; path: string; source?: string };

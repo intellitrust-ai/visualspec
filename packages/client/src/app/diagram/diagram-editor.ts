@@ -1,0 +1,361 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
+import type {
+  DiagramConflict,
+  DiagramSource,
+  DiagramWrite,
+  ErrorResponse,
+} from '@visualspec/protocol';
+import { HlmAlert } from '@spartan-ng/helm/alert';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { firstValueFrom } from 'rxjs';
+import { I18n } from '../i18n';
+import { Live, onNotice } from '../live/live';
+
+/** Perché le modifiche non si salvano: un conflitto con il server, o il diagramma cambiato sul disco (Requisito 13). */
+export type EditorConflict = DiagramConflict | 'diagramma-esterno';
+
+/** Attesa massima della risposta di archyne a `getCode`, prima di lasciare l'editor. */
+const CODE_TIMEOUT = 1000;
+
+/**
+ * L'editor dei diagrammi (ADR-004 D1 e D2): archyne in un iframe, nel suo modo incorporato, su un file `.mermaid` o
+ * su un blocco di un documento. È l'unico componente che conosce archyne (ADR-004 D4): gli manda il testo con `load`,
+ * riceve le modifiche con `change` e le scrive sul server, una richiesta alla volta, con il testo di partenza (D3).
+ * I messaggi dell'iframe non aggiornano l'interfaccia uno per uno: cambia solo lo stato del salvataggio (ADR-005 D3).
+ */
+@Component({
+  selector: 'app-diagram-editor',
+  imports: [HlmAlert, HlmButton],
+  template: `
+    <div class="bar">
+      <code class="path"
+        >{{ path() }}{{ block() !== undefined ? ' · #' + (block()! + 1) : '' }}</code
+      >
+      <span class="state" data-testid="diagram-state" aria-live="polite">{{ stateText() }}</span>
+      <span class="spacer"></span>
+      @if (block() !== undefined) {
+        <button hlmBtn variant="outline" size="sm" (click)="close()">
+          {{ t().diagramEditor.close }}
+        </button>
+      }
+    </div>
+    @if (conflict(); as c) {
+      <div
+        hlmAlert
+        variant="destructive"
+        class="conflict"
+        role="alert"
+        data-testid="diagram-conflict"
+      >
+        <span>{{ t().diagramEditor.conflicts[c] }}</span>
+        <span class="actions">
+          @if (c !== 'diagramma-mancante') {
+            <button hlmBtn variant="outline" size="sm" (click)="useDisk()">
+              {{ t().diagramEditor.useDisk }}
+            </button>
+          }
+          @if (c !== 'diagramma-mancante' && c !== 'diagramma-non-valido') {
+            <button hlmBtn size="sm" (click)="keepMine()">{{ t().diagramEditor.keepMine }}</button>
+          }
+        </span>
+      </div>
+    } @else if (error(); as reason) {
+      <div hlmAlert variant="destructive" class="conflict" role="alert">
+        <span>{{ t().diagramEditor.saveFailed(reasonText(reason)) }}</span>
+        <button hlmBtn variant="outline" size="sm" (click)="retry()">
+          {{ t().diagramEditor.retry }}
+        </button>
+      </div>
+    }
+    <iframe #frame class="frame" [src]="src" [title]="t().diagramEditor.title"></iframe>
+  `,
+  styles: `
+    /* In colonna: l'avviso di conflitto c'è solo a volte, e l'editor prende sempre tutto lo spazio che resta. */
+    :host {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.25rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      min-height: 2.5rem;
+    }
+    .path {
+      font-size: 0.8rem;
+    }
+    .state {
+      font-size: 0.75rem;
+      color: var(--muted-foreground);
+    }
+    .spacer {
+      flex: 1;
+    }
+    .conflict {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin: 0.5rem 0.75rem;
+    }
+    .actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .frame {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      border: 0;
+    }
+  `,
+})
+export class DiagramEditor {
+  /** Il file, relativo alla cartella del progetto: un `.mermaid`, oppure il documento del blocco. */
+  readonly path = input.required<string>();
+  /** Il blocco di diagramma del documento, da 0; assente per un file di diagramma. */
+  readonly block = input<number | undefined>(undefined);
+  /** L'utente chiude l'editor di un blocco: si torna alla vista documento. */
+  readonly closed = output<void>();
+
+  protected readonly t = inject(I18n).t;
+  private readonly http = inject(HttpClient);
+  private readonly frame = viewChild.required<ElementRef<HTMLIFrameElement>>('frame');
+  private readonly window =
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.ownerDocument.defaultView!;
+  /** archyne, sulla stessa origine; manda i diagrammi solo a questa pagina (`origin`). */
+  protected readonly src = inject(DomSanitizer).bypassSecurityTrustResourceUrl(
+    `/archyne/?embed=1&origin=${encodeURIComponent(this.window.location.origin)}`,
+  );
+
+  protected readonly state = signal<'loading' | 'idle' | 'saving' | 'saved'>('loading');
+  protected readonly conflict = signal<EditorConflict | null>(null);
+  protected readonly error = signal<string | null>(null);
+  protected readonly stateText = computed(() => {
+    const t = this.t().diagramEditor;
+    return { loading: t.loading, idle: '', saving: t.saving, saved: t.saved }[this.state()];
+  });
+
+  /** Il testo del diagramma sul disco, come il server l'ha dato o scritto: il testo di partenza della scrittura. */
+  private base: string | undefined;
+  /** L'ultimo testo ricevuto da archyne e non ancora inviato. */
+  private latest: string | undefined;
+  /** La scrittura in corso. */
+  private writing: Promise<void> | undefined;
+  private ready = false;
+  /** Chi aspetta la risposta di archyne a `getCode`. */
+  private codeWaiters: ((code: string | undefined) => void)[] = [];
+
+  constructor() {
+    // Un altro diagramma: si legge e si manda ad archyne.
+    effect(() => {
+      const path = this.path();
+      const block = this.block();
+      untracked(() => void this.open(path, block));
+    });
+    const onMessage = (e: MessageEvent) => this.message(e);
+    this.window.addEventListener('message', onMessage);
+    inject(DestroyRef).onDestroy(() => this.window.removeEventListener('message', onMessage));
+
+    // Il diagramma è cambiato altrove (Requisito 13): un file con la notifica `diagramma`, un blocco con il suo documento.
+    const live = inject(Live);
+    onNotice(live.diagram, (c) => {
+      if (this.block() === undefined && c.path === this.path()) void this.external();
+    });
+    onNotice(live.documents, (c) => {
+      if (this.block() !== undefined && c.paths.includes(this.path())) void this.external();
+    });
+  }
+
+  /**
+   * Prima di lasciare l'editor (ADR-004 D2): si chiede ad archyne il testo corrente, che può contenere modifiche non
+   * ancora mandate, e lo si scrive.
+   */
+  async leave(): Promise<void> {
+    const code = await this.currentCode();
+    if (code !== undefined && code !== this.base && !this.conflict()) {
+      this.latest = code;
+      this.pump();
+    }
+    await this.writing;
+  }
+
+  protected close(): void {
+    void this.leave().then(() => this.closed.emit());
+  }
+
+  /** Usa la versione sul disco: le modifiche non salvate si perdono. */
+  protected async useDisk(): Promise<void> {
+    this.latest = undefined;
+    this.conflict.set(null);
+    await this.open(this.path(), this.block());
+  }
+
+  /** Tiene la versione dell'editor: la si scrive sopra quella sul disco. */
+  protected async keepMine(): Promise<void> {
+    const mine = (await this.currentCode()) ?? this.latest;
+    const disk = await this.read(this.path(), this.block());
+    if (typeof disk === 'string') return this.conflict.set(disk);
+    this.base = disk.text;
+    this.latest = mine;
+    this.conflict.set(null);
+    this.pump();
+  }
+
+  /** Il motivo di una scrittura non riuscita, nella lingua dell'interfaccia. */
+  protected reasonText(reason: string): string {
+    const t = this.t();
+    if (reason === 'offline' || reason === 'server') return t.graph.saveReasons[reason];
+    return t.warnings.reasons[reason] ?? reason;
+  }
+
+  protected retry(): void {
+    this.error.set(null);
+    this.pump();
+  }
+
+  private async open(path: string, block: number | undefined): Promise<void> {
+    this.state.set('loading');
+    this.base = undefined;
+    this.latest = undefined;
+    this.conflict.set(null);
+    this.error.set(null);
+    const source = await this.read(path, block);
+    if (path !== this.path() || block !== this.block()) return;
+    if (typeof source === 'string') return this.conflict.set(source);
+    this.base = source.text;
+    this.state.set('idle');
+    if (this.ready) this.post({ type: 'load', code: source.text });
+  }
+
+  /** Il diagramma è cambiato sul disco: senza modifiche in sospeso lo si ricarica, altrimenti si chiede all'utente. */
+  private async external(): Promise<void> {
+    const source = await this.read(this.path(), this.block());
+    if (typeof source === 'string') return this.conflict.set(source);
+    if (source.text === this.base) return;
+    if (this.latest === undefined && !this.writing && !this.conflict()) {
+      this.base = source.text;
+      if (this.ready) this.post({ type: 'load', code: source.text });
+      return;
+    }
+    this.conflict.set('diagramma-esterno');
+  }
+
+  private message(e: MessageEvent): void {
+    const frame = this.frame().nativeElement;
+    if (e.source !== frame.contentWindow || e.origin !== this.window.location.origin) return;
+    const data = e.data as { type?: string; code?: unknown } | null;
+    switch (data?.type) {
+      case 'ready':
+        this.ready = true;
+        if (this.base !== undefined) this.post({ type: 'load', code: this.base });
+        break;
+      case 'change':
+        if (typeof data.code !== 'string') return;
+        this.latest = data.code;
+        this.pump();
+        break;
+      case 'code': {
+        const waiters = this.codeWaiters;
+        this.codeWaiters = [];
+        for (const w of waiters) w(typeof data.code === 'string' ? data.code : undefined);
+        break;
+      }
+    }
+  }
+
+  /** Manda l'ultimo testo, se ce n'è uno nuovo e nessuna scrittura è in corso o bloccata da un conflitto. */
+  private pump(): void {
+    if (this.writing || this.base === undefined || this.conflict() || this.error()) return;
+    const text = this.latest;
+    if (text === undefined) return;
+    this.latest = undefined;
+    if (text === this.base) return;
+    this.state.set('saving');
+    const change: DiagramWrite = {
+      path: this.path(),
+      base: this.base,
+      text,
+      ...(this.block() !== undefined ? { block: this.block()! } : {}),
+    };
+    this.writing = firstValueFrom(this.http.put<DiagramSource>('/api/diagram', change)).then(
+      (written) => {
+        this.writing = undefined;
+        if (written.path !== this.path() || written.block !== this.block()) return;
+        this.base = written.text;
+        if (this.latest !== undefined) this.pump();
+        else this.state.set('saved');
+      },
+      (e: unknown) => {
+        this.writing = undefined;
+        // Il testo non scritto resta da scrivere, dopo la scelta dell'utente.
+        this.latest ??= text;
+        this.state.set('idle');
+        const reason = errorOf(e);
+        if (CONFLICTS.has(reason)) this.conflict.set(reason as DiagramConflict);
+        else this.error.set(reason);
+      },
+    );
+  }
+
+  private async read(
+    path: string,
+    block: number | undefined,
+  ): Promise<DiagramSource | DiagramConflict> {
+    const params: Record<string, string> =
+      block === undefined ? { path } : { path, block: String(block) };
+    try {
+      return await firstValueFrom(this.http.get<DiagramSource>('/api/diagram', { params }));
+    } catch {
+      return 'diagramma-mancante';
+    }
+  }
+
+  /** Il testo che archyne mostra ora, o niente se non risponde. */
+  private currentCode(): Promise<string | undefined> {
+    if (!this.ready) return Promise.resolve(undefined);
+    return new Promise((ok) => {
+      const timer = this.window.setTimeout(() => ok(undefined), CODE_TIMEOUT);
+      this.codeWaiters.push((code) => {
+        this.window.clearTimeout(timer);
+        ok(code);
+      });
+      this.post({ type: 'getCode' });
+    });
+  }
+
+  private post(message: { type: 'load'; code: string } | { type: 'getCode' }): void {
+    this.frame().nativeElement.contentWindow?.postMessage(message, this.window.location.origin);
+  }
+}
+
+const CONFLICTS = new Set<string>([
+  'diagramma-cambiato',
+  'diagramma-mancante',
+  'diagramma-non-valido',
+]);
+
+/** Il motivo di un errore del server: un conflitto, un codice del sistema, o lo stato HTTP. */
+function errorOf(e: unknown): string {
+  if (!(e instanceof HttpErrorResponse)) return 'server';
+  const error = (e.error as Partial<ErrorResponse> | null)?.error;
+  if (typeof error === 'string' && (CONFLICTS.has(error) || /^E[A-Z]+$/.test(error))) return error;
+  return e.status === 0 ? 'offline' : 'server';
+}

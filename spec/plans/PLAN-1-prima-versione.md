@@ -18,7 +18,7 @@ Alcuni passi dipendono da azioni che solo il PO può fare. Nessuna blocca le pri
 | Azione | Serve per | Tappa |
 |---|---|---|
 | ~~Portare a ✅ accettato gli ADR già approvati~~ fatto: ADR-001…010 accettati | Sapere su quali decisioni si costruisce | subito |
-| Creare un tag del fork di archyne con il supporto SysML e la release con i pacchetti compilati (ADR-004 D6) | Editor dei diagrammi e `archyne-render` | 7 |
+| ~~Creare un tag del fork di archyne con il supporto SysML e la release con i pacchetti compilati~~ non serve: si usano i pacchetti npm del progetto originale (ADR-004 D6) | Editor dei diagrammi e `archyne-render` | 7 |
 | Rendere pubblico il repository, riservare il nome `visualspec` su npm, configurare il segreto `NPM_TOKEN` | Pubblicazione | 8 |
 
 ## Tappa 0 - Scheletro ✅
@@ -179,13 +179,16 @@ retti senza aggirare i nodi: il router `orthogonal` di JointJS aggiungeva giri a
 Verifica: test del formato del file; casi dedicati al posizionamento incrementale (figli aggiunti, nodi isolati,
 viste dense); end-to-end che sposta un nodo, riavvia il server e ritrova la posizione.
 
-## Tappa 7 - Aggiornamento automatico e diagrammi · L
+## Tappa 7 - Aggiornamento automatico e diagrammi · L ✅
 
-Fatto l'aggiornamento automatico: l'osservazione in `packages/server/src/project/watch.ts`, la rilettura in
+Fatta. L'aggiornamento automatico: l'osservazione in `packages/server/src/project/watch.ts`, la rilettura in
 `Project.refresh` (`packages/server/src/project/project.ts`), che rilegge solo i file cambiati e risolve di nuovo il
 progetto (circa 25 ms sul grafo sintetico, misura del 2026-11-17), il WebSocket in `packages/server/src/http/events.ts`
-e, nel client, `live/live.ts`. Gli end-to-end sono in `e2e/aggiornamento.spec.ts`. Restano i diagrammi, che aspettano
-la release del fork di archyne.
+e, nel client, `live/live.ts`. I diagrammi: la sostituzione di un blocco in `packages/core/src/diagrams.ts`
+(`replaceDiagramBlock`), lettura, scrittura e creazione in `Project` e in `/api/diagram`, archyne servito su
+`/archyne/` dal pacchetto npm `archyne` (ADR-004 D6), l'editor in `packages/client/src/app/diagram/diagram-editor.ts` e
+il disegno nella vista documento in `diagram/draw.ts`, con `archyne-render` e Mermaid per i tipi che non disegna. Gli
+end-to-end sono in `e2e/aggiornamento.spec.ts` e `e2e/diagrammi.spec.ts`.
 
 Aggiornamento automatico (ADR-008):
 - osservazione con chokidar, raggruppamento degli eventi, opzione `--poll`;
@@ -193,7 +196,7 @@ Aggiornamento automatico (ADR-008):
 - WebSocket con token e controllo di Origin, messaggi `progetto`, `layout`, `diagramma`;
 - il client richiede di nuovo solo ciò che mostra e mantiene vista e selezione (Requisito 13).
 
-Diagrammi (ADR-004; Requisito 15), dopo la release del fork:
+Diagrammi (ADR-004; Requisito 15), con i pacchetti npm di archyne:
 - archyne servito dal server e incorporato in un iframe con il suo protocollo di messaggi;
 - file `.mermaid`: apertura, salvataggio, creazione;
 - blocchi nei documenti: scrittura per blocco con il controllo sul testo di partenza, fine riga preservati, conflitti
@@ -216,7 +219,6 @@ che una scrittura di blocco lascia il resto del file identico byte per byte.
 
 - Le tappe 1 e 2 (nucleo) e la parte del guscio della tappa 4 sono indipendenti, se il client lavora su risposte di
   prova costruite con i tipi di `protocol`.
-- La preparazione della release del fork di archyne può avvenire in qualunque momento prima della tappa 7.
 - L'aggiornamento automatico (prima metà della tappa 7) dipende solo dalla tappa 3 e può essere anticipato.
 
 ## Rischi principali
@@ -225,7 +227,7 @@ che una scrittura di blocco lascia il resto del file identico byte per byte.
 |---|---|---|
 | Trascinamento lento sul grafo grande | Tappa 4 | Misura appena possibile; regole di ADR-003 D2 e ADR-005 D3; se non bastano, si rivedono gli ADR |
 | Il posizionamento incrementale produce viste disordinate | Tappa 6 | Casi di prova dedicati; ripristino del layout automatico sempre disponibile |
-| Comportamenti di archyne incorporato non previsti (rete, gestione dei file) | Tappa 7 | Prova rapida dell'iframe appena esiste la release del fork, prima del resto della tappa |
+| Comportamenti di archyne incorporato non previsti (rete, gestione dei file) | Tappa 7 | Prova rapida dell'iframe con il pacchetto npm, prima del resto della tappa |
 | Documenti reali che il formato non prevede | Tappa 1 | Prova con gli ADR di SAFE; le differenze si discutono e finiscono in format.md |
 | Dipendenze in rapida evoluzione (Angular, Spartan UI, Tailwind, TypeScript 7) | Sempre | Versioni fissate nel `package-lock.json`, aggiornamenti pianificati (ADR-005) |
 

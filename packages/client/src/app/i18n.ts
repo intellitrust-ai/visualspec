@@ -48,12 +48,13 @@ export interface Messages {
   removedDocument(path: string): string;
   removedView(view: string): string;
   dismiss: string;
-  diagramEditorUnavailable: string;
   document: {
     notFound: string;
     showInGraph: string;
     /** Il segnaposto di un diagramma, finché non si disegna al suo posto (PLAN-1, tappa 7). */
     diagram: string;
+    /** Il comando che apre un blocco di diagramma nell'editor (ADR-004 D1). */
+    editDiagram: string;
   };
   detail: {
     label: string;
@@ -119,6 +120,13 @@ export interface Messages {
     empty: string;
     label: string;
     warnings(n: number): string;
+    /** Il comando che crea un file di diagramma (Requisito 15). */
+    newDiagram: string;
+    newDiagramPath: string;
+    create: string;
+    cancel: string;
+    createFailed(reason: string): string;
+    invalidPath: string;
     /** La maniglia che allarga o restringe l'elenco dei file. */
     resize: string;
     resizeHint: string;
@@ -150,6 +158,22 @@ export interface Messages {
     saveReasons: { offline: string; stale: string; rejected: string; server: string };
     saving: string;
     saved: string;
+  };
+  /** L'editor dei diagrammi (ADR-004; Requisiti 13 e 15). */
+  diagramEditor: {
+    title: string;
+    loading: string;
+    saving: string;
+    saved: string;
+    close: string;
+    conflicts: Record<
+      'diagramma-cambiato' | 'diagramma-mancante' | 'diagramma-non-valido' | 'diagramma-esterno',
+      string
+    >;
+    useDisk: string;
+    keepMine: string;
+    saveFailed(reason: string): string;
+    retry: string;
   };
   picker: {
     title: string;
@@ -185,11 +209,11 @@ const IT: Messages = {
   removedDocument: (path) => `Il documento ${path} non esiste più: torni alla vista iniziale`,
   removedView: (view) => `La vista ${view} non esiste più: torni alla vista iniziale`,
   dismiss: 'Chiudi',
-  diagramEditorUnavailable: "L'editor dei diagrammi non è ancora disponibile.",
   document: {
     notFound: 'Documento non trovato',
     showInGraph: 'Mostra nel grafo',
     diagram: 'Diagramma',
+    editDiagram: 'Modifica',
   },
   detail: {
     label: "Dettaglio dell'elemento",
@@ -280,6 +304,8 @@ const IT: Messages = {
       ENOENT: 'il file non esiste più',
       EISDIR: 'è una cartella',
       EMFILE: 'troppi file aperti',
+      EEXIST: 'il file esiste già',
+      EILSEQ: 'il file contiene sequenze UTF-8 non valide',
       ENOSPC: 'limite dei file osservati raggiunto',
     },
   },
@@ -288,6 +314,12 @@ const IT: Messages = {
     empty: 'Nessun file',
     label: 'File del progetto',
     warnings: (n) => (n === 1 ? '1 avviso' : `${n} avvisi`),
+    newDiagram: 'Nuovo diagramma',
+    newDiagramPath: 'Percorso del nuovo diagramma',
+    create: 'Crea',
+    cancel: 'Annulla',
+    createFailed: (reason) => `Diagramma non creato: ${reason}`,
+    invalidPath: 'percorso non valido (un file .mermaid in una cartella non nascosta)',
     resize: "Larghezza dell'elenco dei file",
     resizeHint: 'Trascina per allargare o restringere; doppio clic per la larghezza iniziale',
   },
@@ -336,6 +368,27 @@ const IT: Messages = {
     },
     saving: 'Salvataggio…',
     saved: 'Salvato',
+  },
+  diagramEditor: {
+    title: 'Editor dei diagrammi',
+    loading: 'Caricamento…',
+    saving: 'Salvataggio…',
+    saved: 'Salvato',
+    close: 'Chiudi l’editor',
+    conflicts: {
+      'diagramma-cambiato':
+        'Il diagramma è cambiato sul disco mentre lo modificavi: le tue ultime modifiche non sono state salvate.',
+      'diagramma-esterno':
+        'Il diagramma è cambiato sul disco e hai modifiche non ancora salvate: scegli quale versione tenere.',
+      'diagramma-mancante':
+        'Il blocco non si ritrova più nel documento: le modifiche non sono state salvate.',
+      'diagramma-non-valido':
+        'Il testo contiene la riga che chiude il blocco nel documento: non è stato salvato.',
+    },
+    useDisk: 'Usa la versione sul disco',
+    keepMine: 'Tieni la mia versione',
+    saveFailed: (reason) => `Diagramma non salvato: ${reason}`,
+    retry: 'Riprova',
   },
   picker: {
     title: 'Scegli la cartella del progetto',
@@ -409,11 +462,11 @@ const EN: Messages = {
   removedDocument: (path) => `The document ${path} no longer exists: back to the initial view`,
   removedView: (view) => `The view ${view} no longer exists: back to the initial view`,
   dismiss: 'Close',
-  diagramEditorUnavailable: 'The diagram editor is not available yet.',
   document: {
     notFound: 'Document not found',
     showInGraph: 'Show in the graph',
     diagram: 'Diagram',
+    editDiagram: 'Edit',
   },
   detail: {
     label: 'Element detail',
@@ -503,6 +556,8 @@ const EN: Messages = {
       ENOENT: 'the file no longer exists',
       EISDIR: 'it is a folder',
       EMFILE: 'too many open files',
+      EEXIST: 'the file already exists',
+      EILSEQ: 'the file contains invalid UTF-8 sequences',
       ENOSPC: 'limit of watched files reached',
     },
   },
@@ -511,6 +566,12 @@ const EN: Messages = {
     empty: 'No files',
     label: 'Project files',
     warnings: (n) => (n === 1 ? '1 warning' : `${n} warnings`),
+    newDiagram: 'New diagram',
+    newDiagramPath: 'Path of the new diagram',
+    create: 'Create',
+    cancel: 'Cancel',
+    createFailed: (reason) => `Diagram not created: ${reason}`,
+    invalidPath: 'invalid path (a .mermaid file in a folder that is not hidden)',
     resize: 'File list width',
     resizeHint: 'Drag to widen or narrow; double-click for the initial width',
   },
@@ -558,6 +619,27 @@ const EN: Messages = {
     },
     saving: 'Saving…',
     saved: 'Saved',
+  },
+  diagramEditor: {
+    title: 'Diagram editor',
+    loading: 'Loading…',
+    saving: 'Saving…',
+    saved: 'Saved',
+    close: 'Close the editor',
+    conflicts: {
+      'diagramma-cambiato':
+        'The diagram changed on disk while you were editing it: your latest changes were not saved.',
+      'diagramma-esterno':
+        'The diagram changed on disk and you have unsaved changes: choose which version to keep.',
+      'diagramma-mancante':
+        'The block can no longer be found in the document: the changes were not saved.',
+      'diagramma-non-valido':
+        'The text contains the line that closes the block in the document: it was not saved.',
+    },
+    useDisk: 'Use the version on disk',
+    keepMine: 'Keep my version',
+    saveFailed: (reason) => `Diagram not saved: ${reason}`,
+    retry: 'Retry',
   },
   picker: {
     title: 'Choose the project folder',

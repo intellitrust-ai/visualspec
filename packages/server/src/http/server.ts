@@ -12,6 +12,8 @@ export interface ServerConfig {
   token: string;
   /** Cartella con il client compilato; se manca, il server risponde solo alle API. */
   publicDir: string | undefined;
+  /** Cartella con l'applicazione compilata di archyne, servita su `/archyne/` (ADR-004 D2); se manca, niente editor. */
+  archyneDir?: string | undefined;
   state: AppState;
 }
 
@@ -26,7 +28,13 @@ const TYPES: Record<string, string> = {
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
   '.wasm': 'application/wasm',
+  '.woff': 'font/woff',
+  '.ttf': 'font/ttf',
+  '.webmanifest': 'application/manifest+json',
 };
+
+/** Dove si serve archyne: stessa origine e stesso token del client (ADR-004 D2; ADR-002 D3). */
+const ARCHYNE = '/archyne/';
 
 function send(
   res: ServerResponse,
@@ -107,7 +115,26 @@ async function handle(
 
   if (url.pathname.startsWith('/api/')) return handleApi(req, res, url, config.state);
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Metodo non ammesso');
+  if (url.pathname === '/archyne') {
+    res.writeHead(301, { location: ARCHYNE + url.search, 'cache-control': 'no-store' });
+    return res.end();
+  }
+  if (url.pathname.startsWith(ARCHYNE))
+    return serveArchyne(res, config.archyneDir, url.pathname.slice(ARCHYNE.length));
   return serveStatic(res, config.publicDir, url.pathname);
+}
+
+/** Un file dell'applicazione di archyne; la radice è `index.html`, e un file che non c'è non diventa la pagina. */
+async function serveArchyne(res: ServerResponse, dir: string | undefined, path: string) {
+  if (!dir) return send(res, 404, 'Editor dei diagrammi non incluso in questa build');
+  const root = resolve(dir);
+  const target = resolve(join(root, normalize(decodeURIComponent(path || 'index.html'))));
+  if (!target.startsWith(root + sep)) return send(res, 404, 'Non trovato');
+  const info = await stat(target).catch(() => undefined);
+  if (!info?.isFile()) return send(res, 404, 'Non trovato');
+  const type = TYPES[extname(target)] ?? 'application/octet-stream';
+  res.writeHead(200, { 'content-type': type, 'cache-control': 'no-cache' });
+  createReadStream(target).pipe(res);
 }
 
 /** File del client; i percorsi che non sono file restituiscono `index.html` (applicazione a pagina singola). */

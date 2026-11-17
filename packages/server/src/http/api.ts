@@ -15,6 +15,7 @@ import {
   LAYOUT_DIRECTIONS,
 } from '@visualspec/core';
 import type {
+  DiagramWrite,
   ErrorResponse,
   HealthResponse,
   LayoutDirection,
@@ -25,7 +26,7 @@ import type {
   SearchResponse,
 } from '@visualspec/protocol';
 import { listFolders } from '../project/folders';
-import { Project, ProjectError } from '../project/project';
+import { DiagramNotFound, Project, ProjectError } from '../project/project';
 import { tabOf, type Events } from './events';
 import { setProject } from './live';
 import { viewOptions } from './options';
@@ -127,6 +128,7 @@ export async function handleApi(
   }
 
   if (LAYOUT_ROUTES.includes(url.pathname)) return handleLayout(req, res, url, state);
+  if (url.pathname === '/api/diagram') return handleDiagram(req, res, url, state);
 
   const known = PROJECT_ROUTES.includes(url.pathname) || ALL_ROUTES.includes(url.pathname);
   if (!known) return fail(res, 404, 'Non trovato');
@@ -254,6 +256,78 @@ async function handleLayout(
     direction: layoutDirection(project.layout, view) ?? null,
     frame: layoutFrame(project.layout, view) ?? null,
   } satisfies LayoutResponse);
+}
+
+/** Corpo massimo di una scrittura di diagramma: un diagramma grande resta molto sotto. */
+const MAX_DIAGRAM_BODY = 2 * 1024 * 1024;
+
+/**
+ * I diagrammi (ADR-004 D3): `GET /api/diagram?path=...[&block=N]` legge un file `.mermaid` o un blocco di un documento,
+ * `PUT /api/diagram` lo scrive se ha ancora il testo di partenza (altrimenti 409 con il motivo), `POST /api/diagram`
+ * crea un file di diagramma. Le altre schede ricevono la notifica (ADR-008 D3).
+ */
+async function handleDiagram(
+  req: IncomingMessage,
+  res: ServerResponse,
+  url: URL,
+  state: AppState,
+): Promise<void> {
+  const method = req.method ?? 'GET';
+  if (!['GET', 'PUT', 'POST'].includes(method)) return fail(res, 405, 'Metodo non ammesso');
+  const body =
+    method === 'GET'
+      ? undefined
+      : await readJson<Record<string, unknown>>(req, MAX_DIAGRAM_BODY).catch((e: Error) => e);
+  const project = state.project;
+  if (!project) return fail(res, 409, 'Nessun progetto aperto');
+  if (body instanceof Error) return fail(res, 400, body.message);
+  const source = tabOf(req);
+  const from = source ? { source } : {};
+
+  try {
+    if (method === 'GET') {
+      const blockParam = url.searchParams.get('block');
+      const block = blockParam === null ? undefined : Number(blockParam);
+      if (block !== undefined && !(Number.isInteger(block) && block >= 0))
+        return fail(res, 400, 'Numero del blocco non valido');
+      const read = await project.readDiagram(url.searchParams.get('path') ?? '', block);
+      return typeof read === 'string' ? fail(res, 404, read) : sendJson(res, 200, read);
+    }
+    if (method === 'POST') {
+      if (typeof body?.['path'] !== 'string') return fail(res, 400, 'Indicare il percorso');
+      const created = await project.createDiagram(body['path']);
+      state.live?.events.send({ type: 'progetto', paths: [created.path], ...from });
+      return sendJson(res, 201, created);
+    }
+    const write = diagramWrite(body);
+    if (typeof write === 'string') return fail(res, 400, write);
+    const written = await project.writeDiagram(write);
+    if (typeof written === 'string') return fail(res, 409, written);
+    // Un blocco cambia il suo documento; un file di diagramma cambia solo sé stesso.
+    state.live?.events.send(
+      written.block === undefined
+        ? { type: 'diagramma', path: written.path, ...from }
+        : { type: 'progetto', paths: [written.path], ...from },
+    );
+    return sendJson(res, 200, written);
+  } catch (e) {
+    if (e instanceof DiagramNotFound) return fail(res, 404, 'Diagramma non trovato');
+    if (e instanceof ProjectError) return fail(res, 400, e.message);
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code === 'EEXIST') return fail(res, 409, code);
+    if (code) return fail(res, 500, code);
+    throw e;
+  }
+}
+
+/** Il corpo di `PUT /api/diagram` controllato, o il motivo per cui non è valido. */
+function diagramWrite(body: Record<string, unknown> | undefined): DiagramWrite | string {
+  const { path, block, base, text } = body ?? {};
+  if (typeof path !== 'string' || !path) return 'Indicare il percorso';
+  if (typeof base !== 'string' || typeof text !== 'string') return 'Indicare il testo';
+  if (block !== undefined && !(Number.isInteger(block) && (block as number) >= 0))
+    return 'Numero del blocco non valido';
+  return { path, base, text, ...(block !== undefined ? { block: block as number } : {}) };
 }
 
 function projectInfo(project: Project | undefined): ProjectInfo {

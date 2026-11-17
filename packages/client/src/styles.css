@@ -131,12 +131,38 @@ body {
   text-decoration-style: wavy;
   cursor: default;
 }
-/* Il segnaposto di un diagramma, con il testo Mermaid, finché non si disegna al suo posto (PLAN-1, tappa 7). */
+/* Un blocco di diagramma: il testo Mermaid finché non è disegnato al suo posto (ADR-004 D5), con il comando per
+   modificarlo nell'editor (ADR-004 D1). */
 .vs-document .vs-diagram {
+  position: relative;
   border: 1px dashed var(--border);
   border-radius: 6px;
   padding: 0.25em 0.75em 0.5em;
   margin: 0.8em 0;
+}
+.vs-document .vs-diagram.vs-drawn > pre {
+  display: none;
+}
+.vs-document .vs-diagram-svg {
+  overflow-x: auto;
+}
+.vs-document .vs-diagram-svg svg {
+  max-width: 100%;
+  height: auto;
+}
+.vs-document .vs-edit-diagram {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--background);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.vs-document .vs-edit-diagram:hover {
+  background: var(--accent);
 }
 .vs-document .vs-diagram::before {
   content: attr(data-label);

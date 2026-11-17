@@ -35,6 +35,8 @@ export class Live {
   readonly documents = signal<DocumentsChange | null>(null);
   /** È cambiato il layout di alcune viste. */
   readonly layout = signal<LayoutChange | null>(null);
+  /** È cambiato un file di diagramma (in un'altra scheda, o da fuori). */
+  readonly diagram = signal<{ revision: number; path: string } | null>(null);
   /** È stato aperto o chiuso un progetto (in un'altra scheda); il valore cresce a ogni notifica. */
   readonly opening = signal(0);
 
@@ -83,6 +85,8 @@ export class Live {
     if (event.type === 'apertura') this.opening.update((n) => n + 1);
     else if (event.type === 'progetto')
       this.documents.set({ revision: event.revision, paths: event.paths });
+    else if (event.type === 'diagramma')
+      this.diagram.set({ revision: event.revision, path: event.path });
     else this.layout.set({ revision: event.revision, views: event.views });
   }
 }

@@ -35,7 +35,12 @@ else
     'Client non compilato: il pacchetto conterrà solo il server (eseguire prima la build del client).',
   );
 
-// TODO (ADR-010 D5): copiare in dist/archyne l'applicazione di archyne, quando esisterà la release del fork.
+// L'editor dei diagrammi (ADR-004 D2, ADR-010 D5): l'applicazione compilata di archyne, con la sua licenza e le note
+// sulle terze parti, servita su /archyne/.
+const archyne = join(root, 'node_modules/archyne');
+cpSync(join(archyne, 'dist'), join(dist, 'archyne'), { recursive: true });
+for (const f of ['LICENSE', 'NOTICE', 'THIRD-PARTY-NOTICES.md'])
+  if (existsSync(join(archyne, f))) cpSync(join(archyne, f), join(dist, 'archyne', f));
 
 cpSync(join(root, 'LICENSE'), join(pkgDir, 'LICENSE'));
 console.log(`visualspec ${version}: ${dist}`);

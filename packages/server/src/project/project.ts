@@ -1,8 +1,11 @@
 import { createHash } from 'node:crypto';
-import { realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import {
   emptyLayout,
+  findDiagramBlocks,
+  normalizeText,
+  replaceDiagramBlock,
   layoutOrphans,
   parseLayout,
   readProject,
@@ -12,7 +15,7 @@ import {
   type ProjectFile,
   type ResolvedProject,
 } from '@visualspec/core';
-import type { Warning } from '@visualspec/protocol';
+import type { DiagramConflict, DiagramSource, DiagramWrite, Warning } from '@visualspec/protocol';
 import { inside, listFiles, readText, safePath, type ListedFile } from './fs';
 
 /** Cosa ha cambiato un aggiornamento dal disco (ADR-008 D1). */
@@ -21,6 +24,8 @@ export interface Refresh {
   documents: string[];
   /** Il layout è cambiato da fuori (non per una scrittura dell'applicazione). */
   layout: boolean;
+  /** I file di diagramma (`.mermaid`) cambiati da fuori. */
+  diagrams: string[];
 }
 
 /**
@@ -141,7 +146,127 @@ export class Project {
       this.unreadableLayout = layout.unreadable;
     }
     if (documents.size || layout) this.orphanCount = undefined;
-    return { documents: [...documents].sort(), layout: !!layout };
+    const diagrams = await this.changedDiagrams(listed, changed, documents);
+    return { documents: [...documents].sort(), layout: !!layout, diagrams };
+  }
+
+  /** I file di diagramma esistenti tra quelli cambiati, il cui contenuto non è stato scritto dall'applicazione (D2). */
+  private async changedDiagrams(
+    listed: ListedFile[],
+    changed: Set<string>,
+    documents: Set<string>,
+  ): Promise<string[]> {
+    const out: string[] = [];
+    for (const f of listed) {
+      if (!changed.has(f.path) || documents.has(f.path) || !isDiagramFile(f.path)) continue;
+      const read = await readText(f);
+      if (read.text !== undefined && this.isOwnWrite(f.path, read.text)) continue;
+      out.push(f.path);
+    }
+    return out;
+  }
+
+  // ---------- Diagrammi (ADR-004 D3)
+
+  /** Il diagramma come è ora sul disco: un file `.mermaid`, o il blocco `block` di un documento. */
+  async readDiagram(path: string, block?: number): Promise<DiagramSource | DiagramConflict> {
+    const text = normalizeBom(await this.readDiagramFile(path, block));
+    if (block === undefined) return { path, text };
+    const found = findDiagramBlocks(text)[block];
+    return found ? { path, block, text: found.code } : 'diagramma-mancante';
+  }
+
+  /**
+   * Scrive un diagramma se ha ancora il testo di partenza (ADR-004 D3): rilegge il file, e per un blocco sostituisce
+   * solo il suo contenuto, lasciando il resto identico byte per byte. Lo stato in memoria si aggiorna subito, e
+   * l'impronta del contenuto fa riconoscere la scrittura quando l'osservatore la segnala (ADR-008 D2). Le scritture
+   * passano dalla stessa coda degli aggiornamenti dal disco.
+   */
+  writeDiagram(change: DiagramWrite): Promise<DiagramSource | DiagramConflict> {
+    const next = this.refreshing.catch(() => {}).then(() => this.applyDiagramWrite(change));
+    this.refreshing = next;
+    return next;
+  }
+
+  private async applyDiagramWrite(change: DiagramWrite): Promise<DiagramSource | DiagramConflict> {
+    const { path, block, base, text } = change;
+    const current = await this.readDiagramFile(path, block);
+    let written: string;
+    if (block === undefined) {
+      if (normalizeText(normalizeBom(current)) !== normalizeText(base)) return 'diagramma-cambiato';
+      // Il file si scrive così com'è (D3), con il BOM se l'aveva.
+      written = (current.startsWith('\uFEFF') ? '\uFEFF' : '') + text;
+    } else {
+      const replaced = replaceDiagramBlock(current, block, base, text);
+      if ('conflict' in replaced) return CONFLICTS[replaced.conflict];
+      written = replaced.text;
+    }
+    const target = await safePath(this.folder, path);
+    this.remember(path, normalizeBom(written));
+    await atomicWrite(target, written);
+    if (block === undefined) return { path, text };
+    // Il documento cambiato vale subito per le richieste successive (ADR-008 D2).
+    const files = new Map(this.files);
+    files.set(path, { path, text: normalizeBom(written) });
+    this.files = files;
+    this.resolvedProject = resolveProject(readProject([...files.values()]));
+    this.orphanCount = undefined;
+    return { path, block, text: findDiagramBlocks(normalizeBom(written))[block]!.code };
+  }
+
+  /**
+   * Il testo di un diagramma sul disco, con l'eventuale BOM: un file `.mermaid` del progetto, o un documento markdown
+   * del progetto se si chiede un blocco. Ogni altro percorso è rifiutato (ADR-004 D3; ADR-002 D3).
+   */
+  private async readDiagramFile(path: string, block: number | undefined): Promise<string> {
+    const known =
+      block === undefined
+        ? this.resolvedProject.read.files.some((f) => f.path === path && f.kind === 'diagram')
+        : this.files.get(path)?.text !== undefined;
+    if (!known) throw new DiagramNotFound(path);
+    const bytes = await readFile(await safePath(this.folder, path));
+    try {
+      return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+    } catch {
+      // Riscrivere un file con sequenze non valide le perderebbe: non si scrive (ADR-006 D4).
+      throw Object.assign(new Error(`Codifica non valida: ${path}`), { code: 'EILSEQ' });
+    }
+  }
+
+  /**
+   * Crea un file di diagramma (Requisito 15): dentro la cartella delle specifiche, con estensione `.mermaid`, in una
+   * cartella non nascosta; le cartelle mancanti si creano. Il file non deve esistere.
+   */
+  async createDiagram(path: string): Promise<DiagramSource> {
+    const specRoot = this.resolvedProject.read.specRoot;
+    const parts = path.split('/');
+    const valid =
+      isDiagramFile(path) &&
+      (specRoot === '' || (parts[0] === specRoot && parts.length > 1)) &&
+      parts.every((p) => p !== '' && !p.startsWith('.') && p !== 'node_modules');
+    if (!valid) throw new ProjectError(`Percorso non valido per un diagramma: ${path}`);
+    const root = await realpath(this.folder);
+    const target = join(root, ...parts);
+    await mkdir(dirname(target), { recursive: true });
+    // La cartella, anche attraverso un collegamento, deve restare dentro il progetto (ADR-002 D3).
+    if (!inside(root, await realpath(dirname(target))))
+      throw new ProjectError(`Percorso fuori dal progetto: ${path}`);
+    const text = NEW_DIAGRAM;
+    this.remember(path, text);
+    await writeFile(target, text, { encoding: 'utf8', flag: 'wx' });
+    await this.refresh([path]);
+    return { path, text };
+  }
+
+  /** Ricorda l'impronta di un contenuto scritto dall'applicazione (ADR-008 D2). */
+  private remember(path: string, text: string): void {
+    const recent = this.written.get(path) ?? [];
+    this.written.set(path, [...recent.slice(1 - RECENT_WRITES), hash(text)]);
+  }
+
+  /** Il contenuto letto è uno di quelli scritti di recente dall'applicazione. */
+  private isOwnWrite(path: string, text: string): boolean {
+    return !!this.written.get(path)?.includes(hash(text));
   }
 
   /**
@@ -166,11 +291,7 @@ export class Project {
       return { file: emptyLayout(layoutPathOf(specRoot)) };
     }
     const text = await readText(found);
-    if (
-      text.text !== undefined &&
-      !text.invalidEncoding &&
-      this.written.get(found.path)?.includes(hash(text.text))
-    )
+    if (text.text !== undefined && !text.invalidEncoding && this.isOwnWrite(found.path, text.text))
       return undefined;
     return layoutOf(found.path, text);
   }
@@ -232,16 +353,8 @@ export class Project {
   private async write(text: string): Promise<void> {
     const target = await this.layoutDiskPath();
     // Prima della scrittura: l'osservatore può segnalare il file appena sostituito, anche prima che la promessa finisca.
-    const recent = this.written.get(this.layoutFile.path) ?? [];
-    this.written.set(this.layoutFile.path, [...recent.slice(1 - RECENT_WRITES), hash(text)]);
-    const temp = join(dirname(target), `.visualspec.layout.${process.pid}.tmp`);
-    try {
-      await writeFile(temp, text, 'utf8');
-      await rename(temp, target);
-    } catch (e) {
-      await unlink(temp).catch(() => {});
-      throw e;
-    }
+    this.remember(this.layoutFile.path, text);
+    await atomicWrite(target, text);
   }
 
   /** Il file sul disco: quello che esiste già (anche tramite un collegamento interno), oppure uno nuovo. */
@@ -269,6 +382,32 @@ const readListed = (f: ListedFile): Promise<ProjectFile> =>
 /** Lo stesso contenuto letto: stesso testo e stessi problemi di lettura. */
 const sameFile = (a: ProjectFile, b: ProjectFile) =>
   a.text === b.text && a.unreadable === b.unreadable && !!a.invalidEncoding === !!b.invalidEncoding;
+
+const isDiagramFile = (path: string) => /\.mermaid$/i.test(path);
+
+/** Il testo senza il BOM iniziale, come lo legge `readText`. */
+const normalizeBom = (text: string) => text.replace(/^\uFEFF/, '');
+
+/** Il contenuto di un file di diagramma nuovo: un diagramma di flusso vuoto, che archyne apre. */
+const NEW_DIAGRAM = 'flowchart TD\n';
+
+const CONFLICTS: Record<'missing' | 'changed' | 'invalid', DiagramConflict> = {
+  missing: 'diagramma-mancante',
+  changed: 'diagramma-cambiato',
+  invalid: 'diagramma-non-valido',
+};
+
+/** Scrive un file in modo atomico: un file temporaneo accanto, poi la sostituzione. */
+async function atomicWrite(target: string, text: string): Promise<void> {
+  const temp = join(dirname(target), `.${basename(target)}.${process.pid}.tmp`);
+  try {
+    await writeFile(temp, text, 'utf8');
+    await rename(temp, target);
+  } catch (e) {
+    await unlink(temp).catch(() => {});
+    throw e;
+  }
+}
 
 const isLayout = (path: string) => /(^|\/)visualspec\.layout$/i.test(path);
 
@@ -325,6 +464,13 @@ async function mapLimited<T, R>(
 
 /** Un errore da mostrare all'utente, non un errore interno. */
 export class ProjectError extends Error {}
+
+/** Il percorso non è un diagramma del progetto: né un file `.mermaid` né un documento markdown. */
+export class DiagramNotFound extends Error {
+  constructor(readonly path: string) {
+    super(`Diagramma non trovato: ${path}`);
+  }
+}
 
 /** Il layout non si può modificare: il file esiste ma non si è potuto leggere; `code` è il motivo (es. `EACCES`). */
 export class LayoutUnreadableError extends Error {

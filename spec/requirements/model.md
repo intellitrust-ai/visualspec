@@ -186,6 +186,7 @@ classDiagram
   Elemento <|-- Piano
   Elemento "1" *-- "*" Attributo
   Requisito "0..1" -- "*" Requisito : padre
+%% graph:positions {"Progetto":{"x":-204,"y":421},"Documento":{"x":12,"y":638},"DocumentoRequisiti":{"x":292,"y":525},"DocumentoADR":{"x":292,"y":660},"DocumentoPiano":{"x":292,"y":210},"DocumentoMarkdown":{"x":292,"y":287},"Diagramma":{"x":24,"y":24},"FileDiagramma":{"x":-96,"y":132},"BloccoDiagramma":{"x":120,"y":132},"Elemento":{"x":292,"y":360},"Requisito":{"x":542,"y":479},"ADR":{"x":542,"y":614},"Piano":{"x":542,"y":201},"Decisione":{"x":792,"y":403},"Sezione":{"x":792,"y":629},"Attributo":{"x":542,"y":318}}
 ```
 
 ## 4. Riferimenti e relazioni
@@ -248,6 +249,7 @@ classDiagram
   Contenimento "*" --> "1" Elemento : contenitore
   Contenimento "*" --> "1" Elemento : contenuto
   Avviso "*" --> "0..1" Elemento : riguarda
+%% graph:positions {"Elemento":{"x":512,"y":235},"Riferimento":{"x":144,"y":106},"Relazione":{"x":144,"y":324},"Contenimento":{"x":504,"y":444},"Avviso":{"x":852,"y":218}}
 ```
 
 ## 5. Viste

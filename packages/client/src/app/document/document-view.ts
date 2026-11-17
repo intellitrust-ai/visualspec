@@ -13,6 +13,7 @@ import type { DocumentResponse } from '@visualspec/protocol';
 import { HlmAlert } from '@spartan-ng/helm/alert';
 import { HlmSpinner } from '@spartan-ng/helm/spinner';
 import { RichHtml } from '../content/rich-html';
+import { drawDiagram } from '../diagram/draw';
 import { Live, onNotice } from '../live/live';
 import { I18n } from '../i18n';
 
@@ -20,6 +21,8 @@ import { I18n } from '../i18n';
 export interface DocumentPlace {
   focus?: string;
   line?: number;
+  /** Un blocco di diagramma, da 0. */
+  diagram?: number;
 }
 
 /** Quanto sotto il bordo della vista deve stare un titolo perché il suo elemento sia quello che si sta leggendo. */
@@ -27,8 +30,8 @@ const READING_OFFSET = 48;
 
 /**
  * La vista documento (Requisito 4.3): il file markdown in HTML, come lo rende il server, con i riferimenti cliccabili
- * e, accanto a ogni elemento, il comando per vederlo nella vista grafica. I diagrammi sono ancora segnaposto con il
- * testo Mermaid (PLAN-1, tappa 7).
+ * e, accanto a ogni elemento, il comando per vederlo nella vista grafica. I blocchi di diagramma si disegnano al loro
+ * posto (ADR-004 D5), con il comando per modificarli nell'editor (ADR-004 D1).
  */
 @Component({
   selector: 'app-document-view',
@@ -79,6 +82,8 @@ export class DocumentView {
   readonly openFile = output<string>();
   /** Il comando accanto a un elemento: lo stesso elemento nella vista grafica (Requisito 4.3). */
   readonly showInGraph = output<string>();
+  /** Il comando di un blocco di diagramma: lo si apre nell'editor (ADR-004 D1). */
+  readonly editDiagram = output<number>();
 
   protected readonly t = inject(I18n).t;
   protected readonly resource = httpResource<DocumentResponse>(() => ({
@@ -105,6 +110,7 @@ export class DocumentView {
       if (!rich || !doc) return;
       rich.version();
       this.decorate(this.t());
+      this.draw(doc);
       const place = this.place();
       if (this.applied?.place === place && this.applied.path === doc.path) return;
       this.applied = { place, path: doc.path };
@@ -124,8 +130,38 @@ export class DocumentView {
   }
 
   protected click(e: MouseEvent): void {
-    const button = (e.target as Element | null)?.closest<HTMLElement>('[data-to-graph]');
+    const target = e.target as Element | null;
+    const button = target?.closest<HTMLElement>('[data-to-graph]');
     if (button) this.showInGraph.emit(button.dataset['toGraph']!);
+    const edit = target?.closest<HTMLElement>('[data-edit-diagram]');
+    if (edit) this.editDiagram.emit(Number(edit.dataset['editDiagram']));
+  }
+
+  /**
+   * Disegna i blocchi di diagramma al posto del testo Mermaid (ADR-004 D5). Il testo resta sotto, nascosto: se il
+   * disegno non riesce, si vede quello. Un blocco già disegnato con lo stesso testo non si ridisegna.
+   */
+  private draw(doc: DocumentResponse): void {
+    const codes = new Map(doc.diagrams.map((d) => [d.index, d.code]));
+    for (const el of this.host.querySelectorAll<HTMLElement>('.vs-diagram')) {
+      const code = codes.get(Number(el.dataset['diagram']));
+      if (code === undefined || el.dataset['drawn'] === code) continue;
+      el.dataset['drawn'] = code;
+      cachedDrawing(code).then(
+        (svg) => {
+          if (el.dataset['drawn'] !== code) return;
+          let picture = el.querySelector<HTMLElement>(':scope > .vs-diagram-svg');
+          if (!picture) {
+            picture = this.host.ownerDocument.createElement('div');
+            picture.className = 'vs-diagram-svg';
+            el.append(picture);
+          }
+          picture.innerHTML = svg;
+          el.classList.add('vs-drawn');
+        },
+        () => el.classList.add('vs-diagram-failed'),
+      );
+    }
   }
 
   /** Il comando per la vista grafica accanto a ogni elemento, e il nome dei diagrammi, nella lingua attuale. */
@@ -147,13 +183,27 @@ export class DocumentView {
     }
     for (const d of this.host.querySelectorAll<HTMLElement>('.vs-diagram')) {
       d.dataset['label'] = t.document.diagram;
+      let edit = d.querySelector<HTMLButtonElement>(':scope > .vs-edit-diagram');
+      if (!edit) {
+        edit = this.host.ownerDocument.createElement('button');
+        edit.type = 'button';
+        edit.className = 'vs-edit-diagram';
+        edit.dataset['editDiagram'] = d.dataset['diagram']!;
+        d.prepend(edit);
+      }
+      edit.textContent = t.document.editDiagram;
     }
   }
 
   /** Porta in cima l'elemento o la riga del luogo, oppure l'inizio del documento. */
   private reach(place: DocumentPlace): void {
     let target: HTMLElement | undefined;
-    if (place.focus) {
+    if (place.diagram !== undefined) {
+      target =
+        this.host.querySelector<HTMLElement>(`.vs-diagram[data-diagram="${place.diagram}"]`) ??
+        undefined;
+    }
+    if (!target && place.focus) {
       target =
         this.host.querySelector<HTMLElement>(`[data-element="${CSS.escape(place.focus)}"]`) ??
         undefined;
@@ -180,3 +230,18 @@ const GRAPH_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" ' +
   'stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="6" rx="1"/>' +
   '<rect x="14" y="14" width="7" height="6" rx="1"/><path d="M6.5 10v7h7.5"/></svg>';
+
+/** I disegni recenti per testo: ricaricando un documento (ADR-008) i diagrammi non cambiati non si ridisegnano. */
+const drawings = new Map<string, Promise<string>>();
+const MAX_DRAWINGS = 50;
+
+function cachedDrawing(code: string): Promise<string> {
+  let drawing = drawings.get(code);
+  if (!drawing) {
+    drawing = drawDiagram(code);
+    drawing.catch(() => drawings.delete(code));
+    drawings.set(code, drawing);
+    if (drawings.size > MAX_DRAWINGS) drawings.delete(drawings.keys().next().value!);
+  }
+  return drawing;
+}

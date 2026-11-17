@@ -711,7 +711,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-002/D3",
     ],
     "id": "ADR-004/D3",
-    "line": 68,
+    "line": 69,
     "title": "Il server legge e scrive i diagrammi",
   },
   {
@@ -720,7 +720,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-004/D2",
     ],
     "id": "ADR-004/D4",
-    "line": 91,
+    "line": 92,
     "title": "Il contratto con archyne è solo il protocollo e il testo del diagramma",
   },
   {
@@ -730,15 +730,17 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-004/D6",
     ],
     "id": "ADR-004/D5",
-    "line": 97,
+    "line": 98,
     "title": "La vista documento disegna i diagrammi con archyne-render",
   },
   {
     "attributes": [],
-    "citations": [],
+    "citations": [
+      "ADR-004/D5",
+    ],
     "id": "ADR-004/D6",
-    "line": 105,
-    "title": "Archyne viene dal fork del PO",
+    "line": 106,
+    "title": "Archyne viene dai pacchetti pubblicati su npm",
   },
   {
     "attributes": [
@@ -1040,7 +1042,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-001",
     ],
     "id": "ADR-009/D3",
-    "line": 59,
+    "line": 58,
     "title": "La pubblicazione avviene da GitHub Actions a ogni tag di versione",
   },
   {
@@ -1049,7 +1051,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-009/D3",
     ],
     "id": "ADR-009/D4",
-    "line": 65,
+    "line": 64,
     "title": "Il pacchetto si pubblica sul registro pubblico di npm come visualspec, con licenza MIT",
   },
   {
@@ -1120,7 +1122,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "ADR-010/D5",
     "line": 83,
-    "title": "Archyne entra come dipendenza di sviluppo dalle release del fork",
+    "title": "Archyne entra come dipendenza di sviluppo",
   },
   {
     "attributes": [],
@@ -1234,6 +1236,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-003/D2",
       "ADR-007/D4",
       "Req-5",
+      "ADR-004/D6",
       "ADR-008",
       "Req-13",
       "ADR-004",
@@ -1288,6 +1291,7 @@ exports[`le viste di spec/ > non cambiano senza che lo si voglia (test di non re
       "ADR-004/D4>citazione>ADR-004/D2",
       "ADR-004/D5>citazione>Req-4.3",
       "ADR-004/D5>citazione>ADR-004/D6",
+      "ADR-004/D6>citazione>ADR-004/D5",
       "ADR-005>presuppone>ADR-004",
       "ADR-006>presuppone>ADR-004",
       "ADR-006>citazione>ADR-004/D3 x3 [ADR-006/D2 ADR-006/D4]",

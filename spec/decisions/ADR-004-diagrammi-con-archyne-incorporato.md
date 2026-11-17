@@ -15,9 +15,9 @@ qualunque documento markdown, compresi i requisiti e gli ADR. Il modello del pro
 come modello di analisi dei requisiti ed evolve nel modello di design.
 
 [Archyne](https://github.com/archyne/archyne) (MIT) è un editor di diagrammi Mermaid, grafico e testuale, che tiene il
-testo come fonte di verità e salva posizioni e snodi in commenti `%%`. Il PO lo usa già e ne mantiene un fork. È
+testo come fonte di verità e salva posizioni e snodi in commenti `%%`. Il PO lo usa già. È
 un'applicazione unica (React, React Flow, uno stato globale legato al testo del documento attivo), non una libreria:
-il pacchetto npm `archyne` contiene l'applicazione già compilata. Ha però un modo incorporato (`?embed=1`) in cui
+il pacchetto npm `archyne` contiene l'applicazione già compilata, e `archyne-render` la sua libreria di disegno. Ha però un modo incorporato (`?embed=1`) in cui
 parla con la pagina che lo ospita con un piccolo protocollo di messaggi (`load`, `change`, `getCode`), e un modo in
 cui il file è gestito da chi lo ospita.
 
@@ -29,7 +29,7 @@ centrale mostra archyne su quel file.
 
 **B. VisualSpec diventa un'estensione di archyne.** Requisiti e ADR diventano un nuovo tipo di documento di archyne.
 L'applicazione è una sola, ma va contro il principio di archyne per cui la fonte di verità è il testo Mermaid (per
-noi è il markdown), e il fork si allontanerebbe molto dall'originale, rendendo difficile tenerlo allineato.
+noi è il markdown), e il fork si allontanerebbe molto dall'originale, rendendo difficile tenerlo allineato con l'originale.
 
 **C. I requisiti diventano un diagramma Mermaid.** VisualSpec genera dal markdown un `requirementDiagram` SysML e lo
 mostra con archyne. Archyne però non ha le viste per documento con i nodi esterni, il file di layout, gli
@@ -37,7 +37,7 @@ avvisi e il pannello di dettaglio, ed è un editor da bloccare in sola lettura. 
 
 Per la variante A sono stati valutati tre modi di incorporare archyne: un submodule con importazione diretta dei
 sorgenti (lega a codice interno senza un'interfaccia stabile), un pacchetto libreria da aggiungere al fork (lavoro
-nel fork da mantenere allineato), e il modo incorporato già esistente in un iframe (nessuna modifica al fork).
+in un fork da mantenere allineato), e il modo incorporato già esistente in un iframe (nessuna modifica ad archyne).
 
 Il PO ha scelto l'opzione A il 2026-11-07.
 
@@ -63,7 +63,8 @@ Archyne mostra un diagramma per volta: le sue schede e il suo elenco dei documen
   `change`. Prima di passare a un altro file, il client chiede il testo corrente con `getCode` e salva le modifiche
   non ancora inviate.
 
-Il protocollo è quello già presente in archyne: per incorporarlo non serve modificarne il codice.
+Il protocollo è quello già presente in archyne (`?embed=1&origin=...`): per incorporarlo non serve modificarne il
+codice.
 
 ### D3. Il server legge e scrive i diagrammi
 
@@ -102,18 +103,15 @@ salvati da archyne nei commenti `%% graph:...`, quindi il diagramma appare come 
 che non sa disegnare (`canRender` restituisce falso) o in caso di errore, il diagramma si disegna con Mermaid, senza
 le posizioni salvate.
 
-### D6. Archyne viene dal fork del PO
+### D6. Archyne viene dai pacchetti pubblicati su npm
 
-L'editor e `archyne-render` vengono dal fork `intellitrust-ai/archyne`, perché il supporto ai diagrammi dei
-requisiti SysML (`requirementDiagram`) esiste solo lì: non è nel progetto originale né nei pacchetti pubblicati su npm.
-- Ogni versione usata da VisualSpec è un tag del fork. Per quel tag si pubblica una release su GitHub con i due
-  pacchetti già compilati (`npm pack` della radice e di `packages/render`).
-- VisualSpec dipende dai due pacchetti con l'indirizzo dei file della release. npm li installa senza registro e
-  senza credenziali, perché il fork è pubblico, e il `package-lock.json` ne fissa il contenuto.
-- Durante lo sviluppo si può puntare alla copia locale del fork (`file:../archyne/packages/render` e la sua build).
-
-Se il supporto SysML entrerà nel progetto originale, si torna ai pacchetti pubblicati su npm cambiando solo le
-dipendenze.
+L'editor e `archyne-render` sono i pacchetti `archyne` e `archyne-render` del progetto originale, pubblicati su npm.
+- VisualSpec usa una versione esatta, la stessa per i due pacchetti, e il `package-lock.json` ne fissa il contenuto.
+  Si aggiornano insieme, cambiando la versione.
+- I diagrammi dei requisiti SysML (`requirementDiagram`) per ora non sono tra i tipi che `archyne-render` sa
+  disegnare: la vista documento li disegna con Mermaid (D5). Il supporto SysML esiste in un fork del PO
+  (`intellitrust-ai/archyne`); se servirà prima che entri nel progetto originale, si potrà passare a quel fork
+  cambiando solo le dipendenze.
 
 ## Conseguenze
 
@@ -129,10 +127,8 @@ dipendenze.
 - Archyne scrive posizioni e snodi come commenti `%% graph:...` dentro il diagramma, quindi anche dentro i blocchi
   dei documenti markdown. Mermaid ignora i commenti: GitHub e le anteprime degli editor continuano a disegnare il
   diagramma.
-- Il fork va tenuto allineato con il progetto originale. Gli aggiornamenti arrivano a VisualSpec solo quando si
-  crea un nuovo tag con la sua release; l'editor e `archyne-render` cambiano sempre insieme.
-- Il supporto SysML è oggi su un ramo del fork (`custom/add-sysml-support`): i tag vanno creati da un ramo che lo
-  contiene.
+- L'editor e `archyne-render` cambiano sempre insieme: aggiornare archyne è un cambio di versione delle dipendenze,
+  da provare con i diagrammi del progetto.
 - Il numero d'ordine di un blocco cambia se l'utente aggiunge o toglie un blocco sopra di esso mentre lo modifica:
   il controllo sul testo di partenza (D3) trasforma questo caso in un conflitto, non in una scrittura nel posto
   sbagliato.

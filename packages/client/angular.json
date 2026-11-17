@@ -25,7 +25,15 @@
               }
             ],
             "styles": ["src/styles.css"],
-            "allowedCommonJsDependencies": ["elkjs/lib/elk-api", "elkjs/lib/elk-worker.min.js"]
+            "allowedCommonJsDependencies": [
+              "elkjs/lib/elk-api",
+              "elkjs/lib/elk-worker.min.js",
+              "elkjs/lib/elk.bundled.js",
+              "@braintree/sanitize-url",
+              "cytoscape-cose-bilkent",
+              "cytoscape-fcose",
+              "dayjs"
+            ]
           },
           "configurations": {
             "production": {
