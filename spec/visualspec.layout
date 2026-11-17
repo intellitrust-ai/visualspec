@@ -87,7 +87,7 @@
 %% ADR-005 edge ADR-010>presuppone>ADR-005 {"route":"orthogonal","points":[[814,591],[814,236]]}
 %% ADR-005 edge ADR-011>presuppone>ADR-005 {"route":"orthogonal","points":[[1125,731],[1125,236]]}
 %% ADR-005 edge PLAN-1>realizza>ADR-005 {"route":"orthogonal","points":[[2115,299],[1076,299]],"from":"top","to":"bottom 0.89"}
-%% ADR-006 view {"zoom":0.99,"origin":[-53,942]}
+%% ADR-006 view {"zoom":0.98,"origin":[-78,-170]}
 %% ADR-007 node ADR-001 {"x":440,"y":637}
 %% ADR-007 node ADR-003 {"x":440,"y":730}
 %% ADR-007 node ADR-006 {"x":440,"y":808}
@@ -143,6 +143,7 @@
 %% ADR-009 edge ADR-011>presuppone>ADR-009 {"route":"orthogonal","points":[[310,948],[310,110]],"from":"left 0.51","to":"right 0.85"}
 %% ADR-009 edge PLAN-1>realizza>ADR-009 {"route":"orthogonal","points":[[300,1033],[300,116]],"from":"left","to":"right 0.92"}
 %% ADR-011 view {"direction":"up"}
+%% PLAN-1 view {"zoom":0.89,"origin":[-80,-79]}
 %% Req-1 node ADR-006 {"x":20,"y":191}
 %% Req-1 node PLAN-1 {"x":321,"y":347}
 %% Req-1 node Req-1 {"x":238,"y":-102}

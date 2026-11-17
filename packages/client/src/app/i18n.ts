@@ -123,6 +123,8 @@ export interface Messages {
     /** Il comando che crea un file di diagramma (Requisito 15). */
     newDiagram: string;
     newDiagramPath: string;
+    /** Il nome proposto per un diagramma nuovo. */
+    newDiagramName: string;
     create: string;
     cancel: string;
     createFailed(reason: string): string;
@@ -173,7 +175,11 @@ export interface Messages {
     useDisk: string;
     keepMine: string;
     saveFailed(reason: string): string;
+    /** Il diagramma non si è potuto leggere dal server. */
+    readFailed(reason: string): string;
     retry: string;
+    /** Si è chiesto di lasciare l'editor con modifiche non salvate. */
+    unsavedLeave: string;
   };
   picker: {
     title: string;
@@ -316,6 +322,7 @@ const IT: Messages = {
     warnings: (n) => (n === 1 ? '1 avviso' : `${n} avvisi`),
     newDiagram: 'Nuovo diagramma',
     newDiagramPath: 'Percorso del nuovo diagramma',
+    newDiagramName: 'diagramma.mermaid',
     create: 'Crea',
     cancel: 'Annulla',
     createFailed: (reason) => `Diagramma non creato: ${reason}`,
@@ -388,7 +395,10 @@ const IT: Messages = {
     useDisk: 'Usa la versione sul disco',
     keepMine: 'Tieni la mia versione',
     saveFailed: (reason) => `Diagramma non salvato: ${reason}`,
+    readFailed: (reason) => `Diagramma non letto: ${reason}`,
     retry: 'Riprova',
+    unsavedLeave:
+      'Le modifiche non sono salvate. Risolvi il problema indicato, oppure ripeti il comando per uscire comunque e perderle.',
   },
   picker: {
     title: 'Scegli la cartella del progetto',
@@ -568,6 +578,7 @@ const EN: Messages = {
     warnings: (n) => (n === 1 ? '1 warning' : `${n} warnings`),
     newDiagram: 'New diagram',
     newDiagramPath: 'Path of the new diagram',
+    newDiagramName: 'diagram.mermaid',
     create: 'Create',
     cancel: 'Cancel',
     createFailed: (reason) => `Diagram not created: ${reason}`,
@@ -639,7 +650,10 @@ const EN: Messages = {
     useDisk: 'Use the version on disk',
     keepMine: 'Keep my version',
     saveFailed: (reason) => `Diagram not saved: ${reason}`,
+    readFailed: (reason) => `Diagram not read: ${reason}`,
     retry: 'Retry',
+    unsavedLeave:
+      'The changes are not saved. Solve the problem shown, or repeat the command to leave anyway and lose them.',
   },
   picker: {
     title: 'Choose the project folder',

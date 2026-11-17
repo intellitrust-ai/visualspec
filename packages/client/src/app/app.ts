@@ -253,8 +253,10 @@ export class App {
 
     // Aggiornamento automatico (ADR-008 D4): si richiede di nuovo solo ciò che si mostra; vista, inquadratura e
     // selezione restano, perché il luogo non cambia.
-    onNotice(this.live.documents, () => {
+    onNotice(this.live.documents, (change) => {
       this.noticePlace = this.place();
+      // Dopo una riconnessione può essere stato aperto un altro progetto: lo dice il progetto riletto (sotto).
+      if (change.paths === null) this.project.reload();
       this.files.reload();
       if (this.viewRequest()) this.viewResource.reload();
     });
@@ -272,6 +274,17 @@ export class App {
       this.nav.clear();
       this.project.reload();
       this.files.reload(); // stesso indirizzo, altro progetto
+    });
+
+    // Il progetto aperto è diverso da quello mostrato (es. cambiato mentre la connessione era caduta): il luogo
+    // apparteneva al progetto precedente.
+    let shownFolder: string | null | undefined;
+    effect(() => {
+      const folder = this.info()?.folder;
+      if (folder === undefined) return;
+      const before = shownFolder;
+      shownFolder = folder;
+      if (before !== undefined && before !== folder) untracked(() => this.nav.clear());
     });
 
     // Il documento mostrato è stato eliminato: lo si dice e si torna alla vista iniziale.
@@ -317,9 +330,10 @@ export class App {
   protected open(place: Place): void {
     this.removed.set(null);
     const go = () => this.nav.go(place, this.graph()?.currentViewport());
-    // Lasciando l'editor dei diagrammi si salva prima il testo che mostra (ADR-004 D2).
+    // Lasciando l'editor dei diagrammi si salva prima il testo che mostra (ADR-004 D2); se non si è potuto salvare si
+    // resta nell'editor, che lo dice (una seconda richiesta di uscire le abbandona).
     const editor = this.diagramEditor();
-    if (editor) void editor.leave().then(go);
+    if (editor) void editor.leave().then((ok) => ok && go());
     else go();
   }
 
@@ -352,7 +366,7 @@ export class App {
 
   protected startNewDiagram(): void {
     this.newDiagramError.set(null);
-    this.newDiagram.set('diagramma.mermaid');
+    this.newDiagram.set(this.t().files.newDiagramName);
   }
 
   /** Crea un file di diagramma e lo apre nell'editor (Requisito 15). */

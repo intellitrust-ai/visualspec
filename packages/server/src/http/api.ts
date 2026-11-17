@@ -46,6 +46,8 @@ export interface AppState {
   live?: { events: Events; poll: boolean };
   /** Smette di osservare la cartella del progetto aperto. */
   stopWatching?: () => Promise<void>;
+  /** L'osservazione della cartella del progetto aperto è pronta, o non è riuscita (`setProject`). */
+  watching?: Promise<void>;
 }
 
 /** Le richieste che riguardano il progetto aperto, e le altre. */

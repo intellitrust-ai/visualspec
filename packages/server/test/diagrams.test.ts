@@ -1,4 +1,13 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  linkSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import type { Server } from 'node:http';
 import { join } from 'node:path';
 import type { DiagramSource, DocumentResponse, ServerEvent } from '@visualspec/protocol';
@@ -36,6 +45,7 @@ beforeAll(async () => {
     live: { events: new Events(), poll: false },
   };
   await setProject(state, await Project.open(root));
+  await state.watching;
   ({ server, port } = await startServer(
     { token: TOKEN, publicDir: undefined, archyneDir: archyne, state },
     0,
@@ -211,6 +221,46 @@ describe('file di diagramma', () => {
       'spec/node_modules/a.mermaid',
     ])
       expect((await send('POST', '/api/diagram', { path })).status, path).toBe(400);
+  });
+
+  it('non crea cartelle fuori dal progetto attraverso un collegamento (ADR-002 D3)', async () => {
+    const outside = tempFolder({});
+    symlinkSync(outside, file('esterna'));
+    const r = await send('POST', '/api/diagram', { path: 'spec/esterna/a/b/x.mermaid' });
+    expect(r.status).toBe(400);
+    expect(existsSync(join(outside, 'a'))).toBe(false);
+  });
+});
+
+describe('metadati del documento scritto', () => {
+  it('scrivendo un blocco il documento tiene i permessi e i collegamenti', async () => {
+    const path = 'spec/permessi.md';
+    writeFileSync(file('permessi.md'), '# P\n\n```mermaid\nflowchart LR\n```\n');
+    chmodSync(file('permessi.md'), 0o640);
+    linkSync(file('permessi.md'), file('collegato.txt'));
+    await state.project!.refresh([path]);
+    const r = await send('PUT', '/api/diagram', {
+      path,
+      block: 0,
+      base: 'flowchart LR\n',
+      text: 'flowchart TD\n',
+    });
+    expect(r.status).toBe(200);
+    expect(statSync(file('permessi.md')).mode & 0o777).toBe(0o640);
+    expect(readFileSync(file('collegato.txt'), 'utf8')).toContain('flowchart TD');
+
+    // Senza altri collegamenti la scrittura è atomica, e i permessi restano.
+    writeFileSync(file('solo.md'), '# S\n\n```mermaid\nflowchart LR\n```\n');
+    chmodSync(file('solo.md'), 0o600);
+    await state.project!.refresh(['spec/solo.md']);
+    const s = await send('PUT', '/api/diagram', {
+      path: 'spec/solo.md',
+      block: 0,
+      base: 'flowchart LR\n',
+      text: 'flowchart TD\n',
+    });
+    expect(s.status).toBe(200);
+    expect(statSync(file('solo.md')).mode & 0o777).toBe(0o600);
   });
 });
 

@@ -104,12 +104,38 @@ export class Navigation {
   readonly viewport = signal<Viewport | undefined>(this.state().viewport);
   readonly canGoBack = signal(this.state().depth > 0);
 
+  /**
+   * Chi deve finire prima che Indietro / Avanti lascino il luogo (l'editor dei diagrammi salva il testo che mostra,
+   * ADR-004 D2). Se risponde `false` si torna alla voce della cronologia lasciata: il luogo non cambia.
+   */
+  leaveGuard: (() => Promise<boolean>) | undefined;
+  /** La profondità della voce della cronologia del luogo mostrato. */
+  private shownDepth = this.state().depth;
+  /** Il prossimo `popstate` è il ritorno alla voce lasciata, chiesto da `leaveGuard`. */
+  private restoring = false;
+
   constructor() {
-    const onPop = () => {
+    const apply = () => {
       const state = this.state();
+      this.shownDepth = state.depth;
       this.viewport.set(state.viewport);
       this.canGoBack.set(state.depth > 0);
       this.place.set(decodePlace(this.window.location.search));
+    };
+    const onPop = () => {
+      if (this.restoring) {
+        this.restoring = false;
+        return;
+      }
+      const guard = this.leaveGuard;
+      if (!guard) return apply();
+      const from = this.shownDepth;
+      void guard().then((ok) => {
+        const delta = from - this.state().depth;
+        if (ok || delta === 0) return apply();
+        this.restoring = true;
+        this.history.go(delta);
+      });
     };
     this.window.addEventListener('popstate', onPop);
     inject(DestroyRef).onDestroy(() => this.window.removeEventListener('popstate', onPop));
@@ -123,6 +149,7 @@ export class Navigation {
     if (current) this.history.replaceState({ ...state, viewport: leaving }, '');
     const depth = current ? state.depth + 1 : state.depth;
     this.history.pushState({ depth } satisfies HistoryState, '', this.url(place));
+    this.shownDepth = depth;
     this.viewport.set(undefined);
     this.canGoBack.set(depth > 0);
     this.place.set(place);
@@ -141,6 +168,7 @@ export class Navigation {
       '',
       this.window.location.pathname,
     );
+    this.shownDepth = 0;
     this.viewport.set(undefined);
     this.canGoBack.set(false);
     this.place.set(undefined);

@@ -342,4 +342,27 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
     expect((await project.refresh(['spec/visualspec.layout'])).layout).toBe(true);
     expect(project.layout.views.get('requirements')?.nodes.get('Req-1')).toEqual({ x: 7, y: 7 });
   });
+
+  it('una modifica non ancora scritta resta se il file cambia da fuori nel frattempo (ADR-008 D2)', async () => {
+    const folder = tempFolder({
+      'spec/requirements.md': '# R\n\n## Requisito 1 - A\n\n## Requisito 2 - B\n',
+    });
+    const project = await Project.open(folder);
+    const file = join(folder, 'spec/visualspec.layout');
+    const { updateView } = await import('@visualspec/core');
+    // La modifica vale in memoria; la scrittura è ancora in attesa quando il file cambia da fuori.
+    const { saved } = project.changeLayout((l) =>
+      updateView(l, 'requirements', { nodes: { 'Req-1': { x: 1, y: 1 } } }),
+    );
+    writeFileSync(file, '%% visualspec:layout v1\n%% requirements node Req-2 {"x":5,"y":5}\n');
+    expect((await project.refresh(['spec/visualspec.layout'])).layout).toBe(true);
+    await saved;
+    await project.flush();
+    const nodes = project.layout.views.get('requirements')?.nodes;
+    expect(nodes?.get('Req-1')).toEqual({ x: 1, y: 1 });
+    expect(nodes?.get('Req-2')).toEqual({ x: 5, y: 5 });
+    const written = readFileSync(file, 'utf8');
+    expect(written).toContain('Req-1 {"x":1,"y":1}');
+    expect(written).toContain('Req-2 {"x":5,"y":5}');
+  });
 });

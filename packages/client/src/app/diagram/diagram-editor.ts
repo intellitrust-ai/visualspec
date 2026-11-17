@@ -24,6 +24,7 @@ import { HlmButton } from '@spartan-ng/helm/button';
 import { firstValueFrom } from 'rxjs';
 import { I18n } from '../i18n';
 import { Live, onNotice } from '../live/live';
+import { Navigation } from '../navigation';
 
 /** Perché le modifiche non si salvano: un conflitto con il server, o il diagramma cambiato sul disco (Requisito 13). */
 export type EditorConflict = DiagramConflict | 'diagramma-esterno';
@@ -73,12 +74,21 @@ const CODE_TIMEOUT = 1000;
           }
         </span>
       </div>
-    } @else if (error(); as reason) {
+    } @else if (error(); as e) {
       <div hlmAlert variant="destructive" class="conflict" role="alert">
-        <span>{{ t().diagramEditor.saveFailed(reasonText(reason)) }}</span>
+        <span>{{
+          e.read
+            ? t().diagramEditor.readFailed(reasonText(e.reason))
+            : t().diagramEditor.saveFailed(reasonText(e.reason))
+        }}</span>
         <button hlmBtn variant="outline" size="sm" (click)="retry()">
           {{ t().diagramEditor.retry }}
         </button>
+      </div>
+    }
+    @if (unsavedLeave()) {
+      <div hlmAlert class="conflict" role="alert" data-testid="diagram-unsaved">
+        <span>{{ t().diagramEditor.unsavedLeave }}</span>
       </div>
     }
     <iframe #frame class="frame" [src]="src" [title]="t().diagramEditor.title"></iframe>
@@ -147,7 +157,13 @@ export class DiagramEditor {
 
   protected readonly state = signal<'loading' | 'idle' | 'saving' | 'saved'>('loading');
   protected readonly conflict = signal<EditorConflict | null>(null);
-  protected readonly error = signal<string | null>(null);
+  /** Una richiesta non riuscita per un motivo che non è un conflitto: la lettura del diagramma o la scrittura. */
+  protected readonly error = signal<{ reason: string; read: boolean } | null>(null);
+  /** Si è chiesto di uscire con modifiche non salvate: una seconda richiesta, senza modifiche nuove, le abbandona. */
+  protected readonly unsavedLeave = signal(false);
+  private warnedText: string | undefined;
+  /** Il diagramma è cambiato altrove, ma non si è potuto rileggerlo: `retry` lo rilegge. */
+  private stale = false;
   protected readonly stateText = computed(() => {
     const t = this.t().diagramEditor;
     return { loading: t.loading, idle: '', saving: t.saving, saved: t.saved }[this.state()];
@@ -176,29 +192,56 @@ export class DiagramEditor {
 
     // Il diagramma è cambiato altrove (Requisito 13): un file con la notifica `diagramma`, un blocco con il suo documento.
     const live = inject(Live);
+    // Dopo una riconnessione (`paths: null`) può essere cambiato qualunque diagramma.
     onNotice(live.diagram, (c) => {
       if (this.block() === undefined && c.path === this.path()) void this.external();
     });
     onNotice(live.documents, (c) => {
-      if (this.block() !== undefined && c.paths.includes(this.path())) void this.external();
+      if (c.paths === null || (this.block() !== undefined && c.paths.includes(this.path())))
+        void this.external();
+    });
+
+    // Indietro / Avanti del browser passano dalla stessa uscita degli altri comandi.
+    const nav = inject(Navigation);
+    const guard = () => this.leave();
+    nav.leaveGuard = guard;
+    // Chiudendo la scheda con modifiche non salvate, il browser chiede conferma.
+    const onUnload = (e: BeforeUnloadEvent) => {
+      if (this.unsaved()) e.preventDefault();
+    };
+    this.window.addEventListener('beforeunload', onUnload);
+    inject(DestroyRef).onDestroy(() => {
+      if (nav.leaveGuard === guard) nav.leaveGuard = undefined;
+      this.window.removeEventListener('beforeunload', onUnload);
     });
   }
 
   /**
    * Prima di lasciare l'editor (ADR-004 D2): si chiede ad archyne il testo corrente, che può contenere modifiche non
-   * ancora mandate, e lo si scrive.
+   * ancora mandate, e lo si scrive; dopo un errore si riprova una volta. Restituisce `false` se restano modifiche non
+   * salvate (un conflitto, il server non raggiungibile): l'editor lo dice e si resta. Una seconda richiesta di uscire,
+   * senza modifiche nuove nel frattempo, le abbandona e restituisce `true`.
    */
-  async leave(): Promise<void> {
+  async leave(): Promise<boolean> {
     const code = await this.currentCode();
-    if (code !== undefined && code !== this.base && !this.conflict()) {
-      this.latest = code;
-      this.pump();
-    }
-    await this.writing;
+    if (code !== undefined && code !== this.base) this.latest = code;
+    if (this.error() && !this.error()!.read) this.error.set(null);
+    this.pump();
+    while (this.writing) await this.writing;
+    if (!this.unsaved()) return true;
+    if (this.unsavedLeave() && this.warnedText === this.latest) return true;
+    this.warnedText = this.latest;
+    this.unsavedLeave.set(true);
+    return false;
+  }
+
+  /** C'è un testo dell'editor non ancora scritto sul disco. */
+  private unsaved(): boolean {
+    return this.latest !== undefined && this.latest !== this.base;
   }
 
   protected close(): void {
-    void this.leave().then(() => this.closed.emit());
+    void this.leave().then((ok) => ok && this.closed.emit());
   }
 
   /** Usa la versione sul disco: le modifiche non salvate si perdono. */
@@ -213,6 +256,11 @@ export class DiagramEditor {
     const mine = (await this.currentCode()) ?? this.latest;
     const disk = await this.read(this.path(), this.block());
     if (typeof disk === 'string') return this.conflict.set(disk);
+    if ('error' in disk) {
+      // Senza la versione sul disco non si sceglie: si riprova la scrittura, che riporta il conflitto se c'è ancora.
+      this.conflict.set(null);
+      return this.error.set({ reason: disk.error, read: true });
+    }
     this.base = disk.text;
     this.latest = mine;
     this.conflict.set(null);
@@ -226,9 +274,12 @@ export class DiagramEditor {
     return t.warnings.reasons[reason] ?? reason;
   }
 
+  /** Riprova ciò che non è riuscito: la lettura del diagramma, la rilettura dopo un cambiamento, o la scrittura. */
   protected retry(): void {
     this.error.set(null);
-    this.pump();
+    if (this.base === undefined) void this.open(this.path(), this.block());
+    else if (this.stale) void this.external();
+    else this.pump();
   }
 
   private async open(path: string, block: number | undefined): Promise<void> {
@@ -237,9 +288,12 @@ export class DiagramEditor {
     this.latest = undefined;
     this.conflict.set(null);
     this.error.set(null);
+    this.unsavedLeave.set(false);
+    this.stale = false;
     const source = await this.read(path, block);
     if (path !== this.path() || block !== this.block()) return;
     if (typeof source === 'string') return this.conflict.set(source);
+    if ('error' in source) return this.error.set({ reason: source.error, read: true });
     this.base = source.text;
     this.state.set('idle');
     if (this.ready) this.post({ type: 'load', code: source.text });
@@ -249,6 +303,12 @@ export class DiagramEditor {
   private async external(): Promise<void> {
     const source = await this.read(this.path(), this.block());
     if (typeof source === 'string') return this.conflict.set(source);
+    if ('error' in source) {
+      // Una lettura non riuscita non dice che il diagramma manca: si riprova, e intanto non si scrive.
+      this.stale = true;
+      return this.error.set({ reason: source.error, read: true });
+    }
+    this.stale = false;
     if (source.text === this.base) return;
     if (this.latest === undefined && !this.writing && !this.conflict()) {
       this.base = source.text;
@@ -270,6 +330,7 @@ export class DiagramEditor {
       case 'change':
         if (typeof data.code !== 'string') return;
         this.latest = data.code;
+        this.unsavedLeave.set(false);
         this.pump();
         break;
       case 'code': {
@@ -301,7 +362,10 @@ export class DiagramEditor {
         if (written.path !== this.path() || written.block !== this.block()) return;
         this.base = written.text;
         if (this.latest !== undefined) this.pump();
-        else this.state.set('saved');
+        else {
+          this.state.set('saved');
+          this.unsavedLeave.set(false);
+        }
       },
       (e: unknown) => {
         this.writing = undefined;
@@ -310,21 +374,29 @@ export class DiagramEditor {
         this.state.set('idle');
         const reason = errorOf(e);
         if (CONFLICTS.has(reason)) this.conflict.set(reason as DiagramConflict);
-        else this.error.set(reason);
+        else this.error.set({ reason, read: false });
       },
     );
   }
 
+  /**
+   * Il diagramma sul server. Manca (`diagramma-mancante`) solo se il server lo dice (404) o il file non c'è più
+   * (`ENOENT`); ogni altro errore (server non raggiungibile, codifica non valida) è un `error` da riprovare.
+   */
   private async read(
     path: string,
     block: number | undefined,
-  ): Promise<DiagramSource | DiagramConflict> {
+  ): Promise<DiagramSource | DiagramConflict | { error: string }> {
     const params: Record<string, string> =
       block === undefined ? { path } : { path, block: String(block) };
     try {
       return await firstValueFrom(this.http.get<DiagramSource>('/api/diagram', { params }));
-    } catch {
-      return 'diagramma-mancante';
+    } catch (e) {
+      const reason = errorOf(e);
+      if (CONFLICTS.has(reason)) return reason as DiagramConflict;
+      if (reason === 'ENOENT' || (e instanceof HttpErrorResponse && e.status === 404))
+        return 'diagramma-mancante';
+      return { error: reason };
     }
   }
 

@@ -31,6 +31,7 @@ beforeAll(async () => {
     live: { events: new Events(), poll: false },
   };
   await setProject(state, await Project.open(root));
+  await state.watching;
   ({ server, port } = await startServer({ token: TOKEN, publicDir: undefined, state }, 0));
 });
 afterAll(async () => {

@@ -1,5 +1,16 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  chown,
+  lstat,
+  mkdir,
+  readFile,
+  realpath,
+  rename,
+  stat,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import {
   emptyLayout,
@@ -144,6 +155,7 @@ export class Project {
     if (layout) {
       this.layoutFile = layout.file;
       this.unreadableLayout = layout.unreadable;
+      this.replayUnwritten();
     }
     if (documents.size || layout) this.orphanCount = undefined;
     const diagrams = await this.changedDiagrams(listed, changed, documents);
@@ -246,11 +258,19 @@ export class Project {
       parts.every((p) => p !== '' && !p.startsWith('.') && p !== 'node_modules');
     if (!valid) throw new ProjectError(`Percorso non valido per un diagramma: ${path}`);
     const root = await realpath(this.folder);
-    const target = join(root, ...parts);
-    await mkdir(dirname(target), { recursive: true });
-    // La cartella, anche attraverso un collegamento, deve restare dentro il progetto (ADR-002 D3).
-    if (!inside(root, await realpath(dirname(target))))
-      throw new ProjectError(`Percorso fuori dal progetto: ${path}`);
+    // Le cartelle si controllano e si creano una alla volta: anche attraverso un collegamento devono restare dentro il
+    // progetto (ADR-002 D3), e fuori non si crea nulla.
+    let dir = root;
+    for (const part of parts.slice(0, -1)) {
+      dir = join(dir, part);
+      if (!(await lstat(dir).catch(() => undefined)))
+        await mkdir(dir).catch((e: NodeJS.ErrnoException) => {
+          if (e.code !== 'EEXIST') throw e;
+        });
+      if (!inside(root, await realpath(dir)))
+        throw new ProjectError(`Percorso fuori dal progetto: ${path}`);
+    }
+    const target = join(dir, parts[parts.length - 1]!);
     const text = NEW_DIAGRAM;
     this.remember(path, text);
     await writeFile(target, text, { encoding: 'utf8', flag: 'wx' });
@@ -305,6 +325,12 @@ export class Project {
 
   private pending: Promise<void> | undefined;
   private writing: Promise<void> = Promise.resolve();
+  /**
+   * Le modifiche del layout non ancora scritte sul disco. Se nel frattempo il file cambia da fuori, il layout riletto
+   * le riceve di nuovo (`replayUnwritten`): altrimenti la scrittura in attesa scriverebbe il file esterno senza di esse.
+   * Ripeterle è sicuro: impostano posizioni o tolgono voci, e il risultato non dipende da quante volte si applicano.
+   */
+  private unwritten: ((layout: LayoutFile) => unknown)[] = [];
 
   /**
    * Modifica il layout e lo salva (ADR-001 D3). La modifica vale subito per le richieste successive; la scrittura
@@ -315,8 +341,22 @@ export class Project {
     Project.unsaved.add(this);
     // La modifica vale solo in memoria: il testo si ricava una volta, alla scrittura, non a ogni richiesta.
     const result = change(this.layoutFile);
+    this.unwritten.push(change);
     this.orphanCount = undefined;
     return { result, saved: (this.pending ??= this.scheduleWrite()) };
+  }
+
+  /** Applica al layout riletto da fuori le modifiche non ancora scritte, e le scrive. */
+  private replayUnwritten(): void {
+    if (!this.unwritten.length) return;
+    // Un layout non leggibile resta in sola lettura: le modifiche non si possono scrivere.
+    if (this.unreadableLayout !== undefined) {
+      this.unwritten = [];
+      return;
+    }
+    for (const change of this.unwritten) change(this.layoutFile);
+    Project.unsaved.add(this);
+    this.pending ??= this.scheduleWrite();
   }
 
   /** Scrive subito le modifiche in attesa, ad esempio prima di chiudere il programma. */
@@ -331,6 +371,7 @@ export class Project {
       // Una scrittura alla volta, nell'ordine delle modifiche.
       const file = this.layoutFile;
       const text = serializeLayout(file);
+      const sent = this.unwritten;
       const write = this.writing
         .catch(() => {})
         .then(() => this.write(text))
@@ -338,6 +379,8 @@ export class Project {
           // Il file è riordinato: gli avvisi delle righe conservate si rileggono dal testo scritto, così indicano le
           // righe giuste; quelli delle voci ripetute spariscono, perché nel testo non ci sono più.
           file.warnings = parseLayout(text, file.path).warnings;
+          // Le modifiche scritte non vanno più ripetute; restano quelle arrivate dopo il testo.
+          this.unwritten = this.unwritten.filter((c) => !sent.includes(c));
         });
       this.writing = write;
       void write
@@ -397,11 +440,22 @@ const CONFLICTS: Record<'missing' | 'changed' | 'invalid', DiagramConflict> = {
   invalid: 'diagramma-non-valido',
 };
 
-/** Scrive un file in modo atomico: un file temporaneo accanto, poi la sostituzione. */
+/**
+ * Scrive un file in modo atomico: un file temporaneo accanto, poi la sostituzione. Il file sostituito tiene i permessi
+ * e, se si può, il proprietario dell'originale; un file con più collegamenti (hard link) si scrive invece al suo posto,
+ * perché la sostituzione lo staccherebbe dagli altri nomi.
+ */
 async function atomicWrite(target: string, text: string): Promise<void> {
+  const before = await stat(target).catch(() => undefined);
+  if (before && before.nlink > 1) return writeFile(target, text, 'utf8');
   const temp = join(dirname(target), `.${basename(target)}.${process.pid}.tmp`);
   try {
     await writeFile(temp, text, 'utf8');
+    if (before) {
+      await chmod(temp, before.mode & 0o7777);
+      // Cambiare il proprietario riesce solo con i privilegi giusti; altrimenti resta chi scrive.
+      await chown(temp, before.uid, before.gid).catch(() => {});
+    }
     await rename(temp, target);
   } catch (e) {
     await unlink(temp).catch(() => {});

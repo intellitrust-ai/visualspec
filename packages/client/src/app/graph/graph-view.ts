@@ -237,9 +237,11 @@ export class GraphView {
       // La stessa vista ricevuta di nuovo con altri filtri (Requisito 11), o con le etichette in un'altra lingua
       // (Requisito 18): il layout si ricalcola con la stessa inquadratura e la stessa selezione.
       const again = view.id === this.shown?.id && place === this.shownPlace;
+      // Il layout del server vale per la prima vista *ricevuta* dopo la notifica, non per un ridisegno della vista già
+      // mostrata (es. cambio di lingua mentre la vista riletta arriva), che porta ancora il layout vecchio.
       const revision = untracked(this.layoutRevision);
-      const serverLayout = revision !== this.shownLayoutRevision;
-      this.shownLayoutRevision = revision;
+      const serverLayout = view !== this.shown && revision !== this.shownLayoutRevision;
+      if (view !== this.shown) this.shownLayoutRevision = revision;
       const options: ShowOptions = {
         ...(again ? relabel(diagram.viewport(), diagram.selection()) : place),
         ...(serverLayout ? { serverLayout } : {}),

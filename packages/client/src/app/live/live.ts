@@ -12,7 +12,8 @@ const RETRY_MAX = 10_000;
 /** Un cambiamento notificato; `revision` distingue due notifiche uguali. */
 export interface DocumentsChange {
   revision: number;
-  paths: string[];
+  /** I documenti cambiati; `null` se può essere cambiato tutto (una riconnessione dopo notifiche perse). */
+  paths: string[] | null;
 }
 export interface LayoutChange {
   revision: number;
@@ -23,7 +24,9 @@ export interface LayoutChange {
 /**
  * Le notifiche del server (ADR-008 D3): un WebSocket per scheda, riaperto quando cade. Espone come signals i cambiamenti
  * causati da altri (altre schede, editor, git); quelli causati da questa scheda si ignorano, perché li conosce già.
- * Dopo una riconnessione, se la revisione del server non è quella nota, si notifica tutto: qualcosa è sfuggito.
+ * Dopo una riconnessione, se la revisione del server non è quella nota, si notifica che può essere cambiato tutto
+ * (`paths: null`): qualcosa è sfuggito. Non si notifica un'apertura: se il progetto è cambiato lo dice il guscio, che
+ * rilegge il progetto; altrimenti l'utente resta dov'era.
  */
 @Injectable({ providedIn: 'root' })
 export class Live {
@@ -75,8 +78,7 @@ export class Live {
       this.retry = RETRY_MIN;
       // Dopo una riconnessione: se il server è andato avanti (o è ripartito), si rilegge ciò che si mostra.
       if (known !== undefined && known !== event.revision) {
-        this.opening.update((n) => n + 1);
-        this.documents.set({ revision: event.revision, paths: [] });
+        this.documents.set({ revision: event.revision, paths: null });
         this.layout.set({ revision: event.revision, views: null });
       }
       return;

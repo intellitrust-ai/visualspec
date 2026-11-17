@@ -4,7 +4,9 @@ import type { AppState } from './api';
 
 /**
  * Cambia il progetto aperto (Requisito 7) e, con l'aggiornamento automatico attivo (`state.live`), smette di osservare
- * la cartella del progetto precedente, osserva quella del nuovo e avvisa le schede (ADR-008).
+ * la cartella del progetto precedente, osserva quella del nuovo e avvisa le schede (ADR-008). L'osservazione parte in
+ * background: la prima scansione di chokidar può durare secondi (progetti grandi, `--poll`, dischi di rete) e aprire il
+ * progetto non deve aspettarla; `state.watching` si risolve quando l'osservazione è pronta (o non è riuscita).
  */
 export async function setProject(
   state: AppState,
@@ -13,13 +15,20 @@ export async function setProject(
 ): Promise<void> {
   const stop = state.stopWatching;
   state.stopWatching = undefined;
+  state.watching = undefined;
   state.project = project;
   await stop?.();
   const live = state.live;
   if (!live) return;
   live.events.send({ type: 'apertura', ...(source ? { source } : {}) });
-  if (!project) return;
+  if (project) state.watching = watch(state, project, live);
+}
 
+async function watch(
+  state: AppState,
+  project: Project,
+  live: NonNullable<AppState['live']>,
+): Promise<void> {
   const failed = (reason: string) => {
     project.watchWarnings = [{ kind: 'osservazione-non-riuscita', params: { reason }, path: '' }];
     if (state.project === project) live.events.send({ type: 'progetto', paths: [] });
