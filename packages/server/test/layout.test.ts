@@ -279,4 +279,26 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
       'Req-1 {"x":3,"y":4}',
     );
   });
+
+  it('dopo la scrittura gli avvisi indicano le righe del file riordinato', async () => {
+    const folder = tempFolder({
+      'spec/requirements.md': '# R\n\n## Requisito 1 - A\n',
+      'spec/visualspec.layout': '%% visualspec:layout v1\n%% riga non valida\n',
+    });
+    const project = await Project.open(folder);
+    expect(project.layout.warnings.map((w) => [w.kind, w.line])).toEqual([
+      ['layout-riga-non-valida', 2],
+    ]);
+    const { updateView } = await import('@visualspec/core');
+    await project.changeLayout((l) =>
+      updateView(l, 'requirements', { nodes: { 'Req-1': { x: 0, y: 0 } } }),
+    ).saved;
+    // La riga conservata va in fondo, dopo la voce nuova.
+    expect(readFileSync(join(folder, 'spec/visualspec.layout'), 'utf8').split('\n')[2]).toBe(
+      '%% riga non valida',
+    );
+    expect(project.layout.warnings.map((w) => [w.kind, w.line])).toEqual([
+      ['layout-riga-non-valida', 3],
+    ]);
+  });
 });

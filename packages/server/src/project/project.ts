@@ -96,9 +96,8 @@ export class Project {
   changeLayout<T>(change: (layout: LayoutFile) => T): { result: T; saved: Promise<void> } {
     if (this.layoutUnreadable !== undefined) throw new LayoutUnreadableError(this.layoutUnreadable);
     Project.unsaved.add(this);
+    // La modifica vale solo in memoria: il testo si ricava una volta, alla scrittura, non a ogni richiesta.
     const result = change(this.layoutFile);
-    // Rileggendo il testo scritto, gli avvisi tornano sulle righe giuste e le voci ripetute spariscono.
-    this.layoutFile = parseLayout(serializeLayout(this.layoutFile), this.layoutFile.path);
     return { result, saved: (this.pending ??= this.scheduleWrite()) };
   }
 
@@ -113,7 +112,14 @@ export class Project {
       this.pending = undefined;
       // Una scrittura alla volta, nell'ordine delle modifiche.
       const text = serializeLayout(this.layoutFile);
-      const write = this.writing.catch(() => {}).then(() => this.write(text));
+      const write = this.writing
+        .catch(() => {})
+        .then(() => this.write(text))
+        .then(() => {
+          // Il file è riordinato: gli avvisi delle righe conservate si rileggono dal testo scritto, così indicano le
+          // righe giuste; quelli delle voci ripetute spariscono, perché nel testo non ci sono più.
+          this.layoutFile.warnings = parseLayout(text, this.layoutFile.path).warnings;
+        });
       this.writing = write;
       void write
         .catch(() => {})
