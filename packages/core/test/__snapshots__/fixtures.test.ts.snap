@@ -672,6 +672,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "Req-15",
       "Req-4",
       "ADR-002/D5",
+      "ADR-004/D6",
       "ADR-004/D3",
     ],
     "id": "ADR-004",
@@ -696,6 +697,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "citations": [
       "ADR-004/D6",
       "ADR-002/D3",
+      "ADR-004/D6",
     ],
     "id": "ADR-004/D2",
     "line": 57,
@@ -711,7 +713,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-002/D3",
     ],
     "id": "ADR-004/D3",
-    "line": 69,
+    "line": 71,
     "title": "Il server legge e scrive i diagrammi",
   },
   {
@@ -720,7 +722,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-004/D2",
     ],
     "id": "ADR-004/D4",
-    "line": 92,
+    "line": 94,
     "title": "Il contratto con archyne è solo il protocollo e il testo del diagramma",
   },
   {
@@ -730,17 +732,18 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-004/D6",
     ],
     "id": "ADR-004/D5",
-    "line": 98,
+    "line": 100,
     "title": "La vista documento disegna i diagrammi con archyne-render",
   },
   {
     "attributes": [],
     "citations": [
       "ADR-004/D5",
+      "ADR-004/D2",
     ],
     "id": "ADR-004/D6",
-    "line": 106,
-    "title": "Archyne viene dai pacchetti pubblicati su npm",
+    "line": 108,
+    "title": "Archyne viene dal fork del PO, dai pacchetti della sua release",
   },
   {
     "attributes": [
@@ -1131,7 +1134,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-010/D4",
     ],
     "id": "ADR-010/D6",
-    "line": 89,
+    "line": 90,
     "title": "Integrazione continua e pubblicazione",
   },
   {
@@ -1250,6 +1253,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-009/D3",
       "ADR-003/D2",
       "ADR-005/D3",
+      "ADR-004/D6",
       "ADR-005",
     ],
     "id": "PLAN-1",
@@ -1278,6 +1282,7 @@ exports[`le viste di spec/ > non cambiano senza che lo si voglia (test di non re
       "ADR-004>correlato>Req-13",
       "ADR-004>correlato>ADR-003",
       "ADR-004>presuppone>ADR-002",
+      "ADR-004>citazione>ADR-004/D6",
       "ADR-004>citazione>ADR-004/D3",
       "ADR-004/D1>citazione>ADR-002",
       "ADR-004/D1>citazione>Req-4",
@@ -1292,6 +1297,7 @@ exports[`le viste di spec/ > non cambiano senza che lo si voglia (test di non re
       "ADR-004/D5>citazione>Req-4.3",
       "ADR-004/D5>citazione>ADR-004/D6",
       "ADR-004/D6>citazione>ADR-004/D5",
+      "ADR-004/D6>citazione>ADR-004/D2",
       "ADR-005>presuppone>ADR-004",
       "ADR-006>presuppone>ADR-004",
       "ADR-006>citazione>ADR-004/D3 x3 [ADR-006/D2 ADR-006/D4]",

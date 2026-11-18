@@ -12,7 +12,7 @@ Gli ADR precedenti fissano le parti del codice e i loro confini:
 - un server Node e un client Angular (ADR-005), con i componenti di ADR-011;
 - un unico pacchetto pubblicato, `visualspec`, che contiene server, client compilato e applicazione di archyne
   (ADR-009);
-- le parti di archyne prese dai pacchetti pubblicati su npm (ADR-004 D6).
+- le parti di archyne prese dai pacchetti della release del fork del PO (ADR-004 D6).
 
 Da decidere: come si organizzano queste parti nel repository, come si costruiscono e si provano, e come si fanno
 rispettare i confini.
@@ -84,7 +84,8 @@ nella compilazione. Non ci sono build intermedie da tenere aggiornate.
 
 L'applicazione `archyne` è una dipendenza di sviluppo del server, che alla build ne copia l'applicazione compilata;
 `archyne-render` è una dipendenza di sviluppo del client, che la include nei suoi file. Entrambe hanno la stessa
-versione esatta, presa da npm (ADR-004 D6), e il `package-lock.json` ne fissa il contenuto.
+versione, installata da npm dall'indirizzo del file della release del fork (ADR-004 D6), e il `package-lock.json` ne
+fissa il contenuto.
 
 ### D6. Integrazione continua e pubblicazione
 

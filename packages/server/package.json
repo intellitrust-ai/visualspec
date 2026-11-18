@@ -30,7 +30,7 @@
     "@types/ws": "^8.18.2",
     "@visualspec/core": "0.0.0",
     "@visualspec/protocol": "0.0.0",
-    "archyne": "1.3.0-alpha.1",
+    "archyne": "https://github.com/intellitrust-ai/archyne/releases/download/intellitrust-1.3.0-alpha.1.2/archyne-1.3.0-alpha.1.intellitrust.2.tgz",
     "chokidar": "^5.0.0",
     "esbuild": "^0.28.2",
     "tsx": "^4.23.15",

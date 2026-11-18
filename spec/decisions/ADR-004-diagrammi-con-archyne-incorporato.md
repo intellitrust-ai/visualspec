@@ -59,12 +59,14 @@ Archyne mostra un diagramma per volta: le sue schede e il suo elenco dei documen
 - Il server serve l'applicazione compilata di archyne (D6), allo stesso indirizzo del client e con lo stesso token
   di sessione (ADR-002 D3).
 - Il client la carica in un iframe con `?embed=1` e indica come unica origine ammessa la propria.
+- Il client chiede con `pan=drag` che il trascinamento sullo sfondo sposti la vista, come nelle viste grafiche dei
+  requisiti e degli ADR; il rettangolo di selezione diventa Maiusc + trascinamento. L'opzione è del fork del PO (D6).
 - Il client invia il contenuto del diagramma selezionato con `load` e riceve le modifiche dell'utente con
   `change`. Prima di passare a un altro file, il client chiede il testo corrente con `getCode` e salva le modifiche
   non ancora inviate.
 
 Il protocollo è quello già presente in archyne (`?embed=1&origin=...`): per incorporarlo non serve modificarne il
-codice.
+codice; `pan=drag` cambia solo un gesto e senza di esso l'editor funziona allo stesso modo.
 
 ### D3. Il server legge e scrive i diagrammi
 
@@ -103,24 +105,21 @@ salvati da archyne nei commenti `%% graph:...`, quindi il diagramma appare come 
 che non sa disegnare (`canRender` restituisce falso) o in caso di errore, il diagramma si disegna con Mermaid, senza
 le posizioni salvate.
 
-### D6. Archyne viene dai pacchetti pubblicati su npm
+### D6. Archyne viene dal fork del PO, dai pacchetti della sua release
 
-L'editor e `archyne-render` sono i pacchetti `archyne` e `archyne-render` del progetto originale, pubblicati su npm.
-- VisualSpec usa una versione esatta, la stessa per i due pacchetti, e il `package-lock.json` ne fissa il contenuto.
-  Si aggiornano insieme, cambiando la versione.
-- I diagrammi dei requisiti SysML (`requirementDiagram`) per ora non sono tra i tipi che `archyne-render` sa
-  disegnare: la vista documento li disegna con Mermaid (D5). Il supporto SysML esiste in un fork del PO
-  (`intellitrust-ai/archyne`); se servirà prima che entri nel progetto originale, si potrà passare a quel fork
-  cambiando solo le dipendenze.
-- Nella versione in uso archyne, appena aperto, può tornare al suo diagramma di esempio dopo aver caricato quello
-  inviato con `load`, e lo invia con `change` come se fosse una modifica dell'utente. Succede quando archyne è già
-  nella cache del browser e il diagramma caricato ha le posizioni salvate. Per non scriverlo nel file, l'editor dei
-  diagrammi ignora i `change` che arrivano prima di `loaded`. Per 1,5 secondi dopo `loaded`, poi, tratta un testo
-  diverso da quello caricato come un ritorno all'esempio: lo rimanda con `load` e non lo salva (`SETTLE` in
-  `diagram-editor.ts`, con l'attributo `data-settled` che i test end-to-end aspettano). Il difetto è corretto nel
-  fork del PO (`applyCode` e il bridge di `embed.ts`). Quando VisualSpec userà una versione con la correzione, la
-  protezione si toglie insieme al test end-to-end che la verifica ("archyne che torna al suo diagramma di esempio")
-  e all'attesa di `data-settled` nei test.
+L'editor e `archyne-render` sono i pacchetti `archyne` e `archyne-render` del fork del PO
+([`intellitrust-ai/archyne`](https://github.com/intellitrust-ai/archyne)), allegati alle sue release su GitHub e non
+pubblicati su npm.
+- npm li installa dall'indirizzo del file della release, con i nomi originali dei pacchetti. VisualSpec usa la stessa
+  versione per i due pacchetti, e il `package-lock.json` ne fissa il contenuto con l'impronta del file. Si aggiornano
+  insieme, cambiando i due indirizzi.
+- Il fork è il progetto originale con in più tre modifiche che servono a VisualSpec:
+  - i diagrammi dei requisiti SysML (`requirementDiagram`), che l'editor modifica e `archyne-render` disegna (D5);
+  - il caricamento corretto nel modo incorporato: il diagramma inviato con `load` non viene sostituito dal diagramma
+    di esempio di archyne, e archyne invia `change` solo per le modifiche dell'utente fatte dopo il primo `load`;
+  - l'opzione `pan=drag` (D2).
+- Quando queste modifiche entreranno nel progetto originale, si potrà tornare ai suoi pacchetti su npm cambiando solo
+  le dipendenze.
 
 ## Conseguenze
 
@@ -138,6 +137,8 @@ L'editor e `archyne-render` sono i pacchetti `archyne` e `archyne-render` del pr
   diagramma.
 - L'editor e `archyne-render` cambiano sempre insieme: aggiornare archyne è un cambio di versione delle dipendenze,
   da provare con i diagrammi del progetto.
+- Il fork va tenuto allineato al progetto originale: ogni aggiornamento è una nuova release del fork, con i due
+  pacchetti allegati (D6).
 - Il numero d'ordine di un blocco cambia se l'utente aggiunge o toglie un blocco sopra di esso mentre lo modifica:
   il controllo sul testo di partenza (D3) trasforma questo caso in un conflitto, non in una scrittura nel posto
   sbagliato.
