@@ -115,8 +115,9 @@ pubblicati su npm.
   insieme, cambiando i due indirizzi.
 - Il fork è il progetto originale con in più tre modifiche che servono a VisualSpec:
   - i diagrammi dei requisiti SysML (`requirementDiagram`), che l'editor modifica e `archyne-render` disegna (D5);
-  - il caricamento corretto nel modo incorporato: il diagramma inviato con `load` non viene sostituito dal diagramma
-    di esempio di archyne, e archyne invia `change` solo per le modifiche dell'utente fatte dopo il primo `load`;
+  - il caricamento corretto nel modo incorporato: archyne non apre un diagramma suo, ma aspetta quello inviato con
+    `load`; prima del primo `load` risponde a `getCode` senza testo, e invia `change` solo per le modifiche
+    dell'utente fatte dopo di esso;
   - l'opzione `pan=drag` (D2).
 - Quando queste modifiche entreranno nel progetto originale, si potrà tornare ai suoi pacchetti su npm cambiando solo
   le dipendenze.

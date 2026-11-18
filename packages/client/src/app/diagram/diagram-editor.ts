@@ -179,13 +179,6 @@ export class DiagramEditor {
   /** La scrittura in corso. */
   private writing: Promise<void> | undefined;
   private ready = false;
-  /** I `load` mandati ad archyne a cui non ha ancora risposto `loaded`. */
-  private pendingLoads = 0;
-  /**
-   * archyne mostra il diagramma di questo editor: ha risposto `loaded` a tutti i `load`. Prima mostra il suo diagramma
-   * iniziale, o quello di prima, che `getCode` restituirebbe come se fosse il nostro.
-   */
-  private loaded = false;
   /** Chi aspetta la risposta di archyne a `getCode`. */
   private codeWaiters: ((code: string | undefined) => void)[] = [];
 
@@ -300,14 +293,13 @@ export class DiagramEditor {
     this.error.set(null);
     this.unsavedLeave.set(false);
     this.stale = false;
-    this.loaded = false;
     const source = await this.read(path, block);
     if (path !== this.path() || block !== this.block()) return;
     if (typeof source === 'string') return this.conflict.set(source);
     if ('error' in source) return this.error.set({ reason: source.error, read: true });
     this.base = source.text;
     this.state.set('idle');
-    if (this.ready) this.load(source.text);
+    if (this.ready) this.post({ type: 'load', code: source.text });
   }
 
   /** Il diagramma è cambiato sul disco: senza modifiche in sospeso lo si ricarica, altrimenti si chiede all'utente. */
@@ -323,7 +315,7 @@ export class DiagramEditor {
     if (source.text === this.base) return;
     if (this.latest === undefined && !this.writing && !this.conflict()) {
       this.base = source.text;
-      if (this.ready) this.load(source.text);
+      if (this.ready) this.post({ type: 'load', code: source.text });
       return;
     }
     this.conflict.set('diagramma-esterno');
@@ -336,10 +328,7 @@ export class DiagramEditor {
     switch (data?.type) {
       case 'ready':
         this.ready = true;
-        if (this.base !== undefined) this.load(this.base);
-        break;
-      case 'loaded':
-        if (this.pendingLoads > 0 && --this.pendingLoads === 0) this.loaded = true;
+        if (this.base !== undefined) this.post({ type: 'load', code: this.base });
         break;
       case 'change':
         // archyne manda `change` solo per le modifiche dell'utente dopo il primo `load` (ADR-004 D2).
@@ -355,13 +344,6 @@ export class DiagramEditor {
         break;
       }
     }
-  }
-
-  /** Manda un testo ad archyne; finché non risponde `loaded`, `getCode` non vale (`loaded`). */
-  private load(code: string): void {
-    this.pendingLoads++;
-    this.loaded = false;
-    this.post({ type: 'load', code });
   }
 
   /** Manda l'ultimo testo, se ce n'è uno nuovo e nessuna scrittura è in corso o bloccata da un conflitto. */
@@ -424,7 +406,8 @@ export class DiagramEditor {
 
   /** Il testo che archyne mostra ora, o niente se non risponde. */
   private currentCode(): Promise<string | undefined> {
-    if (!this.ready || !this.loaded) return Promise.resolve(undefined);
+    // Prima del primo `load` archyne risponde senza `code` (ADR-004 D6): niente da salvare.
+    if (!this.ready) return Promise.resolve(undefined);
     return new Promise((ok) => {
       const timer = this.window.setTimeout(() => ok(undefined), CODE_TIMEOUT);
       this.codeWaiters.push((code) => {
