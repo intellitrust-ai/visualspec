@@ -33,10 +33,10 @@ VisualSpec is built around a development process in which every step leaves a wr
 
 ```mermaid
 flowchart LR
-  P["📄 Proposal<br><small>context · problem · solution</small>"]
-  A["🔍 Analysis<br><small>requirements · domain model</small>"]
-  D["🏛️ Design<br><small>architectural decisions · design model</small>"]
-  L["🗺️ Plan<br><small>spec/plans/PLAN-N</small>"]
+  P["📄 Proposal<br><small>context & problem</small>"]
+  A["🔍 Analysis<br><small>requirements <br> domain model</small>"]
+  D["🏛️ Design<br><small>architectural decisions <br> design model</small>"]
+  L["🗺️ Plan<br><small>implementation plan</small>"]
   S(["⚙️ Software"])
   C["🌿 Change branch<br><small>requirements · decisions · plan</small>"]
 

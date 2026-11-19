@@ -8,6 +8,14 @@
     <link rel="icon" href="favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <script>
+      // Il tema scuro prima che parta l'applicazione, per non mostrare un lampo chiaro (Requisito 19, theme.ts).
+      try {
+        const t = localStorage.getItem('visualspec.theme');
+        if (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.classList.add('dark');
+      } catch {}
+    </script>
   </head>
   <body>
     <app-root></app-root>

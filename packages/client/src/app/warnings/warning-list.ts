@@ -76,9 +76,9 @@ export function warningGroups(files: FilesResponse): WarningGroup[] {
   `,
   styles: `
     .warn {
-      color: #92400e;
-      border-color: #fcd34d;
-      background: #fffbeb;
+      color: var(--vs-warning);
+      border-color: var(--vs-warning-border);
+      background: var(--vs-warning-background);
     }
     .panel {
       position: absolute;
@@ -92,7 +92,7 @@ export function warningGroups(files: FilesResponse): WarningGroup[] {
       background: var(--background);
       border: 1px solid var(--border);
       border-radius: 8px;
-      box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+      box-shadow: 0 8px 24px var(--vs-shadow);
       padding: 0.25rem 0 0.5rem;
       font-size: 0.85rem;
     }

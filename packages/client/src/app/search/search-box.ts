@@ -89,7 +89,7 @@ import { Search } from './search';
       background: var(--background);
       border: 1px solid var(--border);
       border-radius: 8px;
-      box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+      box-shadow: 0 8px 24px var(--vs-shadow);
       padding-bottom: 0.25rem;
     }
     .result {

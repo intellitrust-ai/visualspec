@@ -31,9 +31,9 @@ body {
 }
 /* I nodi trovati dalla ricerca (Requisito 11). */
 .vs-paper .joint-element.vs-match [joint-selector='body'] {
-  stroke: #2563eb;
+  stroke: var(--vs-match);
   stroke-width: 3;
-  filter: drop-shadow(0 0 4px rgb(37 99 235 / 55%));
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--vs-match) 55%, transparent));
 }
 
 /*
@@ -119,7 +119,7 @@ body {
   border-color: var(--border);
 }
 .vs-document a {
-  color: #2563eb;
+  color: var(--vs-link);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -127,7 +127,7 @@ body {
   text-decoration-style: dotted;
 }
 .vs-document a.vs-unresolved {
-  color: #b91c1c;
+  color: var(--vs-unresolved);
   text-decoration-style: wavy;
   cursor: default;
 }
@@ -172,8 +172,8 @@ body {
 }
 /* Il punto raggiunto da un riferimento, dalla vista grafica o da un avviso. */
 .vs-document .vs-target {
-  background: rgb(245 158 11 / 12%);
-  box-shadow: -0.6rem 0 0 rgb(245 158 11 / 12%);
+  background: var(--vs-target);
+  box-shadow: -0.6rem 0 0 var(--vs-target);
   border-radius: 2px;
 }
 .vs-document .vs-to-graph {
@@ -234,8 +234,21 @@ body {
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
 
-  /* Nostro (non del tema di Spartan): il colore delle viste di raccolta nell'elenco dei file. */
+  /* Nostri (non del tema di Spartan), ridefiniti per il tema scuro (Requisito 19). Il colore delle viste di raccolta
+     nell'elenco dei file e quelli delle categorie, gli stessi dei bordi dei nodi (graph/notation.ts). */
   --vs-view-color: oklch(0.596 0.145 163.225);
+  --vs-requirement: #4a6fa5;
+  --vs-adr: #a5694a;
+  --vs-plan: #4f8a3c;
+  /* Link e riferimenti, riferimenti non risolti, risultati della ricerca, avvisi, punto raggiunto. */
+  --vs-link: #2563eb;
+  --vs-unresolved: #b91c1c;
+  --vs-match: #2563eb;
+  --vs-warning: #92400e;
+  --vs-warning-border: #fcd34d;
+  --vs-warning-background: #fffbeb;
+  --vs-target: rgb(245 158 11 / 12%);
+  --vs-shadow: rgb(0 0 0 / 12%);
 }
 
 :root.dark {
@@ -272,6 +285,19 @@ body {
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+
+  --vs-view-color: oklch(0.696 0.17 162.48);
+  --vs-requirement: #6b9bd8;
+  --vs-adr: #d08a5e;
+  --vs-plan: #6fb35a;
+  --vs-link: #60a5fa;
+  --vs-unresolved: #f87171;
+  --vs-match: #60a5fa;
+  --vs-warning: #fbbf24;
+  --vs-warning-border: rgb(251 191 36 / 40%);
+  --vs-warning-background: rgb(251 191 36 / 10%);
+  --vs-target: rgb(245 158 11 / 18%);
+  --vs-shadow: rgb(0 0 0 / 50%);
 }
 
 @layer base {

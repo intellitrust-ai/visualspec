@@ -14,6 +14,7 @@ import type { LinkRoute, View, ViewNode } from '@visualspec/protocol';
 import { HlmAlert } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { I18n, type NotationText } from '../i18n';
+import { Theme } from '../theme';
 import {
   Diagram,
   type LayoutChange,
@@ -25,7 +26,7 @@ import {
 import { defaultDirection, type Direction } from './layout';
 import { LAYOUT_ENGINE } from './layout-engine';
 import { LayoutStore, errorReason, type SaveFailure } from './layout-store';
-import { canvasMeasure } from './notation';
+import { canvasMeasure, type NotationColors } from './notation';
 
 /**
  * Il componente che ospita la vista grafica. JointJS resta dentro `Diagram` (ADR-003 D3), e questo componente non
@@ -214,12 +215,14 @@ export class GraphView {
   protected readonly routes: readonly LinkRoute[] = ['straight', 'orthogonal'];
   private readonly store = inject(LayoutStore);
   protected readonly t = inject(I18n).t;
+  private readonly colors = inject(Theme).colors;
 
   private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
   private readonly engine = inject(LAYOUT_ENGINE);
   private diagram: Diagram | undefined;
   private shown: View | undefined;
   private shownText: NotationText | undefined;
+  private shownColors: NotationColors | undefined;
   private shownPlace: ShowOptions | undefined;
 
   constructor() {
@@ -227,15 +230,17 @@ export class GraphView {
       const view = this.view();
       const place = this.place();
       const text = this.t().notation;
+      const colors = this.colors();
       const diagram = this.create();
-      if (view === this.shown && text === this.shownText) {
+      if (view === this.shown && text === this.shownText && colors === this.shownColors) {
         // Stessa vista, altro luogo: senza ricalcolare il layout.
         if (place !== this.shownPlace) diagram.apply(place);
         this.shownPlace = place;
         return;
       }
-      // La stessa vista ricevuta di nuovo con altri filtri (Requisito 11), o con le etichette in un'altra lingua
-      // (Requisito 18): il layout si ricalcola con la stessa inquadratura e la stessa selezione.
+      // La stessa vista ricevuta di nuovo con altri filtri (Requisito 11), con le etichette in un'altra lingua
+      // (Requisito 18) o con i colori di un altro tema (Requisito 19): il layout si ricalcola con la stessa
+      // inquadratura e la stessa selezione.
       const again = view.id === this.shown?.id && place === this.shownPlace;
       // Il layout del server vale per la prima vista *ricevuta* dopo la notifica, non per un ridisegno della vista già
       // mostrata (es. cambio di lingua mentre la vista riletta arriva), che porta ancora il layout vecchio.
@@ -248,9 +253,10 @@ export class GraphView {
       };
       this.shown = view;
       this.shownText = text;
+      this.shownColors = colors;
       this.shownPlace = place;
       this.layoutError.set(false);
-      diagram.show(view, options, text).catch((e: unknown) => {
+      diagram.show(view, options, text, colors).catch((e: unknown) => {
         console.error('Layout della vista non riuscito', e);
         if (this.shown === view) this.layoutError.set(true);
       });
@@ -366,10 +372,12 @@ export class GraphView {
     if (this.shown !== view) return;
     // La disposizione cambia: si inquadra la vista intera, o l'elemento selezionato.
     const focus = diagram.selection();
-    diagram.show(view, focus ? { focus } : {}, this.t().notation).catch((e: unknown) => {
-      console.error('Layout della vista non riuscito', e);
-      if (this.shown === view) this.layoutError.set(true);
-    });
+    diagram
+      .show(view, focus ? { focus } : {}, this.t().notation, this.colors())
+      .catch((e: unknown) => {
+        console.error('Layout della vista non riuscito', e);
+        if (this.shown === view) this.layoutError.set(true);
+      });
     this.layoutChanged.emit();
   }
 

@@ -145,8 +145,8 @@ export function notices({ version, metafile, root, cwd }) {
         source: 'https://github.com/spartan-ng/spartan',
       },
       {
-        name: 'Lucide icons `check` and `loader-2` (SVG paths written into the client source)',
-        license: 'ISC; `check` derives from Feather (MIT)',
+        name: 'Lucide icons `check`, `loader-2`, `monitor`, `sun` and `moon` (SVG paths written into the client source)',
+        license: 'ISC; `check`, `monitor` and `moon` derive from Feather (MIT)',
         source: 'https://github.com/lucide-icons/lucide',
       },
     ]),

@@ -31,6 +31,8 @@ export interface NotationText {
 
 export interface Messages {
   langName: string;
+  /** Il selettore del tema (Requisito 19). */
+  theme: { label: string; system: string; light: string; dark: string };
   /** Chiude il progetto e torna al selettore della cartella (Requisito 7). */
   changeProject: string;
   changeProjectHint: string;
@@ -195,6 +197,7 @@ export interface Messages {
 
 const IT: Messages = {
   langName: 'Italiano',
+  theme: { label: 'Tema', system: 'Tema del sistema', light: 'Tema chiaro', dark: 'Tema scuro' },
   serverUnreachable: 'server non raggiungibile',
   changeProject: 'Cambia progetto',
   changeProjectHint: 'Chiude questo progetto e torna alla scelta della cartella',
@@ -452,6 +455,7 @@ const PRIORITY_EN: Record<Priority, string> = { alta: 'high', media: 'medium', b
 
 const EN: Messages = {
   langName: 'English',
+  theme: { label: 'Theme', system: 'System theme', light: 'Light theme', dark: 'Dark theme' },
   serverUnreachable: 'server unreachable',
   changeProject: 'Change project',
   changeProjectHint: 'Closes this project and goes back to choosing the folder',

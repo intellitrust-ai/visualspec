@@ -245,7 +245,7 @@ export interface DetailTarget {
       overflow-wrap: anywhere;
     }
     .ref {
-      color: #2563eb;
+      color: var(--vs-link);
       font-weight: 600;
       margin-right: 0.35rem;
       cursor: pointer;
@@ -269,13 +269,13 @@ export interface DetailTarget {
       font-size: 0.78rem;
     }
     .unresolved {
-      color: #b91c1c;
+      color: var(--vs-unresolved);
       margin-right: 0.35rem;
     }
     .warnings {
       padding-left: 0;
       list-style: none;
-      color: #92400e;
+      color: var(--vs-warning);
     }
   `,
 })

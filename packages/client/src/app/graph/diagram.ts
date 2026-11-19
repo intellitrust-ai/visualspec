@@ -21,7 +21,15 @@ import {
 } from './layout';
 import { MESSAGES, type NotationText } from '../i18n';
 import type { LayoutEngine } from './layout-engine';
-import { FONT, linkStyle, nodeShape, type Measure, type NodeShape } from './notation';
+import {
+  FONT,
+  LIGHT_COLORS,
+  linkStyle,
+  nodeShape,
+  type Measure,
+  type NodeShape,
+  type NotationColors,
+} from './notation';
 import {
   anchorAt,
   anchorOffset,
@@ -160,7 +168,7 @@ export class Diagram {
       gridSize: 1,
       async: false,
       frozen: true,
-      background: { color: '#ffffff' },
+      background: { color: LIGHT_COLORS.background },
       // Si spostano i nodi; i collegamenti si modificano con gli strumenti del collegamento selezionato.
       interactive: (view: dia.CellView) => (view.model.isElement() ? { elementMove: true } : false),
       defaultConnectionPoint: { name: 'boundary', args: { stroke: false } },
@@ -224,12 +232,13 @@ export class Diagram {
    * Disegna una vista: misura i nodi, calcola il layout automatico nel web worker e crea le celle (ADR-007 D1), poi
    * porta la vista nel luogo chiesto (`apply`). Restituisce `false` se nel frattempo è stata chiesta un'altra vista.
    * Se il layout non si può calcolare la promessa è rifiutata, la tela resta vuota e `data-ready` vale `error`.
-   * `text` sono le etichette nella lingua dell'interfaccia (Requisito 18).
+   * `text` sono le etichette nella lingua dell'interfaccia (Requisito 18), `colors` i colori del tema (Requisito 19).
    */
   async show(
     view: View,
     options: ShowOptions = {},
     text: NotationText = MESSAGES.it.notation,
+    colors: NotationColors = LIGHT_COLORS,
   ): Promise<boolean> {
     const request = ++this.request;
     // Un aggiornamento non interrompe un trascinamento: la vista si ridisegna alla sua fine (ADR-008 D4; ADR-005 D3).
@@ -240,7 +249,9 @@ export class Diagram {
     // Le modifiche della vista precedente partono prima che la si sostituisca.
     this.flush();
     this.host.dataset['ready'] = 'false';
-    const shapesById = new Map(view.nodes.map((n) => [n.id, nodeShape(n, this.measure, text)]));
+    const shapesById = new Map(
+      view.nodes.map((n) => [n.id, nodeShape(n, this.measure, text, colors)]),
+    );
     const sizes = new Map(
       [...shapesById].map(([id, s]) => [id, { width: s.width, height: s.height }]),
     );
@@ -327,9 +338,10 @@ export class Diagram {
       if (!this.nodes.has(l.from) || !this.nodes.has(l.to) || l.from === l.to) continue;
       const shape = shapesOf.get(l.key);
       if (saved && !shape && shapesLayout(l.type)) unrouted.push(l.key);
-      cells.push(linkCell(l, shape, text));
+      cells.push(linkCell(l, shape, text, colors));
     }
     this.paper.freeze();
+    this.paper.drawBackground({ color: colors.background });
     this.graph.resetCells(cells);
     this.paper.unfreeze();
     this.mark(this.matched);
@@ -925,8 +937,13 @@ function nodeCell(n: ViewNode, shape: NodeShape, position: Point): dia.Element {
   return new dia.Element(json);
 }
 
-function linkCell(l: ViewLink, shape: LinkShape | undefined, text: NotationText): dia.Link {
-  const style = linkStyle(l, text);
+function linkCell(
+  l: ViewLink,
+  shape: LinkShape | undefined,
+  text: NotationText,
+  colors: NotationColors,
+): dia.Link {
+  const style = linkStyle(l, text, colors);
   const source: dia.Link.EndJSON = { id: l.from };
   const target: dia.Link.EndJSON = { id: l.to };
   // La forma salvata o calcolata da ELK: snodi, percorso e ancoraggi proporzionali (ADR-007 D4).
@@ -961,8 +978,8 @@ function linkCell(l: ViewLink, shape: LinkShape | undefined, text: NotationText)
       ? [
           {
             attrs: {
-              text: { text: style.label, fontSize: 10, fontFamily: FONT, fill: '#3d4450' },
-              rect: { fill: '#ffffff', opacity: 0.9 },
+              text: { text: style.label, fontSize: 10, fontFamily: FONT, fill: colors.label.ink },
+              rect: { fill: colors.label.fill, opacity: 0.9 },
             },
           },
         ]

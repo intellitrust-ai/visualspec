@@ -81,7 +81,7 @@ interface Option {
       background: var(--background);
       border: 1px solid var(--border);
       border-radius: 8px;
-      box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+      box-shadow: 0 8px 24px var(--vs-shadow);
       padding: 0.5rem 0.75rem;
       font-size: 0.85rem;
     }

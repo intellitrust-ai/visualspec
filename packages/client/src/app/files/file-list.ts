@@ -57,7 +57,7 @@ import { filterNodes, type FileItem, type FileNode } from './file-tree';
               <!-- La freccia apre e chiude la voce senza aprirne il luogo (decisions.md ha un luogo e dei figli). -->
               <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
               <span
-                class="toggle -m-1 flex shrink-0 rounded p-1 hover:bg-black/5"
+                class="toggle -m-1 flex shrink-0 rounded p-1 hover:bg-foreground/5"
                 (click)="toggle(node, $event)"
               >
                 <svg
@@ -100,7 +100,7 @@ import { filterNodes, type FileItem, type FileNode } from './file-tree';
               }
               @if (isMatch(item)) {
                 <span
-                  class="match size-2 shrink-0 self-center rounded-full bg-blue-600"
+                  class="match size-2 shrink-0 self-center rounded-full bg-(--vs-match)"
                   role="img"
                   [attr.aria-label]="t().search.inFile"
                   [title]="t().search.inFile"
@@ -108,7 +108,7 @@ import { filterNodes, type FileItem, type FileNode } from './file-tree';
               }
               @if (item.warnings) {
                 <span
-                  class="rounded-md bg-amber-100 px-1.5 text-[0.7rem] font-medium whitespace-nowrap text-amber-800"
+                  class="rounded-md bg-amber-100 px-1.5 text-[0.7rem] font-medium whitespace-nowrap text-amber-800 dark:bg-amber-400/15 dark:text-amber-300"
                   [title]="t().files.warnings(item.warnings)"
                   >⚠ {{ item.warnings }}</span
                 >

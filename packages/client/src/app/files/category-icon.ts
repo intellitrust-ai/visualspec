@@ -22,12 +22,12 @@ const PATHS: Record<Category, string> = {
   diagram: 'M3.5 4h7v6h-7z M13.5 14h7v6h-7z M7 10v7h6.5',
 };
 
-/** Colori delle categorie, gli stessi dei bordi dei nodi (`notation.ts`). */
+/** Colori delle categorie, gli stessi dei bordi dei nodi (`notation.ts`), in `styles.css` per i due temi. */
 const COLORS: Partial<Record<Category, string>> = {
   overview: 'var(--vs-view-color)',
-  requirements: '#4a6fa5',
-  decisions: '#a5694a',
-  plans: '#4f8a3c',
+  requirements: 'var(--vs-requirement)',
+  decisions: 'var(--vs-adr)',
+  plans: 'var(--vs-plan)',
 };
 
 @Component({

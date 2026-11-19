@@ -37,6 +37,36 @@
       <button hlmToggleGroupItem [value]="l.value">{{ l.label }}</button>
     }
   </hlm-toggle-group>
+  <hlm-toggle-group
+    class="theme"
+    type="single"
+    variant="outline"
+    size="sm"
+    [value]="theme.choice()"
+    (valueChange)="setTheme($event)"
+    [attr.aria-label]="t().theme.label"
+  >
+    @for (choice of themes; track choice) {
+      <button
+        hlmToggleGroupItem
+        [value]="choice"
+        [attr.aria-label]="t().theme[choice]"
+        [title]="t().theme[choice]"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path [attr.d]="themeIcons[choice]" />
+        </svg>
+      </button>
+    }
+  </hlm-toggle-group>
   @if (version(); as h) {
     <span hlmBadge variant="secondary">v{{ h.version }}</span>
   } @else if (health.error()) {

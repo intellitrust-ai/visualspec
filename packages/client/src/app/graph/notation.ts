@@ -38,8 +38,89 @@ export interface NodeShape {
 const PAD = 10;
 const LINE = 15;
 const CHIP_H = 15;
-const GRAY = '#9aa0a6';
-const INK = '#1d2330';
+/**
+ * I colori della notazione in un tema (Requisito 19). Stato e priorità sono etichette con il testo bianco e hanno gli
+ * stessi colori nei due temi (`STATUS_COLOR`, `PRIORITY_COLOR`); cambiano fondi, bordi, testi e collegamenti.
+ */
+export interface NotationColors {
+  /** Il fondo della tela. */
+  background: string;
+  ink: string;
+  /** Testo e contrassegni dei nodi esterni e degli elementi che non valgono più. */
+  gray: string;
+  /** Il conteggio delle decisioni di un ADR. */
+  secondary: string;
+  /** L'identificatore di una decisione (`D2`). */
+  decisionChip: string;
+  kind: Record<ViewNode['kind'], { fill: string; stroke: string }>;
+  external: { fill: string; stroke: string };
+  retired: { fill: string; stroke: string };
+  /** Il colore dei tipi di relazione noti (format.md, sezione 6.3), dei contenimenti e degli altri tipi. */
+  relation: Record<string, string>;
+  containment: string;
+  otherRelation: string;
+  label: { ink: string; fill: string };
+}
+
+export const LIGHT_COLORS: NotationColors = {
+  background: '#ffffff',
+  ink: '#1d2330',
+  gray: '#9aa0a6',
+  secondary: '#5a6270',
+  decisionChip: '#8a5a2b',
+  kind: {
+    requirement: { fill: '#f4f8fd', stroke: '#4a6fa5' },
+    adr: { fill: '#fdf7f1', stroke: '#a5694a' },
+    decision: { fill: '#fffdf9', stroke: '#c49a74' },
+    plan: { fill: '#f3f9f1', stroke: '#4f8a3c' },
+  },
+  external: { fill: '#f3f4f5', stroke: '#c4c8cc' },
+  retired: { fill: '#f4f4f4', stroke: '#a9aeb4' },
+  relation: {
+    correlato: '#2b6cb0',
+    soddisfa: '#2f8f46',
+    presuppone: '#7b3fa0',
+    realizza: '#0f8b8d',
+    'deriva-da': '#c0602b',
+    raffina: '#8a6d3b',
+    sostituisce: '#555b63',
+    'sostituito-da': '#555b63',
+    citazione: '#a8adb3',
+  },
+  containment: '#8a8f96',
+  otherRelation: '#6b7280',
+  label: { ink: '#3d4450', fill: '#ffffff' },
+};
+
+export const DARK_COLORS: NotationColors = {
+  background: '#121317',
+  ink: '#e4e7eb',
+  gray: '#7f858d',
+  secondary: '#a3aab5',
+  decisionChip: '#a8703c',
+  kind: {
+    requirement: { fill: '#1a2331', stroke: '#6b9bd8' },
+    adr: { fill: '#2a2019', stroke: '#d08a5e' },
+    decision: { fill: '#211b16', stroke: '#b88a62' },
+    plan: { fill: '#1b2719', stroke: '#6fb35a' },
+  },
+  external: { fill: '#1c1e22', stroke: '#4b5058' },
+  retired: { fill: '#1b1c1f', stroke: '#5f646b' },
+  relation: {
+    correlato: '#5b9be0',
+    soddisfa: '#4cb465',
+    presuppone: '#a97ccc',
+    realizza: '#2bb3b5',
+    'deriva-da': '#e0844f',
+    raffina: '#b8975a',
+    sostituisce: '#8b9199',
+    'sostituito-da': '#8b9199',
+    citazione: '#5f656c',
+  },
+  containment: '#6b7078',
+  otherRelation: '#8b919a',
+  label: { ink: '#c9cdd3', fill: '#121317' },
+};
 
 export const STATUS_COLOR: Record<Status, string> = {
   proposto: '#c99400',
@@ -55,13 +136,6 @@ const PRIORITY_COLOR: Record<string, string> = {
   alta: '#c0392b',
   media: '#d68910',
   bassa: '#5d8aa8',
-};
-
-const KIND_STYLE: Record<ViewNode['kind'], { fill: string; stroke: string }> = {
-  requirement: { fill: '#f4f8fd', stroke: '#4a6fa5' },
-  adr: { fill: '#fdf7f1', stroke: '#a5694a' },
-  decision: { fill: '#fffdf9', stroke: '#c49a74' },
-  plan: { fill: '#f3f9f1', stroke: '#4f8a3c' },
 };
 
 const WIDTH: Record<ViewNode['kind'], number> = {
@@ -121,11 +195,13 @@ export function nodeShape(
   n: ViewNode,
   measure: Measure,
   text: NotationText = MESSAGES.it.notation,
+  colors: NotationColors = LIGHT_COLORS,
 ): NodeShape {
+  const GRAY = colors.gray;
   const width = WIDTH[n.kind];
   const ext = n.external;
   const retired = isRetired(n);
-  const ink = ext || retired ? GRAY : INK;
+  const ink = ext || retired ? GRAY : colors.ink;
   const prims: Primitive[] = [];
   let y = PAD + 12;
 
@@ -133,7 +209,14 @@ export function nodeShape(
     // Identificatore della decisione (`D2`) e titolo, o l'inizio del testo se non ha titolo.
     const label = n.id.slice(n.id.lastIndexOf('/') + 1);
     const w = chipWidth(label, measure);
-    prims.push({ t: 'chip', x: PAD, y: y - 11, w, text: label, fill: ext ? GRAY : '#8a5a2b' });
+    prims.push({
+      t: 'chip',
+      x: PAD,
+      y: y - 11,
+      w,
+      text: label,
+      fill: ext ? GRAY : colors.decisionChip,
+    });
     const body = n.title || n.summary || '';
     const lines = wrap(body, width - PAD * 2 - w - 6, 12, measure, 3);
     lines.forEach((l, i) =>
@@ -194,19 +277,19 @@ export function nodeShape(
           y: y + 11,
           text: text.decisions(count),
           size: 11,
-          fill: retired ? GRAY : '#5a6270',
+          fill: retired ? GRAY : colors.secondary,
         });
         y += CHIP_H;
       }
     }
   }
 
-  const style = KIND_STYLE[n.kind];
+  const style = colors.kind[n.kind];
   const body = ext
-    ? { fill: '#f3f4f5', stroke: '#c4c8cc', strokeWidth: 1, dash: '4 3' }
+    ? { ...colors.external, strokeWidth: 1, dash: '4 3' }
     : retired
-      ? { fill: '#f4f4f4', stroke: '#a9aeb4', strokeWidth: 1.5, dash: '6 3' }
-      : { fill: style.fill, stroke: style.stroke, strokeWidth: 1.5 };
+      ? { ...colors.retired, strokeWidth: 1.5, dash: '6 3' }
+      : { ...style, strokeWidth: 1.5 };
   return { width, height: Math.ceil(y + PAD), body, prims };
 }
 
@@ -222,23 +305,28 @@ export interface LinkStyle {
   label: string;
 }
 
-const TYPE_STYLE: Record<string, { color: string; dash?: string }> = {
-  correlato: { color: '#2b6cb0' },
-  soddisfa: { color: '#2f8f46' },
-  presuppone: { color: '#7b3fa0', dash: '6 3' },
-  realizza: { color: '#0f8b8d' },
-  'deriva-da': { color: '#c0602b' },
-  raffina: { color: '#8a6d3b', dash: '6 3' },
-  sostituisce: { color: '#555b63', dash: '8 3 2 3' },
-  'sostituito-da': { color: '#555b63', dash: '8 3 2 3' },
-  citazione: { color: '#a8adb3', dash: '2 3' },
+/** Il tratteggio dei tipi di relazione, uguale nei due temi; i colori sono in `NotationColors.relation`. */
+const DASH: Record<string, string> = {
+  presuppone: '6 3',
+  raffina: '6 3',
+  sostituisce: '8 3 2 3',
+  'sostituito-da': '8 3 2 3',
+  citazione: '2 3',
 };
-const OTHER = { color: '#6b7280', dash: '4 2' };
+const OTHER_DASH = '4 2';
 
 /** Stile ed etichetta di un collegamento (Requisiti 3, 3.2, 4 e 9.2). */
-export function linkStyle(l: ViewLink, text: NotationText = MESSAGES.it.notation): LinkStyle {
-  if (l.type === 'contenimento') return { color: '#8a8f96', width: 1.2, arrow: false, label: '' };
-  const s = TYPE_STYLE[l.type] ?? OTHER;
+export function linkStyle(
+  l: ViewLink,
+  text: NotationText = MESSAGES.it.notation,
+  colors: NotationColors = LIGHT_COLORS,
+): LinkStyle {
+  if (l.type === 'contenimento')
+    return { color: colors.containment, width: 1.2, arrow: false, label: '' };
+  const known = Object.hasOwn(colors.relation, l.type);
+  const s = known
+    ? { color: colors.relation[l.type]!, dash: DASH[l.type] }
+    : { color: colors.otherRelation, dash: OTHER_DASH };
   const parts: string[] = l.type === 'citazione' ? [] : [text.relation[l.type] ?? l.label];
   if (l.decisions?.length)
     parts.push(l.decisions.map((d) => d.slice(d.lastIndexOf('/') + 1)).join(', '));

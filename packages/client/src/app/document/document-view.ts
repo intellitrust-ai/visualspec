@@ -16,6 +16,7 @@ import { RichHtml } from '../content/rich-html';
 import { drawDiagram } from '../diagram/draw';
 import { Live, onNotice } from '../live/live';
 import { I18n } from '../i18n';
+import { Theme } from '../theme';
 
 /** Dove portare la vista documento: l'elemento o la riga da mostrare in cima. Ogni oggetto nuovo è una nuova visita. */
 export interface DocumentPlace {
@@ -86,6 +87,7 @@ export class DocumentView {
   readonly editDiagram = output<number>();
 
   protected readonly t = inject(I18n).t;
+  private readonly dark = inject(Theme).dark;
   protected readonly resource = httpResource<DocumentResponse>(() => ({
     url: '/api/document',
     params: { path: this.path() },
@@ -110,7 +112,7 @@ export class DocumentView {
       if (!rich || !doc) return;
       rich.version();
       this.decorate(this.t());
-      this.draw(doc);
+      this.draw(doc, this.dark());
       const place = this.place();
       if (this.applied?.place === place && this.applied.path === doc.path) return;
       this.applied = { place, path: doc.path };
@@ -139,17 +141,20 @@ export class DocumentView {
 
   /**
    * Disegna i blocchi di diagramma al posto del testo Mermaid (ADR-004 D5). Il testo resta sotto, nascosto: se il
-   * disegno non riesce, si vede quello. Un blocco già disegnato con lo stesso testo non si ridisegna.
+   * disegno non riesce, si vede quello. Un blocco già disegnato con lo stesso testo e nello stesso tema (Requisito 19)
+   * non si ridisegna.
    */
-  private draw(doc: DocumentResponse): void {
+  private draw(doc: DocumentResponse, dark: boolean): void {
     const codes = new Map(doc.diagrams.map((d) => [d.index, d.code]));
     for (const el of this.host.querySelectorAll<HTMLElement>('.vs-diagram')) {
       const code = codes.get(Number(el.dataset['diagram']));
-      if (code === undefined || el.dataset['drawn'] === code) continue;
-      el.dataset['drawn'] = code;
-      cachedDrawing(code).then(
+      if (code === undefined) continue;
+      const key = `${dark ? 'dark' : 'light'}\n${code}`;
+      if (el.dataset['drawn'] === key) continue;
+      el.dataset['drawn'] = key;
+      cachedDrawing(code, dark).then(
         (svg) => {
-          if (el.dataset['drawn'] !== code) return;
+          if (el.dataset['drawn'] !== key) return;
           let picture = el.querySelector<HTMLElement>(':scope > .vs-diagram-svg');
           if (!picture) {
             picture = this.host.ownerDocument.createElement('div');
@@ -235,12 +240,13 @@ const GRAPH_ICON =
 const drawings = new Map<string, Promise<string>>();
 const MAX_DRAWINGS = 50;
 
-function cachedDrawing(code: string): Promise<string> {
-  let drawing = drawings.get(code);
+function cachedDrawing(code: string, dark: boolean): Promise<string> {
+  const key = `${dark ? 'dark' : 'light'}\n${code}`;
+  let drawing = drawings.get(key);
   if (!drawing) {
-    drawing = drawDiagram(code);
-    drawing.catch(() => drawings.delete(code));
-    drawings.set(code, drawing);
+    drawing = drawDiagram(code, dark);
+    drawing.catch(() => drawings.delete(key));
+    drawings.set(key, drawing);
     if (drawings.size > MAX_DRAWINGS) drawings.delete(drawings.keys().next().value!);
   }
   return drawing;

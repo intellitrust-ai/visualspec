@@ -1,6 +1,6 @@
 import type { ViewLink, ViewNode } from '@visualspec/protocol';
 import { MESSAGES } from '../i18n';
-import { linkStyle, nodeShape, wrap, type Measure } from './notation';
+import { DARK_COLORS, LIGHT_COLORS, linkStyle, nodeShape, wrap, type Measure } from './notation';
 
 // Ogni carattere è largo 6 pixel: le misure sono prevedibili.
 const measure: Measure = (text) => text.length * 6;
@@ -138,5 +138,34 @@ describe('etichette in inglese (Requisito 18)', () => {
     expect(linkStyle({ ...link, type: 'verifica', label: 'Verifica' }, en).label).toBe(
       'Verifica · + 2 children',
     );
+  });
+});
+
+describe('notazione nel tema scuro (Requisito 19)', () => {
+  const link: ViewLink = {
+    key: 'a',
+    from: 'Req-1',
+    to: 'ADR-001',
+    type: 'soddisfa',
+    label: 'Soddisfa',
+    count: 1,
+  };
+
+  it('nodi e collegamenti prendono i colori del tema; stato e geometria non cambiano', () => {
+    const light = nodeShape(req, measure, MESSAGES.it.notation, LIGHT_COLORS);
+    const dark = nodeShape(req, measure, MESSAGES.it.notation, DARK_COLORS);
+    expect(dark.body.fill).toBe(DARK_COLORS.kind.requirement.fill);
+    expect(dark.body.fill).not.toBe(light.body.fill);
+    expect(dark.prims[0]).toMatchObject({ t: 'text', fill: DARK_COLORS.ink });
+    expect(dark.prims.find((p) => p.t === 'chip')?.fill).toBe(
+      light.prims.find((p) => p.t === 'chip')?.fill,
+    );
+    expect([dark.width, dark.height]).toEqual([light.width, light.height]);
+    expect(linkStyle(link, MESSAGES.it.notation, DARK_COLORS).color).toBe(
+      DARK_COLORS.relation['soddisfa'],
+    );
+    expect(
+      linkStyle({ ...link, type: 'verifica' }, MESSAGES.it.notation, DARK_COLORS),
+    ).toMatchObject({ color: DARK_COLORS.otherRelation, dash: '4 2' });
   });
 });

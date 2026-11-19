@@ -21,6 +21,11 @@ h1 {
 .spacer {
   flex: 1;
 }
+/* Il selettore del tema (Requisito 19): tre icone. */
+.theme svg {
+  width: 1rem;
+  height: 1rem;
+}
 .body {
   display: grid;
   /* La larghezza dell'elenco la sceglie l'utente con la maniglia (files-resizer.ts); mai oltre il 60% della pagina. */

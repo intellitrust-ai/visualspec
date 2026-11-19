@@ -45,6 +45,7 @@ import { DiagramEditor } from './diagram/diagram-editor';
 import { GraphView } from './graph/graph-view';
 import { LayoutStore } from './graph/layout-store';
 import { I18n, LANGS, type Lang } from './i18n';
+import { THEMES, Theme, type ThemeChoice } from './theme';
 import { Live, onNotice } from './live/live';
 import type { ShowOptions } from './graph/diagram';
 import {
@@ -117,6 +118,16 @@ export class App {
   private readonly http = inject(HttpClient);
   protected readonly t = this.i18n.t;
   protected readonly langs = LANGS.map((value) => ({ value, label: value.toUpperCase() }));
+  protected readonly theme = inject(Theme);
+  protected readonly themes = THEMES;
+  /** Le icone del selettore del tema (Lucide `monitor`, `sun` e `moon`, licenza ISC), scritte qui senza la libreria. */
+  protected readonly themeIcons: Record<ThemeChoice, string> = {
+    system:
+      'M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M8 21h8 M12 17v4',
+    light:
+      'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M6.34 17.66l-1.41 1.41 M19.07 4.93l-1.41 1.41',
+    dark: 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z',
+  };
 
   protected readonly health = httpResource<HealthResponse>(() => '/api/health');
   protected readonly version = valueOf(this.health);
@@ -508,6 +519,11 @@ export class App {
   protected setOverview(key: keyof OverviewOptions, value: boolean): void {
     const p = this.place();
     if (p) this.nav.replace({ ...p, overview: { ...(p.overview ?? ALL_OVERVIEW), [key]: value } });
+  }
+
+  protected setTheme(choice: unknown): void {
+    // Un clic sul tema già scelto lo deselezionerebbe: la scelta resta quella.
+    if (THEMES.includes(choice as ThemeChoice)) this.theme.choice.set(choice as ThemeChoice);
   }
 
   protected setLang(lang: unknown): void {

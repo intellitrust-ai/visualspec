@@ -228,6 +228,34 @@ test("il selettore della lingua passa all'inglese, anche nelle etichette dei nod
   await expect(entry(page, "Vista d'insieme")).toBeVisible();
 });
 
+test('il selettore del tema passa al tema scuro, anche nella vista grafica, e la scelta resta', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/?view=ADR-004');
+  await ready(page, 'ADR-004');
+  const html = page.locator('html');
+  const fill = () => node(page, 'ADR-004').locator('[joint-selector=body]').getAttribute('fill');
+  await expect(html).not.toHaveClass(/dark/);
+  const light = await fill();
+  const before = await transform(page);
+  await page.getByTitle('Tema scuro', { exact: true }).click();
+  await expect(html).toHaveClass(/dark/);
+  await expect.poll(fill).not.toBe(light);
+  // La vista ridisegnata resta dov'era.
+  await ready(page, 'ADR-004');
+  expect(await transform(page)).toBe(before);
+  await page.reload();
+  await ready(page, 'ADR-004');
+  await expect(html).toHaveClass(/dark/);
+  // Il tema del sistema segue la preferenza del browser.
+  await page.getByTitle('Tema del sistema', { exact: true }).click();
+  await expect(html).not.toHaveClass(/dark/);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(html).toHaveClass(/dark/);
+  await expect.poll(fill).not.toBe(light);
+});
+
 test('in cima, separate dai file, le viste di tutti i requisiti, di tutte le decisioni e di tutti i piani', async ({
   page,
 }) => {

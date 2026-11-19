@@ -1,7 +1,7 @@
 # PLAN 1 - Prima versione pubblicabile
 - **Stato:** 🔵 in corso
 - **Data:** 2026-11-07
-- **Realizza:** Req-1.\*, Req-2.\*, Req-3.\*, Req-4.\*, Req-5.\*, Req-6.\*, Req-7.\*, Req-8.\*, Req-9.\*, Req-10.\*, Req-11.\*, Req-12.\*, Req-13.\*, Req-14.\*, Req-15.\*, Req-16.\*, Req-17.\*, Req-18.\*,
+- **Realizza:** Req-1.\*, Req-2.\*, Req-3.\*, Req-4.\*, Req-5.\*, Req-6.\*, Req-7.\*, Req-8.\*, Req-9.\*, Req-10.\*, Req-11.\*, Req-12.\*, Req-13.\*, Req-14.\*, Req-15.\*, Req-16.\*, Req-17.\*, Req-18.\*, Req-19.\*,
   [ADR-1](../decisions/ADR-001-posizionamento-nodi-tramite-annotazioni.md), [ADR-2](../decisions/ADR-002-server-locale-e-browser.md), [ADR-3](../decisions/ADR-003-libreria-diagrammi-jointjs.md), [ADR-4](../decisions/ADR-004-diagrammi-con-archyne-incorporato.md), [ADR-5](../decisions/ADR-005-typescript-node-angular.md), [ADR-6](../decisions/ADR-006-lettura-dei-documenti.md), [ADR-7](../decisions/ADR-007-layout-automatico.md), [ADR-8](../decisions/ADR-008-aggiornamento-automatico.md), [ADR-9](../decisions/ADR-009-distribuzione.md), [ADR-10](../decisions/ADR-010-struttura-del-repository.md), [ADR-11](../decisions/ADR-011-componenti-del-client.md)
 
 Questo piano ordina il lavoro per passare dallo scheletro del repository (ADR-010) a una prima versione pubblicabile.
@@ -218,10 +218,18 @@ secondo sia nella vista d'insieme sia in quella di tutte le decisioni (323 nodi,
 sotto il secondo. La misura su SAFE si ripete con `SAFE_DOCS=… npm run test:e2e`. Resta la pubblicazione, dopo le
 azioni del PO: il tag `v0.1.0` avvia la pipeline.
 
+Aggiunto prima della pubblicazione: il tema scuro (Requisito 19). Il servizio è `packages/client/src/app/theme.ts`
+(classe `dark` sulla radice, scelta ricordata nel browser, tema del sistema seguito anche mentre la pagina è aperta),
+con il selettore accanto a quello della lingua; i colori dei nostri componenti sono variabili `--vs-*` di
+`styles.css`, quelli della vista grafica le due tavolozze di `graph/notation.ts` (JointJS scrive i colori come
+attributi SVG, dove le variabili CSS non valgono), e i diagrammi della vista documento si disegnano nel tema attuale.
+Manca l'editor dei diagrammi: archyne sceglie il suo tema da solo, e seguirà quello di VisualSpec quando il fork avrà
+un'opzione per riceverlo (ADR-004 D6); fino ad allora il Requisito 19 non è implementato per intero.
+
 - File delle licenze di terze parti nel pacchetto (ADR-009 D2), README per npm. Per i componenti del client
   ([ADR-11](../decisions/ADR-011-componenti-del-client.md)) il file comprende Spartan UI (`@spartan-ng/brain` e i
   componenti *helm* copiati in `packages/client/src/ui/`, MIT), Angular CDK (MIT), Tailwind CSS (MIT, solo per il
-  CSS generato), `clsx`, `tailwind-merge` e `tw-animate-css` (MIT), `class-variance-authority` (Apache-2.0), le icone di Lucide scritte nei componenti checkbox e spinner (ISC). Per la vista documento comprende DOMPurify (MPL-2.0 o Apache-2.0, a scelta: si usa la Apache-2.0).
+  CSS generato), `clsx`, `tailwind-merge` e `tw-animate-css` (MIT), `class-variance-authority` (Apache-2.0), le icone di Lucide scritte nei componenti checkbox e spinner e nel selettore del tema (ISC). Per la vista documento comprende DOMPurify (MPL-2.0 o Apache-2.0, a scelta: si usa la Apache-2.0).
 - Verifica finale delle prestazioni con il grafo grande e con gli ADR di SAFE (Requisito 16).
 - Prova della pipeline di pubblicazione e prima versione `0.1.0` su npm (ADR-009 D3 e D4).
 
