@@ -1,6 +1,6 @@
 # Requisito 13 - La vista si aggiorna quando i documenti cambiano
 - **Priorità:** media
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 I documenti vengono modificati mentre l'applicazione è aperta. Quando un documento del progetto viene creato,
 modificato o eliminato sul disco, l'applicazione rilegge i documenti e aggiorna le viste senza perdere il layout

@@ -142,8 +142,8 @@ avvisi hanno un tipo e dei parametri (`WarningParams` in `packages/protocol`) e 
 punto del documento, e l'elenco dei file indica i tipi di relazione del progetto per il filtro. Gli end-to-end sono in
 `e2e/consultazione.spec.ts`, anche su un piccolo progetto con avvisi (`e2e/avvisi/`). Misura del 2026-11-14 con il
 nodo più collegato selezionato e il pannello di dettaglio aperto: circa 60 fotogrammi al secondo durante il
-trascinamento, primo disegno in circa 1,4 s. Restano alla tappa 7 i diagrammi disegnati nella vista documento e
-l'editor dei file di diagramma, per cui i Requisiti 4 e 4.3 non sono ancora implementati per intero.
+trascinamento, primo disegno in circa 1,4 s. I diagrammi disegnati nella vista documento e l'editor dei file di
+diagramma sono della tappa 7.
 
 - Vista documento: HTML ricevuto dal server, ripulito prima dell'inserimento (ADR-005), riferimenti cliccabili,
   passaggio tra vista documento e vista grafica sullo stesso elemento (Requisito 4.3). I diagrammi qui sono ancora

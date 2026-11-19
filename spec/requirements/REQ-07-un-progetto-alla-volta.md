@@ -1,6 +1,6 @@
 # Requisito 7 - L'applicazione supporta un progetto alla volta
 - **Priorità:** alta
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 L'applicazione deve essere in grado di gestire un solo progetto alla volta, garantendo che tutte le operazioni
 siano eseguite nel contesto del progetto corrente.

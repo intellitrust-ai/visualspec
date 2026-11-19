@@ -101,6 +101,6 @@ function contentPrefix(lines: string[], first: number, old: string[], opening: s
     const raw = (lines[first + i] ?? '').replace(/\r?\n$|\r$/, '');
     if (old[i] !== '' && raw.endsWith(old[i]!)) return raw.slice(0, raw.length - old[i]!.length);
   }
-  const before = /^(.*?)(?:`{3,}|~{3,})/.exec(opening.replace(/^﻿/, ''))?.[1] ?? '';
+  const before = /^(.*?)(?:`{3,}|~{3,})/.exec(opening.replace(/^\uFEFF/, ''))?.[1] ?? '';
   return before.replace(/[-*+]|\d+[.)]/g, (m) => ' '.repeat(m.length));
 }

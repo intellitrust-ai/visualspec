@@ -1,6 +1,6 @@
 # Requisito 4 - Ogni documento del progetto ha una vista dedicata, scelta da un elenco dei file
 - **Priorità:** alta
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 Un progetto può avere molti ADR, anche lunghi: per questo la navigazione è organizzata per file.
 - Una volta scelta la cartella, a sinistra c'è sempre l'elenco dei file del progetto riconosciuti, organizzato per
@@ -65,7 +65,7 @@ altri requisiti e gli ADR in relazione con i requisiti del file.
 
 ## Requisito 4.3 - La vista documento mostra un file markdown con i suoi diagrammi
 - **Priorità:** alta
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 La vista documento mostra il file markdown reso come testo formattato, nell'ordine del file.
 - I diagrammi ([format.md](../format.md), sezione 2.1) sono disegnati al loro posto. Ciascuno ha un comando per

@@ -167,7 +167,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-4",
     "line": 1,
-    "status": "accettato",
+    "status": "implementato",
     "title": "Ogni documento del progetto ha una vista dedicata, scelta da un elenco dei file",
   },
   {
@@ -212,7 +212,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-4.3",
     "line": 66,
     "parent": "Req-4",
-    "status": "accettato",
+    "status": "implementato",
     "title": "La vista documento mostra un file markdown con i suoi diagrammi",
   },
   {
@@ -273,7 +273,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "citations": [],
     "id": "Req-7",
     "line": 1,
-    "status": "accettato",
+    "status": "implementato",
     "title": "L'applicazione supporta un progetto alla volta",
   },
   {
@@ -388,7 +388,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-12",
     "line": 1,
-    "status": "accettato",
+    "status": "implementato",
     "title": "L'applicazione non modifica i requisiti e gli ADR",
   },
   {
@@ -402,7 +402,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-13",
     "line": 1,
-    "status": "accettato",
+    "status": "implementato",
     "title": "La vista si aggiorna quando i documenti cambiano",
   },
   {
@@ -427,7 +427,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-15",
     "line": 1,
-    "status": "accettato",
+    "status": "implementato",
     "title": "L'utente può visualizzare e modificare i diagrammi",
   },
   {

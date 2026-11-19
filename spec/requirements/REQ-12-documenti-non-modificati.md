@@ -1,6 +1,6 @@
 # Requisito 12 - L'applicazione non modifica i requisiti e gli ADR
 - **Priorità:** alta
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 Per i requisiti e gli ADR l'applicazione è uno strumento di consultazione: non modifica mai il testo del documento
 dei requisiti, degli ADR e degli altri documenti markdown. Nella cartella del progetto scrive solo:

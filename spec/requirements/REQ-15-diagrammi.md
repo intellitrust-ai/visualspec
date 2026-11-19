@@ -1,6 +1,6 @@
 # Requisito 15 - L'utente può visualizzare e modificare i diagrammi
 - **Priorità:** media
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 
 I diagrammi del progetto sono diagrammi in sintassi Mermaid, ad esempio UML o SysML: i file di diagramma
 (`.mermaid`) e i blocchi di diagramma dentro qualunque documento markdown ([format.md](../format.md), sezioni 1 e
