@@ -7,6 +7,12 @@ export const SYNTHETIC = `http://127.0.0.1:4798`;
 export const TOKEN = 'token-e2e';
 /** Il server su un piccolo progetto con avvisi (e2e/avvisi), per l'elenco degli avvisi (Requisito 14). */
 export const WARNINGS = `http://127.0.0.1:4797`;
+/**
+ * Facoltativo: il server su una copia dei documenti di un altro progetto (`SAFE_DOCS`, come in
+ * packages/core/test/safe.test.ts), per la misura di e2e/prestazioni.spec.ts su documenti reali (Requisito 16).
+ */
+const SAFE_DOCS = process.env['SAFE_DOCS'];
+export const SAFE = SAFE_DOCS ? `http://127.0.0.1:4796` : undefined;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -33,5 +39,15 @@ export default defineConfig({
       env: { VISUALSPEC_TOKEN: TOKEN },
       reuseExistingServer: false,
     },
+    ...(SAFE_DOCS
+      ? [
+          {
+            command: `node e2e/serve-copy.ts ${JSON.stringify(SAFE_DOCS)} 4796`,
+            url: `${SAFE}/?token=${TOKEN}`,
+            env: { VISUALSPEC_TOKEN: TOKEN },
+            reuseExistingServer: false,
+          },
+        ]
+      : []),
   ],
 });

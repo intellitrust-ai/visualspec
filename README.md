@@ -7,7 +7,7 @@
 <p align="center">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg">
   <img alt="Node 22.22+" src="https://img.shields.io/badge/node-%E2%89%A5%2022.22-339933.svg">
-  <img alt="Status: in development" src="https://img.shields.io/badge/status-in%20development-orange.svg">
+  <a href="https://www.npmjs.com/package/visualspec"><img alt="npm" src="https://img.shields.io/npm/v/visualspec.svg"></a>
 </p>
 
 ---
@@ -18,8 +18,8 @@ explore, so you can see at a glance what depends on what, which decision satisfi
 implements it.
 
 > [!NOTE]
-> VisualSpec is in development. The specification is complete (see [`spec/`](spec/)); the code is at the skeleton
-> stage, and the features below are being implemented.
+> VisualSpec is young: 0.x versions may still change the format of `visualspec.layout`. The specification behind
+> every feature is in [`spec/`](spec/).
 
 ## Why
 
@@ -99,7 +99,7 @@ A plan says what it implements right in its header:
 ```
 
 The full format is defined in [`spec/format.md`](spec/format.md) (in Italian). This repository's own `spec/` folder
-is VisualSpec's specification, written in that format: it is the first project VisualSpec will show.
+is VisualSpec's specification, written in that format: in a clone, `npx visualspec spec` shows it.
 
 ## Quick start
 

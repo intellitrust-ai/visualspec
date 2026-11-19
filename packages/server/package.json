@@ -1,7 +1,19 @@
 {
   "name": "visualspec",
-  "version": "0.0.0",
-  "description": "Visualizza requisiti, ADR e diagrammi di un progetto come grafo navigabile, nel browser.",
+  "version": "0.1.0",
+  "description": "See your specs: navigate requirements, ADRs, plans and Mermaid models as one living graph, in the browser.",
+  "keywords": [
+    "requirements",
+    "adr",
+    "architecture-decision-records",
+    "spec-driven-development",
+    "traceability",
+    "mermaid",
+    "sysml",
+    "markdown"
+  ],
+  "homepage": "https://github.com/intellitrust-ai/visualspec#readme",
+  "bugs": "https://github.com/intellitrust-ai/visualspec/issues",
   "license": "MIT",
   "type": "module",
   "repository": {
@@ -14,7 +26,8 @@
   },
   "files": [
     "dist",
-    "LICENSE"
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md"
   ],
   "engines": {
     "node": ">=22.22.0"

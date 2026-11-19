@@ -438,7 +438,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "citations": [],
     "id": "Req-16",
     "line": 1,
-    "status": "accettato",
+    "status": "implementato",
     "title": "L'applicazione gestisce documenti di grandi dimensioni",
   },
   {
@@ -1045,7 +1045,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-001",
     ],
     "id": "ADR-009/D3",
-    "line": 58,
+    "line": 63,
     "title": "La pubblicazione avviene da GitHub Actions a ogni tag di versione",
   },
   {
@@ -1054,7 +1054,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-009/D3",
     ],
     "id": "ADR-009/D4",
-    "line": 64,
+    "line": 69,
     "title": "Il pacchetto si pubblica sul registro pubblico di npm come visualspec, con licenza MIT",
   },
   {

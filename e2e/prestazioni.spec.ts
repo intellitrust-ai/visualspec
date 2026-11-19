@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import type { View } from '@visualspec/protocol';
-import { SYNTHETIC, TOKEN } from '../playwright.config';
+import { SAFE, SYNTHETIC, TOKEN } from '../playwright.config';
 
 /**
  * Controllo delle prestazioni delle tappe 4 e 5 di PLAN-1 (Requisito 16; ADR-003 D2, ADR-005 D3): si trascina il nodo
@@ -8,13 +8,30 @@ import { SYNTHETIC, TOKEN } from '../playwright.config';
  * pannello di dettaglio aperto, e si contano i fotogrammi.
  * L'obiettivo è 60 al secondo; la soglia del test è più bassa per tollerare macchine lente, e si può cambiare con
  * VISUALSPEC_MIN_FPS. La misura è riportata nelle annotazioni del test.
+ * Con SAFE_DOCS (playwright.config.ts) la stessa misura si fa anche sui documenti di quel progetto, nella vista
+ * d'insieme e in quella di tutte le decisioni (PLAN-1, tappa 8).
  */
 const MIN_FPS = Number(process.env['VISUALSPEC_MIN_FPS'] ?? 45);
 
-test('trascinare il nodo più collegato del grafo grande resta fluido', async ({ page }) => {
+const CASES = [
+  { name: 'del grafo grande', base: SYNTHETIC, view: 'all' },
+  ...(SAFE
+    ? [
+        { name: "dei documenti di SAFE, vista d'insieme", base: SAFE, view: 'all' },
+        { name: 'dei documenti di SAFE, vista delle decisioni', base: SAFE, view: 'decisions' },
+      ]
+    : []),
+];
+
+for (const c of CASES)
+  test(`trascinare il nodo più collegato ${c.name} resta fluido`, async ({ page }) => {
+    await measure(page, c.base, c.view);
+  });
+
+async function measure(page: Page, base: string, viewId: string) {
   test.setTimeout(120_000);
-  await page.goto(`${SYNTHETIC}/?token=${TOKEN}`);
-  const view = (await (await page.request.get(`${SYNTHETIC}/api/view?id=all`)).json()) as View;
+  await page.goto(`${base}/?token=${TOKEN}`);
+  const view = (await (await page.request.get(`${base}/api/view?id=${viewId}`)).json()) as View;
   const degree = new Map<string, number>();
   for (const l of view.links) {
     degree.set(l.from, (degree.get(l.from) ?? 0) + 1);
@@ -23,7 +40,7 @@ test('trascinare il nodo più collegato del grafo grande resta fluido', async ({
   const [hub, links] = [...degree].sort((a, b) => b[1] - a[1])[0]!;
 
   const start = performance.now();
-  await page.goto(`${SYNTHETIC}/?view=all&focus=${encodeURIComponent(hub)}`);
+  await page.goto(`${base}/?view=${viewId}&focus=${encodeURIComponent(hub)}`);
   const graph = page.getByTestId('graph');
   await expect(graph).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
   const firstDraw = performance.now() - start;
@@ -69,4 +86,4 @@ test('trascinare il nodo più collegato del grafo grande resta fluido', async ({
   const moved = (await page.locator(`[model-id="${hub}"]`).boundingBox())!;
   expect(moved.x - box.x).toBeGreaterThan(100);
   expect(fps).toBeGreaterThanOrEqual(MIN_FPS);
-});
+}

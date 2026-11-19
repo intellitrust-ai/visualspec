@@ -18,7 +18,7 @@ Alcuni passi dipendono da azioni che solo il PO può fare. Nessuna blocca le pri
 | Azione | Serve per | Tappa |
 |---|---|---|
 | ~~Portare a ✅ accettato gli ADR già approvati~~ fatto: ADR-001…010 accettati | Sapere su quali decisioni si costruisce | subito |
-| ~~Creare un tag del fork di archyne e la release con i pacchetti compilati~~ fatto: `intellitrust-1.3.0-alpha.1.1`, con SysML, la correzione del caricamento incorporato e `pan=drag` (ADR-004 D6) | Editor dei diagrammi e `archyne-render` | 7 |
+| ~~Creare un tag del fork di archyne e la release con i pacchetti compilati~~ fatto: `intellitrust-1.3.0-alpha.1.2`, con SysML, la correzione del caricamento incorporato e `pan=drag` (ADR-004 D6) | Editor dei diagrammi e `archyne-render` | 7 |
 | Rendere pubblico il repository, riservare il nome `visualspec` su npm, configurare il segreto `NPM_TOKEN` | Pubblicazione | 8 |
 
 ## Tappa 0 - Scheletro ✅
@@ -207,6 +207,16 @@ Verifica: end-to-end con modifiche ai file durante l'uso, con più schede aperte
 che una scrittura di blocco lascia il resto del file identico byte per byte.
 
 ## Tappa 8 - Prima versione pubblicata · S
+
+Fatto in parte. Il file delle licenze, `THIRD-PARTY-NOTICES.md`, è scritto dalla build in
+`packages/server/scripts/notices.mjs`; i testi delle licenze di Spartan UI e di Lucide, che nessun pacchetto installato
+contiene, sono in `packages/server/scripts/licenses/`. Il README per npm è `packages/server/README.md` e la versione è
+`0.1.0`. Il pacchetto si è provato installandolo da `npm pack` in una cartella vuota: comando, API, client e archyne
+funzionano senza altre dipendenze. Misura del 2026-11-19: sul grafo sintetico circa 60 fotogrammi al secondo durante
+il trascinamento, primo disegno in circa 1,4 s; sugli ADR di SAFE (52 ADR, 271 decisioni) circa 59 fotogrammi al
+secondo sia nella vista d'insieme sia in quella di tutte le decisioni (323 nodi, 423 collegamenti), primo disegno
+sotto il secondo. La misura su SAFE si ripete con `SAFE_DOCS=… npm run test:e2e`. Resta la pubblicazione, dopo le
+azioni del PO: il tag `v0.1.0` avvia la pipeline.
 
 - File delle licenze di terze parti nel pacchetto (ADR-009 D2), README per npm. Per i componenti del client
   ([ADR-11](../decisions/ADR-011-componenti-del-client.md)) il file comprende Spartan UI (`@spartan-ng/brain` e i

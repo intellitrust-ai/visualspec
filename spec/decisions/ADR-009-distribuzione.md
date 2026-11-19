@@ -52,8 +52,13 @@ Al momento della build:
 - il client Angular, con JointJS, ELK e `archyne-render`, è compilato in file statici;
 - l'applicazione compilata di archyne, presa dal pacchetto `archyne` della release del fork (ADR-004 D6), è copiata nel pacchetto.
 
-Il pacchetto pubblicato non ha dipendenze: l'installazione non scarica nient'altro. Le licenze e le note sulle terze parti di tutte le parti incluse
-(archyne, JointJS, ELK, Angular, Angular CDK, Spartan UI e le altre) sono raccolte in un file del pacchetto.
+Il pacchetto pubblicato non ha dipendenze: l'installazione non scarica nient'altro. Le licenze e le note sulle terze
+parti di tutte le parti incluse (archyne, JointJS, ELK, Angular, Angular CDK, Spartan UI e le altre) sono raccolte nel
+file `THIRD-PARTY-NOTICES.md` del pacchetto, scritto dalla build: per ogni libreria la versione, la licenza, l'indirizzo
+del codice sorgente e il testo della licenza. Le librerie del server si ricavano da ciò che esbuild riunisce nel file,
+quelle del client dall'elenco che scrive la build di Angular; le parti che quell'elenco non vede (il CSS generato da
+Tailwind, il codice copiato di Spartan UI, le icone di Lucide) si aggiungono a mano. Per archyne il file rimanda alle
+note che la sua build già contiene.
 
 ### D3. La pubblicazione avviene da GitHub Actions a ogni tag di versione
 
@@ -80,6 +85,7 @@ viene.
 - La build deve riunire tre parti (nucleo e server, client, archyne): la struttura del repository (ad esempio
   workspace npm con nucleo, server, client e tipi condivisi, non pubblicati separatamente) si fissa all'inizio dello
   sviluppo.
-- Le dimensioni del pacchetto sono dominate da archyne ed ELK: alcuni megabyte, accettabili per uno strumento di
-  sviluppo.
+- Le dimensioni del pacchetto sono dominate dall'applicazione compilata di archyne: per la versione 0.1.0 circa 22 MB
+  da scaricare e 75 MB installati, di cui 58 MB di archyne (26 MB sono il runtime ONNX in WebAssembly, il resto in
+  gran parte raccolte di icone) e 12 MB del client. Sono accettabili per uno strumento di sviluppo.
 - Una futura app desktop riuserebbe lo stesso server e lo stesso client (ADR-002 D1), cambiando solo il guscio.

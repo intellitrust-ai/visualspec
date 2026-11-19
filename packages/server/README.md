@@ -1,0 +1,89 @@
+# VisualSpec
+
+**See your specs.** Navigate requirements, architectural decisions, plans and models as one living graph, in your
+browser.
+
+VisualSpec reads the requirements, ADRs, plans and Mermaid diagrams of a project, kept as plain Markdown files in its
+repository, and turns them into a graph you can explore: what depends on what, which decision satisfies which
+requirement, which plan implements it.
+
+## Quick start
+
+```sh
+npx visualspec path/to/project
+```
+
+The browser opens on the project. Without a folder, VisualSpec asks you to choose one. Requires Node 22.22 or later.
+
+For a team, install it as a development dependency, so everyone uses the same version, pinned next to the documents:
+
+```sh
+npm install --save-dev visualspec
+npx visualspec
+```
+
+| Option | |
+|---|---|
+| `--port <number>` | listen on a fixed port (default: any free port) |
+| `--no-open` | print the address instead of opening the browser |
+| `--poll` | watch files by polling (network drives, containers) |
+| `--version`, `--help` | |
+
+## What you get
+
+- **Graph views.** Requirements, ADRs and plans become nodes; their cross-references become typed links (*satisfies*,
+  *implements*, *depends on*, *supersedes*). One view per document, collection views for all requirements, all
+  decisions and all plans, and an overview of the whole project.
+- **Traceability, both ways.** From a requirement, see the decisions that satisfy it and the plans that implement it.
+  From a plan, see everything it covers.
+- **Document view.** Any Markdown file rendered with clickable references and its diagrams drawn in place.
+- **Diagrams.** UML and SysML diagrams in Mermaid, as `.mermaid` files or blocks inside Markdown, edited both
+  graphically and as text with the embedded [archyne](https://github.com/archyne/archyne) editor.
+- **Your layout, in git.** Arrange the graph as you like; positions are saved in `visualspec.layout`, a plain-text
+  file next to the documents, versioned and shared with the team.
+- **Always in sync.** Views update as soon as files change on disk, from your editor or from `git pull`.
+- **Search, filters, warnings.** Find elements by ID, title or text; hide relation types; see every malformed or
+  unresolved reference with the line it comes from.
+- **Italian and English** user interface.
+
+## Your documents
+
+VisualSpec reads the `spec/` folder of the project (or the project folder itself if there is no `spec/`):
+
+```
+spec/
+├── requirements.md          # all requirements in one file, or…
+├── requirements/            # …one file per requirement, with its children
+│   └── REQ-1-authentication.md
+├── decisions.md             # all ADRs in one file, or…
+├── decisions/               # …one file per ADR
+│   └── ADR-001-token-authentication.md
+└── plans/
+    └── PLAN-1-first-release.md
+```
+
+A plan says what it implements in its header:
+
+```markdown
+# PLAN 2 - Advanced search
+- **Status:** 🔵 in progress
+- **Implements:** Req-11.*, [ADR-6 D2](../decisions/ADR-006-reading.md#d2)
+```
+
+The full format is described in
+[`spec/format.md`](https://github.com/intellitrust-ai/visualspec/blob/main/spec/format.md) (in Italian). VisualSpec's
+own specification, in the same repository, is written in that format.
+
+## Local and safe
+
+VisualSpec runs on your machine, bound to `127.0.0.1` and protected by a session token. It never changes the text of
+your documents: it writes only `visualspec.layout`, the `.mermaid` files and the Mermaid blocks you edit, and replaces
+a block only if it still has the text it had when you opened it.
+
+The package has no dependencies: the server, the client and the diagram editor are all included. Their licenses are
+listed in `THIRD-PARTY-NOTICES.md`.
+
+## License
+
+[MIT](https://github.com/intellitrust-ai/visualspec/blob/main/LICENSE) © Intellitrust srl ·
+[Source and issues](https://github.com/intellitrust-ai/visualspec)

@@ -1,8 +1,9 @@
 // Build del pacchetto pubblicato (ADR-009 D2): server in un unico file, client compilato e licenze accanto.
 import { build } from 'esbuild';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { notices } from './notices.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pkgDir = join(here, '..');
@@ -13,7 +14,7 @@ const { version } = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8'
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
-await build({
+const { metafile } = await build({
   entryPoints: [join(pkgDir, 'src/cli/main.ts')],
   outfile: join(dist, 'visualspec.mjs'),
   bundle: true,
@@ -25,7 +26,9 @@ await build({
   banner: {
     js: "#!/usr/bin/env node\nimport { createRequire as __cr } from 'node:module';\nconst require = __cr(import.meta.url);",
   },
-  legalComments: 'linked',
+  // I testi completi delle licenze sono in THIRD-PARTY-NOTICES.md; nel file restano i commenti brevi.
+  legalComments: 'eof',
+  metafile: true,
 });
 
 const client = join(root, 'packages/client/dist/client/browser');
@@ -43,4 +46,8 @@ for (const f of ['LICENSE', 'NOTICE', 'THIRD-PARTY-NOTICES.md'])
   if (existsSync(join(archyne, f))) cpSync(join(archyne, f), join(dist, 'archyne', f));
 
 cpSync(join(root, 'LICENSE'), join(pkgDir, 'LICENSE'));
+writeFileSync(
+  join(pkgDir, 'THIRD-PARTY-NOTICES.md'),
+  notices({ version, metafile, root, cwd: process.cwd() }),
+);
 console.log(`visualspec ${version}: ${dist}`);
