@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- VisualSpec: un requisito (blu) collegato a un ADR (marrone) e a un piano (verde), con i colori della notazione
+       di packages/client/src/app/graph/notation.ts, schiariti per il fondo scuro. -->
+  <rect width="32" height="32" rx="7" fill="#1d2330"/>
+  <path d="M12 12 L8.5 20 M20 12 L23.5 20" stroke="#9aa0a6" stroke-width="2" stroke-linecap="round" fill="none"/>
+  <rect x="8" y="4" width="16" height="8" rx="2" fill="#6b9bd8"/>
+  <rect x="11" y="7" width="10" height="2" rx="1" fill="#fff" fill-opacity=".9"/>
+  <rect x="2.5" y="20" width="12" height="8" rx="2" fill="#d08a5e"/>
+  <rect x="5" y="23" width="7" height="2" rx="1" fill="#fff" fill-opacity=".9"/>
+  <rect x="17.5" y="20" width="12" height="8" rx="2" fill="#6fb35a"/>
+  <rect x="20" y="23" width="7" height="2" rx="1" fill="#fff" fill-opacity=".9"/>
+</svg>
