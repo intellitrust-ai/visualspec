@@ -37,7 +37,7 @@ import { firstValueFrom } from 'rxjs';
 import { DetailPanel, type DetailTarget } from './detail/detail-panel';
 import { DocumentView, type DocumentPlace } from './document/document-view';
 import { FileList } from './files/file-list';
-import { FilesResizer } from './files/files-resizer';
+import { Resizer } from './content/resizer';
 import { documentOf, fileTree, nodeForPlace } from './files/file-tree';
 import { FilterPanel } from './filters/filter-panel';
 import { ViewFilters, filterParams } from './filters/filters';
@@ -94,7 +94,7 @@ const sameRequest = (a: ViewRequest | undefined, b: ViewRequest | undefined) =>
     DiagramEditor,
     DocumentView,
     FileList,
-    FilesResizer,
+    Resizer,
     FilterPanel,
     FolderPicker,
     GraphView,

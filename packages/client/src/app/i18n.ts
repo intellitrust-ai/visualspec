@@ -61,6 +61,9 @@ export interface Messages {
   detail: {
     label: string;
     close: string;
+    /** La maniglia che allarga o restringe il pannello (Requisito 10). */
+    resize: string;
+    resizeHint: string;
     openDocument: string;
     openView: string;
     notFound: string;
@@ -227,6 +230,8 @@ const IT: Messages = {
   detail: {
     label: "Dettaglio dell'elemento",
     close: 'Chiudi',
+    resize: 'Larghezza del pannello di dettaglio',
+    resizeHint: 'Trascina per allargare o restringere; doppio clic per la larghezza iniziale',
     openDocument: 'Apri nel documento',
     openView: 'Apri la sua vista',
     notFound: 'Elemento non trovato',
@@ -485,6 +490,8 @@ const EN: Messages = {
   detail: {
     label: 'Element detail',
     close: 'Close',
+    resize: 'Detail panel width',
+    resizeHint: 'Drag to widen or narrow; double-click for the initial width',
     openDocument: 'Open in the document',
     openView: 'Open its view',
     notFound: 'Element not found',

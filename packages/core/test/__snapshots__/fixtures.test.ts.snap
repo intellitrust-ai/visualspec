@@ -1176,6 +1176,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "attributes": [],
     "citations": [
       "ADR-011/D2",
+      "ADR-011/D5",
     ],
     "id": "ADR-011/D1",
     "line": 49,
@@ -1205,6 +1206,15 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "ADR-011/D4",
     "line": 92,
     "title": "Il codice helm è nostro; il generatore di Spartan non è una dipendenza del progetto",
+  },
+  {
+    "attributes": [],
+    "citations": [
+      "ADR-005/D3",
+    ],
+    "id": "ADR-011/D5",
+    "line": 102,
+    "title": "Le maniglie dei pannelli sono un componente nostro",
   },
   {
     "attributes": [

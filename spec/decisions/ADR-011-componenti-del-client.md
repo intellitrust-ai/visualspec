@@ -63,7 +63,7 @@ Il PO ha scelto Spartan UI con l'albero di Angular CDK il 2026-11-12, dopo avern
 | Messaggi di errore | alert di Spartan |
 | Caricamento | spinner di Spartan |
 | Ricerca (tappa 5) | combobox o autocomplete di Spartan |
-| Pannello di dettaglio ridimensionabile (tappa 5) | resizable di Spartan |
+| Elenco dei file e pannello di dettaglio ridimensionabili | maniglia nostra (D5) |
 | Finestra dei conflitti (tappa 7) | dialog o alert dialog di Spartan |
 
 ### D2. L'albero dei file usa Angular CDK, con l'aspetto di Spartan
@@ -98,6 +98,15 @@ passano da `tailwind-merge`: si usano solo per classi che non entrano in conflit
   prendono da `@ng-icons` si scrivono come SVG nel componente, senza la libreria.
 - Un aggiornamento di `@spartan-ng/brain` si verifica con i componenti *helm* già copiati, che non si aggiornano da
   soli.
+
+### D5. Le maniglie dei pannelli sono un componente nostro
+
+L'elenco dei file e il pannello di dettaglio si allargano e si restringono con una maniglia sul loro bordo, lo stesso
+componente per entrambi. Il *resizable* di Spartan non si usa: riorganizza la pagina in un gruppo di pannelli con le
+proprie proporzioni, mentre qui ogni pannello è una colonna della griglia della pagina con una larghezza in pixel, e
+durante il trascinamento la maniglia scrive solo una variabile CSS, senza aggiornare lo stato di Angular (ADR-005
+D3). La maniglia ha il ruolo `separator` e si usa anche con i tasti freccia; il doppio clic torna alla larghezza
+iniziale, e la larghezza scelta è ricordata dal browser.
 
 ## Conseguenze
 

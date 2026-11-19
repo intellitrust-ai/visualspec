@@ -118,7 +118,15 @@
           }
         </div>
       </aside>
-      <app-files-resizer />
+      <app-resizer
+        side="start"
+        variable="--files-width"
+        storageKey="visualspec.filesWidth"
+        [min]="160"
+        [maxFraction]="0.6"
+        [label]="t().files.resize"
+        [hint]="t().files.resizeHint"
+      />
       <main class="content">
         <div class="bar">
           <button
@@ -212,6 +220,15 @@
                 }
               </div>
               @if (selected(); as id) {
+                <app-resizer
+                  side="end"
+                  variable="--detail-width"
+                  storageKey="visualspec.detailWidth"
+                  [min]="240"
+                  [maxFraction]="0.7"
+                  [label]="t().detail.resize"
+                  [hint]="t().detail.resizeHint"
+                />
                 <app-detail-panel
                   class="detail"
                   data-testid="detail"

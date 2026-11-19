@@ -114,6 +114,33 @@ test.describe('su spec/', () => {
     expect(Math.abs(after.y - before.y)).toBeLessThan(1);
   });
 
+  test('il pannello di dettaglio si allarga con la maniglia, e la larghezza resta', async ({
+    page,
+  }) => {
+    await page.goto('/?view=ADR-004&focus=ADR-004%2FD2');
+    await ready(page, 'ADR-004');
+    await expect(detail(page)).toContainText('ADR-004/D2');
+    const handle = page.getByRole('separator', { name: 'Larghezza del pannello di dettaglio' });
+    const width = async () => (await detail(page).boundingBox())!.width;
+    const initial = await width();
+    const box = (await handle.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + 100);
+    await page.mouse.down();
+    await page.mouse.move(box.x - 150, box.y + 100, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(width).toBeGreaterThan(initial + 140);
+    const wide = await width();
+    // Con le frecce: verso il pannello lo si restringe.
+    await handle.press('ArrowRight');
+    await expect.poll(width).toBeLessThan(wide);
+    await page.reload();
+    await ready(page, 'ADR-004');
+    await expect.poll(width).toBeGreaterThan(initial + 100);
+    // Il doppio clic torna alla larghezza iniziale.
+    await handle.dblclick();
+    await expect.poll(width).toBeCloseTo(initial, 0);
+  });
+
   test('da una vista di raccolta, il pannello apre la vista del documento di un elemento interno', async ({
     page,
   }) => {
