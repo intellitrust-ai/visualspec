@@ -223,8 +223,10 @@ Aggiunto prima della pubblicazione: il tema scuro (Requisito 19). Il servizio è
 con il selettore accanto a quello della lingua; i colori dei nostri componenti sono variabili `--vs-*` di
 `styles.css`, quelli della vista grafica le due tavolozze di `graph/notation.ts` (JointJS scrive i colori come
 attributi SVG, dove le variabili CSS non valgono), e i diagrammi della vista documento si disegnano nel tema attuale.
-Manca l'editor dei diagrammi: archyne sceglie il suo tema da solo, e seguirà quello di VisualSpec quando il fork avrà
-un'opzione per riceverlo (ADR-004 D6); fino ad allora il Requisito 19 non è implementato per intero.
+L'editor dei diagrammi segue il tema di VisualSpec quando il tema di archyne è quello del sistema: dentro l'iframe la
+preferenza del sistema è il `color-scheme` della pagina che lo contiene, che `styles.css` imposta per ogni tema. Senza
+una scelta salvata, però, archyne parte scuro; finché non partirà dal tema del sistema anche incorporato (ADR-004 D6),
+il Requisito 19 non è implementato per intero.
 
 - File delle licenze di terze parti nel pacchetto (ADR-009 D2), README per npm. Per i componenti del client
   ([ADR-11](../decisions/ADR-011-componenti-del-client.md)) il file comprende Spartan UI (`@spartan-ng/brain` e i
