@@ -82,6 +82,32 @@ Un blocco di codice delimitato la cui info string è `mermaid` (```` ```mermaid 
 documento markdown, compresi i documenti dei requisiti e degli ADR, l'applicazione lo disegna e permette di
 modificarlo. Anche il suo contenuto non viene interpretato come parte del formato.
 
+Nel testo si può usare un piccolo insieme di tag HTML, tra quelli che ammette anche GitHub:
+- a capo e stile: `<br>`, `<b>`, `<strong>`, `<i>`, `<em>`, `<sub>`, `<sup>`, `<ins>`, `<del>`, `<s>`;
+- sezioni a scomparsa: `<details>` (con `open`) e `<summary>`;
+- tabelle: `<table>`, `<caption>`, `<thead>`, `<tbody>`, `<tfoot>`, `<tr>`, `<th>` e `<td>` (con `colspan`,
+  `rowspan` e `align`);
+- elenchi: `<ul>`, `<ol>` (con `start`) e `<li>`.
+
+Gli altri attributi vengono tolti; gli altri tag, e i tag scritti in modo non valido, sono mostrati come testo. I
+commenti (`<!-- ... -->`) non vengono mostrati.
+
+Un tag usato dentro una riga (`Req-1<br>Req-2`, `H<sub>2</sub>O`) lascia il resto della riga in markdown: i
+riferimenti che contiene restano riferimenti. Una riga che **inizia** con uno dei tag di blocco (`<details>`,
+`<summary>`, `<table>`, `<tr>`, `<td>`, `<ul>`, `<li>`...) apre invece un blocco HTML, che arriva fino alla prima riga
+vuota: il testo al suo interno non è markdown, quindi niente formattazione e niente riferimenti. Per scrivere markdown
+dentro un tag di blocco si lascia una riga vuota dopo il tag di apertura e una prima di quello di chiusura, come su
+GitHub:
+
+```markdown
+<details>
+<summary>Dettagli</summary>
+
+Questa decisione dipende da Req-2.
+
+</details>
+```
+
 ### 2.2 Blocco di attributi
 
 Requisiti, ADR, piani e decisioni scritte come titolo (sezione 4.4) possono avere un blocco di attributi, subito

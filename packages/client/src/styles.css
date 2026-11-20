@@ -112,6 +112,9 @@ body {
 .vs-document :is(th, td) {
   border: 1px solid var(--border);
   padding: 0.3em 0.6em;
+}
+/* Le celle delle tabelle HTML possono scegliere l'allineamento con `align` (ADR-006 D6). */
+.vs-document :is(th, td):not([align]) {
   text-align: left;
 }
 .vs-document hr {

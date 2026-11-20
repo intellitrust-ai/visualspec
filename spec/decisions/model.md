@@ -394,10 +394,11 @@ Gli elementi come dati arrivano al client da altre risposte: `/api/view` per i n
 il pannello di dettaglio (con il testo del solo elemento in HTML, marcato allo stesso modo) e `/api/files` per
 l'elenco dei file.
 
-L'HTML scritto dall'autore nei documenti non arriva al client come HTML: markdown-it lo tratta come testo
-(ADR-006 D1). DOMPurify nel client è una seconda protezione, non la prima. Le marcature sono attributi dentro
-l'HTML: nel client non si distinguono da quelle che un autore potrebbe scrivere, quindi solo il server può
-garantire che vengano dal nucleo.
+Dell'HTML scritto dall'autore nei documenti il nucleo riconosce solo pochi tag, che riscrive con i soli attributi
+ammessi; gli altri tag restano testo (ADR-006 D6, nel nucleo `html.ts`). DOMPurify nel client è una seconda
+protezione, non la prima. Le marcature sono attributi dentro l'HTML: nel client non si distinguono da quelle che un
+autore potrebbe scrivere, quindi è il server a garantire che vengano dal nucleo, perché non ammette mai `class` né
+`data-*` dal documento.
 
 ```mermaid
 sequenceDiagram

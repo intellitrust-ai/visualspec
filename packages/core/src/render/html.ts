@@ -1,6 +1,7 @@
 import type { DiagramBlock } from '@visualspec/protocol';
 import type { Token } from 'markdown-it';
 import { isDiagramFence } from '../diagrams';
+import { OpenTags, blockHtml, inlineHtml } from '../html';
 import { createMarkdown } from '../markdown';
 import { identifierMatches, inlineRuns, linkTarget, type RefContext } from '../read/references';
 import { parseDocument } from '../read/structure';
@@ -28,6 +29,16 @@ md.renderer.rules.fence = (tokens, idx, options, env, self) => {
   const at = t.attrGet('data-line');
   const line = at ? ` data-line="${at}"` : '';
   return `<div class="vs-diagram" data-diagram="${n}"${line}><pre><code>${escape(t.content)}</code></pre></div>\n`;
+};
+
+/** Stato del rendering di un documento: i tag dei blocchi HTML ancora aperti (ADR-006 D6). */
+const OPEN_TAGS = 'visualspecOpenTags';
+
+// L'HTML del documento non si copia mai: i tag ammessi sono riscritti, il resto diventa testo (ADR-006 D6).
+md.renderer.rules.html_inline = (tokens, idx) => inlineHtml(tokens[idx]!.content);
+md.renderer.rules.html_block = (tokens, idx, _options, env) => {
+  const open = (env?.[OPEN_TAGS] as OpenTags | undefined) ?? new OpenTags();
+  return blockHtml(tokens[idx]!.content, open);
 };
 
 export interface RenderOptions {
@@ -78,8 +89,10 @@ export function renderMarkdown(
       markInline(t, options.ctxAt(line ?? 0), options);
     }
   });
-  const env = { [DIAGRAM]: offset };
-  return { html: md.renderer.render(tokens, md.options, env), diagrams };
+  const open = new OpenTags();
+  const env = { [DIAGRAM]: offset, [OPEN_TAGS]: open };
+  // I tag di blocco lasciati aperti si chiudono alla fine del documento.
+  return { html: md.renderer.render(tokens, md.options, env) + open.closeAll(), diagrams };
 }
 
 /** L'HTML di un testo su una riga, come il valore di un attributo, con i riferimenti marcati. */

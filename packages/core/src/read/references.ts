@@ -1,4 +1,5 @@
 import type { Token } from 'markdown-it';
+import { isLineBreakTag } from '../html';
 import { ADR_FOLDERS, isIn } from './discover';
 import { adrId, decisionId, parseNumber, planId, reqId } from './ids';
 import type { RawReference } from './types';
@@ -147,6 +148,8 @@ export interface TextRun {
 function contribution(c: Token): string | undefined {
   if (c.type === 'text') return c.content;
   if (c.type === 'softbreak' || c.type === 'hardbreak') return ' ';
+  // Un `<br>` separa le parole come un a capo; gli altri tag HTML ammessi sono formattazione (ADR-006 D6).
+  if (c.type === 'html_inline') return isLineBreakTag(c.content) ? ' ' : '';
   // In `Req-1.*, Req-2.*` markdown-it legge i due `*` come enfasi: il carattere torna nel testo, così il
   // sottoalbero si riconosce come è scritto (format.md, sezione 6.3).
   if ((c.type === 'em_open' || c.type === 'em_close') && c.markup === '*') return '*';
