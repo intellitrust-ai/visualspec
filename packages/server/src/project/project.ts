@@ -549,14 +549,16 @@ export interface ProjectPlace {
 }
 
 /**
- * Il nome del progetto di una cartella: si cerca `.git` (cartella, o file in un worktree) risalendo da essa; la
- * cartella che lo contiene è il progetto. Senza repository il progetto è la cartella stessa. Così aprendo `spec/`
- * l'intestazione mostra il nome del progetto e non solo `spec`.
+ * Il nome del progetto di una cartella: si cerca `.git` (cartella, o file in un worktree) risalendo dalla cartella
+ * reale (un collegamento simbolico si segue, così conta il repository dove sta davvero); la cartella che lo contiene è
+ * il progetto. Senza repository il progetto è la cartella aperta, con il nome con cui è stata aperta. Così aprendo
+ * `spec/` l'intestazione mostra il nome del progetto e non solo `spec`.
  */
 export async function projectName(folder: string): Promise<ProjectPlace> {
-  for (let dir = folder; ; dir = dirname(dir)) {
+  const real = await realpath(folder).catch(() => folder);
+  for (let dir = real; ; dir = dirname(dir)) {
     if (await lstat(join(dir, '.git')).catch(() => undefined)) {
-      return { name: basename(dir) || dir, subfolder: relative(dir, folder).split(sep).join('/') };
+      return { name: basename(dir) || dir, subfolder: relative(dir, real).split(sep).join('/') };
     }
     if (dirname(dir) === dir) return { name: basename(folder) || folder, subfolder: '' };
   }

@@ -1,5 +1,5 @@
 import type { Server } from 'node:http';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import type {
   DocumentResponse,
   ElementDetail,
@@ -73,7 +73,7 @@ describe('API in sola lettura (ADR-006 D2)', () => {
   it('GET /api/project: il progetto aperto', async () => {
     expect(await json<ProjectInfo>('/api/project')).toEqual({
       folder: root,
-      name: root.split('/').pop(),
+      name: basename(root),
       specRoot: 'spec',
     });
   });
