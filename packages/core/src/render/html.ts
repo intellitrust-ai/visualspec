@@ -1,7 +1,7 @@
 import type { DiagramBlock } from '@visualspec/protocol';
 import type { Token } from 'markdown-it';
 import { isDiagramFence } from '../diagrams';
-import { OpenTags, blockHtml, inlineHtml } from '../html';
+import { HTML_ENV, blockTokenHtml, inlineHtml, type HtmlEnv } from '../html';
 import { createMarkdown } from '../markdown';
 import { identifierMatches, inlineRuns, linkTarget, type RefContext } from '../read/references';
 import { parseDocument } from '../read/structure';
@@ -31,14 +31,14 @@ md.renderer.rules.fence = (tokens, idx, options, env, self) => {
   return `<div class="vs-diagram" data-diagram="${n}"${line}><pre><code>${escape(t.content)}</code></pre></div>\n`;
 };
 
-/** Stato del rendering di un documento: i tag dei blocchi HTML ancora aperti (ADR-006 D6). */
-const OPEN_TAGS = 'visualspecOpenTags';
-
-// L'HTML del documento non si copia mai: i tag ammessi sono riscritti, il resto diventa testo (ADR-006 D6).
-md.renderer.rules.html_inline = (tokens, idx) => inlineHtml(tokens[idx]!.content);
-md.renderer.rules.html_block = (tokens, idx, _options, env) => {
-  const open = (env?.[OPEN_TAGS] as OpenTags | undefined) ?? new OpenTags();
-  return blockHtml(tokens[idx]!.content, open);
+// L'HTML del documento non si copia mai: i tag ammessi sono riscritti, il resto diventa testo (ADR-006 D6). Un blocco
+// HTML non può ricevere attributi: la sua riga (`data-line`) va su un segnaposto vuoto subito prima.
+md.renderer.rules.html_inline = (tokens, idx) => inlineHtml(tokens[idx]!);
+md.renderer.rules.html_block = (tokens, idx) => {
+  const t = tokens[idx]!;
+  const line = t.attrGet('data-line');
+  const marker = line ? `<span class="vs-line" data-line="${line}"></span>` : '';
+  return marker + blockTokenHtml(t);
 };
 
 export interface RenderOptions {
@@ -56,6 +56,8 @@ export interface RenderOptions {
   diagramOffset?: number;
   /** Segna con `data-line` la riga (da 1) dei blocchi di primo livello: la vista documento ci arriva da un avviso. */
   lines?: boolean;
+  /** Per un estratto: i tag HTML di blocco aperti prima del testo, le cui chiusure si tolgono (ADR-006 D6). */
+  outsideTags?: readonly string[];
 }
 
 /** L'HTML di un testo markdown e i suoi blocchi di diagramma, numerati come in `findDiagramBlocks`. */
@@ -63,7 +65,8 @@ export function renderMarkdown(
   text: string,
   options: RenderOptions,
 ): { html: string; diagrams: DiagramBlock[] } {
-  const { tokens } = parseDocument(text);
+  const htmlEnv: HtmlEnv = { outside: options.outsideTags ?? [] };
+  const { tokens } = parseDocument(text, { [HTML_ENV]: htmlEnv });
   const marked = new Set<string>();
   const diagrams: DiagramBlock[] = [];
   const offset = options.diagramOffset ?? 0;
@@ -89,10 +92,8 @@ export function renderMarkdown(
       markInline(t, options.ctxAt(line ?? 0), options);
     }
   });
-  const open = new OpenTags();
-  const env = { [DIAGRAM]: offset, [OPEN_TAGS]: open };
-  // I tag di blocco lasciati aperti si chiudono alla fine del documento.
-  return { html: md.renderer.render(tokens, md.options, env) + open.closeAll(), diagrams };
+  const env = { [DIAGRAM]: offset };
+  return { html: md.renderer.render(tokens, md.options, env), diagrams };
 }
 
 /** L'HTML di un testo su una riga, come il valore di un attributo, con i riferimenti marcati. */

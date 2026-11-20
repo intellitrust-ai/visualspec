@@ -138,9 +138,16 @@ Il filtro è nel nucleo, quindi nel server, sui token di markdown-it (`html: tru
 - **ricostruzione**: nell'HTML prodotto un tag ammesso non è mai copiato dal documento, ma riscritto con il nome in
   minuscolo e i soli attributi ammessi. Nei blocchi HTML il testo tra i tag è codificato, i tag non ammessi diventano
   testo e i commenti spariscono;
-- **chiusura**: un tag ammesso lasciato aperto viene chiuso alla fine della riga (tag in linea) o del documento (tag
-  di blocco); una chiusura senza apertura diventa testo. Così l'HTML del documento non può contenere quello che il
-  server aggiunge dopo, come i link dei riferimenti e i segnaposto dei diagrammi.
+- **chiusura**: i tag aperti si seguono su tutto il documento. Un tag ammesso lasciato aperto viene chiuso alla fine
+  del testo in cui è scritto (paragrafo, cella, titolo) se è in linea; se lo apre un blocco HTML, alla fine della
+  voce di elenco o della citazione che contiene il blocco, oppure del documento. Una chiusura scritta in un paragrafo
+  chiude anche un tag aperto da un blocco HTML, come su GitHub (`<details>` con il corpo in markdown e `</details>`
+  in fondo all'ultimo paragrafo); una chiusura senza apertura diventa testo. Così l'HTML del documento non può
+  contenere quello che il server aggiunge dopo, come i link dei riferimenti e i segnaposto dei diagrammi;
+- **struttura**: un paragrafo che contiene un tag di blocco (`<details>`, `<table>`, `<ul>`...) diventa un `div`,
+  perché un `<p>` non lo può contenere; un `<li>` fuori da un elenco HTML resta testo, perché chiuderebbe la voce
+  dell'elenco markdown che lo contiene. L'estratto di un elemento (il pannello di dettaglio) parte con i tag di
+  blocco aperti prima di esso: le loro chiusure si tolgono, senza diventare testo.
 
 Gli attributi che il server usa per marcare il documento (`class`, `data-*`, D2 e model.md delle decisioni, sezione 4)
 non sono mai ammessi: nell'HTML che arriva al client sono solo quelli prodotti dal nucleo.

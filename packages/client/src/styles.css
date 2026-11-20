@@ -68,7 +68,8 @@ body {
 .vs-document h3 {
   font-size: 1.1rem;
 }
-.vs-document :is(p, ul, ol, pre, table, blockquote) {
+/* `.vs-paragraph`: un paragrafo che contiene un tag HTML di blocco, scritto come `div` (ADR-006 D6). */
+.vs-document :is(p, .vs-paragraph, ul, ol, pre, table, blockquote) {
   margin: 0.6em 0;
 }
 .vs-document ul {

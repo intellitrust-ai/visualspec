@@ -89,8 +89,9 @@ Nel testo si può usare un piccolo insieme di tag HTML, tra quelli che ammette a
   `rowspan` e `align`);
 - elenchi: `<ul>`, `<ol>` (con `start`) e `<li>`.
 
-Gli altri attributi vengono tolti; gli altri tag, e i tag scritti in modo non valido, sono mostrati come testo. I
-commenti (`<!-- ... -->`) non vengono mostrati.
+Gli altri attributi vengono tolti; gli altri tag, i tag scritti in modo non valido, le chiusure senza apertura e un
+`<li>` fuori da `<ul>` o `<ol>` sono mostrati come testo. I commenti (`<!-- ... -->`) non vengono mostrati, nemmeno
+nel valore di un attributo.
 
 Un tag usato dentro una riga (`Req-1<br>Req-2`, `H<sub>2</sub>O`) lascia il resto della riga in markdown: i
 riferimenti che contiene restano riferimenti. Una riga che **inizia** con uno dei tag di blocco (`<details>`,

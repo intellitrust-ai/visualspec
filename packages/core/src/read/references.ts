@@ -184,7 +184,10 @@ export function inlineRuns(inline: Token): {
   };
   (inline.children ?? []).forEach((c, child) => {
     const isBreak = c.type === 'softbreak' || c.type === 'hardbreak';
+    // Un tag o un commento HTML può andare a capo (`<!-- nota⏎altro -->`): le righe che occupa contano.
+    const htmlLines = c.type === 'html_inline' ? c.content.split('\n').length - 1 : 0;
     if (inLink) {
+      line += htmlLines;
       if (isBreak) line++;
       else if (c.type === 'link_open') inLink++;
       else if (c.type === 'link_close' && --inLink === 0) flush();
@@ -201,8 +204,8 @@ export function inlineRuns(inline: Token): {
     }
     run.pieces.push({ child, at: run.text.length, length: text.length });
     run.text += text;
-    if (isBreak) {
-      line++;
+    if (isBreak || htmlLines) {
+      line += isBreak ? 1 : htmlLines;
       run.breaks.push({ at: run.text.length, line });
     }
   });

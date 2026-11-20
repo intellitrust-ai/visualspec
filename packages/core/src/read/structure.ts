@@ -1,4 +1,5 @@
 import type { Token } from 'markdown-it';
+import { readTag } from '../html';
 import { createMarkdown, normalizeText } from '../markdown';
 import { inlineReferences, type RefContext } from './references';
 import { plainText } from './text';
@@ -24,9 +25,10 @@ export interface Parsed {
   lineCount: number;
 }
 
-export function parseDocument(text: string): Parsed {
+/** `env` passa a markdown-it lo stato della lettura, come i tag HTML aperti prima di un estratto (`HTML_ENV`). */
+export function parseDocument(text: string, env: Record<string, unknown> = {}): Parsed {
   const normalized = normalizeText(text);
-  const tokens = md.parse(normalized, {});
+  const tokens = md.parse(normalized, env);
   const lines = normalized.split('\n');
   // Gli `inline` delle celle di tabella non hanno righe di origine: prendono quella della riga della tabella.
   let rowMap: [number, number] | null = null;
@@ -99,12 +101,28 @@ export function attributeBlock(p: Parsed, heading: Heading, ctx: RefContext): At
       if (x.type === 'list_item_close' && x.level === t.level) break;
       if (x.type === 'inline') {
         references.push(...inlineReferences(x, ctx).filter((r) => lineSet.has(r.line)));
+        // I commenti HTML non si vedono (ADR-006 D6): non fanno parte del valore.
+        for (const c of x.children ?? []) {
+          if (c.type === 'html_inline' && readTag(c.content)?.kind === 'comment') {
+            value = withoutText(value, c.content);
+          }
+        }
       }
     }
     block.attributes.push({ name, value: value.trim(), line: start + 1, references });
     if (ended) break;
   }
   return block;
+}
+
+/** `text` senza la prima occorrenza di `part`; gli a capo e i rientri di `part` valgono come spazi qualsiasi. */
+function withoutText(text: string, part: string): string {
+  const pattern = part
+    .trim()
+    .split(/\s+/)
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('\\s+');
+  return text.replace(new RegExp(pattern), '');
 }
 
 /**
