@@ -1,4 +1,4 @@
-# Da fare per la prima versione (PLAN-1, tappa 8)
+# Da fare
 
 Il codice della tappa 8 è pronto: file delle licenze, README per npm, versione `0.1.0`, pacchetto provato da
 `npm pack`, prestazioni misurate. Resta la pubblicazione, che dipende da azioni del PO. Il peso del pacchetto (circa 22 MB da
@@ -67,4 +67,109 @@ Dopo il punto 1:
 - [ ] Controllare che il badge npm del README del repository mostri la versione.
 - [ ] Chiudere la tappa 8 nel piano (✅) e portare PLAN-1 a 🟢 implementato; aggiornare lo stato del progetto in
   CLAUDE.md.
-- [ ] Eliminare questo file.
+- [ ] Eliminare le sezioni 1–3 di questo file; la sezione 4 resta per la versione successiva.
+
+## 4. Per una prossima versione: modificare il markdown nel browser
+
+L'idea: l'utente modifica i documenti markdown dentro VisualSpec, non solo i diagrammi. L'architettura attuale
+regge e va estesa, non cambiata; cambia invece una promessa del prodotto, perché oggi il testo dei documenti non viene
+mai modificato (Requisito 12).
+
+### Specifica, prima del codice
+
+- [ ] Un requisito nuovo sulla modifica dei documenti nel browser.
+- [ ] Rivedere il Requisito 12 (documenti non modificati): oggi l'applicazione scrive solo `visualspec.layout`, i file
+  `.mermaid` e il contenuto dei blocchi ` ```mermaid `.
+- [ ] Un ADR nuovo che decide l'editor e l'anteprima, ed estende ADR-004 D3 dai blocchi di diagramma ai documenti.
+- [ ] Aggiornare CLAUDE.md, che oggi dice "Document text is never modified".
+
+### Cosa abbiamo già e si riusa
+
+- La scrittura sicura dell'editor dei diagrammi (ADR-004 D3): si scrive solo se il testo è ancora quello di
+  partenza, altrimenti 409 e l'utente sceglie tra il disco e la sua versione. Vale uguale per un documento intero o per
+  un solo elemento.
+- Le proprie scritture riconosciute dall'hash e la rilettura incrementale (ADR-008, circa 25 ms sul grafo sintetico):
+  dopo un salvataggio grafo, elenco dei file, avvisi e ricerca si aggiornano da soli, anche nelle altre schede.
+- Token, cookie e controlli su Host e Origin (ADR-002 D3) coprono già le scritture; il server scrive solo i file che il
+  nucleo riconosce come documenti del progetto.
+- L'editor dei diagrammi come modello di editor dentro il guscio: uscita che salva, conflitti, cambiamenti esterni.
+
+### Il flusso: l'editor riceve il testo, non l'HTML
+
+L'HTML che il server produce serve a leggere (vista documento, anteprima); per modificare il client riceve il testo
+markdown originale, con una chiamata diversa. È già così per i diagrammi: la vista documento riceve da
+`/api/document` l'HTML con i segnaposto, l'editor riceve da `/api/diagram?path=…&block=N` il testo Mermaid, archyne
+modifica quel testo e `PUT /api/diagram` lo rimanda con il testo di partenza. Per il markdown:
+
+1. **Apertura**: il client chiede il testo del documento (es. `GET /api/source?path=…`) e riceve il markdown così
+   com'è sul disco; CodeMirror lo carica.
+2. **Scrittura**: l'utente modifica il testo nel browser. CodeMirror lo evidenzia con il suo analizzatore (Lezer)
+   solo per l'aspetto; non costruisce il modello. L'ADR deve dire esplicitamente che questa evidenziazione non
+   contraddice ADR-006 (il client non legge il markdown per il modello).
+3. **Anteprima**: dopo una breve pausa di scrittura il client manda il testo non salvato a `POST /api/render`; il
+   server lo legge con lo stesso markdown-it e restituisce HTML marcato e avvisi, come `/api/document`, senza
+   scrivere. L'anteprima accanto all'editor mostra quell'HTML.
+4. **Salvataggio**: `PUT` con il testo nuovo e quello di partenza; il server controlla che il file non sia cambiato,
+   lo scrive ripristinando ritorni a capo e BOM, rilegge il modello e avvisa le schede (grafo, elenco e avvisi si
+   aggiornano).
+
+Il legame tra testo e HTML è il numero di riga, che c'è già:
+
+- l'HTML ha `data-line` sui blocchi: gli scorrimenti di editor e anteprima si tengono allineati;
+- gli avvisi del server hanno la riga: CodeMirror li mostra in margine, sulla riga giusta;
+- un clic su un elemento dell'anteprima (`data-element`) porta l'editor alla sua riga.
+
+Con l'anteprima dal vivo (sotto) lo stile è dentro l'editor e non usa l'HTML del server: le decorazioni si
+costruiscono sull'albero di Lezer nel browser. Per rendere cliccabili i riferimenti senza leggere markdown nel client,
+`/api/render` può restituire anche l'elenco dei riferimenti trovati, con la posizione nel testo e l'elemento a cui
+portano: il server resta l'unico a decidere cos'è un riferimento, il client li decora soltanto.
+
+### Scelte da fare nell'ADR
+
+- [ ] **Editor del testo, non WYSIWYG.** Proposta: CodeMirror 6 (MIT) con l'evidenziazione del markdown, affiancato
+  all'anteprima. Un WYSIWYG (ProseMirror, TipTap, Milkdown) riscrive il markdown a modo suo (liste, tabelle, a capo,
+  blocchi di attributi `- **Stato:** …`) anche dove l'utente non ha toccato nulla: differenze rumorose in git e
+  documenti che possono non rispettare più `format.md`, contro il principio di ADR-004 D3 (ogni byte non modificato
+  resta com'è). Il motivo: questi editor non modificano il testo ma un albero del documento; il markdown è letto
+  all'apertura e rigenerato al salvataggio, e tutto ciò che l'albero non rappresenta (a capo dentro i paragrafi, `-`
+  o `*`, numerazione, escape, allineamento delle tabelle, HTML) va perso o normalizzato.
+- [ ] **Possibilità: anteprima dal vivo di CodeMirror**, come in Obsidian, dopo l'editor con anteprima affiancata.
+  Il testo resta il markdown originale, ma l'editor nasconde i simboli e mostra lo stile dove non c'è il cursore
+  (titoli grandi, grassetto senza asterischi, link come link), con le decorazioni di CodeMirror sul testo. Sembra
+  quasi WYSIWYG, ma il file contiene solo ciò che l'utente digita, quindi non c'è il problema della riscrittura. Da
+  valutare:
+  - quanto lavoro richiede: le decorazioni per titoli, enfasi, link e liste sono semplici, mentre tabelle, blocchi di
+    attributi e diagrammi disegnati dentro il testo lo sono meno;
+  - se i riferimenti (`Req-N`, `ADR-N`) diventano cliccabili anche nell'editor, con gli identificatori presi
+    dall'anteprima del server, senza leggere markdown nel client (ADR-006);
+  - se l'anteprima affiancata resta disponibile come alternativa.
+- [ ] **Anteprima nel server.** Proposta: `POST /api/render` riceve il testo non salvato e restituisce l'HTML marcato e
+  gli avvisi, senza scrivere; il client lo chiama dopo una breve pausa di scrittura. Resta un solo lettore del markdown
+  (ADR-006 invariato) e l'anteprima mostra esattamente ciò che il modello vedrà: riferimenti cliccabili, riferimenti
+  non risolti, segnaposto dei diagrammi. L'alternativa è eseguire il nucleo nel browser (possibile, perché non usa API
+  di Node né del DOM: ADR-005 D1), ma contraddice ADR-006 e duplica il lettore; ha senso solo se l'anteprima dal server
+  risultasse lenta.
+- [ ] **Cosa si modifica.** Prima il file intero, dalla vista documento. Poi, eventualmente, un solo elemento dal
+  pannello di dettaglio: serve che il nucleo conosca anche la riga di fine di ogni elemento (oggi conosce l'inizio).
+- [ ] **Fedeltà dei byte.** CodeMirror lavora con `\n`: al salvataggio il server rimette i ritorni a capo e il BOM
+  originali del file, come fa già `replaceDiagramBlock`.
+- [ ] **Identificatori che cambiano.** Rinominare un titolo (`## Requisito 4.3` → `4.4`) lascia orfane le voci del
+  layout e rende non risolti i riferimenti degli altri documenti. Oggi succede già con un editor esterno: le voci
+  orfane sono gestite (ADR-001 D4) e i riferimenti diventano avvisi. Più avanti l'editor potrebbe proporre di
+  aggiornarli.
+- [ ] **Aiuti alla scrittura** (facoltativi): completamento dei riferimenti con gli identificatori (da `/api/search`),
+  avvisi sulla riga del testo, modelli per un requisito o un ADR nuovo.
+
+### Cosa toccherebbe
+
+- [ ] Server: `GET` e `PUT` del testo sorgente di un documento, con il controllo del testo di partenza;
+  `POST /api/render` per l'anteprima.
+- [ ] Client: un componente editor accanto alla vista documento (CodeMirror 6), con anteprima, salvataggio e
+  conflitti come nell'editor dei diagrammi.
+- [ ] Notizie di terze parti: aggiungere CodeMirror se non compare già nell'elenco di Angular
+  (`scripts/notices.mjs`).
+- [ ] Test end-to-end su una copia della cartella: modifica, anteprima, salvataggio, conflitto con una modifica
+  esterna, aggiornamento del grafo.
+
+Il filtro dell'HTML nel server (da fare prima) resta valido anche con l'editor: l'anteprima passa dallo stesso
+percorso, e l'autore vede subito quali tag sono ammessi.
