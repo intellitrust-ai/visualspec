@@ -15,8 +15,13 @@ h1 {
   font-size: 1.1rem;
   margin: 0;
 }
+/* Il progetto aperto: il nome del progetto in evidenza, la cartella aperta al suo interno più tenue. */
 .project {
   color: var(--muted-foreground);
+}
+.project-name {
+  color: var(--foreground);
+  font-weight: 500;
 }
 .spacer {
   flex: 1;

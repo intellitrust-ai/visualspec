@@ -1,7 +1,12 @@
 <header class="top">
   <h1>VisualSpec</h1>
   @if (info()?.name; as name) {
-    <span class="project" [title]="info()?.folder ?? ''">{{ name }}</span>
+    <span class="project" [title]="info()?.folder ?? ''"
+      ><span class="project-name">{{ name }}</span>
+      @if (info()?.subfolder; as sub) {
+        <span class="project-sub"> / {{ sub }}</span>
+      }
+    </span>
     <button
       hlmBtn
       variant="ghost"

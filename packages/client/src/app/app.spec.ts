@@ -5,7 +5,12 @@ import type { FilesResponse, HealthResponse, ProjectInfo } from '@visualspec/pro
 import { App, parentFolder } from './app';
 
 const health: HealthResponse = { name: 'visualspec', version: '1.2.3' };
-const project: ProjectInfo = { folder: '/progetto', name: 'progetto', specRoot: 'spec' };
+const project: ProjectInfo = {
+  folder: '/progetto/spec',
+  name: 'progetto',
+  subfolder: 'spec',
+  specRoot: 'spec',
+};
 const files: FilesResponse = {
   views: ['all', 'requirements', 'decisions'],
   warnings: [],
@@ -60,6 +65,7 @@ describe('App', () => {
     );
     expect(text()).toContain('v1.2.3');
     expect(text()).toContain('Scegli la cartella del progetto');
+    expect(document.title).toBe('VisualSpec');
     expect(text()).toContain('progetto');
   });
 
@@ -71,6 +77,11 @@ describe('App', () => {
     await settle();
     expect(text()).toContain('Requisiti');
     expect(text()).toContain('ADR-001');
+    // Il nome del progetto, con la cartella aperta al suo interno, e nel titolo della scheda.
+    const shown = (fixture.nativeElement as HTMLElement).querySelector('.project')!;
+    expect(shown.textContent).toBe('progetto / spec');
+    expect(shown.getAttribute('title')).toBe('/progetto/spec');
+    expect(document.title).toBe('progetto · VisualSpec');
     expect(location.search).toBe('?view=requirements');
     const view = http.expectOne((r) => r.url === '/api/view');
     expect(view.request.params.get('id')).toBe('requirements');
