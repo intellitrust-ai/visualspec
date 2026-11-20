@@ -25,7 +25,7 @@ Il riferimento continua: ADR-001
 D1.
 
 ## Requisito 1.1 - Blocco
-Testo <b>non HTML</b> e [esterno](https://example.com).
+Testo <b>ammesso</b>, <span>non ammesso</span> e [esterno](https://example.com).
 `,
   },
   {
@@ -126,9 +126,9 @@ describe('documento in HTML (Requisito 4.3; ADR-006 D1 e D2)', () => {
     expect(plan).toContain('data-ref="Req-2">Req-2.*</a> e <em>poi</em> altro');
   });
 
-  it("l'HTML scritto nei documenti resta testo; i link esterni si aprono in un'altra scheda", () => {
+  it("dell'HTML scritto nei documenti passano solo i tag ammessi; i link esterni si aprono in un'altra scheda", () => {
     const { html } = doc('spec/requirements.md');
-    expect(html).toContain('&lt;b&gt;non HTML&lt;/b&gt;');
+    expect(html).toContain('<b>ammesso</b>, &lt;span&gt;non ammesso&lt;/span&gt;');
     expect(html).toContain(
       '<a href="https://example.com" target="_blank" rel="noopener noreferrer">',
     );

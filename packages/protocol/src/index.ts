@@ -420,7 +420,10 @@ export interface ErrorResponse {
  * - un link a un altro file del progetto è `<a data-path="spec/...">`, e un link esterno si apre in un'altra scheda;
  * - il titolo o la voce che apre un elemento ha `data-element="ID"`: la vista documento ci passa dalla vista grafica;
  * - ogni blocco di diagramma è `<div class="vs-diagram" data-diagram="N">`, con dentro il testo Mermaid in un
- *   `<pre>` finché il diagramma non viene disegnato al suo posto.
+ *   `<pre>` finché il diagramma non viene disegnato al suo posto;
+ * - i blocchi di primo livello hanno `data-line` (la riga, da 1); un blocco HTML scritto nel documento (ADR-006 D6),
+ *   che non può ricevere attributi, è preceduto da un segnaposto vuoto `<span class="vs-line" data-line="N">`;
+ * - un paragrafo che contiene un tag HTML di blocco (`<details>`, `<table>`, ...) è un `<div class="vs-paragraph">`.
  */
 export interface DocumentResponse {
   path: string;

@@ -1,4 +1,5 @@
 import type { Token } from 'markdown-it';
+import { isLineBreakTag, withoutTags } from '../html';
 import type { Priority, SectionType, Status } from './types';
 
 /** Testo semplice di un token inline: testo e codice, senza formattazione. */
@@ -8,6 +9,7 @@ export function plainText(inline: Token | undefined): string {
   for (const c of inline.children) {
     if (c.type === 'text' || c.type === 'code_inline') out += c.content;
     else if (c.type === 'softbreak' || c.type === 'hardbreak') out += ' ';
+    else if (c.type === 'html_inline' && isLineBreakTag(c.content)) out += ' ';
   }
   return out.replace(/\s+/g, ' ').trim();
 }
@@ -64,8 +66,8 @@ export function sectionType(title: string): SectionType {
   return 'altra';
 }
 
-/** Testo di un valore senza formattazione markdown. */
-export const plainValue = (v: string) => v.replace(/[*_`]/g, '').trim();
+/** Testo di un valore senza formattazione markdown e senza i tag HTML ammessi (ADR-006 D6). */
+export const plainValue = (v: string) => withoutTags(v).replace(/[*_`]/g, '').trim();
 
 const STATUS_WORDS: [RegExp, Status][] = [
   [/\b(?:proposto|proposta|proposed|bozza|draft)\b/iu, 'proposto'],

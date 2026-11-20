@@ -224,6 +224,11 @@ export class DocumentView {
       this.host.scrollTop = 0;
       return;
     }
+    // Un luogo dentro una sezione a scomparsa chiusa (`<details>`, ADR-006 D6) non si vedrebbe: si aprono quelle
+    // che lo contengono prima di misurarne la posizione.
+    for (let d = target.closest('details'); d; d = d.parentElement?.closest('details') ?? null) {
+      d.open = true;
+    }
     target.classList.add('vs-target');
     this.host.scrollTop +=
       target.getBoundingClientRect().top - this.host.getBoundingClientRect().top - 12;

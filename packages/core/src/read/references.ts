@@ -1,4 +1,5 @@
 import type { Token } from 'markdown-it';
+import { isLineBreakTag } from '../html';
 import { ADR_FOLDERS, isIn } from './discover';
 import { adrId, decisionId, parseNumber, planId, reqId } from './ids';
 import type { RawReference } from './types';
@@ -147,6 +148,8 @@ export interface TextRun {
 function contribution(c: Token): string | undefined {
   if (c.type === 'text') return c.content;
   if (c.type === 'softbreak' || c.type === 'hardbreak') return ' ';
+  // Un `<br>` separa le parole come un a capo; gli altri tag HTML ammessi sono formattazione (ADR-006 D6).
+  if (c.type === 'html_inline') return isLineBreakTag(c.content) ? ' ' : '';
   // In `Req-1.*, Req-2.*` markdown-it legge i due `*` come enfasi: il carattere torna nel testo, così il
   // sottoalbero si riconosce come è scritto (format.md, sezione 6.3).
   if ((c.type === 'em_open' || c.type === 'em_close') && c.markup === '*') return '*';
@@ -181,7 +184,10 @@ export function inlineRuns(inline: Token): {
   };
   (inline.children ?? []).forEach((c, child) => {
     const isBreak = c.type === 'softbreak' || c.type === 'hardbreak';
+    // Un tag o un commento HTML può andare a capo (`<!-- nota⏎altro -->`): le righe che occupa contano.
+    const htmlLines = c.type === 'html_inline' ? c.content.split('\n').length - 1 : 0;
     if (inLink) {
+      line += htmlLines;
       if (isBreak) line++;
       else if (c.type === 'link_open') inLink++;
       else if (c.type === 'link_close' && --inLink === 0) flush();
@@ -198,8 +204,8 @@ export function inlineRuns(inline: Token): {
     }
     run.pieces.push({ child, at: run.text.length, length: text.length });
     run.text += text;
-    if (isBreak) {
-      line++;
+    if (isBreak || htmlLines) {
+      line += isBreak ? 1 : htmlLines;
       run.breaks.push({ at: run.text.length, line });
     }
   });

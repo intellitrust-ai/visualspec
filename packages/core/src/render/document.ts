@@ -1,5 +1,6 @@
 import type { DetailAttribute, DiagramBlock, DocumentResponse } from '@visualspec/protocol';
 import { isDiagramFence } from '../diagrams';
+import { HTML_ENV, type HtmlEnv } from '../html';
 import type { RefContext } from '../read/references';
 import { attributeBlock, parseDocument } from '../read/structure';
 import { READ_KINDS } from '../read/project';
@@ -52,6 +53,7 @@ export function renderElement(
     ...options,
     ctxAt: (line) => options.ctxAt(line + start),
     diagramOffset,
+    outsideTags: openHtmlTags(p.lines.slice(0, start).join('\n')),
   });
   const attributes = e.attributes.map((a) => ({
     name: a.name,
@@ -59,6 +61,16 @@ export function renderElement(
     html: renderInline(a.value, options.ctxAt(a.line - 1), options),
   }));
   return { ...body, attributes };
+}
+
+/**
+ * I tag HTML di blocco ancora aperti alla fine di `text` (ADR-006 D6): l'elemento che segue è scritto dentro di essi,
+ * e il suo estratto ne contiene le chiusure ma non le aperture.
+ */
+function openHtmlTags(text: string): string[] {
+  const env: HtmlEnv = {};
+  parseDocument(text, { [HTML_ENV]: env });
+  return env.open ?? [];
 }
 
 /** Il numero e il rientro di una voce di elenco numerato: `1. `, `  2) `. */

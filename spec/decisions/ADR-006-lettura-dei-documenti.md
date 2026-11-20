@@ -56,9 +56,9 @@ Il PO ha scelto di tenere tutto nel server il 2026-11-07.
 
 Il nucleo (ADR-005 D1) gira solo nel server e contiene un'unica configurazione di markdown-it, usata sia per
 costruire il modello sia per produrre l'HTML:
-- CommonMark con le estensioni per tabelle e testo barrato (come su GitHub), con l'HTML grezzo disattivato
-  (`html: false`): l'HTML scritto nei documenti viene mostrato come testo. I documenti delle specifiche usano molte
-  tabelle, che senza l'estensione sarebbero mostrate come testo con i caratteri `|`;
+- CommonMark con le estensioni per tabelle e testo barrato (come su GitHub). I documenti delle specifiche usano molte
+  tabelle, che senza l'estensione sarebbero mostrate come testo con i caratteri `|`. L'HTML scritto nei documenti è
+  riconosciuto solo per un insieme ristretto di tag (D6); il resto è testo;
 - titoli, blocchi di attributi, decisioni e riferimenti si ricavano dai token, mai dal testo grezzo. I riferimenti si
   cercano solo nei token di testo e nelle destinazioni dei link, quindi il codice (blocchi e inline) è escluso per
   costruzione;
@@ -121,15 +121,49 @@ I test del nucleo usano:
 Un test di non regressione confronta il progetto letto da `spec/` con un risultato atteso salvato, da aggiornare
 quando i documenti cambiano. Il nucleo non dipende dal file system: i test gli passano i testi direttamente.
 
+### D6. L'HTML dei documenti: pochi tag, ricostruiti dal server
+
+Un documento può usare un insieme ristretto dei tag HTML che ammette GitHub, quelli utili a impaginare il testo e le
+tabelle (format.md, sezione 2.1): `br`, `b`, `strong`, `i`, `em`, `sub`, `sup`, `ins`, `del`, `s`; `details` e
+`summary`; `table`, `caption`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td`; `ul`, `ol`, `li`. Gli attributi ammessi
+sono `open` su `details`, `colspan`, `rowspan` e `align` su `th` e `td`, `start` su `ol`, con valori controllati
+(numeri, allineamenti noti). Il riferimento per la scelta dei tag è l'elenco della libreria html-pipeline, che GitHub
+ha usato per ripulire l'HTML dei documenti; immagini, link HTML, titoli HTML e tag generici (`div`, `span`) non sono
+ammessi.
+
+Il filtro è nel nucleo, quindi nel server, sui token di markdown-it (`html: true`):
+- **riconoscimento**: le regole `html_inline` e `html_block` di markdown-it accettano un tag solo se il suo nome è
+  ammesso (o è un commento); altrimenti la riga resta markdown e il tag diventa testo, come senza HTML. Così il
+  modello e la vista documento vedono lo stesso testo;
+- **ricostruzione**: nell'HTML prodotto un tag ammesso non è mai copiato dal documento, ma riscritto con il nome in
+  minuscolo e i soli attributi ammessi. Nei blocchi HTML il testo tra i tag è codificato, i tag non ammessi diventano
+  testo e i commenti spariscono;
+- **chiusura**: i tag aperti si seguono su tutto il documento. Un tag ammesso lasciato aperto viene chiuso alla fine
+  del testo in cui è scritto (paragrafo, cella, titolo) se è in linea; se lo apre un blocco HTML, alla fine della
+  voce di elenco o della citazione che contiene il blocco, oppure del documento. Una chiusura scritta in un paragrafo
+  chiude anche un tag aperto da un blocco HTML, come su GitHub (`<details>` con il corpo in markdown e `</details>`
+  in fondo all'ultimo paragrafo); una chiusura senza apertura diventa testo. Così l'HTML del documento non può
+  contenere quello che il server aggiunge dopo, come i link dei riferimenti e i segnaposto dei diagrammi;
+- **struttura**: un paragrafo che contiene un tag di blocco (`<details>`, `<table>`, `<ul>`...) diventa un `div`,
+  perché un `<p>` non lo può contenere; un `<li>` fuori da un elenco HTML resta testo, perché chiuderebbe la voce
+  dell'elenco markdown che lo contiene. L'estratto di un elemento (il pannello di dettaglio) parte con i tag di
+  blocco aperti prima di esso: le loro chiusure si tolgono, senza diventare testo.
+
+Gli attributi che il server usa per marcare il documento (`class`, `data-*`, D2 e model.md delle decisioni, sezione 4)
+non sono mai ammessi: nell'HTML che arriva al client sono solo quelli prodotti dal nucleo.
+
 ## Conseguenze
 
 - Il client non contiene logica del formato: cambiare il formato cambia solo il nucleo e i suoi test (CLAUDE.md).
 - Ogni cambio di vista, filtro o ricerca è una richiesta al server. In locale il ritardo è trascurabile; va comunque
   misurato con il grafo grande dei prototipi, insieme alle prestazioni del trascinamento (ADR-005 D3).
-- L'HTML dei documenti arriva dal server, che non ammette HTML scritto dall'utente: il client lo inserisce dopo averlo
-  ripulito, come previsto da ADR-005, come seconda protezione.
-- Con `html: false` un documento che usa HTML per impaginare (es. `<details>`) lo mostra come testo. Se servirà, si
-  potrà ammettere un insieme ristretto di tag.
+- L'HTML dei documenti arriva dal server, che ammette dall'autore solo i tag di D6, ricostruiti: il client lo
+  inserisce dopo averlo ripulito, come previsto da ADR-005, come seconda protezione.
+- Il testo dentro un blocco HTML non è markdown (CommonMark): i riferimenti scritti lì non compaiono nel modello né
+  nel grafo. È lo stesso comportamento di GitHub; format.md, sezione 2.1, spiega come lasciare markdown dentro un tag
+  con le righe vuote.
+- Ammettere altri tag (immagini, link HTML) è una nuova decisione: per le immagini servono le regole sugli indirizzi
+  esterni e un modo per servire i file della cartella.
 - Il layout automatico dei nodi senza posizione salvata (ELK) non è deciso qui: lo decide l'ADR sul layout
   automatico, che sceglierà se calcolarlo nel server o nel client.
 - Il protocollo con cui il server avvisa il client dei cambiamenti è deciso nell'ADR sull'aggiornamento automatico.

@@ -828,6 +828,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "Req-16",
       "ADR-002",
       "ADR-005/D3",
+      "ADR-006/D6",
       "ADR-005",
     ],
     "id": "ADR-006",
@@ -839,6 +840,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "attributes": [],
     "citations": [
       "ADR-005/D1",
+      "ADR-006/D6",
       "ADR-006/D2",
     ],
     "id": "ADR-006/D1",
@@ -884,6 +886,15 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "ADR-006/D5",
     "line": 114,
     "title": "I documenti di spec/ e gli esempi della proposal sono i casi di prova",
+  },
+  {
+    "attributes": [],
+    "citations": [
+      "ADR-006/D2",
+    ],
+    "id": "ADR-006/D6",
+    "line": 124,
+    "title": "L'HTML dei documenti: pochi tag, ricostruiti dal server",
   },
   {
     "attributes": [

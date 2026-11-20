@@ -1,6 +1,7 @@
 import type { DiagramBlock } from '@visualspec/protocol';
 import type { Token } from 'markdown-it';
 import { isDiagramFence } from '../diagrams';
+import { HTML_ENV, blockTokenHtml, inlineHtml, type HtmlEnv } from '../html';
 import { createMarkdown } from '../markdown';
 import { identifierMatches, inlineRuns, linkTarget, type RefContext } from '../read/references';
 import { parseDocument } from '../read/structure';
@@ -30,6 +31,16 @@ md.renderer.rules.fence = (tokens, idx, options, env, self) => {
   return `<div class="vs-diagram" data-diagram="${n}"${line}><pre><code>${escape(t.content)}</code></pre></div>\n`;
 };
 
+// L'HTML del documento non si copia mai: i tag ammessi sono riscritti, il resto diventa testo (ADR-006 D6). Un blocco
+// HTML non può ricevere attributi: la sua riga (`data-line`) va su un segnaposto vuoto subito prima.
+md.renderer.rules.html_inline = (tokens, idx) => inlineHtml(tokens[idx]!);
+md.renderer.rules.html_block = (tokens, idx) => {
+  const t = tokens[idx]!;
+  const line = t.attrGet('data-line');
+  const marker = line ? `<span class="vs-line" data-line="${line}"></span>` : '';
+  return marker + blockTokenHtml(t);
+};
+
 export interface RenderOptions {
   /** Percorso del file, relativo alla cartella del progetto: serve a risolvere i link relativi. */
   path: string;
@@ -45,6 +56,8 @@ export interface RenderOptions {
   diagramOffset?: number;
   /** Segna con `data-line` la riga (da 1) dei blocchi di primo livello: la vista documento ci arriva da un avviso. */
   lines?: boolean;
+  /** Per un estratto: i tag HTML di blocco aperti prima del testo, le cui chiusure si tolgono (ADR-006 D6). */
+  outsideTags?: readonly string[];
 }
 
 /** L'HTML di un testo markdown e i suoi blocchi di diagramma, numerati come in `findDiagramBlocks`. */
@@ -52,7 +65,8 @@ export function renderMarkdown(
   text: string,
   options: RenderOptions,
 ): { html: string; diagrams: DiagramBlock[] } {
-  const { tokens } = parseDocument(text);
+  const htmlEnv: HtmlEnv = { outside: options.outsideTags ?? [] };
+  const { tokens } = parseDocument(text, { [HTML_ENV]: htmlEnv });
   const marked = new Set<string>();
   const diagrams: DiagramBlock[] = [];
   const offset = options.diagramOffset ?? 0;
