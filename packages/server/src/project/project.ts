@@ -11,7 +11,7 @@ import {
   unlink,
   writeFile,
 } from 'node:fs/promises';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import {
   emptyLayout,
   findDiagramBlocks,
@@ -52,6 +52,8 @@ export class Project {
     private resolvedProject: ResolvedProject,
     /** Il layout salvato (ADR-001), modificato in memoria subito e scritto sul disco poco dopo. */
     private layoutFile: LayoutFile,
+    /** Dove sta la cartella aperta nel suo repository, per mostrare il nome del progetto (`projectName`). */
+    private readonly place: ProjectPlace,
     private unreadableLayout?: string,
   ) {}
 
@@ -94,8 +96,14 @@ export class Project {
     return (this.orphanCount ??= layoutOrphans(this.layoutFile, this.resolvedProject).length);
   }
 
-  get name() {
-    return basename(this.folder);
+  /** Il nome del progetto: la cartella del repository che contiene la cartella aperta, o la cartella aperta. */
+  get name(): string {
+    return this.place.name;
+  }
+
+  /** La cartella aperta relativa al repository (es. `spec`); vuota se coincidono o se non c'è un repository. */
+  get subfolder(): string {
+    return this.place.subfolder;
   }
 
   /** Apre il progetto in una cartella: elenca i file, legge i documenti, risolve. */
@@ -108,7 +116,8 @@ export class Project {
     const files = new Map(read.map((f) => [f.path, f]));
     const resolved = resolveProject(readProject(read));
     const layout = await readLayout(listed, resolved.read.specRoot);
-    return new Project(path, files, resolved, layout.file, layout.unreadable);
+    const place = await projectName(path);
+    return new Project(path, files, resolved, layout.file, place, layout.unreadable);
   }
 
   /** Testo di un documento markdown del progetto, come è stato letto. */
@@ -530,5 +539,25 @@ export class DiagramNotFound extends Error {
 export class LayoutUnreadableError extends Error {
   constructor(readonly code: string) {
     super(`visualspec.layout non leggibile: ${code}`);
+  }
+}
+
+/** Il nome del progetto e la cartella aperta relativa a esso. */
+export interface ProjectPlace {
+  name: string;
+  subfolder: string;
+}
+
+/**
+ * Il nome del progetto di una cartella: si cerca `.git` (cartella, o file in un worktree) risalendo da essa; la
+ * cartella che lo contiene è il progetto. Senza repository il progetto è la cartella stessa. Così aprendo `spec/`
+ * l'intestazione mostra il nome del progetto e non solo `spec`.
+ */
+export async function projectName(folder: string): Promise<ProjectPlace> {
+  for (let dir = folder; ; dir = dirname(dir)) {
+    if (await lstat(join(dir, '.git')).catch(() => undefined)) {
+      return { name: basename(dir) || dir, subfolder: relative(dir, folder).split(sep).join('/') };
+    }
+    if (dirname(dir) === dir) return { name: basename(folder) || folder, subfolder: '' };
   }
 }

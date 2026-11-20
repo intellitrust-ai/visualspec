@@ -334,7 +334,12 @@ function diagramWrite(body: Record<string, unknown> | undefined): DiagramWrite |
 
 function projectInfo(project: Project | undefined): ProjectInfo {
   if (!project) return { folder: null };
-  return { folder: project.folder, name: project.name, specRoot: project.resolved.read.specRoot };
+  return {
+    folder: project.folder,
+    name: project.name,
+    ...(project.subfolder ? { subfolder: project.subfolder } : {}),
+    specRoot: project.resolved.read.specRoot,
+  };
 }
 
 /** Il corpo JSON di una richiesta, con un limite di dimensione; solo `application/json`. */

@@ -27,6 +27,7 @@ import type {
   ViewNode,
   Warning,
 } from '@visualspec/protocol';
+import { Title } from '@angular/platform-browser';
 import { HlmAlert } from '@spartan-ng/helm/alert';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmButton } from '@spartan-ng/helm/button';
@@ -116,6 +117,7 @@ export class App {
   protected readonly search = inject(Search);
   private readonly filters = inject(ViewFilters);
   private readonly http = inject(HttpClient);
+  private readonly title = inject(Title);
   protected readonly t = this.i18n.t;
   protected readonly langs = LANGS.map((value) => ({ value, label: value.toUpperCase() }));
   protected readonly theme = inject(Theme);
@@ -255,6 +257,11 @@ export class App {
   private noticePlace: Place | undefined;
 
   constructor() {
+    // Il nome del progetto nel titolo della scheda, per distinguere più progetti aperti in più schede.
+    effect(() => {
+      const name = this.info()?.name;
+      this.title.setTitle(name ? `${name} · VisualSpec` : 'VisualSpec');
+    });
     // Senza un luogo nell'indirizzo si apre la vista dei requisiti, o la vista d'insieme se non ci sono requisiti.
     effect(() => {
       const files = this.filesValue();

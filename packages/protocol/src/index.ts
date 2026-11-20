@@ -381,8 +381,10 @@ export interface FilesResponse {
 export interface ProjectInfo {
   /** Percorso assoluto della cartella del progetto aperto; `null` se nessun progetto è aperto. */
   folder: string | null;
-  /** Nome della cartella, da mostrare. */
+  /** Nome del progetto, da mostrare: la cartella del repository git che contiene `folder`, altrimenti `folder`. */
   name?: string;
+  /** `folder` relativa al repository (es. `spec`), con `/`; assente se coincidono o se non c'è un repository. */
+  subfolder?: string;
   /** Cartella delle specifiche, relativa al progetto: `spec` oppure `''` (format.md, sezione 1). */
   specRoot?: string;
 }
