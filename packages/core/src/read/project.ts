@@ -29,7 +29,7 @@ export const READ_KINDS: ReadonlySet<string> = new Set([
 
 /**
  * Legge il progetto: riconosce i file, legge ogni documento, toglie i duplicati tra documenti (vale il primo
- * nell'ordine dei Requisiti 1.3, 2.1 e 17) e ricava la gerarchia dei requisiti (format.md, sezione 3.4).
+ * nell'ordine dei Requisiti 21.3, 21.4 e 21.7) e ricava la gerarchia dei requisiti (format.md, sezione 3.4).
  */
 export function readProject(input: ProjectFile[]): ProjectRead {
   const { specRoot, files } = discoverFiles(input.map((f) => f.path));

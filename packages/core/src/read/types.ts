@@ -111,7 +111,7 @@ export interface ProjectRead {
   specRoot: string;
   files: DiscoveredFile[];
   documents: DocumentRead[];
-  /** Elementi del progetto senza duplicati: per ogni identificatore vale il primo trovato (Requisiti 1.3, 2.1, 17). */
+  /** Elementi del progetto senza duplicati: per ogni identificatore vale il primo trovato (Requisiti 21.3, 21.4, 21.7). */
   elements: Map<string, Element>;
   warnings: Warning[];
 }

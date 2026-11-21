@@ -133,7 +133,7 @@ function requirement(
   };
 }
 
-/** Un titolo di livello 1 dopo il primo conta come titolo di livello 2, con un avviso (Requisiti 1.1 e 2.1). */
+/** Un titolo di livello 1 dopo il primo conta come titolo di livello 2, con un avviso (Requisiti 21.1 e 21.4). */
 export function levelOneExtrasAsTwo(
   p: Parsed,
   path: string,

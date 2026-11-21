@@ -61,7 +61,7 @@ export function isIn(folders: readonly string[], dir: string | undefined): boole
   return dir !== undefined && folders.includes(dir);
 }
 
-/** Ordine in cui si cercano gli elementi, per decidere quale vale tra due duplicati (Requisiti 1.3, 2.1, 17). */
+/** Ordine in cui si cercano gli elementi, per decidere quale vale tra due duplicati (Requisiti 21.3, 21.4, 21.7). */
 export function readingOrder(f: DiscoveredFile): number {
   const dir = f.path.split('/').slice(-2, -1)[0]?.toLowerCase() ?? '';
   switch (f.kind) {

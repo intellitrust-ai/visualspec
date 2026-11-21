@@ -12,4 +12,5 @@ diagramma.
   graficamente sia come testo, e le modifiche vengono salvate dove il diagramma si trova.
 - Dall'elenco dei file l'utente può creare un nuovo file di diagramma.
 
-Il collegamento tra gli elementi dei diagrammi e i requisiti o gli ADR è fuori dall'ambito di questo requisito.
+Il collegamento tra gli elementi dei diagrammi e i requisiti o le decisioni architetturali è fuori dall'ambito di
+questo requisito.

@@ -1,9 +1,15 @@
 # Formato dei documenti
 
-Questo documento definisce il formato dei requisiti e degli ADR letti da VisualSpec.
+Questo documento definisce il **formato architecture-centric**: il formato dei requisiti, degli ADR e dei piani nato
+con VisualSpec, che mette al centro le decisioni architetturali e il loro legame con i requisiti (Requisito 21).
 È rivolto a chi scrive i documenti; il comportamento dell'applicazione, compreso quello davanti a documenti non
 conformi, è descritto nei [requisiti](./requirements/).
 Gli esempi completi sono nella [proposal](./proposal.md).
+
+VisualSpec legge anche altri formati di documentazione (Requisito 20), ad esempio OpenSpec (Requisito 22); ognuno è
+descritto da un documento a parte, non da questo. Un progetto può usare il formato architecture-centric per tutti i
+suoi documenti, oppure solo per le decisioni architetturali (gli ADR), con le specifiche scritte in un altro formato
+(sezione 1).
 
 Versione del formato: 1.
 
@@ -41,6 +47,11 @@ Le cartelle dei requisiti, degli ADR e dei piani si possono chiamare anche in al
 
 I nomi delle cartelle non distinguono maiuscole e minuscole. In questo documento e nei requisiti, `requirements/`,
 `decisions/` e `plans/` indicano anche le cartelle con gli altri nomi.
+
+**Uso per una sola categoria.** Requisiti e piani formano la categoria delle *specifiche*, gli ADR quella delle
+*decisioni architetturali* (Requisito 20.2). Se il progetto scrive le specifiche in un altro formato, di questo documento valgono solo le parti
+sugli ADR: i file `requirements.md`, `requirements/` e `plans/` della cartella delle specifiche, se ci sono, sono altri
+documenti markdown. Lo stesso vale, al contrario, se le decisioni architetturali sono scritte in un altro formato.
 
 **Altri documenti markdown**: tutti gli altri file `*.md` della cartella delle specifiche e delle sue sottocartelle,
 escluse quelle nascoste (il cui nome inizia con `.`) e le cartelle `node_modules`, che contengono le dipendenze di un
@@ -460,6 +471,11 @@ riferimenti in entrambe le direzioni tra qualunque coppia di elementi.
   `decisions.md`, `#dn` indica la decisione `Dn` dell'ADR in cui è scritto il link.
 - Il file di destinazione è riconosciuto dal nome, non dal percorso relativo; del percorso conta solo la cartella
   che contiene i file di ADR nella forma `NNNN-...md`.
+- Un link a un documento di un altro formato usato nel progetto (Requisito 20.4) è riconosciuto dal percorso
+  relativo, e l'ancora ha il significato che le dà quel formato: ad esempio
+  `[accesso](../../openspec/specs/auth/spec.md#user-login)` indica il requisito `User login` di OpenSpec. È l'unica
+  forma di riferimento verso un altro formato: gli identificatori nel testo (sezione 6.2) indicano solo elementi di
+  questo formato.
 - Le ancore sono identificatori logici, non le ancore che i visualizzatori markdown generano dai titoli: in un
   visualizzatore markdown il link apre il file giusto, ma non salta all'elemento.
 

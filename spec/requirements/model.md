@@ -8,8 +8,9 @@ man mano che gli ADR prendono decisioni.
 
 VisualSpec trasforma i documenti di un progetto in viste grafiche, in quattro passi:
 
-1. **lettura**: i documenti vengono letti e scomposti in elementi (requisiti, ADR, decisioni) e in riferimenti
-   grezzi, cioè i punti del testo che citano un altro elemento;
+1. **lettura**: i documenti vengono letti, ciascuno dall'adattatore del suo formato (sezione 2), e scomposti in
+   elementi (requisiti, ADR, decisioni, piani, ...) e in riferimenti grezzi, cioè i punti del testo che citano un
+   altro elemento;
 2. **risoluzione**: i riferimenti vengono collegati agli elementi che indicano e diventano relazioni;
 3. **proiezione**: elementi e relazioni diventano nodi e collegamenti di una vista (la vista di un documento o la
    vista d'insieme);
@@ -61,6 +62,60 @@ altri documenti markdown e i file di diagramma, il layout e gli avvisi correnti.
 
 I documenti stanno nella cartella delle specifiche. La posizione dei documenti è definita in [format.md](../format.md), sezione 1.
 
+> I concetti che seguono in questa sezione, e quelli che le sezioni successive attribuiscono ai formati diversi da
+> quello architecture-centric, sono proposti (Requisito 20, ADR-012, ADR-013, ADR-014) e non ancora realizzati.
+
+**Formato**: un modo di scrivere la documentazione, con le sue regole su file, struttura, identificatori e riferimenti
+(Requisito 20). Il formato descritto finora, quello di [format.md](../format.md), è il **formato architecture-centric**
+(Requisito 21); un altro è **OpenSpec** (Requisito 22). Ogni formato è letto da un **adattatore**, che riconosce se il
+progetto contiene documenti nel suo formato, **rivendica** i file che gli appartengono e ne ricava elementi,
+riferimenti grezzi, regole di risoluzione e viste (ADR-012 D1).
+
+**Categoria**: una parte della documentazione che un progetto scrive in un solo formato (Requisito 20.2). Le
+categorie sono due: le **specifiche** (requisiti, gruppi di requisiti, cambiamenti e le decisioni di design che fanno
+parte di un cambiamento) e le **decisioni architetturali** (registri di decisioni, come gli ADR, e le loro
+decisioni). Ogni categoria ha al più un adattatore attivo; uno stesso adattatore
+può servirle entrambe. L'adattatore di ogni categoria è riconosciuto all'apertura del progetto, oppure indicato in una
+configurazione (Requisito 20.3). Il progetto è l'unione degli elementi letti dagli adattatori attivi, e i documenti
+sono quelli che essi rivendicano, più gli altri documenti markdown e i diagrammi.
+
+I documenti di OpenSpec (Requisito 22) stanno nella cartella `openspec/`: un **documento di specifica**
+(`specs/<capability>/spec.md`), con una capability e i suoi requisiti; i documenti di un **cambiamento** in corso o
+archiviato (`proposal.md`, `design.md`, `tasks.md`); i **documenti delta** (`specs/<capability>/spec.md` dentro un
+cambiamento), con i requisiti che il cambiamento aggiunge, modifica, rimuove o rinomina.
+
+```mermaid
+classDiagram
+  direction LR
+
+  class Progetto {
+    cartella
+  }
+  class Categoria {
+    <<enumeration>>
+    specifiche
+    decisioniArchitetturali
+  }
+  class Formato {
+    nome
+  }
+  class Adattatore
+  class Documento {
+    percorso
+  }
+  class Elemento {
+    identificatore
+    ruolo
+    tipoDelFormato
+  }
+
+  Progetto "1" *-- "2" Categoria
+  Categoria "*" --> "0..1" Adattatore : attivo
+  Adattatore "1" --> "1" Formato : legge
+  Adattatore "1" --> "*" Documento : rivendica
+  Documento "1" *-- "*" Elemento
+```
+
 **Diagramma**: un diagramma Mermaid del progetto (Requisito 15). È un **file di diagramma** (`.mermaid`) oppure
 un **blocco di diagramma** dentro un documento ([format.md](../format.md), sezione 2.1), identificato dal documento e
 dal numero d'ordine del blocco nel documento. L'applicazione non lo interpreta: lo passa così com'è all'editor dei
@@ -71,12 +126,29 @@ elementi del documento che lo contiene.
 ## 3. Elementi
 
 **Elemento**: ciò che diventa un nodo. Ha:
-- un **identificatore** stabile, ricavato solo da numeri (`Req-1.2`, `ADR-001`, `ADR-001/D2`; format.md, sezione 5);
+- un **identificatore** stabile, unico nel progetto. Nel formato architecture-centric è ricavato solo da numeri
+  (`Req-1.2`, `ADR-001`, `ADR-001/D2`; format.md, sezione 5); nei formati senza identificatori l'adattatore lo
+  costruisce dalla struttura, con un prefisso che lo distingue dagli altri formati (in OpenSpec `cap:auth#user-login`,
+  `change:add-2fa`; ADR-014 D3);
+- un **ruolo** e un **tipo del formato** (sotto);
 - un **titolo** e un **testo** in markdown;
 - un insieme di **attributi**;
 - un'**origine**: documento e intervallo di righe da cui è stato letto, usata dagli avvisi e dalla navigazione.
 
 Due elementi sono lo stesso elemento se e solo se hanno lo stesso identificatore.
+
+**Ruolo**: ciò che un elemento è, indipendentemente dal formato (Requisito 20.1, ADR-012 D2). I ruoli sono un insieme
+chiuso: **gruppo** (raggruppa requisiti senza esserlo), **requisito**, **registro di decisioni** (raccoglie decisioni
+architetturali, come un ADR), **decisione**, **cambiamento** (una modifica pianificata o realizzata). Notazione, colori, filtri e regole delle viste dipendono dal ruolo. Il **tipo del
+formato** è il nome che il formato dà all'elemento (piano, capability, change, ...), nelle due lingue
+dell'interfaccia; si mostra, ma non cambia il comportamento.
+
+| Formato | Gruppo | Requisito | Registro di decisioni | Decisione | Cambiamento |
+|---|---|---|---|---|---|
+| architecture-centric | — | requisito | ADR | decisione di un ADR | piano |
+| OpenSpec | capability | requisito | — | decisione di design di una change | change |
+
+Gli elementi descritti qui sotto sono quelli del formato architecture-centric, seguiti da quelli di OpenSpec.
 
 **Requisito**: un elemento del documento dei requisiti. Ha un **numero** (es. `1.2`), una **priorità** e uno
 **stato** (riconosciuti dagli attributi) e al più un **padre**: il requisito esistente con il prefisso di numero più
@@ -100,9 +172,21 @@ file, identificatore `PLAN-N`), uno **stato** e un testo libero. Le relazioni de
 `Realizza`, lo legano ai requisiti, agli ADR e alle decisioni che realizza; i riferimenti del testo sono sue citazioni.
 Le parti del testo (es. le tappe) non sono elementi.
 
+**Capability** (OpenSpec, ruolo gruppo): l'elemento di un documento di specifica. Contiene i requisiti scritti nel
+documento e, nella sua capability, quelli aggiunti da cambiamenti in corso; il suo testo è lo scopo (`## Purpose`).
+
+**Requisito di OpenSpec** (ruolo requisito): un `### Requirement:` di una capability, riconosciuto dal nome. Ha uno
+**stato** ricavato dalla posizione: implementato se è nella specifica, proposto se è aggiunto da un cambiamento in
+corso (Requisito 22.3). Gli **scenari** fanno parte del suo testo e non sono elementi.
+
+**Change** (OpenSpec, ruolo cambiamento): un cambiamento in corso o archiviato, con il titolo e il testo della sua
+proposta, uno **stato** ricavato (proposto, in corso, implementato) e un **avanzamento**: i compiti completati su
+quelli di `tasks.md`. Contiene le **decisioni** del suo design, se ne ha. Lo stesso cambiamento ha lo stesso
+identificatore in corso e in archivio.
+
 **Attributo**: una coppia nome-valore del blocco di attributi di un elemento. Conserva il **valore** così come è
 scritto e, per gli attributi noti (priorità, stato), il **valore riconosciuto**. Un attributo il cui valore contiene
-riferimenti è un **attributo di relazione**.
+riferimenti è un **attributo di relazione**. I formati senza attributi (come OpenSpec) ricavano lo stato in altro modo.
 
 ```mermaid
 classDiagram
@@ -217,6 +301,17 @@ Regole:
 - la gerarchia dei requisiti non è una relazione di questo tipo: è un **contenimento**, rappresentato a parte
   (Requisito 3.2).
 
+Come gli elementi, le relazioni hanno un **ruolo**, da un insieme chiuso: i tipi noti di format.md (sezione 6.3),
+`citazione`, e **modifica**, il legame tra un cambiamento e un elemento che cambia; i tipi non noti hanno il ruolo
+`correlato`. Il colore del collegamento dipende dal ruolo, l'etichetta dal tipo. In OpenSpec ogni requisito di un
+documento delta produce una relazione di ruolo modifica dal cambiamento al requisito, con il tipo dell'operazione:
+`aggiunge`, `modifica`, `rimuove`, `rinomina` (Requisito 22.2); una delta che riguarda un requisito inesistente è un
+riferimento non risolto.
+
+I riferimenti tra documenti di formati diversi sono solo link markdown, risolti con un **indice dei percorsi** a cui
+contribuiscono tutti gli adattatori: ogni adattatore dice quale elemento corrisponde a un suo file e a un'ancora
+(Requisito 20.4, ADR-012 D5). Le altre forme di riferimento valgono solo tra documenti dello stesso formato.
+
 ```mermaid
 classDiagram
   direction LR
@@ -266,6 +361,17 @@ classDiagram
 - `all` per la **vista d'insieme** (Requisito 3): un nodo per ogni requisito, ADR e piano, secondo le opzioni
   scelte. Le decisioni non hanno nodi. Le opzioni non cambiano l'identificatore: la vista ha un solo layout.
 
+Queste sono le viste del formato architecture-centric. Ogni adattatore dichiara le sue; quelle di OpenSpec
+(Requisito 22.4) sono:
+- `capabilities` per la **vista delle capability**: ogni capability con i suoi requisiti;
+- `cap:<percorso>` per la **vista di una capability**: la capability, i suoi requisiti e, come nodi esterni, i
+  cambiamenti che li toccano;
+- `changes` per la **vista dei cambiamenti**: ogni cambiamento con le sue decisioni;
+- `change:<nome>` per la **vista di un cambiamento**: il cambiamento, le sue decisioni e, come nodi esterni, i
+  requisiti che tocca.
+
+La vista d'insieme `all` comprende gli elementi di tutti gli adattatori attivi, scelti per ruolo.
+
 Le viste grafiche dei documenti contengono anche i nodi esterni. La vista documento (Requisito 4.3) non è una
 vista di questo tipo: mostra il testo del file e non ha nodi né layout.
 
@@ -299,8 +405,9 @@ viste ricevono i filtri della consultazione. I filtri sui collegamenti (citazion
 predefinita; relazioni in ingresso; tipi di relazione; nodi esterni) tolgono collegamenti dalla vista, e con essi i
 nodi esterni che restano senza collegamenti. I filtri sugli elementi (tipo, priorità, stato) non tolgono nodi: li
 marcano come esclusi, e il client li nasconde o li attenua. Nessun filtro cambia l'identificatore della vista né il
-suo layout. Nel filtro per tipo gli ADR e le loro decisioni sono un tipo solo, *decisione*; nel filtro per stato
-una decisione vale come il suo ADR. I filtri per priorità e per stato hanno anche il valore **non indicato**, per gli
+suo layout. Il filtro per tipo è un filtro per ruolo, uguale in tutti i formati. In questo filtro i registri di decisioni e
+le loro decisioni sono un tipo solo, *decisione*, e i gruppi valgono come requisiti; nel filtro per stato una
+decisione vale come l'elemento che la contiene. I filtri per priorità e per stato hanno anche il valore **non indicato**, per gli
 elementi senza un valore riconosciuto; la priorità riguarda solo i requisiti.
 
 ## 6. Layout
@@ -314,6 +421,11 @@ vista contiene:
 
 Il layout può contenere voci di elementi o collegamenti che non esistono più: vengono conservate finché l'utente non
 le elimina (Requisito 5.1). I nodi senza posizione salvata ricevono una posizione automatica, senza spostare gli altri.
+
+Un adattatore può dichiarare delle **rinomine**: coppie di identificatori, vecchio e nuovo, dello stesso elemento. In
+OpenSpec sono le `RENAMED` dei cambiamenti archiviati. Una voce del layout il cui identificatore non esiste più ma ha
+una rinomina vale per l'identificatore nuovo, e viene riscritta con quello al primo salvataggio della vista
+(Requisito 22.5, ADR-014 D4).
 
 ```mermaid
 classDiagram

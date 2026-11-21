@@ -2,11 +2,17 @@
 - **Stato:** 🔵 in corso
 - **Data:** 2026-11-07
 - **Realizza:** Req-1.\*, Req-2.\*, Req-3.\*, Req-4.\*, Req-5.\*, Req-6.\*, Req-7.\*, Req-8.\*, Req-9.\*, Req-10.\*, Req-11.\*, Req-12.\*, Req-13.\*, Req-14.\*, Req-15.\*, Req-16.\*, Req-17.\*, Req-18.\*, Req-19.\*,
+  Req-21.1, Req-21.2, Req-21.3, Req-21.4, Req-21.5, Req-21.6, Req-21.7, Req-21.8, Req-21.9,
   [ADR-1](../decisions/ADR-001-posizionamento-nodi-tramite-annotazioni.md), [ADR-2](../decisions/ADR-002-server-locale-e-browser.md), [ADR-3](../decisions/ADR-003-libreria-diagrammi-jointjs.md), [ADR-4](../decisions/ADR-004-diagrammi-con-archyne-incorporato.md), [ADR-5](../decisions/ADR-005-typescript-node-angular.md), [ADR-6](../decisions/ADR-006-lettura-dei-documenti.md), [ADR-7](../decisions/ADR-007-layout-automatico.md), [ADR-8](../decisions/ADR-008-aggiornamento-automatico.md), [ADR-9](../decisions/ADR-009-distribuzione.md), [ADR-10](../decisions/ADR-010-struttura-del-repository.md), [ADR-11](../decisions/ADR-011-componenti-del-client.md)
 
 Questo piano ordina il lavoro per passare dallo scheletro del repository (ADR-010) a una prima versione pubblicabile.
 Le tappe seguono le dipendenze tra le parti: prima il nucleo, che non dipende da nient'altro, poi il server che lo
 espone, poi il client che lo mostra, infine le funzioni che scrivono (layout, diagrammi) e la distribuzione.
+
+> Nota (2026-11-21): quando questo piano è stato scritto il formato architecture-centric era l'unico. I Requisiti 1,
+> 2, 9 e 17 sono stati poi resi indipendenti dal formato (Requisito 20), e ciò che descrivevano di questo formato è
+> passato nei Requisiti da 21.1 a 21.9. Questo piano li realizza solo per il formato architecture-centric: il
+> supporto di più formati non fa parte di questo piano.
 
 Ogni tappa termina con il codice provato e i documenti aggiornati (vedi "Regole comuni"). Le dimensioni sono relative
 (S piccola, M media, L grande) e servono solo a confrontare le tappe tra loro.

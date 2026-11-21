@@ -23,7 +23,7 @@ export function fileList(
     list.push(w);
     warningsOf.set(w.path, list);
   }
-  // Un elemento vale per il file solo se non è un duplicato scartato (Requisiti 1.3, 2.1, 17).
+  // Un elemento vale per il file solo se non è un duplicato scartato (Requisiti 21.3, 21.4, 21.7).
   const winning = (e: Element) => project.elements.get(e.id) === e;
   const entry = (e: Element): FileElement => ({
     id: e.id,

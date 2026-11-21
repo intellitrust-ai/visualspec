@@ -30,7 +30,9 @@ describe('i documenti di spec/', () => {
       .reduce((a, b) => a + b, 0);
     expect(of('requirement')).toHaveLength(requirements);
     expect(of('adr').map((a) => a.id)).toEqual(
-      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n) => `ADR-${String(n).padStart(3, '0')}`),
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map(
+        (n) => `ADR-${String(n).padStart(3, '0')}`,
+      ),
     );
     expect(of('plan').map((p) => p.id)).toEqual(['PLAN-1']);
     // Ogni ADR di spec/ usa le sottosezioni ### Dn: tante decisioni quante sottosezioni.
