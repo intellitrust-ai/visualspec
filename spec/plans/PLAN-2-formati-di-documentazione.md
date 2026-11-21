@@ -1,0 +1,155 @@
+# PLAN 2 - Più formati di documentazione
+- **Stato:** 🟡 proposto
+- **Data:** 2026-11-21
+- **Branch:** spec-format-generalisation
+- **Realizza:** Req-1.\*, Req-2.\*, Req-3.\*, Req-4.\*, Req-8.\*, Req-9.\*, Req-11.\*, Req-12.\*, Req-17.\*, Req-20.\*, Req-21, Req-22.\*,
+  [ADR-12](../decisions/ADR-012-formati-di-documentazione.md), [ADR-13](../decisions/ADR-013-adattatore-architecture-centric.md), [ADR-14](../decisions/ADR-014-adattatore-openspec.md), [ADR-15](../decisions/ADR-015-struttura-del-nucleo.md)
+- **Presuppone:** [PLAN-1](./PLAN-1-prima-versione.md)
+
+Questo piano porta l'applicazione da un solo formato di documentazione, quello architecture-centric, a più formati
+letti da adattatori componibili (Requisito 20), con OpenSpec come secondo formato (Requisito 22).
+
+L'ordine segue una regola: **prima si rende modulare il codice estraendo il formato che c'è, senza cambiare il
+comportamento; poi si aggiungono i formati.** Le tappe 1 e 2 non cambiano nulla per l'utente e sono verificate dallo
+snapshot di `spec/` e dalle prove end-to-end esistenti. Prima di considerare stabile l'interfaccia degli adattatori
+(ADR-015 D4), la tappa 3 la prova su OpenSpec, che è molto diverso dal formato architecture-centric (niente
+identificatori, stato ricavato, delta): un'interfaccia ricavata da un solo formato tenderebbe a ricalcarlo.
+
+Ogni tappa termina con il codice provato e i documenti aggiornati (vedi "Regole comuni"). Le dimensioni sono relative
+(S piccola, M media, L grande).
+
+## Prima di iniziare: decisioni del PO
+
+- Accettare ADR-012, ADR-013, ADR-014 e ADR-015, o indicare cosa cambiare.
+- Decidere le questioni aperte che servono alle tappe 4 e 5:
+  - nome, posizione e forma della configurazione dei formati (ADR-012, questione 1);
+  - comportamento con un riconoscimento ambiguo: scegliere e avvisare, oppure chiedere all'apertura (ADR-012,
+    questione 2);
+  - identificatori dei requisiti di OpenSpec per nome (ADR-014, questione 1).
+- Indicare un progetto OpenSpec reale da usare come prova in sola lettura, come SAFE per la tappa 1 di PLAN-1.
+
+## Tappa 0 - Rete di sicurezza · S
+
+Obiettivo: fissare il comportamento attuale, così che le tappe 1 e 2 possano dimostrare di non averlo cambiato.
+
+- Aggiungere ai risultati attesi di `spec/` quelli che oggi mancano: elenco dei file (`fileList`), dettaglio di un
+  elemento per tipo (`elementDetail`), ricerca (`search`), elenco delle viste (`viewIds`) e vista che contiene un
+  elemento (`viewOf`).
+- Registrare le misure di riferimento: tempo di aggiornamento sul grafo sintetico (oggi circa 25 ms) e
+  `e2e/prestazioni.spec.ts`.
+
+Verifica: `npm test` e `npm run test:e2e` verdi; i nuovi risultati attesi salvati.
+
+## Tappa 1 - Ruoli e intestazioni · M
+
+Obiettivo: il modello, il protocollo e il client ragionano per ruolo (ADR-012 D2), con il solo formato
+architecture-centric. Il comportamento visibile non cambia.
+
+- Protocollo: ruolo chiuso dell'elemento (`gruppo`, `requisito`, `registro`, `decisione`, `cambiamento`), tipo del
+  formato con etichetta nelle due lingue, intestazione del nodo (Requisito 3.1), ruolo della relazione; avanzamento
+  facoltativo di un cambiamento. `ElementKind` resta finché la tappa 2 non lo rende interno al formato.
+- Nucleo: ogni elemento e relazione riceve ruolo, tipo del formato e intestazione; per il formato architecture-centric
+  l'intestazione è l'identificatore (Requisito 21).
+- Client: notazione, colori, filtri per tipo (Requisito 11), icone delle categorie e testi basati sul ruolo, non più
+  sul tipo di elemento; le voci del dizionario per ruoli e tipi di relazione.
+
+Verifica: risultati attesi di `spec/` cambiati solo per i campi nuovi; prove end-to-end invariate; prove della
+notazione per ruolo.
+
+## Tappa 2 - Interfaccia, kit e pipeline generica · L
+
+Obiettivo: la struttura di ADR-015, con il formato architecture-centric spostato in un adattatore (ADR-013). Il
+comportamento visibile non cambia.
+
+- `model/` con i tipi generici, `kit/` con la lettura comune, `formats/adapter.ts` con l'interfaccia (ADR-015 D3,
+  D4).
+- `formats/architecture-centric/`: scoperta, lettori di requisiti, ADR e piani, identificatori, riferimenti, regole di
+  risoluzione (`Req-N.*`, ADR superati, gerarchia), viste e intestazioni, spostati da `read/`, `resolve/` e
+  `project/`.
+- `pipeline/`: i passi generici, che chiamano gli adattatori invece di decidere per tipo di elemento o di file. Un
+  solo adattatore attivo, sempre quello architecture-centric: la composizione arriva con la tappa 4.
+- Confini di ADR-015 D5 in `eslint.config.js`.
+- Commenti e CLAUDE.md aggiornati con la nuova organizzazione.
+
+Verifica:
+- risultati attesi di `spec/` e della tappa 0 identici a quelli della tappa 1;
+- prove end-to-end invariate; misure di prestazioni non peggiori di quelle della tappa 0;
+- prove dei passi generici con un adattatore finto (ADR-015 D6);
+- `SAFE_DOCS` su un progetto reale, se disponibile, con lo stesso risultato prima e dopo.
+
+## Tappa 3 - Prototipo OpenSpec · S
+
+Obiettivo: verificare l'interfaccia di ADR-015 D4 su un formato diverso, prima di costruirci sopra.
+
+- Un adattatore `openspec` che legge capability, requisiti, change e decisioni di design (Requisito 22.1), con le
+  relazioni dalle delta (Requisito 22.2), non ancora attivabile dall'applicazione.
+- Un progetto OpenSpec di esempio in `packages/core/test/formats/openspec/`: specifiche, una change in corso, una
+  archiviata con una rinomina.
+- Un elenco delle modifiche che l'interfaccia richiede; se ce ne sono, si aggiornano ADR-015 e l'adattatore
+  architecture-centric prima di andare avanti.
+
+Verifica: prove di lettura sul progetto di esempio; ADR-015 aggiornato, oppure confermato così com'è.
+
+## Tappa 4 - Composizione dei formati · M
+
+Obiettivo: più adattatori nello stesso progetto, uno per categoria (ADR-012 D3–D5; Requisiti 20.2, 20.3, 20.4).
+
+- Categorie, rivendicazione dei file, riconoscimento e avviso di ambiguità, configurazione decisa dal PO.
+- Adattatore architecture-centric per una sola categoria (ADR-013 D3): con le specifiche in un altro formato,
+  `requirements.md`, `requirements/` e `plans/` sono altri documenti markdown.
+- Indice dei percorsi e link tra formati, in entrambe le direzioni.
+- Server: elenco dei file con più radici, formati attivi in `/api/project`; l'aggiornamento automatico (ADR-008)
+  osserva le cartelle di tutti gli adattatori attivi.
+- Client: elenco dei file con più radici e collezioni dichiarate dagli adattatori (Requisito 4).
+
+Verifica: un progetto di esempio con OpenSpec (prototipo della tappa 3) per le specifiche e ADR architecture-centric
+che citano requisiti OpenSpec; un caso ambiguo con il suo avviso; prove end-to-end sul progetto misto.
+
+## Tappa 5 - OpenSpec completo · L
+
+Obiettivo: il Requisito 22 per intero (ADR-014).
+
+- Stato ricavato (Requisito 22.3), viste di capability e change (Requisito 22.4), intestazioni (Requisito 22.1).
+- Rinomine applicate al layout in lettura, senza scriverlo (Requisito 22.5; ADR-014 D4).
+- Testo proposto da un `MODIFIED` nel pannello di dettaglio (Requisito 22.2).
+- Avvisi del Requisito 22.6, con le voci nel protocollo e nei due dizionari.
+- `spec/format-openspec.md`, il documento per gli autori.
+
+Verifica: prove del nucleo per ogni regola e ogni avviso; prove end-to-end su una copia temporanea del progetto di
+esempio (apertura, viste, layout dopo un'archiviazione con rinomina); lettura del progetto OpenSpec reale indicato dal
+PO, in sola lettura.
+
+## Tappa 6 - Chiusura · S
+
+- Requisiti realizzati a 🟢 implementato; ADR-012, ADR-013, ADR-014 e ADR-015 accettati; questioni aperte chiuse o
+  rimandate in modo esplicito.
+- [model.md](../requirements/model.md): tolta la nota "proposto" sui formati.
+- CLAUDE.md e README aggiornati (formati supportati, opzione o configurazione dei formati).
+- Nuova versione del pacchetto, pubblicata come in PLAN-1 (ADR-009).
+
+## Cosa si può fare in parallelo
+
+La tappa 1 lato client (notazione per ruolo) e la tappa 2 nel nucleo toccano pacchetti diversi e possono procedere
+insieme, purché il protocollo della tappa 1 sia fissato prima. La stesura di `format-openspec.md` può partire con la
+tappa 3.
+
+## Rischi principali
+
+- **Un'interfaccia sbagliata.** Ricavata dal solo formato architecture-centric, ne ricalcherebbe le scelte. Lo
+  mitiga la tappa 3, che la prova su OpenSpec prima di costruirci sopra.
+- **Regressioni nello spostamento del codice.** Lo mitigano la tappa 0 e la regola che nelle tappe 1 e 2 i risultati
+  attesi cambiano solo per i campi nuovi.
+- **Prestazioni.** Gli adattatori aggiungono chiamate nei passi generici; l'aggiornamento automatico deve continuare a
+  rileggere solo i file cambiati (ADR-008). Lo verificano le misure della tappa 0.
+- **OpenSpec cambia.** È un progetto giovane, con schemi personalizzabili. L'adattatore legge lo schema predefinito
+  (ADR-014 D8) in modo tollerante, e il progetto di esempio va aggiornato se il formato cambia.
+
+## Regole comuni a ogni tappa
+
+- Test unitari per ogni regola nuova, e almeno un percorso end-to-end per ogni funzione visibile all'utente.
+- `npm run lint`, `npm run typecheck`, `npm test` e `npm run test:e2e` verdi prima di chiudere la tappa.
+- Nelle tappe 1 e 2 ogni cambiamento dei risultati attesi va giustificato dai campi nuovi; ogni altra differenza è
+  una regressione.
+- Se l'implementazione mostra che un requisito o un ADR va cambiato, si cambia prima il documento e poi il codice
+  (CLAUDE.md).
+- I documenti di `spec/` restano conformi al formato architecture-centric: sono anche casi di prova.
