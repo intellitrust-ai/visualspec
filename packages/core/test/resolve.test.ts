@@ -36,6 +36,8 @@ describe('tipi di relazione (format.md, sezione 6.3)', () => {
     ['Superata da', 'sostituito-da', 'Sostituito da', 'sostituito-da'],
     ['Superato in parte da', 'superato-in-parte-da', 'Superato in parte da', 'correlato'],
     ['Priorità', 'priorita', 'Priorità', 'correlato'],
+    ['Citazione', 'attributo-citazione', 'Citazione', 'correlato'],
+    ['contenimento', 'attributo-contenimento', 'contenimento', 'correlato'],
   ])('%s → %s', (name, type, label, role) => {
     expect(relationType(name)).toEqual({ type, label, role });
   });
