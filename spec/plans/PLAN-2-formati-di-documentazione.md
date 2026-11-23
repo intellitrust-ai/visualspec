@@ -67,6 +67,15 @@ di relazione le elenca ancora per nome.
 Verifica: risultati attesi di `spec/` cambiati solo per i campi nuovi; prove end-to-end invariate; prove della
 notazione per ruolo.
 
+Fatto: nel protocollo `ElementRole`, `FormatType` (con `LocalizedText`), `RelationRole` e `Progress`; elementi e
+relazioni hanno ruolo, tipo del formato e intestazione (`core/src/read/roles.ts`), e il filtro per tipo sceglie ruoli.
+Il client disegna, colora, filtra e sceglie le icone per ruolo; `ElementKind` e `FileKind` restano nel protocollo ma
+il client non li usa più. Nei risultati attesi di `spec/` sono comparsi solo `role`, `header`, `formatType` e
+`collections`; le prove end-to-end sono passate senza modifiche. I ruoli senza elementi nel formato
+architecture-centric (`gruppo`, e la relazione `modifica`) hanno già notazione, colori e testi. Il filtro per tipo
+mantiene le tre voci di prima (la voce "Piano" sceglie il ruolo `cambiamento`): le voci per ruolo arrivano con la
+tappa 4.
+
 ## Tappa 2 - Interfaccia, kit e pipeline generica · L
 
 Obiettivo: la struttura di ADR-015, con il formato architecture-centric spostato in un adattatore (ADR-013). Il
