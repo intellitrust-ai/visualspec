@@ -18,7 +18,7 @@ Alcuni passi dipendono da azioni che solo il PO può fare. Nessuna blocca le pri
 | Azione | Serve per | Tappa |
 |---|---|---|
 | ~~Portare a ✅ accettato gli ADR già approvati~~ fatto: ADR-001…010 accettati | Sapere su quali decisioni si costruisce | subito |
-| ~~Creare un tag del fork di archyne e la release con i pacchetti compilati~~ fatto: `intellitrust-1.3.0-alpha.1.2`, con SysML, la correzione del caricamento incorporato e `pan=drag` (ADR-004 D6) | Editor dei diagrammi e `archyne-render` | 7 |
+| ~~Creare un tag del fork di archyne e la release con i pacchetti compilati~~ fatto: `intellitrust-1.5.0-alpha.1.1`, con SysML, la correzione del caricamento incorporato e `pan=drag` (ADR-004 D6) | Editor dei diagrammi e `archyne-render` | 7 |
 | Rendere pubblico il repository, riservare il nome `visualspec` su npm, configurare il segreto `NPM_TOKEN` | Pubblicazione | 8 |
 
 ## Tappa 0 - Scheletro ✅

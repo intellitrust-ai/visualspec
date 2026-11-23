@@ -34,7 +34,7 @@
     "@angular/compiler-cli": "^22.2.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@visualspec/protocol": "0.0.0",
-    "archyne-render": "https://github.com/intellitrust-ai/archyne/releases/download/intellitrust-1.3.0-alpha.1.2/archyne-render-1.3.0-alpha.1.intellitrust.2.tgz",
+    "archyne-render": "https://github.com/intellitrust-ai/archyne/releases/download/intellitrust-1.5.0-alpha.1.1/archyne-render-1.5.0-alpha.1.intellitrust.1.tgz",
     "jsdom": "^30.0.0",
     "mermaid": "12.2.0",
     "postcss": "^8.5.32",
