@@ -102,21 +102,21 @@ interface FormatAdapter {
    * Legge un documento: pura, non lancia eccezioni, produce elementi, riferimenti grezzi e avvisi (ADR-006 D3).
    * Ogni elemento ha già ruolo, tipo del formato e intestazione (Requisito 3.1).
    */
-  read(file: FileClaim, tokens: Token[], kit: ReadKit): DocumentRead;
+  read(file: FileClaim, tokens: Token[], kit: ReadKit): DocumentContent;
   /** Controlli e legami tra documenti dello stesso formato: duplicati, gerarchia, avvisi di assenza. */
-  link(documents: readonly DocumentRead[]): FormatRead;
+  link(documents: readonly DocumentContent[]): FormatContent;
   /**
    * Come si riconoscono i riferimenti in un documento letto, riga per riga: gli identificatori in un testo e la
    * destinazione di un link. La lettura e l'HTML della vista documento usano lo stesso riconoscimento, così ciò che
    * si mostra come riferimento è ciò che è stato letto come tale (ADR-006 D1).
    */
-  references(document: DocumentRead): ReferenceScanner;
+  references(document: DocumentContent): ReferenceScanner;
   /** Gli identificatori di elementi in un testo cercato, anche scritti in forma libera (`adr 4`), per la ricerca. */
   identifiers(text: string): string[];
   /** Il tipo e il ruolo di una relazione, dal nome con cui il formato la scrive. */
   relation(name: string): RelationKind;
   /** Regole di risoluzione proprie: riferimenti a più elementi, elementi superati, relazioni dalle delta. */
-  resolve(read: ProjectRead, out: RelationSink): void;
+  resolve(content: ProjectContent, out: RelationSink): void;
   /** Le viste del formato: identificatori, elementi interni, ordine nell'elenco, vista che contiene un elemento. */
   views(project: ResolvedProject): ViewCatalog;
   /** L'elemento indicato da un percorso e un'ancora, per i link tra formati (ADR-012 D5). */
@@ -126,7 +126,7 @@ interface FormatAdapter {
 }
 ```
 
-I tipi citati (`DetectInput`, `Evidence`, `FileClaim`, `ReadKit`, `FormatRead`, `ReferenceScanner`, `RelationKind`,
+I tipi citati (`DetectInput`, `Evidence`, `FileClaim`, `ReadKit`, `FormatContent`, `ReferenceScanner`, `RelationKind`,
 `RelationSink`, `ViewCatalog`) stanno in `formats/adapter.ts`. `DetectInput` dà i percorsi e, per un percorso, i token
 del suo testo, che il server ha già in memoria: `detect` resta pura, e legge solo i pochi file che le servono.
 
