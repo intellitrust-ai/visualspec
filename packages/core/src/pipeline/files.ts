@@ -7,9 +7,9 @@ import type {
   ViewId,
   Warning,
 } from '@visualspec/protocol';
-import type { Element } from '../read/types';
-import { CITATION, KNOWN_TYPES } from '../resolve/relation-types';
-import type { ResolvedProject } from '../resolve/types';
+import type { Element } from '../model/types';
+import { CITATION, KNOWN_TYPES } from '../formats/architecture-centric/relation-types';
+import type { ResolvedProject } from '../model/types';
 import { COLLECTION_VIEWS, viewIds, viewOf } from './views';
 
 /** Il ruolo degli elementi dei file riconosciuti, per la loro icona (ADR-012 D2). */
@@ -40,7 +40,7 @@ export function fileList(
   project: ResolvedProject,
   layout: { warnings: Warning[]; orphans: number } = { warnings: [], orphans: 0 },
 ): FilesResponse {
-  const documents = new Map(project.read.documents.map((d) => [d.path, d]));
+  const documents = new Map(project.content.documents.map((d) => [d.path, d]));
   const warningsOf = new Map<string, FileEntry['warnings']>();
   for (const w of project.warnings) {
     const list = warningsOf.get(w.path) ?? [];
@@ -59,7 +59,7 @@ export function fileList(
   });
 
   const files: FileEntry[] = [];
-  for (const f of project.read.files) {
+  for (const f of project.content.files) {
     if (f.kind === 'layout') continue;
     const doc = documents.get(f.path);
     const file: FileEntry = { path: f.path, kind: f.kind, warnings: warningsOf.get(f.path) ?? [] };

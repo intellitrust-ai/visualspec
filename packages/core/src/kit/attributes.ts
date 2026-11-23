@@ -1,53 +1,10 @@
-import type { Token } from 'markdown-it';
+// Il kit di lettura: il blocco di attributi di un elemento e le citazioni nel suo testo (format.md, sezioni 2.2 e
+// 6.2). Quali testi sono riferimenti lo decide il formato, con il suo `LineScanner`.
+
 import { readTag } from '../html';
-import { createMarkdown, normalizeText } from '../markdown';
-import { inlineReferences, type RefContext } from './references';
-import { plainText } from './text';
-import type { Attribute, RawReference } from './types';
-
-const md = createMarkdown();
-
-export interface Heading {
-  /** Livello effettivo, dopo eventuali correzioni (un titolo di livello 1 in più conta come livello 2). */
-  level: number;
-  /** Riga da 0. */
-  line: number;
-  /** Indice del token `heading_open`. */
-  index: number;
-  text: string;
-}
-
-export interface Parsed {
-  tokens: Token[];
-  lines: string[];
-  /** Titoli del documento, esclusi quelli dentro elenchi, citazioni e codice. */
-  headings: Heading[];
-  lineCount: number;
-}
-
-/** `env` passa a markdown-it lo stato della lettura, come i tag HTML aperti prima di un estratto (`HTML_ENV`). */
-export function parseDocument(text: string, env: Record<string, unknown> = {}): Parsed {
-  const normalized = normalizeText(text);
-  const tokens = md.parse(normalized, env);
-  const lines = normalized.split('\n');
-  // Gli `inline` delle celle di tabella non hanno righe di origine: prendono quella della riga della tabella.
-  let rowMap: [number, number] | null = null;
-  for (const t of tokens) {
-    if (t.type === 'tr_open') rowMap = t.map;
-    else if (t.type === 'inline' && !t.map && rowMap) t.map = [rowMap[0], rowMap[1]];
-  }
-  const headings: Heading[] = [];
-  tokens.forEach((t, index) => {
-    if (t.type !== 'heading_open' || t.level !== 0 || !t.map) return;
-    headings.push({
-      level: Number(t.tag.slice(1)),
-      line: t.map[0],
-      index,
-      text: plainText(tokens[index + 1]),
-    });
-  });
-  return { tokens, lines, headings, lineCount: lines.length };
-}
+import type { Attribute, RawReference } from '../model/types';
+import { inlineReferences, type LineScanner } from './inline';
+import type { Heading, Parsed } from './parse';
 
 const ATTRIBUTE = /^\s{0,3}[-*+]\s+\*\*([^*]+?)\*\*\s*(.*)$/;
 
@@ -62,7 +19,7 @@ export interface AttributeBlock {
  * `- **Nome:** valore`; le righe rientrate di almeno due spazi lo continuano. Il blocco finisce alla prima riga che non
  * è né un attributo né una continuazione.
  */
-export function attributeBlock(p: Parsed, heading: Heading, ctx: RefContext): AttributeBlock {
+export function attributeBlock(p: Parsed, heading: Heading, scan: LineScanner): AttributeBlock {
   const block: AttributeBlock = { attributes: [], lines: new Set() };
   if (heading.index < 0) return block; // elemento senza titolo
   const list = p.tokens[heading.index + 3];
@@ -100,7 +57,7 @@ export function attributeBlock(p: Parsed, heading: Heading, ctx: RefContext): At
       const x = p.tokens[j]!;
       if (x.type === 'list_item_close' && x.level === t.level) break;
       if (x.type === 'inline') {
-        references.push(...inlineReferences(x, ctx).filter((r) => lineSet.has(r.line)));
+        references.push(...inlineReferences(x, scan).filter((r) => lineSet.has(r.line)));
         // I commenti HTML non si vedono (ADR-006 D6): non fanno parte del valore.
         for (const c of x.children ?? []) {
           if (c.type === 'html_inline' && readTag(c.content)?.kind === 'comment') {
@@ -133,7 +90,7 @@ export function citations(
   p: Parsed,
   from: number,
   to: number,
-  ctx: RefContext,
+  scan: LineScanner,
   skip: Set<number> = new Set(),
 ): RawReference[] {
   const refs: RawReference[] = [];
@@ -141,22 +98,9 @@ export function citations(
     const t = p.tokens[i]!;
     if (t.type !== 'inline' || !t.map || t.map[0] < from || t.map[0] >= to) continue;
     if (p.tokens[i - 1]?.type === 'heading_open') continue;
-    for (const r of inlineReferences(t, ctx)) {
+    for (const r of inlineReferences(t, scan)) {
       if (!skip.has(r.line - 1)) refs.push({ ...r, subtree: false });
     }
   }
   return refs;
-}
-
-/** Testo delle righe `[from, to)` (da 0). */
-export const linesText = (p: Parsed, from: number, to: number) =>
-  p.lines.slice(from, to).join('\n').trim();
-
-/** Riga (da 0) in cui finisce l'elemento aperto da `headings[i]`: il titolo successivo di livello pari o superiore. */
-export function endOf(p: Parsed, headings: Heading[], i: number): number {
-  const h = headings[i]!;
-  for (let k = i + 1; k < headings.length; k++) {
-    if (headings[k]!.level <= h.level) return headings[k]!.line;
-  }
-  return p.lineCount;
 }

@@ -1,15 +1,16 @@
-import type { RefContext } from './references';
-import { attributeBlock, citations, type Heading, type Parsed } from './structure';
+import { attributeBlock, citations } from '../../kit/attributes';
+import type { Heading, Parsed } from '../../kit/parse';
+import { plainValue } from '../../kit/text';
+import { scannerOf, type RefContext } from './references';
 import {
   isDateAttr,
   isPriorityAttr,
   isStatusAttr,
-  plainValue,
   recognizeDate,
   recognizePriority,
   recognizeStatus,
 } from './text';
-import type { Attribute, Priority, RawReference, Status, Warning } from './types';
+import type { Attribute, Priority, RawReference, Status, Warning } from '../../model/types';
 
 /** Attributi, stato, priorità, data e citazioni di un elemento che inizia con `heading` e finisce a `end`. */
 export interface Body {
@@ -30,12 +31,13 @@ export function readBody(
   warnings: Warning[],
   options: { priority: boolean; exclude?: [number, number][] } = { priority: false },
 ): Body {
-  const block = attributeBlock(p, heading, ctx);
+  const scan = scannerOf(ctx);
+  const block = attributeBlock(p, heading, scan);
   const skip = new Set(block.lines);
   for (const [a, b] of options.exclude ?? []) for (let l = a; l < b; l++) skip.add(l);
   const body: Body = {
     attributes: block.attributes,
-    references: citations(p, heading.line, end, ctx, skip),
+    references: citations(p, heading.line, end, scan, skip),
   };
   for (const a of block.attributes) {
     const value = plainValue(a.value);

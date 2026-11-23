@@ -1,6 +1,6 @@
 import type { ViewOptions } from '@visualspec/protocol';
-import { projectView } from '../project/views';
-import type { ResolvedProject } from '../resolve/types';
+import { projectView } from '../pipeline/views';
+import type { ResolvedProject } from '../model/types';
 import { pruneView, type LayoutFile } from './layout-file';
 
 /** Una voce orfana del layout. */

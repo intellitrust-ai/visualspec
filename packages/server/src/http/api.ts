@@ -338,7 +338,7 @@ function projectInfo(project: Project | undefined): ProjectInfo {
     folder: project.folder,
     name: project.name,
     ...(project.subfolder ? { subfolder: project.subfolder } : {}),
-    specRoot: project.resolved.read.specRoot,
+    specRoot: project.resolved.content.specRoot,
   };
 }
 

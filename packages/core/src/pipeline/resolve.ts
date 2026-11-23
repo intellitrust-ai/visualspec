@@ -1,15 +1,24 @@
-import { allWarnings } from '../read/project';
-import type { Element, ProjectRead, RawReference, Warning } from '../read/types';
-import { isDateAttr, isPriorityAttr, isStatusAttr } from '../read/text';
-import { CITATION_KIND, relationType, type RelationKind } from './relation-types';
-import type { Relation, RelationSource, ResolvedProject, UnresolvedReference } from './types';
+import { allWarnings } from './read';
+import type { Element, ProjectContent, RawReference, Warning } from '../model/types';
+import { isDateAttr, isPriorityAttr, isStatusAttr } from '../formats/architecture-centric/text';
+import {
+  CITATION_KIND,
+  relationType,
+  type RelationKind,
+} from '../formats/architecture-centric/relation-types';
+import type {
+  Relation,
+  RelationSource,
+  ResolvedProject,
+  UnresolvedReference,
+} from '../model/types';
 
 /**
  * Risolve il progetto letto (model.md, sezione 4; ADR-006 D3): collega ogni riferimento all'elemento che indica e
  * ne ricava le relazioni, con il loro tipo. Riparte ogni volta dall'insieme dei documenti letti.
  */
-export function resolveProject(read: ProjectRead): ResolvedProject {
-  const elements = read.elements;
+export function resolveProject(content: ProjectContent): ResolvedProject {
+  const elements = content.elements;
   const children = childrenOf(elements);
   const relations = new Map<string, Relation>();
   const unresolved: UnresolvedReference[] = [];
@@ -73,7 +82,7 @@ export function resolveProject(read: ProjectRead): ResolvedProject {
   const outgoing = groupBy(list, (r) => r.from);
   const incoming = groupBy(list, (r) => r.to);
   return {
-    read,
+    content,
     elements,
     relations: list,
     outgoing,
@@ -81,7 +90,7 @@ export function resolveProject(read: ProjectRead): ResolvedProject {
     unresolved,
     children,
     superseded: superseded(elements, list),
-    warnings: [...allWarnings(read), ...warnings],
+    warnings: [...allWarnings(content), ...warnings],
   };
 }
 

@@ -108,7 +108,7 @@ describe('progetto', () => {
       chmodSync(join(root, 'spec/adr/ADR-001-x.md'), 0o000);
       const p = await Project.open(root);
       expect([...p.resolved.elements.keys()]).toEqual(['Req-1']);
-      const doc = p.resolved.read.documents.find((d) => d.path === 'spec/adr/ADR-001-x.md')!;
+      const doc = p.resolved.content.documents.find((d) => d.path === 'spec/adr/ADR-001-x.md')!;
       expect(doc.warnings).toEqual([
         {
           kind: 'file-non-leggibile',

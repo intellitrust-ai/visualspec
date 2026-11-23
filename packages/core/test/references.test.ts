@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createMarkdown, linkTarget } from '../src';
-import { inlineReferences, type RefContext } from '../src/read/references';
+import { scannerOf, type RefContext } from '../src/formats/architecture-centric/references';
+import { inlineReferences as scanInline } from '../src/kit/inline';
+import type { Token } from 'markdown-it';
+
+/** I riferimenti di un token inline secondo il formato architecture-centric, nel contesto `ctx`. */
+const inlineReferences = (inline: Token, ctx: RefContext) => scanInline(inline, scannerOf(ctx));
 
 const md = createMarkdown();
 const inAdr: RefContext = { fileKind: 'adr-file', adr: 34 };

@@ -1,8 +1,12 @@
 import type { View, ViewId, ViewLink, ViewNode, ViewOptions } from '@visualspec/protocol';
-import { reqId } from '../read/ids';
-import type { DiscoveredFile, Element } from '../read/types';
-import { CITATION, CONTAINMENT, CONTAINMENT_KIND } from '../resolve/relation-types';
-import type { Relation, ResolvedProject } from '../resolve/types';
+import { reqId } from '../formats/architecture-centric/ids';
+import type { DiscoveredFile, Element } from '../model/types';
+import {
+  CITATION,
+  CONTAINMENT,
+  CONTAINMENT_KIND,
+} from '../formats/architecture-centric/relation-types';
+import type { Relation, ResolvedProject } from '../model/types';
 
 /**
  * Le viste che riuniscono gli elementi di tutti i file, nell'ordine in cima all'elenco dei file (Requisito 4):
@@ -24,7 +28,7 @@ export function viewIds(project: ResolvedProject): ViewId[] {
     const kind = COLLECTED[v];
     return !kind || els.some((e) => e.kind === kind);
   });
-  for (const f of project.read.files) {
+  for (const f of project.content.files) {
     const view = requirementFileView(project, f.path);
     if (view) ids.push(view);
   }
@@ -59,7 +63,7 @@ function requirementFileView(project: ResolvedProject, path: string): ViewId | u
 const filesByPath = new WeakMap<DiscoveredFile[], Map<string, DiscoveredFile>>();
 
 function fileOf(project: ResolvedProject, path: string): DiscoveredFile | undefined {
-  const files = project.read.files;
+  const files = project.content.files;
   let byPath = filesByPath.get(files);
   if (!byPath) filesByPath.set(files, (byPath = new Map(files.map((f) => [f.path, f]))));
   return byPath.get(path);

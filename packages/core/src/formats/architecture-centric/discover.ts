@@ -1,5 +1,5 @@
 import { parseNumber } from './ids';
-import type { DiscoveredFile } from './types';
+import type { DiscoveredFile } from '../../model/types';
 
 /**
  * Riconosce i file del progetto (format.md, sezione 1; Requisito 8.1). Riceve tutti i percorsi del progetto, relativi

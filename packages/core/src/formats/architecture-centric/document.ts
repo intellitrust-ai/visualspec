@@ -1,14 +1,14 @@
 import { readAdrFile, readDecisionsFile } from './adr';
 import { readPlanFile } from './plans';
 import { readRequirementFile, readRequirementsFile } from './requirements';
-import { parseDocument } from './structure';
-import type { DiscoveredFile, DocumentRead, Warning } from './types';
+import { parseDocument } from '../../kit/parse';
+import type { DiscoveredFile, DocumentContent, Warning } from '../../model/types';
 
 /**
  * Legge un documento (ADR-006 D3): funzione pura, che non vede gli altri documenti e non lancia eccezioni. Ogni
  * anomalia diventa un avviso con il percorso e la riga (Requisito 14).
  */
-export function readDocument(file: DiscoveredFile, text: string): DocumentRead {
+export function readDocument(file: DiscoveredFile, text: string): DocumentContent {
   const warnings: Warning[] = [];
   const base = { path: file.path, kind: file.kind, warnings };
   try {

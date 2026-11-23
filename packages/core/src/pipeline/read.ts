@@ -1,7 +1,13 @@
-import { discoverFiles, readingOrder } from './discover';
-import { readDocument } from './document';
-import { isPrefix } from './ids';
-import type { DocumentRead, Element, ProjectRead, RequirementElement, Warning } from './types';
+import { discoverFiles, readingOrder } from '../formats/architecture-centric/discover';
+import { readDocument } from '../formats/architecture-centric/document';
+import { isPrefix } from '../formats/architecture-centric/ids';
+import type {
+  DocumentContent,
+  Element,
+  ProjectContent,
+  RequirementElement,
+  Warning,
+} from '../model/types';
 
 export interface ProjectFile {
   /** Percorso relativo alla cartella del progetto, con `/`. */
@@ -31,10 +37,10 @@ export const READ_KINDS: ReadonlySet<string> = new Set([
  * Legge il progetto: riconosce i file, legge ogni documento, toglie i duplicati tra documenti (vale il primo
  * nell'ordine dei Requisiti 21.3, 21.4 e 21.7) e ricava la gerarchia dei requisiti (format.md, sezione 3.4).
  */
-export function readProject(input: ProjectFile[]): ProjectRead {
+export function readProject(input: ProjectFile[]): ProjectContent {
   const { specRoot, files } = discoverFiles(input.map((f) => f.path));
   const inputs = new Map(input.map((f) => [f.path, f]));
-  const documents: DocumentRead[] = [];
+  const documents: DocumentContent[] = [];
   for (const f of files) {
     if (!READ_KINDS.has(f.kind)) continue;
     const file = inputs.get(f.path);
@@ -139,7 +145,7 @@ function assignParents(elements: Map<string, Element>) {
 }
 
 /** Tutti gli avvisi del progetto: quelli dei documenti e quelli della lettura del progetto. */
-export const allWarnings = (p: ProjectRead): Warning[] => [
+export const allWarnings = (p: ProjectContent): Warning[] => [
   ...p.documents.flatMap((d) => d.warnings),
   ...p.warnings,
 ];

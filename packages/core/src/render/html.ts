@@ -3,8 +3,8 @@ import type { Token } from 'markdown-it';
 import { isDiagramFence } from '../diagrams';
 import { HTML_ENV, blockTokenHtml, inlineHtml, type HtmlEnv } from '../html';
 import { createMarkdown } from '../markdown';
-import { identifierMatches, inlineRuns, linkTarget, type RefContext } from '../read/references';
-import { parseDocument } from '../read/structure';
+import { inlineRuns, type LineScanner } from '../kit/inline';
+import { parseDocument } from '../kit/parse';
 
 /**
  * Rendering HTML dei documenti (ADR-006 D1 e D2). Si parte dai token della lettura (`parseDocument`, la stessa
@@ -44,8 +44,8 @@ md.renderer.rules.html_block = (tokens, idx) => {
 export interface RenderOptions {
   /** Percorso del file, relativo alla cartella del progetto: serve a risolvere i link relativi. */
   path: string;
-  /** Contesto dei riferimenti alla riga indicata (da 0, nel testo che si rende). */
-  ctxAt: (line: number) => RefContext;
+  /** Il riconoscimento dei riferimenti del formato alla riga indicata (da 0, nel testo che si rende). */
+  scanAt: (line: number) => LineScanner;
   /** L'elemento esiste: altrimenti il riferimento è marcato come non risolto (Requisito 9.3). */
   exists: (id: string) => boolean;
   /** I file del progetto: un link verso uno di essi porta alla sua vista documento. */
@@ -89,7 +89,7 @@ export function renderMarkdown(
     }
     // I titoli non contengono riferimenti, come nella lettura: il titolo di un elemento ne contiene l'identificatore.
     if (t.type === 'inline' && tokens[i - 1]?.type !== 'heading_open') {
-      markInline(t, options.ctxAt(line ?? 0), options);
+      markInline(t, options.scanAt(line ?? 0), options);
     }
   });
   const env = { [DIAGRAM]: offset };
@@ -97,9 +97,9 @@ export function renderMarkdown(
 }
 
 /** L'HTML di un testo su una riga, come il valore di un attributo, con i riferimenti marcati. */
-export function renderInline(text: string, ctx: RefContext, options: RenderOptions): string {
+export function renderInline(text: string, scan: LineScanner, options: RenderOptions): string {
   const tokens = md.parseInline(text, {});
-  for (const t of tokens) markInline(t, ctx, options);
+  for (const t of tokens) markInline(t, scan, options);
   return md.renderer.render(tokens, md.options, {});
 }
 
@@ -109,16 +109,16 @@ export function renderInline(text: string, ctx: RefContext, options: RenderOptio
  * marca è ciò che la lettura ha registrato: `ADR-004` a fine riga seguito da `D3`, o `ADR-004 **D3**`, è un unico
  * riferimento. Un riferimento che attraversa la formattazione o un a capo diventa più link con la stessa destinazione.
  */
-function markInline(inline: Token, ctx: RefContext, options: RenderOptions) {
+function markInline(inline: Token, scan: LineScanner, options: RenderOptions) {
   const children = inline.children ?? [];
   const { runs, links } = inlineRuns(inline);
-  for (const l of links) decorateLink(children[l.child]!, ctx, options);
+  for (const l of links) decorateLink(children[l.child]!, scan, options);
 
   // Per ogni figlio di un tratto, i riferimenti che lo coprono (posizioni relative al figlio).
   const covered = new Map<number, { from: number; to: number; target: string; match: number }[]>();
   let match = 0;
   for (const r of runs) {
-    for (const m of identifierMatches(r.text, ctx)) {
+    for (const m of scan.identifiers(r.text)) {
       match++;
       for (const p of r.pieces) {
         const from = Math.max(m.index, p.at);
@@ -213,9 +213,9 @@ function markReference(t: Token, id: string, options: RenderOptions) {
 }
 
 /** Un link: riferimento a un elemento, link a un altro file del progetto, oppure link esterno. */
-function decorateLink(t: Token, ctx: RefContext, options: RenderOptions) {
+function decorateLink(t: Token, scan: LineScanner, options: RenderOptions) {
   const href = String(t.attrGet('href') ?? '');
-  const target = linkTarget(href, ctx);
+  const target = scan.link(href);
   if (target) return markReference(t, target, options);
   if (/^https?:\/\//i.test(href)) {
     t.attrSet('target', '_blank');

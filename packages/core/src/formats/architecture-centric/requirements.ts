@@ -2,9 +2,9 @@ import { isPrefix, parseNumber, reqId } from './ids';
 import { readBody, type Body } from './elements';
 import { presentation } from './roles';
 import type { RefContext } from './references';
-import { endOf, linesText, type Heading, type Parsed } from './structure';
+import { endOf, linesText, type Heading, type Parsed } from '../../kit/parse';
 import { requirementTitle } from './text';
-import type { RequirementElement, Warning } from './types';
+import type { RequirementElement, Warning } from '../../model/types';
 
 /** `requirements.md`: un titolo di livello 1, un preambolo e un requisito per titolo di livello 2 (format.md, 3.1). */
 export function readRequirementsFile(p: Parsed, path: string, warnings: Warning[]) {

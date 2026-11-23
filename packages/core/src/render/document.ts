@@ -1,11 +1,11 @@
 import type { DetailAttribute, DiagramBlock, DocumentResponse } from '@visualspec/protocol';
 import { isDiagramFence } from '../diagrams';
 import { HTML_ENV, type HtmlEnv } from '../html';
-import type { RefContext } from '../read/references';
-import { attributeBlock, parseDocument } from '../read/structure';
-import { READ_KINDS } from '../read/project';
-import type { DiscoveredFile, DocumentRead, Element } from '../read/types';
-import type { ResolvedProject } from '../resolve/types';
+import { scannerOf, type RefContext } from '../formats/architecture-centric/references';
+import { attributeBlock } from '../kit/attributes';
+import { parseDocument } from '../kit/parse';
+import type { DiscoveredFile, DocumentContent, Element, ResolvedProject } from '../model/types';
+import { READ_KINDS } from '../pipeline/read';
 import { renderInline, renderMarkdown, type RenderOptions } from './html';
 
 /**
@@ -41,7 +41,7 @@ export function renderElement(
   const heading = p.headings.find((h) => h.line === e.lineStart);
   let start = e.lineStart;
   if (heading) {
-    const block = attributeBlock(p, heading, options.ctxAt(heading.line));
+    const block = attributeBlock(p, heading, options.scanAt(heading.line));
     start = Math.max(heading.line, ...block.lines) + 1;
   }
   const lines = p.lines.slice(start, e.lineEnd);
@@ -51,14 +51,14 @@ export function renderElement(
   const diagramOffset = p.tokens.filter((t) => isDiagramFence(t) && t.map![0] < start).length;
   const body = renderMarkdown(lines.join('\n'), {
     ...options,
-    ctxAt: (line) => options.ctxAt(line + start),
+    scanAt: (line) => options.scanAt(line + start),
     diagramOffset,
     outsideTags: openHtmlTags(p.lines.slice(0, start).join('\n')),
   });
   const attributes = e.attributes.map((a) => ({
     name: a.name,
     value: a.value,
-    html: renderInline(a.value, options.ctxAt(a.line - 1), options),
+    html: renderInline(a.value, options.scanAt(a.line - 1), options),
   }));
   return { ...body, attributes };
 }
@@ -93,7 +93,7 @@ function unwrapListItem(lines: string[]) {
 interface RenderIndex {
   files: Map<string, DiscoveredFile>;
   paths: ReadonlySet<string>;
-  documents: Map<string, DocumentRead>;
+  documents: Map<string, DocumentContent>;
 }
 
 const indexes = new WeakMap<ResolvedProject, RenderIndex>();
@@ -101,11 +101,11 @@ const indexes = new WeakMap<ResolvedProject, RenderIndex>();
 function indexOf(project: ResolvedProject): RenderIndex {
   let index = indexes.get(project);
   if (!index) {
-    const files = new Map(project.read.files.map((f) => [f.path, f]));
+    const files = new Map(project.content.files.map((f) => [f.path, f]));
     index = {
       files,
       paths: new Set(files.keys()),
-      documents: new Map(project.read.documents.map((d) => [d.path, d])),
+      documents: new Map(project.content.documents.map((d) => [d.path, d])),
     };
     indexes.set(project, index);
   }
@@ -127,7 +127,7 @@ function renderOptions(project: ResolvedProject, path: string): RenderOptions | 
   };
   return {
     path,
-    ctxAt,
+    scanAt: (line) => scannerOf(ctxAt(line)),
     exists: (id) => project.elements.has(id),
     files: index.paths,
   };

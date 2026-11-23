@@ -4,9 +4,10 @@ import { readBody } from './elements';
 import { presentation } from './roles';
 import type { RefContext } from './references';
 import { levelOneExtrasAsTwo } from './requirements';
-import { endOf, linesText, type Heading, type Parsed } from './structure';
-import { adrTitle, decisionTitle, plainText, sectionType } from './text';
-import type { AdrElement, DecisionElement, Section, Warning } from './types';
+import { endOf, linesText, type Heading, type Parsed } from '../../kit/parse';
+import { plainText } from '../../kit/text';
+import { adrTitle, decisionTitle, sectionType } from './text';
+import type { AdrElement, DecisionElement, Section, Warning } from '../../model/types';
 
 type Read = { elements: (AdrElement | DecisionElement)[] };
 

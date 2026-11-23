@@ -115,7 +115,7 @@ export class Project {
     const read = await mapLimited(listed, READ_CONCURRENCY, readListed);
     const files = new Map(read.map((f) => [f.path, f]));
     const resolved = resolveProject(readProject(read));
-    const layout = await readLayout(listed, resolved.read.specRoot);
+    const layout = await readLayout(listed, resolved.content.specRoot);
     const place = await projectName(path);
     return new Project(path, files, resolved, layout.file, place, layout.unreadable);
   }
@@ -156,7 +156,7 @@ export class Project {
       if (!isLayout(path) && !next.has(path)) documents.add(path);
 
     const resolved = documents.size ? resolveProject(readProject(read)) : this.resolvedProject;
-    const layout = await this.readChangedLayout(listed, resolved.read.specRoot, changed);
+    const layout = await this.readChangedLayout(listed, resolved.content.specRoot, changed);
 
     // Da qui in poi nessuna attesa: le richieste vedono il progetto vecchio o quello nuovo, mai uno a metà.
     this.files = next;
@@ -242,7 +242,7 @@ export class Project {
   private async readDiagramFile(path: string, block: number | undefined): Promise<string> {
     const known =
       block === undefined
-        ? this.resolvedProject.read.files.some((f) => f.path === path && f.kind === 'diagram')
+        ? this.resolvedProject.content.files.some((f) => f.path === path && f.kind === 'diagram')
         : this.files.get(path)?.text !== undefined;
     if (!known) throw new DiagramNotFound(path);
     const bytes = await readFile(await safePath(this.folder, path));
@@ -259,7 +259,7 @@ export class Project {
    * cartella non nascosta; le cartelle mancanti si creano. Il file non deve esistere.
    */
   async createDiagram(path: string): Promise<DiagramSource> {
-    const specRoot = this.resolvedProject.read.specRoot;
+    const specRoot = this.resolvedProject.content.specRoot;
     const parts = path.split('/');
     const valid =
       isDiagramFile(path) &&

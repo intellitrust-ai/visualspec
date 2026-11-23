@@ -105,7 +105,7 @@ describe('documento in HTML (Requisito 4.3; ADR-006 D1 e D2)', () => {
       },
     ];
     const p = resolveProject(readProject(files));
-    const read = p.read.documents.flatMap((d) =>
+    const read = p.content.documents.flatMap((d) =>
       d.elements.flatMap((e) => e.references.map((r) => r.target)),
     );
     expect(read).toEqual(['ADR-004/D3', 'ADR-004/D2', 'ADR-004/D1', 'Req-1', 'Req-2']);
@@ -199,7 +199,7 @@ describe('i documenti di spec/', () => {
   const resolved = resolveProject(readProject(spec));
 
   it('ogni riferimento letto è cliccabile nella vista documento (ADR-006 D1)', () => {
-    for (const d of resolved.read.documents) {
+    for (const d of resolved.content.documents) {
       const read = new Set(
         d.elements.flatMap((e) => [
           ...e.references.map((r) => r.target),

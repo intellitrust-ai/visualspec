@@ -1,33 +1,5 @@
-import type { Token } from 'markdown-it';
-import { isLineBreakTag, withoutTags } from '../html';
-import type { Priority, SectionType, Status } from './types';
-
-/** Testo semplice di un token inline: testo e codice, senza formattazione. */
-export function plainText(inline: Token | undefined): string {
-  if (!inline?.children) return inline?.content ?? '';
-  let out = '';
-  for (const c of inline.children) {
-    if (c.type === 'text' || c.type === 'code_inline') out += c.content;
-    else if (c.type === 'softbreak' || c.type === 'hardbreak') out += ' ';
-    else if (c.type === 'html_inline' && isLineBreakTag(c.content)) out += ' ';
-  }
-  return out.replace(/\s+/g, ' ').trim();
-}
-
-const LEADING_MARKERS = /^[\s\p{Extended_Pictographic}️‍]+/u;
-const SEPARATOR = /^[^\p{L}\p{N}]*?[-–—.:]/u;
-
-/**
- * Il titolo che segue il numero in un titolo di elemento: toglie emoji e marcatori, il separatore (format.md,
- * sezione 2.3) e un eventuale punto finale.
- */
-export function titleAfterNumber(rest: string): string {
-  let t = rest;
-  const sep = SEPARATOR.exec(t);
-  if (sep) t = t.slice(sep[0].length);
-  t = t.replace(LEADING_MARKERS, '').trim();
-  return t.replace(/\.$/, '').trim();
-}
+import { titleAfterNumber } from '../../kit/text';
+import type { Priority, SectionType, Status } from '../../model/types';
 
 const REQ_TITLE = /^(?:requisito|requirement)\s+(\d+(?:\.\d+)*)(?![\d.]*\d)(.*)$/iu;
 const ADR_TITLE = /^ADR[-\s](\d+)(?!\d)(.*)$/iu;
@@ -65,9 +37,6 @@ export function sectionType(title: string): SectionType {
   if (/^addendum/iu.test(t)) return 'addendum';
   return 'altra';
 }
-
-/** Testo di un valore senza formattazione markdown e senza i tag HTML ammessi (ADR-006 D6). */
-export const plainValue = (v: string) => withoutTags(v).replace(/[*_`]/g, '').trim();
 
 const STATUS_WORDS: [RegExp, Status][] = [
   [/\b(?:proposto|proposta|proposed|bozza|draft)\b/iu, 'proposto'],

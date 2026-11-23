@@ -1,4 +1,5 @@
-// Il "documento letto" (model.md, sezioni 2-4; ADR-006 D3): elementi, attributi, riferimenti grezzi e avvisi.
+// Il modello (ADR-015 D3; model.md, sezioni 2-4): il contenuto di un documento e del progetto (elementi, attributi,
+// riferimenti grezzi e avvisi), le relazioni e il progetto risolto.
 // Convenzione sulle righe: `line` è da 1 (come la mostra un editor), `lineStart`/`lineEnd` sono da 0 con la fine
 // esclusa (come la `map` di markdown-it).
 
@@ -7,6 +8,7 @@ import type {
   FileKind,
   FormatType,
   Priority,
+  RelationRole,
   Status,
   Warning,
 } from '@visualspec/protocol';
@@ -109,7 +111,7 @@ export interface PlanElement extends ElementBase {
 
 export type Element = RequirementElement | AdrElement | DecisionElement | PlanElement;
 
-export interface DocumentRead {
+export interface DocumentContent {
   path: string;
   kind: FileKind;
   /** Titolo del documento, per i file che ne hanno uno proprio (`requirements.md`, `decisions.md`). */
@@ -118,12 +120,67 @@ export interface DocumentRead {
   warnings: Warning[];
 }
 
-export interface ProjectRead {
+export interface ProjectContent {
   /** Cartella delle specifiche, relativa al progetto: `spec` oppure `''` (format.md, sezione 1). */
   specRoot: string;
   files: DiscoveredFile[];
-  documents: DocumentRead[];
+  documents: DocumentContent[];
   /** Elementi del progetto senza duplicati: per ogni identificatore vale il primo trovato (Requisiti 21.3, 21.4, 21.7). */
   elements: Map<string, Element>;
+  warnings: Warning[];
+}
+
+/** Il punto di un documento da cui nasce una relazione (model.md, sezione 4). */
+export interface RelationSource {
+  path: string;
+  line: number;
+  form: 'link' | 'text';
+  /** Nome dell'attributo di relazione, così come è scritto; assente per le citazioni. */
+  attribute?: string;
+  /** Per le relazioni nate da `Req-N.*`: l'identificatore di `Req-N` (format.md, sezione 6.3). */
+  subtree?: string;
+}
+
+/**
+ * Un legame orientato tra due elementi, ricavato da uno o più riferimenti risolti con la stessa origine, la stessa
+ * destinazione e lo stesso tipo (model.md, sezione 4).
+ */
+export interface Relation {
+  from: string;
+  to: string;
+  /** Tipo normalizzato, senza spazi (model.md, sezione 5): `correlato`, `deriva-da`, ..., `citazione`. */
+  type: string;
+  /** Nome da mostrare: il nome italiano per i tipi noti, il nome dell'attributo per gli altri. */
+  label: string;
+  /** Ruolo (ADR-012 D2): il tipo noto omonimo, `citazione`, oppure `correlato` per i nomi non riconosciuti. */
+  role: RelationRole;
+  sources: RelationSource[];
+}
+
+/** Un riferimento la cui destinazione non esiste (Requisito 9.3). */
+export interface UnresolvedReference {
+  /** Elemento che contiene il riferimento. */
+  from: string;
+  /** Destinazione scritta, normalizzata; `Req-N.*` per un sottoalbero. */
+  target: string;
+  path: string;
+  line: number;
+  attribute?: string;
+}
+
+/** Il progetto risolto: gli elementi letti, le relazioni tra loro e i riferimenti non risolti. */
+export interface ResolvedProject {
+  content: ProjectContent;
+  elements: Map<string, Element>;
+  relations: Relation[];
+  /** Relazioni per elemento di origine e per elemento di destinazione. */
+  outgoing: Map<string, Relation[]>;
+  incoming: Map<string, Relation[]>;
+  unresolved: UnresolvedReference[];
+  /** Figli diretti di ogni requisito (format.md, sezione 3.4). */
+  children: Map<string, string[]>;
+  /** ADR superati, per stato o per una relazione di sostituzione (model.md, sezione 3). */
+  superseded: Set<string>;
+  /** Tutti gli avvisi: quelli della lettura e quelli della risoluzione. */
   warnings: Warning[];
 }

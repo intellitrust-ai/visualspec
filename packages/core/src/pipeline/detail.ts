@@ -1,6 +1,6 @@
 import type { DetailRelation, ElementDetail } from '@visualspec/protocol';
 import { renderElement } from '../render/document';
-import type { Relation, ResolvedProject } from '../resolve/types';
+import type { Relation, ResolvedProject } from '../model/types';
 import { viewOf } from './views';
 
 /**

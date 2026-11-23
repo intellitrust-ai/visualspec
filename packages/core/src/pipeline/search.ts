@@ -1,7 +1,7 @@
 import type { SearchResult } from '@visualspec/protocol';
-import { identifiersIn } from '../read/references';
-import type { Element } from '../read/types';
-import type { ResolvedProject } from '../resolve/types';
+import { identifiersIn } from '../formats/architecture-centric/references';
+import type { Element } from '../model/types';
+import type { ResolvedProject } from '../model/types';
 import { viewOf } from './views';
 
 const fold = (s: string) =>

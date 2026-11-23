@@ -18,13 +18,13 @@ function render(body: string) {
   ];
   const project = resolveProject(readProject(files));
   const html = renderDocument(project, files[0]!.path, files[0]!.text!)!.html;
-  const element = project.read.documents[0]!.elements[0]!;
+  const element = project.content.documents[0]!.elements[0]!;
   return {
     html,
     references: element.references.map((r) => r.target),
     lines: element.references.map((r) => `${r.target}@${r.line}`),
     element,
-    warnings: allWarnings(project.read),
+    warnings: allWarnings(project.content),
   };
 }
 
@@ -217,7 +217,7 @@ describe('HTML nei documenti (ADR-006 D6; format.md, sezione 2.1)', () => {
       },
     ];
     const project = resolveProject(readProject(files));
-    const [a, b] = project.read.documents[0]!.elements as unknown as [
+    const [a, b] = project.content.documents[0]!.elements as unknown as [
       { attributes: { value: string }[]; status?: string; priority?: string },
       { attributes: { value: string }[]; status?: string },
     ];
@@ -226,9 +226,9 @@ describe('HTML nei documenti (ADR-006 D6; format.md, sezione 2.1)', () => {
     expect(a.priority).toBe('alta');
     expect(b.attributes[0]!.value).toBe('Bozza');
     expect(b.status).toBe('proposto');
-    expect(allWarnings(project.read).filter((w) => w.kind === 'valore-non-riconosciuto')).toEqual(
-      [],
-    );
+    expect(
+      allWarnings(project.content).filter((w) => w.kind === 'valore-non-riconosciuto'),
+    ).toEqual([]);
   });
 
   it("l'estratto di un elemento dentro un <details> aperto prima non mostra la chiusura come testo", () => {
