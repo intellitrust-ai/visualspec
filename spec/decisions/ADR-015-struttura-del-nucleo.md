@@ -68,10 +68,9 @@ elencati in un unico punto (`formats/index.ts`), nell'ordine in cui si propongon
 ```
 packages/core/src/
 ├── model/            tipi generici: elemento con ruolo e tipo del formato, relazione con ruolo, documento letto,
-│                     progetto letto e risolto, avvisi (oggi read/types.ts e resolve/types.ts)
+│                     progetto letto e risolto, avvisi
 ├── kit/              lettura comune sui token di markdown-it: titoli e livelli, blocchi di attributi, sezioni per
 │                     nome, elenchi di caselle, link, testo semplice, normalizzazione dei nomi, avvisi
-│                     (oggi in parte read/structure.ts, text.ts, elements.ts, references.ts)
 ├── formats/
 │   ├── adapter.ts    l'interfaccia FormatAdapter e i tipi che usa
 │   ├── compose.ts    riconoscimento, categorie, rivendicazione dei file, indice dei percorsi (ADR-012 D3–D5)
@@ -100,9 +99,10 @@ interface FormatAdapter {
   /**
    * Legge un documento dalla sua struttura (`Parsed`, del kit: token di markdown-it, righe, titoli): pura, produce
    * elementi, riferimenti grezzi e avvisi (ADR-006 D3). Ogni elemento ha già ruolo, tipo del formato e intestazione
-   * (Requisito 3.1). La pipeline trasforma in un avviso un errore imprevisto.
+   * (Requisito 3.1). Gli avvisi li aggiunge a `warnings`, che è della pipeline: un errore imprevisto, che la pipeline
+   * trasforma in un avviso, non fa perdere quelli già trovati.
    */
-  read(file: FileClaim, parsed: Parsed): DocumentContent;
+  read(file: FileClaim, parsed: Parsed, warnings: Warning[]): Omit<DocumentContent, 'warnings'>;
   /** Controlli e legami tra documenti dello stesso formato: duplicati, contenitori, avvisi di assenza. */
   link(documents: readonly DocumentContent[]): FormatContent;
   /**

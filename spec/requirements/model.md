@@ -467,7 +467,9 @@ Ogni collegamento ha una **chiave** stabile `origine>tipo>destinazione`, formata
 e usata dal layout. Nella chiave il tipo è scritto senza spazi: per i tipi noti è il nome italiano normalizzato
 (`correlato`, `presuppone`, `soddisfa`, `realizza`, `deriva-da`, `raffina`, `sostituisce`, `sostituito-da`), qualunque
 sinonimo sia stato usato; per gli altri è il nome dell'attributo in minuscolo, con gli spazi sostituiti da `-`; le
-citazioni sono `citazione` e i contenimenti `contenimento`.
+citazioni sono `citazione` e i contenimenti `contenimento`. Un attributo che si chiama proprio `Citazione` o
+`Contenimento` prende il tipo `attributo-citazione` o `attributo-contenimento`: resta una relazione tipizzata con
+l'etichetta scritta, distinta dalle citazioni e dai contenimenti.
 
 Tra due nodi, un collegamento tipizzato nasconde il collegamento di citazione, in qualunque direzione
 (Requisito 9.2). Il confronto è tra i nodi, non tra gli elementi: se D1 di un ADR esterno ha una relazione `Correlato`

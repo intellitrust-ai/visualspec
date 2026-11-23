@@ -1981,7 +1981,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "PLAN-2",
     ],
     "id": "ADR-015/D4",
-    "line": 89,
+    "line": 88,
     "parent": "ADR-015",
     "title": "L'interfaccia di un adattatore",
   },
