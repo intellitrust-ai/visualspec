@@ -109,8 +109,11 @@ nient'altro è cambiato. I confini di ADR-015 D5 sono in `eslint.config.js`, e `
 passi generici con un formato finto. Le prove end-to-end sono passate senza modifiche. Misure sulla macchina di
 sviluppo, da confrontare con la tappa 0: lettura e risoluzione 20,5 ms e 1,0 ms; vista d'insieme 1,3 ms, tutte le
 viste 8,2 ms; aggiornamento circa 22 ms su cinque misure (21,1 ms nella tappa 0, misurato una volta); primo disegno
-1381 ms, 59,5 fotogrammi/s, fotogramma più lungo 33,3 ms. `SAFE_DOCS` non è stato provato: manca ancora un progetto
-reale da usare.
+1381 ms, 59,5 fotogrammi/s, fotogramma più lungo 33,3 ms. Su un progetto reale (`SAFE_DOCS`: 54 ADR, 290 decisioni,
+344 elementi, 666 relazioni, 56 viste, 200 file) elementi, relazioni, riferimenti non risolti, avvisi, viste ed elenco
+dei file sono identici prima e dopo la tappa, a parte `kind` e il contenitore delle decisioni; il trascinamento su
+quei documenti resta a 59–59,5 fotogrammi/s (vista d'insieme: primo disegno 424 ms, fotogramma più lungo 50 ms; vista
+delle decisioni: 901 ms, 33,3 ms).
 
 ## Tappa 3 - Prototipo OpenSpec · S
 

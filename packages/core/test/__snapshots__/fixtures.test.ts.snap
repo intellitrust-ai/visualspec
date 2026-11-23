@@ -3453,7 +3453,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
           },
           {
-            "line": 179,
+            "line": 182,
             "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
           },
         ],
@@ -5836,7 +5836,7 @@ se è così grande che intera non si leggerebbe, si centra sull'elemento.</li>
         "role": "citazione",
         "sources": [
           {
-            "line": 144,
+            "line": 147,
             "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
           },
         ],
