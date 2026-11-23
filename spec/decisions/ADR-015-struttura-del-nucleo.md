@@ -20,6 +20,7 @@ modulo: è distribuita in ogni passo, come `switch` e condizioni sul tipo di ele
 |---|---|
 | `read/discover.ts`, `read/document.ts` | cartelle e sinonimi, nomi dei file, scelta del lettore per tipo di file |
 | `read/requirements.ts`, `adr.ts`, `plans.ts`, `references.ts`, `ids.ts` | sintassi, identificatori, forme dei riferimenti |
+| `render/html.ts`, `render/document.ts`, `project/search.ts` | riferimenti marcati nell'HTML, identificatori nel testo cercato |
 | `read/project.ts` | ordine dei duplicati, avvisi sull'assenza di requisiti o ADR, gerarchia per numero |
 | `resolve/resolve.ts` | espansione di `Req-N.*`, ADR superati, contenimento dei requisiti |
 | `project/views.ts` | viste di raccolta, vista di un file di requisito, vista che contiene un elemento |
@@ -79,7 +80,7 @@ packages/core/src/
 │   └── openspec/
 ├── pipeline/         i passi generici: read, resolve, project (viste), files, detail, search; delegano agli
 │                     adattatori
-├── render/           HTML dei documenti (invariato)
+├── render/           HTML dei documenti; riconosce i riferimenti con l'adattatore del documento (`references`)
 ├── layout/           file di layout (invariato; legge le rinomine dagli adattatori, ADR-014 D4)
 ├── markdown.ts, html.ts, diagrams.ts   invariati
 └── index.ts          l'interfaccia pubblica del nucleo verso il server, che non cambia forma
@@ -97,10 +98,21 @@ interface FormatAdapter {
   detect(files: DetectInput, kit: ReadKit): Partial<Record<Category, Evidence>>;
   /** Il file è suo, per le categorie attive? Con il tipo di documento che gli serve per leggerlo. */
   claim(path: string, active: readonly Category[]): FileClaim | undefined;
-  /** Legge un documento: pura, non lancia eccezioni, produce elementi, riferimenti grezzi e avvisi (ADR-006 D3). */
+  /**
+   * Legge un documento: pura, non lancia eccezioni, produce elementi, riferimenti grezzi e avvisi (ADR-006 D3).
+   * Ogni elemento ha già ruolo, tipo del formato e intestazione (Requisito 3.1).
+   */
   read(file: FileClaim, tokens: Token[], kit: ReadKit): DocumentRead;
   /** Controlli e legami tra documenti dello stesso formato: duplicati, gerarchia, avvisi di assenza. */
   link(documents: readonly DocumentRead[]): FormatRead;
+  /**
+   * Come si riconoscono i riferimenti in un documento letto, riga per riga: gli identificatori in un testo e la
+   * destinazione di un link. La lettura e l'HTML della vista documento usano lo stesso riconoscimento, così ciò che
+   * si mostra come riferimento è ciò che è stato letto come tale (ADR-006 D1).
+   */
+  references(document: DocumentRead): ReferenceScanner;
+  /** Gli identificatori di elementi in un testo cercato, anche scritti in forma libera (`adr 4`), per la ricerca. */
+  identifiers(text: string): string[];
   /** Il tipo e il ruolo di una relazione, dal nome con cui il formato la scrive. */
   relation(name: string): RelationKind;
   /** Regole di risoluzione proprie: riferimenti a più elementi, elementi superati, relazioni dalle delta. */
@@ -109,17 +121,22 @@ interface FormatAdapter {
   views(project: ResolvedProject): ViewCatalog;
   /** L'elemento indicato da un percorso e un'ancora, per i link tra formati (ADR-012 D5). */
   locate(path: string, anchor: string | undefined): string | undefined;
-  /** L'intestazione del nodo di un elemento (Requisito 3.1). */
-  heading(element: Element): string;
   /** Rinomine da applicare al layout (ADR-014 D4). */
   renames?(project: ResolvedProject): ReadonlyMap<string, string>;
 }
 ```
 
-I tipi citati (`DetectInput`, `Evidence`, `FileClaim`, `ReadKit`, `FormatRead`, `RelationKind`, `RelationSink`,
-`ViewCatalog`) stanno in `formats/adapter.ts`. `DetectInput` dà i percorsi e, per un percorso, i token del suo testo,
-che il server ha già in memoria: `detect` resta pura, e legge solo i pochi file che le servono. L'interfaccia può cambiare finché non è pubblica (ADR-012 D1): il piano che la realizza (PLAN-2,
-tappa 3) la verifica con un prototipo di OpenSpec prima di considerarla stabile.
+I tipi citati (`DetectInput`, `Evidence`, `FileClaim`, `ReadKit`, `FormatRead`, `ReferenceScanner`, `RelationKind`,
+`RelationSink`, `ViewCatalog`) stanno in `formats/adapter.ts`. `DetectInput` dà i percorsi e, per un percorso, i token
+del suo testo, che il server ha già in memoria: `detect` resta pura, e legge solo i pochi file che le servono.
+
+- L'adattatore può estendere l'elemento del modello con campi propri (ad esempio il numero di un requisito); la
+  pipeline usa solo i campi del modello. Il tipo interno del formato non arriva al client, che riceve ruolo, tipo del
+  formato e intestazione (ADR-012 D2).
+- I metodi entrano nell'interfaccia quando un passo li chiama: `categories`, `detect` e `locate` con la composizione
+  dei formati, `renames` con l'adattatore OpenSpec (PLAN-2, tappe 4 e 5).
+- L'interfaccia può cambiare finché non è pubblica (ADR-012 D1): il piano che la realizza (PLAN-2, tappa 3) la
+  verifica con un prototipo di OpenSpec prima di considerarla stabile.
 
 ### D5. Confini tra le cartelle, controllati in automatico
 

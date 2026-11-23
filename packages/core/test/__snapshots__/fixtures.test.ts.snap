@@ -1875,7 +1875,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "attributes": [],
     "citations": [],
     "id": "ADR-015/D1",
-    "line": 50,
+    "line": 51,
     "title": "La pipeline resta funzionale",
   },
   {
@@ -1886,24 +1886,26 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-012/D4",
     ],
     "id": "ADR-015/D2",
-    "line": 57,
+    "line": 58,
     "title": "Il formato è una strategia: un adattatore che implementa un'interfaccia",
   },
   {
     "attributes": [],
     "citations": [],
     "id": "ADR-015/D3",
-    "line": 65,
+    "line": 66,
     "title": "Organizzazione del nucleo",
   },
   {
     "attributes": [],
     "citations": [
+      "ADR-012/D2",
+      "PLAN-2",
       "ADR-012/D1",
       "PLAN-2",
     ],
     "id": "ADR-015/D4",
-    "line": 88,
+    "line": 89,
     "title": "L'interfaccia di un adattatore",
   },
   {
@@ -1912,14 +1914,14 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-010/D2",
     ],
     "id": "ADR-015/D5",
-    "line": 124,
+    "line": 141,
     "title": "Confini tra le cartelle, controllati in automatico",
   },
   {
     "attributes": [],
     "citations": [],
     "id": "ADR-015/D6",
-    "line": 136,
+    "line": 153,
     "title": "Prove",
   },
   {
@@ -3410,7 +3412,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
           },
           {
-            "line": 164,
+            "line": 167,
             "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
           },
         ],
@@ -5912,7 +5914,7 @@ se è così grande che intera non si leggerebbe, si centra sull'elemento.</li>
         "role": "citazione",
         "sources": [
           {
-            "line": 129,
+            "line": 132,
             "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
           },
         ],

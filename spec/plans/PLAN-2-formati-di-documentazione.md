@@ -88,11 +88,14 @@ comportamento visibile non cambia.
   `project/`.
 - `pipeline/`: i passi generici, che chiamano gli adattatori invece di decidere per tipo di elemento o di file. Un
   solo adattatore attivo, sempre quello architecture-centric: la composizione arriva con la tappa 4.
+- `ElementKind` diventa interno al formato: le risposte (`ViewNode`, `ElementDetail`, `SearchResult`, l'elemento di
+  `DetailRelation`) non hanno più `kind`. `FileKind` resta fino alla tappa 4, come tipo di documento rivendicato
+  dall'adattatore.
 - Confini di ADR-015 D5 in `eslint.config.js`.
 - Commenti e CLAUDE.md aggiornati con la nuova organizzazione.
 
 Verifica:
-- risultati attesi di `spec/` e della tappa 0 identici a quelli della tappa 1;
+- risultati attesi di `spec/` e della tappa 0 identici a quelli della tappa 1, tranne i campi `kind` tolti;
 - prove end-to-end invariate; misure di prestazioni non peggiori di quelle della tappa 0;
 - prove dei passi generici con un adattatore finto (ADR-015 D6);
 - `SAFE_DOCS` su un progetto reale, se disponibile, con lo stesso risultato prima e dopo.
