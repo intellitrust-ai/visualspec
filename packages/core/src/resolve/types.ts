@@ -1,3 +1,4 @@
+import type { RelationRole } from '@visualspec/protocol';
 import type { Element, ProjectRead, Warning } from '../read/types';
 
 /** Il punto di un documento da cui nasce una relazione (model.md, sezione 4). */
@@ -22,6 +23,8 @@ export interface Relation {
   type: string;
   /** Nome da mostrare: il nome italiano per i tipi noti, il nome dell'attributo per gli altri. */
   label: string;
+  /** Ruolo (ADR-012 D2): il tipo noto omonimo, `citazione`, oppure `correlato` per i nomi non riconosciuti. */
+  role: RelationRole;
   sources: RelationSource[];
 }
 

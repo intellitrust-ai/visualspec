@@ -24,19 +24,20 @@ Cita Req-1 due volte: Req-1. Cita anche se stesso: Req-2.
 };
 
 describe('tipi di relazione (format.md, sezione 6.3)', () => {
+  // Il ruolo è il tipo noto omonimo; un nome non riconosciuto ha il ruolo `correlato` (ADR-013 D2).
   it.each([
-    ['Correlato', 'correlato', 'Correlato'],
-    ['Related', 'correlato', 'Correlato'],
-    ['Depends on', 'presuppone', 'Presuppone'],
-    ['Implements', 'realizza', 'Realizza'],
-    ['Derived from', 'deriva-da', 'Deriva da'],
-    ['Supera', 'sostituisce', 'Sostituisce'],
-    ['Supersede', 'sostituisce', 'Sostituisce'],
-    ['Superata da', 'sostituito-da', 'Sostituito da'],
-    ['Superato in parte da', 'superato-in-parte-da', 'Superato in parte da'],
-    ['Priorità', 'priorita', 'Priorità'],
-  ])('%s → %s', (name, type, label) => {
-    expect(relationType(name)).toEqual({ type, label });
+    ['Correlato', 'correlato', 'Correlato', 'correlato'],
+    ['Related', 'correlato', 'Correlato', 'correlato'],
+    ['Depends on', 'presuppone', 'Presuppone', 'presuppone'],
+    ['Implements', 'realizza', 'Realizza', 'realizza'],
+    ['Derived from', 'deriva-da', 'Deriva da', 'deriva-da'],
+    ['Supera', 'sostituisce', 'Sostituisce', 'sostituisce'],
+    ['Supersede', 'sostituisce', 'Sostituisce', 'sostituisce'],
+    ['Superata da', 'sostituito-da', 'Sostituito da', 'sostituito-da'],
+    ['Superato in parte da', 'superato-in-parte-da', 'Superato in parte da', 'correlato'],
+    ['Priorità', 'priorita', 'Priorità', 'correlato'],
+  ])('%s → %s', (name, type, label, role) => {
+    expect(relationType(name)).toEqual({ type, label, role });
   });
 });
 

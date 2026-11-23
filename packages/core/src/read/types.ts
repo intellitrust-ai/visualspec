@@ -2,7 +2,14 @@
 // Convenzione sulle righe: `line` è da 1 (come la mostra un editor), `lineStart`/`lineEnd` sono da 0 con la fine
 // esclusa (come la `map` di markdown-it).
 
-import type { FileKind, Priority, Status, Warning } from '@visualspec/protocol';
+import type {
+  ElementRole,
+  FileKind,
+  FormatType,
+  Priority,
+  Status,
+  Warning,
+} from '@visualspec/protocol';
 
 export type { FileKind, Priority, Status };
 
@@ -37,6 +44,11 @@ export type { Warning, WarningKind } from '@visualspec/protocol';
 
 interface ElementBase {
   id: string;
+  /** Ruolo e tipo del formato (ADR-012 D2). */
+  role: ElementRole;
+  formatType: FormatType;
+  /** Intestazione del nodo (Requisito 3.1): per questo formato l'identificatore, `D2` per una decisione. */
+  header: string;
   /** Titolo in testo semplice, senza numero né separatore. */
   title: string;
   path: string;

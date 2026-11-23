@@ -1,8 +1,32 @@
-import type { FileElement, FileEntry, FilesResponse, Warning } from '@visualspec/protocol';
+import type {
+  ElementRole,
+  FileElement,
+  FileEntry,
+  FileKind,
+  FilesResponse,
+  ViewId,
+  Warning,
+} from '@visualspec/protocol';
 import type { Element } from '../read/types';
 import { CITATION, KNOWN_TYPES } from '../resolve/relation-types';
 import type { ResolvedProject } from '../resolve/types';
 import { COLLECTION_VIEWS, viewIds, viewOf } from './views';
+
+/** Il ruolo degli elementi dei file riconosciuti, per la loro icona (ADR-012 D2). */
+const FILE_ROLE: Partial<Record<FileKind, ElementRole>> = {
+  requirements: 'requisito',
+  'requirement-file': 'requisito',
+  decisions: 'registro',
+  'adr-file': 'registro',
+  'plan-file': 'cambiamento',
+};
+
+/** Il ruolo degli elementi delle viste di raccolta; la vista d'insieme non ne ha. */
+const COLLECTION_ROLE: Partial<Record<ViewId, ElementRole>> = {
+  requirements: 'requisito',
+  decisions: 'registro',
+  plans: 'cambiamento',
+};
 
 /**
  * L'elenco dei file a sinistra (Requisito 4): tutti i documenti markdown e i file di diagramma della cartella delle
@@ -27,6 +51,7 @@ export function fileList(
   const winning = (e: Element) => project.elements.get(e.id) === e;
   const entry = (e: Element): FileElement => ({
     id: e.id,
+    header: e.header,
     title: e.title,
     ...('status' in e && e.status ? { status: e.status } : {}),
     view: viewOf(project, e),
@@ -38,6 +63,8 @@ export function fileList(
     if (f.kind === 'layout') continue;
     const doc = documents.get(f.path);
     const file: FileEntry = { path: f.path, kind: f.kind, warnings: warningsOf.get(f.path) ?? [] };
+    const role = FILE_ROLE[f.kind];
+    if (role) file.role = role;
     if (doc?.title) file.title = doc.title;
     switch (f.kind) {
       case 'requirements':
@@ -66,8 +93,12 @@ export function fileList(
     }
     files.push(file);
   }
+  const views = viewIds(project).filter((v) => COLLECTION_VIEWS.includes(v));
+  const collections: FilesResponse['collections'] = {};
+  for (const v of views) if (COLLECTION_ROLE[v]) collections[v] = COLLECTION_ROLE[v];
   return {
-    views: viewIds(project).filter((v) => COLLECTION_VIEWS.includes(v)),
+    views,
+    collections,
     files,
     warnings: [...(warningsOf.get('') ?? []), ...layout.warnings],
     relationTypes: relationTypes(project),
@@ -78,13 +109,13 @@ export function fileList(
 /** I tipi delle relazioni del progetto, citazioni escluse: prima i tipi noti nel loro ordine, poi gli altri per nome. */
 function relationTypes(project: ResolvedProject): FilesResponse['relationTypes'] {
   const known = new Map(KNOWN_TYPES.map((t, i) => [t, i]));
-  const types = new Map<string, string>();
-  for (const r of project.relations) if (r.type !== CITATION) types.set(r.type, r.label);
-  return [...types]
-    .map(([type, label]) => ({ type, label }))
-    .sort(
-      (a, b) =>
-        (known.get(a.type) ?? known.size) - (known.get(b.type) ?? known.size) ||
-        a.label.localeCompare(b.label, 'it'),
-    );
+  const types = new Map<string, FilesResponse['relationTypes'][number]>();
+  for (const r of project.relations) {
+    if (r.type !== CITATION) types.set(r.type, { type: r.type, label: r.label, role: r.role });
+  }
+  return [...types.values()].sort(
+    (a, b) =>
+      (known.get(a.type) ?? known.size) - (known.get(b.type) ?? known.size) ||
+      a.label.localeCompare(b.label, 'it'),
+  );
 }

@@ -1,7 +1,7 @@
 import type { View, ViewId, ViewLink, ViewNode, ViewOptions } from '@visualspec/protocol';
 import { reqId } from '../read/ids';
 import type { DiscoveredFile, Element } from '../read/types';
-import { CITATION, CONTAINMENT } from '../resolve/relation-types';
+import { CITATION, CONTAINMENT, CONTAINMENT_KIND } from '../resolve/relation-types';
 import type { Relation, ResolvedProject } from '../resolve/types';
 
 /**
@@ -115,6 +115,7 @@ export function projectView(
         to,
         type: r.type,
         label: r.label,
+        role: r.role,
         count: 0,
         relations: new Set(),
         collapsed: new Set(),
@@ -156,8 +157,7 @@ export function projectView(
         key,
         from: parent,
         to: n.id,
-        type: CONTAINMENT,
-        label: CONTAINMENT,
+        ...CONTAINMENT_KIND,
         count: 1,
       });
     }
@@ -227,6 +227,9 @@ function node(project: ResolvedProject, e: Element, external: boolean): ViewNode
   const n: ViewNode = {
     id: e.id,
     kind: e.kind,
+    role: e.role,
+    formatType: e.formatType,
+    header: e.header,
     title: e.title,
     external,
     view: viewOf(project, e),
@@ -272,15 +275,14 @@ function filterLinks(
 }
 
 /**
- * Filtri sugli elementi (Requisito 11): per il tipo, ADR e decisioni sono un tipo solo (`decision`); per lo stato una
- * decisione vale come il suo ADR; la priorità riguarda solo i requisiti. `nessuna` e `nessuno` scelgono gli elementi
+ * Filtri sugli elementi (Requisito 11): il tipo è il ruolo (ADR-012 D2); per il tipo e per lo stato una decisione
+ * vale come il suo registro; la priorità riguarda solo i requisiti. `nessuna` e `nessuno` scelgono gli elementi
  * senza un valore riconosciuto.
  */
 function passesElementFilters(e: Element, o: ViewOptions, elements: Map<string, Element>): boolean {
   const owner = e.kind === 'decision' ? elements.get(e.adr) : e;
   if (!owner || owner.kind === 'decision') return true;
-  const kind = owner.kind === 'adr' ? 'decision' : owner.kind;
-  if (o.kinds && !o.kinds.includes(kind)) return false;
+  if (o.kinds && !o.kinds.includes(owner.role)) return false;
   if (o.priorities && owner.kind === 'requirement') {
     if (!o.priorities.includes(owner.priority ?? 'nessuna')) return false;
   }

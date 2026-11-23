@@ -63,6 +63,33 @@ const links = (v: View) =>
   );
 
 describe('viste (model.md, sezione 5)', () => {
+  it('ogni nodo ha ruolo, tipo del formato e intestazione; ogni collegamento il suo ruolo (ADR-013 D2)', () => {
+    const v = view('ADR-001', { citations: true });
+    expect(
+      v.nodes.map((n) => [n.id, n.role, n.formatType.id, n.formatType.label.en, n.header]),
+    ).toEqual([
+      ['ADR-001', 'registro', 'adr', 'ADR', 'ADR-001'],
+      ['ADR-001/D1', 'decisione', 'decisione', 'Decision', 'D1'],
+      ['ADR-001/D2', 'decisione', 'decisione', 'Decision', 'D2'],
+      ['Req-1', 'requisito', 'requisito', 'Requirement', 'Req-1'],
+      ['Req-1.1', 'requisito', 'requisito', 'Requirement', 'Req-1.1'],
+      ['Req-2', 'requisito', 'requisito', 'Requirement', 'Req-2'],
+      ['ADR-002', 'registro', 'adr', 'ADR', 'ADR-002'],
+      ['PLAN-1', 'cambiamento', 'piano', 'Plan', 'PLAN-1'],
+    ]);
+    expect(Object.fromEntries(v.links.map((l) => [l.key, l.role]))).toEqual({
+      'ADR-001>soddisfa>Req-1': 'soddisfa',
+      'ADR-001>contenimento>ADR-001/D1': 'contenimento',
+      'ADR-001>contenimento>ADR-001/D2': 'contenimento',
+      'ADR-001/D1>citazione>Req-2': 'citazione',
+      'ADR-001/D1>citazione>ADR-001/D2': 'citazione',
+      'ADR-001/D2>soddisfa>Req-1.1': 'soddisfa',
+      'ADR-002>presuppone>ADR-001/D1': 'presuppone',
+      'ADR-002>presuppone>ADR-001/D2': 'presuppone',
+      'PLAN-1>realizza>ADR-001/D2': 'realizza',
+    });
+  });
+
   it('elenca le viste del progetto', () => {
     expect(viewIds(project)).toEqual([
       'all',
@@ -109,6 +136,9 @@ describe('viste (model.md, sezione 5)', () => {
     expect(req1).toEqual({
       id: 'Req-1',
       kind: 'requirement',
+      role: 'requisito',
+      formatType: { id: 'requisito', label: { it: 'Requisito', en: 'Requirement' } },
+      header: 'Req-1',
       title: 'Accesso',
       status: 'accettato',
       priority: 'alta',
@@ -299,19 +329,19 @@ describe('citazioni e filtri (Requisito 11)', () => {
     expect(out(notSet)).toEqual(['Req-1.2']);
   });
 
-  it('nel filtro per tipo ADR e decisioni sono un tipo solo; una decisione ha lo stato del suo ADR (Requisito 11)', () => {
+  it('nel filtro per tipo, che è il ruolo, e per stato una decisione vale come il suo ADR (Requisito 11)', () => {
     // Solo l'ADR della vista, le sue decisioni e l'ADR esterno: i requisiti e il piano esterni non contano qui.
     const adrs = (v: View) =>
       v.nodes
         .filter((n) => n.id.startsWith('ADR-'))
         .map((n) => `${n.id}${n.filteredOut ? ' -' : ''}`);
-    expect(adrs(view('ADR-001', { kinds: ['decision'] }))).toEqual([
+    expect(adrs(view('ADR-001', { kinds: ['registro'] }))).toEqual([
       'ADR-001',
       'ADR-001/D1',
       'ADR-001/D2',
       'ADR-002',
     ]);
-    expect(adrs(view('ADR-001', { kinds: ['requirement'] }))).toEqual([
+    expect(adrs(view('ADR-001', { kinds: ['requisito'] }))).toEqual([
       'ADR-001 -',
       'ADR-001/D1 -',
       'ADR-001/D2 -',

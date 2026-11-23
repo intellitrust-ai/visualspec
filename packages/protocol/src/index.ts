@@ -62,7 +62,53 @@ export type Status =
 /** Priorità riconosciuta di un requisito (format.md, sezione 3.3). */
 export type Priority = 'alta' | 'media' | 'bassa';
 
+/**
+ * Tipo di elemento del formato architecture-centric. Il client non lo usa: ragiona per ruolo (ADR-012 D2). Resta
+ * finché la tappa 2 di PLAN-2 non lo rende interno al formato.
+ */
 export type ElementKind = 'requirement' | 'adr' | 'decision' | 'plan';
+
+/** Le lingue dell'interfaccia (Requisito 18). */
+export type Language = 'it' | 'en';
+
+/** Un testo in ogni lingua dell'interfaccia: il compilatore controlla che ci siano tutte. */
+export type LocalizedText = Record<Language, string>;
+
+/**
+ * Ruolo di un elemento, da un insieme chiuso (ADR-012 D2): notazione, colori, filtri e icone dipendono da questo,
+ * non dal formato.
+ */
+export type ElementRole = 'gruppo' | 'requisito' | 'registro' | 'decisione' | 'cambiamento';
+
+/** Tipo di un elemento nel suo formato, aperto: un identificatore e l'etichetta che l'adattatore dà nelle due lingue. */
+export interface FormatType {
+  id: string;
+  label: LocalizedText;
+}
+
+/**
+ * Ruolo di una relazione, da un insieme chiuso (ADR-012 D2): i tipi noti di format.md, sezione 6.3, più il
+ * contenimento, le citazioni e `modifica` (un cambiamento che modifica un elemento). Il colore dipende dal ruolo,
+ * l'etichetta dal nome; una relazione con un nome non riconosciuto ha il ruolo `correlato` (ADR-013 D2).
+ */
+export type RelationRole =
+  | 'correlato'
+  | 'presuppone'
+  | 'soddisfa'
+  | 'realizza'
+  | 'deriva-da'
+  | 'raffina'
+  | 'sostituisce'
+  | 'sostituito-da'
+  | 'contenimento'
+  | 'citazione'
+  | 'modifica';
+
+/** Avanzamento di un cambiamento: compiti completati su quelli previsti, mostrato come `n/m` (ADR-012 D2). */
+export interface Progress {
+  done: number;
+  total: number;
+}
 
 /**
  * Identificatore di una vista: `requirements`, `Req-N` (un file di requisito), `ADR-NNN`, `decisions`, `PLAN-N`,
@@ -75,11 +121,17 @@ export interface ViewNode {
   /** Identificatore dell'elemento: è anche la chiave del nodo nel layout. */
   id: string;
   kind: ElementKind;
+  role: ElementRole;
+  formatType: FormatType;
+  /** Ciò che il nodo mostra in testa per riconoscere e citare l'elemento (Requisito 3.1). */
+  header: string;
   title: string;
   /** Inizio del testo, per le decisioni senza titolo. */
   summary?: string;
   status?: Status;
   priority?: Priority;
+  /** Avanzamento, per un cambiamento il cui formato lo prevede. */
+  progress?: Progress;
   /** Numero delle decisioni, per un ADR. */
   decisions?: number;
   /** ADR superato: per stato o per una relazione di sostituzione (model.md, sezione 3). */
@@ -102,6 +154,8 @@ export interface ViewLink {
   type: string;
   /** Nome del tipo da mostrare: il nome italiano per i tipi noti, il nome dell'attributo per gli altri. */
   label: string;
+  /** Ruolo della relazione: ne decide lo stile. */
+  role: RelationRole;
   /** Numero delle relazioni rappresentate. */
   count: number;
   /** Decisioni di un ADR senza nodo nella vista, rappresentate dal nodo dell'ADR (es. `ADR-004/D2`). */
@@ -222,8 +276,8 @@ export interface ViewOptions {
   /** Nasconde i collegamenti di questi tipi (filtro del client: un tipo che non conosce resta visibile). */
   hiddenRelationTypes?: string[];
   /**
-   * Filtri sugli elementi (Requisito 11): i nodi che non li rispettano sono marcati con `filteredOut`. Una decisione
-   * vale come il suo ADR per lo stato, e ADR e decisioni sono un tipo solo; la priorità riguarda solo i requisiti.
+   * Filtri sugli elementi (Requisito 11): i nodi che non li rispettano sono marcati con `filteredOut`. `kinds` sono
+   * ruoli; una decisione vale come il suo registro per lo stato; la priorità riguarda solo i requisiti.
    */
   kinds?: FilterKind[];
   priorities?: PriorityFilter[];
@@ -231,10 +285,10 @@ export interface ViewOptions {
 }
 
 /**
- * I tipi di elemento del filtro (Requisito 11): `decision` comprende gli ADR e le loro decisioni, che nel filtro
- * sono un tipo solo.
+ * I tipi di elemento del filtro (Requisito 11), per ruolo. Il client propone `registro` e `decisione` come una voce
+ * sola.
  */
-export type FilterKind = 'requirement' | 'decision' | 'plan';
+export type FilterKind = ElementRole;
 
 /** Valori del filtro per priorità; `nessuna` è "non indicato": requisiti senza una priorità riconosciuta. */
 export type PriorityFilter = Priority | 'nessuna';
@@ -245,6 +299,8 @@ export type StatusFilter = Status | 'nessuno';
 export interface SearchResult {
   id: string;
   kind: ElementKind;
+  role: ElementRole;
+  header: string;
   title: string;
   path: string;
   view: ViewId;
@@ -335,6 +391,7 @@ export type Warning = {
 /** Un elemento come voce dell'elenco dei file: numero (nell'identificatore), titolo e stato (Requisito 4). */
 export interface FileElement {
   id: string;
+  header: string;
   title: string;
   status?: Status;
   /** Vista grafica che si apre selezionando la voce. */
@@ -348,6 +405,8 @@ export interface FileEntry {
   /** Percorso relativo alla cartella del progetto, con `/`. */
   path: string;
   kind: FileKind;
+  /** Ruolo degli elementi del file, se è un documento di elementi: ne decide l'icona. */
+  role?: ElementRole;
   /** Titolo del documento: quello dell'elemento principale, oppure il titolo di livello 1. */
   title?: string;
   /** L'elemento del file (file di requisito, di ADR, di piano), se è stato letto. */
@@ -363,6 +422,8 @@ export interface FileEntry {
 export interface FilesResponse {
   /** Le viste in cima all'elenco, in quest'ordine: `all`, poi `requirements`, `decisions` e `plans` se il progetto ha elementi di quel tipo (Requisito 4). */
   views: ViewId[];
+  /** Il ruolo degli elementi di ciascuna vista di raccolta in `views`, per la sua icona; `all` non ne ha. */
+  collections: Partial<Record<ViewId, ElementRole>>;
   files: FileEntry[];
   /** Avvisi che riguardano il progetto intero, non un file. */
   warnings: Warning[];
@@ -370,7 +431,7 @@ export interface FilesResponse {
    * I tipi di relazione presenti nel progetto, citazioni escluse, per il filtro per tipo di relazione (Requisito 11):
    * prima i tipi noti nell'ordine di format.md, sezione 6.3, poi gli altri. `type` e `label` come in `ViewLink`.
    */
-  relationTypes: { type: string; label: string }[];
+  relationTypes: { type: string; label: string; role: RelationRole }[];
   /** Numero delle voci orfane di `visualspec.layout`, che il comando dedicato elimina (ADR-001 D4). */
   layoutOrphans: number;
 }
@@ -438,8 +499,16 @@ export interface DetailRelation {
   /** Tipo normalizzato (`correlato`, ..., `citazione`) e nome da mostrare, come in `ViewLink`. */
   type: string;
   label: string;
+  role: RelationRole;
   /** L'altro elemento della relazione: la destinazione per quelle in uscita, l'origine per quelle in ingresso. */
-  element: { id: string; kind: ElementKind; title: string; view: ViewId };
+  element: {
+    id: string;
+    kind: ElementKind;
+    role: ElementRole;
+    header: string;
+    title: string;
+    view: ViewId;
+  };
   /** I punti dei documenti in cui la relazione è scritta. */
   sources: { path: string; line: number; attribute?: string }[];
   /** La relazione nasce da `Req-N.*`: l'identificatore di `Req-N` (format.md, sezione 6.3). */
@@ -459,10 +528,14 @@ export interface DetailAttribute {
 export interface ElementDetail {
   id: string;
   kind: ElementKind;
+  role: ElementRole;
+  formatType: FormatType;
+  header: string;
   title: string;
   summary?: string;
   status?: Status;
   priority?: Priority;
+  progress?: Progress;
   date?: string;
   superseded?: boolean;
   path: string;

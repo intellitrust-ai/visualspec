@@ -24,6 +24,8 @@ export function search(project: ResolvedProject, query: string, limit = 100): Se
     const result = (field: SearchResult['field'], excerpt?: string): SearchResult => ({
       id: e.id,
       kind: e.kind,
+      role: e.role,
+      header: e.header,
       title: title(e),
       path: e.path,
       view: viewOf(project, e),

@@ -5,7 +5,7 @@ import { HlmAlert } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmSpinner } from '@spartan-ng/helm/spinner';
 import { RichHtml } from '../content/rich-html';
-import { STATUS_COLOR } from '../graph/notation';
+import { STATUS_COLOR, relationLabel } from '../graph/notation';
 import { I18n, warningText } from '../i18n';
 import { Live, onNotice } from '../live/live';
 
@@ -28,7 +28,7 @@ export interface DetailTarget {
     <div class="head">
       <span class="text-muted-foreground text-xs">
         @if (detail(); as d) {
-          {{ t().detail.kind[d.kind] }}
+          {{ d.formatType.label[lang()] }}
         }
       </span>
       <button
@@ -295,6 +295,7 @@ export class DetailPanel {
   readonly closed = output<void>();
 
   protected readonly t = inject(I18n).t;
+  protected readonly lang = inject(I18n).lang;
   protected readonly resource = httpResource<ElementDetail>(() => ({
     url: '/api/element',
     params: { id: this.element() },
@@ -319,7 +320,7 @@ export class DetailPanel {
   });
 
   protected typeLabel(r: DetailRelation): string {
-    return this.t().notation.relation[r.type] ?? r.label;
+    return relationLabel(r, this.t().notation);
   }
 
   protected sources(r: DetailRelation): string {

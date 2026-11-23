@@ -1,10 +1,19 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
-import type { FilterKind, PriorityFilter, StatusFilter } from '@visualspec/protocol';
+import type { FilesResponse, PriorityFilter, StatusFilter } from '@visualspec/protocol';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { Dismiss } from '../content/dismiss';
+import { relationLabel } from '../graph/notation';
 import { I18n } from '../i18n';
-import { KINDS, PRIORITIES, STATUSES, ViewFilters, toggle, type FilterState } from './filters';
+import {
+  KIND_OPTIONS,
+  PRIORITIES,
+  STATUSES,
+  ViewFilters,
+  toggle,
+  type FilterState,
+  type KindOption,
+} from './filters';
 
 interface Option {
   id: string;
@@ -109,7 +118,7 @@ interface Option {
 })
 export class FilterPanel {
   /** I tipi di relazione del progetto, citazioni escluse (`FilesResponse.relationTypes`). */
-  readonly relationTypes = input<{ type: string; label: string }[]>([]);
+  readonly relationTypes = input<FilesResponse['relationTypes']>([]);
 
   protected readonly filters = inject(ViewFilters);
   protected readonly t = inject(I18n).t;
@@ -124,11 +133,12 @@ export class FilterPanel {
       {
         key: 'kinds',
         title: t.filters.kinds,
-        options: KINDS.map<Option>((k: FilterKind) => ({
+        options: (Object.keys(KIND_OPTIONS) as KindOption[]).map<Option>((k) => ({
           id: `kind-${k}`,
           label: t.filters.kind[k],
-          checked: s.kinds.includes(k),
-          set: (on) => set({ kinds: toggle(s.kinds, k, on) }),
+          checked: KIND_OPTIONS[k].every((r) => s.kinds.includes(r)),
+          set: (on) =>
+            set({ kinds: KIND_OPTIONS[k].reduce((kinds, r) => toggle(kinds, r, on), s.kinds) }),
         })),
       },
       {
@@ -157,7 +167,7 @@ export class FilterPanel {
         options: [
           ...this.relationTypes().map<Option>((r) => ({
             id: `type-${r.type}`,
-            label: t.notation.relation[r.type] ?? r.label,
+            label: relationLabel(r, t.notation),
             checked: !s.hiddenTypes.includes(r.type),
             set: (on) => set({ hiddenTypes: toggle(s.hiddenTypes, r.type, !on) }),
           })),

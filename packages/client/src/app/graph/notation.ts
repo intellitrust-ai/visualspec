@@ -1,9 +1,10 @@
-import type { Status, ViewLink, ViewNode } from '@visualspec/protocol';
+import type { ElementRole, RelationRole, Status, ViewLink, ViewNode } from '@visualspec/protocol';
 import { MESSAGES, type NotationText } from '../i18n';
 
 /**
- * La notazione semplice delle viste grafiche (Requisito 3.1, valutata in `prototypes/notation/`): identificatore in
+ * La notazione semplice delle viste grafiche (Requisito 3.1, valutata in `prototypes/notation/`): intestazione in
  * testa, stato e priorità come etichette colorate, tipi di relazione distinti da colore ed etichetta (Requisito 9.2).
+ * Forme e colori dipendono dal ruolo dell'elemento e della relazione, mai dal formato (ADR-012 D2).
  *
  * Qui si calcola solo la geometria di ogni nodo, come elenco di primitive, a partire da una funzione che misura il
  * testo: il disegno con JointJS è in `diagram.ts`. Così la notazione non dipende dalla libreria (ADR-003 D3) e si
@@ -50,15 +51,14 @@ export interface NotationColors {
   gray: string;
   /** Il conteggio delle decisioni di un ADR. */
   secondary: string;
-  /** L'identificatore di una decisione (`D2`). */
+  /** L'intestazione di una decisione (`D2`). */
   decisionChip: string;
-  kind: Record<ViewNode['kind'], { fill: string; stroke: string }>;
+  role: Record<ElementRole, { fill: string; stroke: string }>;
   external: { fill: string; stroke: string };
   retired: { fill: string; stroke: string };
-  /** Il colore dei tipi di relazione noti (format.md, sezione 6.3), dei contenimenti e degli altri tipi. */
-  relation: Record<string, string>;
+  /** Il colore di ogni ruolo di relazione; i contenimenti a parte. */
+  relation: Record<Exclude<RelationRole, 'contenimento'>, string>;
   containment: string;
-  otherRelation: string;
   label: { ink: string; fill: string };
 }
 
@@ -68,11 +68,12 @@ export const LIGHT_COLORS: NotationColors = {
   gray: '#9aa0a6',
   secondary: '#5a6270',
   decisionChip: '#8a5a2b',
-  kind: {
-    requirement: { fill: '#f4f8fd', stroke: '#4a6fa5' },
-    adr: { fill: '#fdf7f1', stroke: '#a5694a' },
-    decision: { fill: '#fffdf9', stroke: '#c49a74' },
-    plan: { fill: '#f3f9f1', stroke: '#4f8a3c' },
+  role: {
+    gruppo: { fill: '#f6f4fb', stroke: '#6a5aa5' },
+    requisito: { fill: '#f4f8fd', stroke: '#4a6fa5' },
+    registro: { fill: '#fdf7f1', stroke: '#a5694a' },
+    decisione: { fill: '#fffdf9', stroke: '#c49a74' },
+    cambiamento: { fill: '#f3f9f1', stroke: '#4f8a3c' },
   },
   external: { fill: '#f3f4f5', stroke: '#c4c8cc' },
   retired: { fill: '#f4f4f4', stroke: '#a9aeb4' },
@@ -86,9 +87,9 @@ export const LIGHT_COLORS: NotationColors = {
     sostituisce: '#555b63',
     'sostituito-da': '#555b63',
     citazione: '#a8adb3',
+    modifica: '#b7791f',
   },
   containment: '#8a8f96',
-  otherRelation: '#6b7280',
   label: { ink: '#3d4450', fill: '#ffffff' },
 };
 
@@ -98,11 +99,12 @@ export const DARK_COLORS: NotationColors = {
   gray: '#7f858d',
   secondary: '#a3aab5',
   decisionChip: '#a8703c',
-  kind: {
-    requirement: { fill: '#1a2331', stroke: '#6b9bd8' },
-    adr: { fill: '#2a2019', stroke: '#d08a5e' },
-    decision: { fill: '#211b16', stroke: '#b88a62' },
-    plan: { fill: '#1b2719', stroke: '#6fb35a' },
+  role: {
+    gruppo: { fill: '#211d2e', stroke: '#9a8ad8' },
+    requisito: { fill: '#1a2331', stroke: '#6b9bd8' },
+    registro: { fill: '#2a2019', stroke: '#d08a5e' },
+    decisione: { fill: '#211b16', stroke: '#b88a62' },
+    cambiamento: { fill: '#1b2719', stroke: '#6fb35a' },
   },
   external: { fill: '#1c1e22', stroke: '#4b5058' },
   retired: { fill: '#1b1c1f', stroke: '#5f646b' },
@@ -116,9 +118,9 @@ export const DARK_COLORS: NotationColors = {
     sostituisce: '#8b9199',
     'sostituito-da': '#8b9199',
     citazione: '#5f656c',
+    modifica: '#d69e2e',
   },
   containment: '#6b7078',
-  otherRelation: '#8b919a',
   label: { ink: '#c9cdd3', fill: '#121317' },
 };
 
@@ -138,11 +140,12 @@ const PRIORITY_COLOR: Record<string, string> = {
   bassa: '#5d8aa8',
 };
 
-const WIDTH: Record<ViewNode['kind'], number> = {
-  requirement: 240,
-  adr: 260,
-  decision: 240,
-  plan: 250,
+const WIDTH: Record<ElementRole, number> = {
+  gruppo: 260,
+  requisito: 240,
+  registro: 260,
+  decisione: 240,
+  cambiamento: 250,
 };
 
 /** Elementi che non valgono più: si riconoscono a colpo d'occhio (Requisito 3.1). */
@@ -198,16 +201,16 @@ export function nodeShape(
   colors: NotationColors = LIGHT_COLORS,
 ): NodeShape {
   const GRAY = colors.gray;
-  const width = WIDTH[n.kind];
+  const width = WIDTH[n.role];
   const ext = n.external;
   const retired = isRetired(n);
   const ink = ext || retired ? GRAY : colors.ink;
   const prims: Primitive[] = [];
   let y = PAD + 12;
 
-  if (n.kind === 'decision') {
-    // Identificatore della decisione (`D2`) e titolo, o l'inizio del testo se non ha titolo.
-    const label = n.id.slice(n.id.lastIndexOf('/') + 1);
+  if (n.role === 'decisione') {
+    // Intestazione della decisione (`D2`) e titolo, o l'inizio del testo se non ha titolo.
+    const label = n.header;
     const w = chipWidth(label, measure);
     prims.push({
       t: 'chip',
@@ -228,7 +231,7 @@ export function nodeShape(
       t: 'text',
       x: PAD,
       y,
-      text: n.id,
+      text: n.header,
       size: 12,
       weight: 'bold',
       fill: ink,
@@ -256,7 +259,7 @@ export function nodeShape(
     );
     y += Math.max(0, lines.length - 1) * LINE;
     if (!ext) {
-      if (n.kind === 'requirement' && n.priority) {
+      if (n.role === 'requisito' && n.priority) {
         y += 8;
         const label = text.priority(n.priority);
         prims.push({
@@ -268,7 +271,7 @@ export function nodeShape(
           fill: retired ? GRAY : (PRIORITY_COLOR[n.priority] ?? GRAY),
         });
         y += CHIP_H;
-      } else if (n.kind === 'adr') {
+      } else if (n.role === 'registro') {
         y += 8;
         const count = n.decisions ?? 0;
         prims.push({
@@ -284,7 +287,7 @@ export function nodeShape(
     }
   }
 
-  const style = colors.kind[n.kind];
+  const style = colors.role[n.role];
   const body = ext
     ? { ...colors.external, strokeWidth: 1, dash: '4 3' }
     : retired
@@ -306,14 +309,14 @@ export interface LinkStyle {
 }
 
 /** Il tratteggio dei tipi di relazione, uguale nei due temi; i colori sono in `NotationColors.relation`. */
-const DASH: Record<string, string> = {
+const DASH: Partial<Record<RelationRole, string>> = {
   presuppone: '6 3',
   raffina: '6 3',
   sostituisce: '8 3 2 3',
   'sostituito-da': '8 3 2 3',
   citazione: '2 3',
+  modifica: '4 2',
 };
-const OTHER_DASH = '4 2';
 
 /** Stile ed etichetta di un collegamento (Requisiti 3, 3.2, 4 e 9.2). */
 export function linkStyle(
@@ -321,20 +324,17 @@ export function linkStyle(
   text: NotationText = MESSAGES.it.notation,
   colors: NotationColors = LIGHT_COLORS,
 ): LinkStyle {
-  if (l.type === 'contenimento')
+  if (l.role === 'contenimento')
     return { color: colors.containment, width: 1.2, arrow: false, label: '' };
-  const known = Object.hasOwn(colors.relation, l.type);
-  const s = known
-    ? { color: colors.relation[l.type]!, dash: DASH[l.type] }
-    : { color: colors.otherRelation, dash: OTHER_DASH };
-  const parts: string[] = l.type === 'citazione' ? [] : [text.relation[l.type] ?? l.label];
+  const s = { color: colors.relation[l.role], dash: DASH[l.role] };
+  const parts: string[] = l.role === 'citazione' ? [] : [relationLabel(l, text)];
   if (l.decisions?.length)
     parts.push(l.decisions.map((d) => d.slice(d.lastIndexOf('/') + 1)).join(', '));
   if (l.descendants) parts.push(text.children(l.descendants));
   if (l.count > 1 && !l.decisions?.length) parts.push(`×${l.count}`);
   return {
     color: s.color,
-    width: l.type === 'citazione' ? 1 : 1.6,
+    width: l.role === 'citazione' ? 1 : 1.6,
     ...(s.dash ? { dash: s.dash } : {}),
     arrow: true,
     label: parts.join(' · '),
@@ -356,4 +356,15 @@ export function canvasMeasure(): Measure {
     }
     return w;
   };
+}
+
+/**
+ * Il nome di una relazione o di un tipo di relazione: quello del dizionario per un nome noto, che ha il tipo uguale al
+ * ruolo; altrimenti il nome scritto nel documento (ADR-013 D2).
+ */
+export function relationLabel(
+  r: { type: string; label: string; role: RelationRole },
+  text: NotationText,
+): string {
+  return r.type === r.role ? text.relation[r.role] : r.label;
 }

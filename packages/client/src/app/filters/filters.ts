@@ -16,7 +16,25 @@ export interface FilterState {
   incoming: boolean;
 }
 
-export const KINDS: readonly FilterKind[] = ['requirement', 'decision', 'plan'];
+/** Tutti i ruoli degli elementi (ADR-012 D2): il filtro per tipo li sceglie tutti per impostazione predefinita. */
+export const KINDS: readonly FilterKind[] = [
+  'gruppo',
+  'requisito',
+  'registro',
+  'decisione',
+  'cambiamento',
+];
+
+/**
+ * Le voci del filtro per tipo (Requisito 11) e i ruoli che ciascuna sceglie: registri e decisioni sono una voce sola.
+ * `gruppo` non ha ancora una voce, perché nessun formato letto ha gruppi: resta sempre scelto.
+ */
+export type KindOption = 'requisito' | 'decisione' | 'cambiamento';
+export const KIND_OPTIONS: Record<KindOption, readonly FilterKind[]> = {
+  requisito: ['requisito'],
+  decisione: ['registro', 'decisione'],
+  cambiamento: ['cambiamento'],
+};
 export const PRIORITIES: readonly PriorityFilter[] = ['alta', 'media', 'bassa', 'nessuna'];
 export const STATUSES: readonly StatusFilter[] = [
   'proposto',

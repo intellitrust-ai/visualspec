@@ -291,9 +291,9 @@ describe('elenco dei file (Requisito 4)', () => {
       ]),
     );
     expect(fileList(p).relationTypes).toEqual([
-      { type: 'correlato', label: 'Correlato' },
-      { type: 'deriva-da', label: 'Deriva da' },
-      { type: 'verifica', label: 'Verifica' },
+      { type: 'correlato', label: 'Correlato', role: 'correlato' },
+      { type: 'deriva-da', label: 'Deriva da', role: 'deriva-da' },
+      { type: 'verifica', label: 'Verifica', role: 'correlato' },
     ]);
   });
 

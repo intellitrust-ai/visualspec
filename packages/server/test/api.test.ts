@@ -95,7 +95,9 @@ describe('API in sola lettura (ADR-006 D2)', () => {
   it('GET /api/view: la vista con le opzioni nei parametri', async () => {
     const view = await json<View>('/api/view?id=requirements');
     expect(view.nodes.map((n) => n.id)).toEqual(['Req-1', 'Req-1.1', 'ADR-001']);
-    const filtered = await json<View>('/api/view?id=requirements&external=0&kinds=decision');
+    const filtered = await json<View>(
+      '/api/view?id=requirements&external=0&kinds=registro,decisione',
+    );
     expect(filtered.nodes.map((n) => [n.id, !!n.filteredOut])).toEqual([
       ['Req-1', true],
       ['Req-1.1', true],

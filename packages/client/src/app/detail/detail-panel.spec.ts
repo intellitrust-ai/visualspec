@@ -7,6 +7,9 @@ import { DetailPanel, type DetailTarget } from './detail-panel';
 const detail: ElementDetail = {
   id: 'Req-1',
   kind: 'requirement',
+  role: 'requisito',
+  formatType: { id: 'requisito', label: { it: 'Requisito', en: 'Requirement' } },
+  header: 'Req-1',
   title: 'Accesso',
   status: 'accettato',
   priority: 'alta',
@@ -26,16 +29,32 @@ const detail: ElementDetail = {
   outgoing: [
     {
       type: 'correlato',
+      role: 'correlato',
       label: 'Correlato',
-      element: { id: 'ADR-001', kind: 'adr', title: 'Token', view: 'ADR-001' },
+      element: {
+        id: 'ADR-001',
+        kind: 'adr',
+        role: 'registro',
+        header: 'ADR-001',
+        title: 'Token',
+        view: 'ADR-001',
+      },
       sources: [{ path: 'requirements.md', line: 5, attribute: 'Correlato' }],
     },
   ],
   incoming: [
     {
       type: 'citazione',
+      role: 'citazione',
       label: 'citazione',
-      element: { id: 'ADR-002', kind: 'adr', title: 'Server', view: 'ADR-002' },
+      element: {
+        id: 'ADR-002',
+        kind: 'adr',
+        role: 'registro',
+        header: 'ADR-002',
+        title: 'Server',
+        view: 'ADR-002',
+      },
       sources: [{ path: 'decisions.md', line: 9 }],
     },
   ],

@@ -7,9 +7,19 @@ const measure: Measure = (text) => text.length * 6;
 const texts = (n: ViewNode) =>
   nodeShape(n, measure).prims.flatMap((p) => (p.t === 'text' || p.t === 'chip' ? [p.text] : []));
 
+const REQ_TYPE = { id: 'requisito', label: { it: 'Requisito', en: 'Requirement' } };
+const ADR = {
+  kind: 'adr',
+  role: 'registro',
+  formatType: { id: 'adr', label: { it: 'ADR', en: 'ADR' } },
+} as const;
+
 const req: ViewNode = {
   id: 'Req-3.1',
   kind: 'requirement',
+  role: 'requisito',
+  formatType: REQ_TYPE,
+  header: 'Req-3.1',
   title: 'I nodi mostrano identificatore, titolo e attributi principali',
   status: 'proposto',
   priority: 'alta',
@@ -38,7 +48,8 @@ describe('notazione dei nodi (Requisito 3.1)', () => {
     const adr = texts({
       ...req,
       id: 'ADR-004',
-      kind: 'adr',
+      ...ADR,
+      header: 'ADR-004',
       status: 'accettato',
       decisions: 6,
       view: 'ADR-004',
@@ -48,6 +59,9 @@ describe('notazione dei nodi (Requisito 3.1)', () => {
     const d = texts({
       id: 'ADR-004/D2',
       kind: 'decision',
+      role: 'decisione',
+      formatType: { id: 'decisione', label: { it: 'Decisione', en: 'Decision' } },
+      header: 'D2',
       title: '',
       summary: 'Archyne è incorporato',
       external: false,
@@ -68,7 +82,8 @@ describe('notazione dei nodi (Requisito 3.1)', () => {
     const adr = texts({
       ...req,
       id: 'ADR-001',
-      kind: 'adr',
+      ...ADR,
+      header: 'ADR-001',
       status: 'accettato',
       superseded: true,
     });
@@ -81,6 +96,22 @@ describe('notazione dei nodi (Requisito 3.1)', () => {
   });
 });
 
+describe('notazione per ruolo (ADR-012 D2)', () => {
+  it("l'intestazione è in testa al posto dell'identificatore", () => {
+    expect(texts({ ...req, id: 'cap:auth#login', header: 'Login' })[0]).toBe('Login');
+  });
+
+  it('forma e colori vengono dal ruolo, non dal tipo del formato né dal tipo di elemento', () => {
+    const other = { id: 'capability', label: { it: 'Capability', en: 'Capability' } };
+    const group = nodeShape({ ...req, role: 'gruppo', formatType: other }, measure);
+    expect(group.body).toMatchObject(LIGHT_COLORS.role.gruppo);
+    expect(nodeShape({ ...req, formatType: other }, measure)).toEqual(nodeShape(req, measure));
+    // Il numero di decisioni è del ruolo registro, la priorità del ruolo requisito.
+    expect(texts({ ...req, role: 'registro', decisions: 2 })).toContain('2 decisioni');
+    expect(texts({ ...req, role: 'registro', decisions: 2 })).not.toContain('priorità alta');
+  });
+});
+
 describe('collegamenti (Requisiti 3, 4 e 9.2)', () => {
   const link = (l: Partial<ViewLink>): ViewLink => ({
     key: 'a>correlato>b',
@@ -88,20 +119,28 @@ describe('collegamenti (Requisiti 3, 4 e 9.2)', () => {
     to: 'b',
     type: 'correlato',
     label: 'Correlato',
+    role: 'correlato',
     count: 1,
     ...l,
   });
 
   it('ogni tipo ha colore ed etichetta; i contenimenti non hanno freccia né etichetta', () => {
     expect(linkStyle(link({})).label).toBe('Correlato');
-    expect(linkStyle(link({ type: 'soddisfa', label: 'Soddisfa' })).color).not.toBe(
-      linkStyle(link({})).color,
-    );
-    expect(linkStyle(link({ type: 'contenimento', label: 'contenimento' }))).toMatchObject({
-      arrow: false,
-      label: '',
-    });
-    expect(linkStyle(link({ type: 'citazione', label: 'citazione' })).label).toBe('');
+    expect(
+      linkStyle(link({ type: 'soddisfa', label: 'Soddisfa', role: 'soddisfa' })).color,
+    ).not.toBe(linkStyle(link({})).color);
+    expect(
+      linkStyle(link({ type: 'contenimento', label: 'contenimento', role: 'contenimento' })),
+    ).toMatchObject({ arrow: false, label: '' });
+    expect(
+      linkStyle(link({ type: 'citazione', label: 'citazione', role: 'citazione' })).label,
+    ).toBe('');
+  });
+
+  it('un nome non riconosciuto ha lo stile di Correlato e mantiene il suo nome (ADR-013 D2)', () => {
+    const named = linkStyle(link({ type: 'implementa', label: 'Implementa' }));
+    expect(named).toMatchObject({ color: linkStyle(link({})).color, label: 'Implementa' });
+    expect(named.dash).toBeUndefined();
   });
 
   it('riporta decisioni, discendenti e numero delle relazioni unite', () => {
@@ -121,7 +160,14 @@ describe('etichette in inglese (Requisito 18)', () => {
     );
     expect(t).toContain('proposed');
     expect(t).toContain('high priority');
-    const adr: ViewNode = { ...req, id: 'ADR-004', kind: 'adr', decisions: 1, view: 'ADR-004' };
+    const adr: ViewNode = {
+      ...req,
+      id: 'ADR-004',
+      ...ADR,
+      header: 'ADR-004',
+      decisions: 1,
+      view: 'ADR-004',
+    };
     expect(
       nodeShape(adr, measure, en).prims.some((p) => p.t === 'text' && p.text === '1 decision'),
     ).toBe(true);
@@ -131,13 +177,13 @@ describe('etichette in inglese (Requisito 18)', () => {
       to: 'b',
       type: 'deriva-da',
       label: 'Deriva da',
+      role: 'deriva-da',
       count: 1,
       descendants: 2,
     };
     expect(linkStyle(link, en).label).toBe('Derives from · + 2 children');
-    expect(linkStyle({ ...link, type: 'verifica', label: 'Verifica' }, en).label).toBe(
-      'Verifica · + 2 children',
-    );
+    const named = { ...link, type: 'verifica', label: 'Verifica', role: 'correlato' } as const;
+    expect(linkStyle(named, en).label).toBe('Verifica · + 2 children');
   });
 });
 
@@ -148,13 +194,14 @@ describe('notazione nel tema scuro (Requisito 19)', () => {
     to: 'ADR-001',
     type: 'soddisfa',
     label: 'Soddisfa',
+    role: 'soddisfa',
     count: 1,
   };
 
   it('nodi e collegamenti prendono i colori del tema; stato e geometria non cambiano', () => {
     const light = nodeShape(req, measure, MESSAGES.it.notation, LIGHT_COLORS);
     const dark = nodeShape(req, measure, MESSAGES.it.notation, DARK_COLORS);
-    expect(dark.body.fill).toBe(DARK_COLORS.kind.requirement.fill);
+    expect(dark.body.fill).toBe(DARK_COLORS.role.requisito.fill);
     expect(dark.body.fill).not.toBe(light.body.fill);
     expect(dark.prims[0]).toMatchObject({ t: 'text', fill: DARK_COLORS.ink });
     expect(dark.prims.find((p) => p.t === 'chip')?.fill).toBe(
@@ -165,7 +212,11 @@ describe('notazione nel tema scuro (Requisito 19)', () => {
       DARK_COLORS.relation['soddisfa'],
     );
     expect(
-      linkStyle({ ...link, type: 'verifica' }, MESSAGES.it.notation, DARK_COLORS),
-    ).toMatchObject({ color: DARK_COLORS.otherRelation, dash: '4 2' });
+      linkStyle(
+        { ...link, type: 'verifica', role: 'correlato' },
+        MESSAGES.it.notation,
+        DARK_COLORS,
+      ),
+    ).toMatchObject({ color: DARK_COLORS.relation.correlato });
   });
 });

@@ -1,4 +1,4 @@
-import type { LayoutDirection, View, ViewId } from '@visualspec/protocol';
+import type { LayoutDirection, RelationRole, View, ViewId } from '@visualspec/protocol';
 import type { ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk-api';
 
 /**
@@ -40,7 +40,7 @@ export const byId = (a: string, b: string) =>
   a.localeCompare(b, 'en', { numeric: true }) || (a < b ? -1 : a > b ? 1 : 0);
 
 /** I collegamenti che contano per il layout: relazioni tipizzate e contenimenti, non le citazioni (ADR-007 D1). */
-export const shapesLayout = (type: string) => type !== 'citazione';
+export const shapesLayout = (role: RelationRole) => role !== 'citazione';
 
 /**
  * Il grafo per ELK. Nodi e collegamenti sono ordinati per identificatore e per chiave, così gli stessi dati danno
@@ -58,12 +58,12 @@ export function elkGraph(
     .map((n) => ({ id: n.id, ...(sizes.get(n.id) ?? { width: 200, height: 60 }) }))
     .sort((a, b) => byId(a.id, b.id));
   const edges: ElkExtendedEdge[] = view.links
-    .filter((l) => shapesLayout(l.type) && l.from !== l.to && sizes.has(l.from) && sizes.has(l.to))
+    .filter((l) => shapesLayout(l.role) && l.from !== l.to && sizes.has(l.from) && sizes.has(l.to))
     .sort((a, b) => byId(a.key, b.key))
     .map((l) => {
       const reverse =
         direction === 'up'
-          ? l.type === 'contenimento'
+          ? l.role === 'contenimento'
           : external.has(l.from) && !external.has(l.to);
       return { id: l.key, sources: [reverse ? l.to : l.from], targets: [reverse ? l.from : l.to] };
     });

@@ -9,7 +9,7 @@ const overlaps = (a: Box, b: Box) =>
 const contains = (parent: string, child: string) => ({
   from: parent,
   to: child,
-  type: 'contenimento',
+  role: 'contenimento' as const,
 });
 
 function run(input: Omit<IncrementalInput, 'sizes'> & { added: string[] }) {
@@ -52,10 +52,10 @@ describe('posizionamento incrementale (ADR-007 D3)', () => {
       placed: boxes({ A: [0, 0], B: [200, 0] }),
       added: ['C'],
       links: [
-        { from: 'A', to: 'C', type: 'correlato' },
-        { from: 'C', to: 'B', type: 'deriva-da' },
+        { from: 'A', to: 'C', role: 'correlato' as const },
+        { from: 'C', to: 'B', role: 'deriva-da' as const },
         // Le citazioni non contano.
-        { from: 'C', to: 'Z', type: 'citazione' },
+        { from: 'C', to: 'Z', role: 'citazione' as const },
       ],
     });
     expect(out.get('C')).toEqual({ x: 100, y: 110 });
@@ -67,9 +67,9 @@ describe('posizionamento incrementale (ADR-007 D3)', () => {
       placed: boxes({ 'Req-5': [0, 0], 'ADR-1': [0, 110] }),
       added: ['ADR-2', 'PLAN-1', 'Req-9'],
       links: [
-        { from: 'ADR-2', to: 'Req-5', type: 'correlato' },
-        { from: 'PLAN-1', to: 'ADR-1', type: 'realizza' },
-        { from: 'ADR-1', to: 'Req-9', type: 'soddisfa' },
+        { from: 'ADR-2', to: 'Req-5', role: 'correlato' as const },
+        { from: 'PLAN-1', to: 'ADR-1', role: 'realizza' as const },
+        { from: 'ADR-1', to: 'Req-9', role: 'soddisfa' as const },
       ],
     });
     // Accanto ad ADR-1, che occupa già il posto sotto Req-5.

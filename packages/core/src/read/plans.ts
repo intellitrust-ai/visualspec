@@ -1,5 +1,6 @@
 import { planId } from './ids';
 import { readBody } from './elements';
+import { presentation } from './roles';
 import { linesText, type Heading, type Parsed } from './structure';
 import { planTitle } from './text';
 import type { PlanElement, Warning } from './types';
@@ -37,6 +38,7 @@ export function readPlanFile(p: Parsed, path: string, number: number, warnings: 
   const plan: PlanElement = {
     kind: 'plan',
     id,
+    ...presentation('plan', id),
     number,
     title,
     path,

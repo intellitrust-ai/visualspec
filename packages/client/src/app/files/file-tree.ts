@@ -1,14 +1,7 @@
-import type {
-  FileElement,
-  FileEntry,
-  FileKind,
-  FilesResponse,
-  Status,
-  ViewId,
-} from '@visualspec/protocol';
+import type { FileElement, FileEntry, FilesResponse, Status, ViewId } from '@visualspec/protocol';
 import { MESSAGES } from '../i18n';
 import { ALL_OVERVIEW, type Place } from '../navigation';
-import type { Category } from './category-icon';
+import { ROLE_CATEGORY, type Category } from './category-icon';
 
 /** I dati di una voce dell'elenco dei file (Requisito 4). */
 export interface FileItem {
@@ -43,24 +36,21 @@ export interface FileNode {
   styleClass?: string;
 }
 
-/** La categoria di ciascuna vista di raccolta in cima all'elenco. */
-const VIEW_CATEGORY: Record<string, Category> = {
-  all: 'overview',
-  requirements: 'requirements',
-  decisions: 'decisions',
-  plans: 'plans',
-};
+/** La categoria di una vista di raccolta: dal ruolo dei suoi elementi; la vista d'insieme ha la sua. */
+function viewCategory(files: FilesResponse, view: ViewId): Category | undefined {
+  if (view === 'all') return 'overview';
+  const role = files.collections[view];
+  return role ? ROLE_CATEGORY[role] : undefined;
+}
 
-/** La categoria con cui l'applicazione ha riconosciuto un file (format.md, sezione 1). */
-const FILE_CATEGORY: Record<Exclude<FileKind, 'layout'>, Category> = {
-  requirements: 'requirements',
-  'requirement-file': 'requirements',
-  decisions: 'decisions',
-  'adr-file': 'decisions',
-  'plan-file': 'plans',
-  markdown: 'document',
-  diagram: 'diagram',
-};
+const withCategory = (category: Category | undefined) => (category ? { category } : {});
+
+/** La categoria di un file: dal ruolo dei suoi elementi, altrimenti documento o diagramma. */
+function fileCategory(f: FileEntry): Category | undefined {
+  if (f.role) return ROLE_CATEGORY[f.role];
+  if (f.kind === 'diagram') return 'diagram';
+  return f.kind === 'layout' ? undefined : 'document';
+}
 
 /** La classe dell'ultima vista in cima, che la separa dai file (lo stile è in `file-list.ts`). */
 export const LAST_VIEW_CLASS = 'vs-last-view';
@@ -85,7 +75,7 @@ export function fileTree(
     data: {
       kind: 'view',
       name: viewNames[v] ?? v,
-      ...(VIEW_CATEGORY[v] ? { category: VIEW_CATEGORY[v] } : {}),
+      ...withCategory(viewCategory(files, v)),
       warnings: 0,
       place: {
         mode: 'graph',
@@ -131,8 +121,8 @@ function fileNode(f: FileEntry, name: string): FileNode {
   const e = f.element;
   const item: FileItem = {
     kind: 'file',
-    name: e?.id ?? name,
-    ...(f.kind !== 'layout' ? { category: FILE_CATEGORY[f.kind] } : {}),
+    name: e?.header ?? name,
+    ...withCategory(fileCategory(f)),
     warnings: f.warnings.length,
     place: f.view
       ? { mode: 'graph', view: f.view, path: f.path }
@@ -162,8 +152,8 @@ function adrNode(a: FileElement, path: string, index: number): FileNode {
     leaf: true,
     data: {
       kind: 'adr',
-      name: a.id,
-      category: 'decisions',
+      name: a.header,
+      category: ROLE_CATEGORY.registro,
       title: a.title,
       ...(a.status ? { status: a.status } : {}),
       warnings: 0,

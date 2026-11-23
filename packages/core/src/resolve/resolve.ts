@@ -1,7 +1,7 @@
 import { allWarnings } from '../read/project';
 import type { Element, ProjectRead, RawReference, Warning } from '../read/types';
 import { isDateAttr, isPriorityAttr, isStatusAttr } from '../read/text';
-import { CITATION, relationType } from './relation-types';
+import { CITATION_KIND, relationType, type RelationKind } from './relation-types';
 import type { Relation, RelationSource, ResolvedProject, UnresolvedReference } from './types';
 
 /**
@@ -15,20 +15,15 @@ export function resolveProject(read: ProjectRead): ResolvedProject {
   const unresolved: UnresolvedReference[] = [];
   const warnings: Warning[] = [];
 
-  const add = (from: Element, to: string, type: string, label: string, source: RelationSource) => {
+  const add = (from: Element, to: string, kind: RelationKind, source: RelationSource) => {
     if (to === from.id) return; // un elemento che cita se stesso non crea un riferimento (format.md, sezione 6.2)
-    const key = `${from.id}>${type}>${to}`;
+    const key = `${from.id}>${kind.type}>${to}`;
     let r = relations.get(key);
-    if (!r) relations.set(key, (r = { from: from.id, to, type, label, sources: [] }));
+    if (!r) relations.set(key, (r = { from: from.id, to, ...kind, sources: [] }));
     r.sources.push(source);
   };
 
-  const resolve = (
-    from: Element,
-    ref: RawReference,
-    { type, label }: { type: string; label: string },
-    attribute?: string,
-  ) => {
+  const resolve = (from: Element, ref: RawReference, kind: RelationKind, attribute?: string) => {
     const source: RelationSource = {
       path: from.path,
       line: ref.line,
@@ -54,16 +49,15 @@ export function resolveProject(read: ProjectRead): ResolvedProject {
       return;
     }
     if (!ref.subtree) {
-      add(from, ref.target, type, label, source);
+      add(from, ref.target, kind, source);
       return;
     }
     // `Req-N.*`: una relazione verso Req-N e una verso ciascuno dei suoi discendenti (format.md, sezione 6.3).
     for (const id of [ref.target, ...descendants(ref.target, children)]) {
-      add(from, id, type, label, { ...source, subtree: ref.target });
+      add(from, id, kind, { ...source, subtree: ref.target });
     }
   };
 
-  const citation = { type: CITATION, label: CITATION };
   for (const e of elements.values()) {
     for (const a of e.attributes) {
       const kind = recognizedAttribute(e, a.name);
@@ -72,7 +66,7 @@ export function resolveProject(read: ProjectRead): ResolvedProject {
         else resolve(e, ref, relationType(a.name), a.name);
       }
     }
-    for (const ref of e.references) resolve(e, ref, citation);
+    for (const ref of e.references) resolve(e, ref, CITATION_KIND);
   }
 
   const list = [...relations.values()];
@@ -96,15 +90,12 @@ export function resolveProject(read: ProjectRead): ResolvedProject {
  * elemento superato sono relazioni `Sostituito da`, tutti gli altri sono citazioni. `undefined` per gli altri
  * attributi, che sono attributi di relazione.
  */
-function recognizedAttribute(
-  e: Element,
-  name: string,
-): { type: string; label: string } | undefined {
+function recognizedAttribute(e: Element, name: string): RelationKind | undefined {
   if (isStatusAttr(name)) {
     const superseded = e.kind !== 'decision' && e.status === 'superato';
-    return superseded ? relationType('Sostituito da') : { type: CITATION, label: CITATION };
+    return superseded ? relationType('Sostituito da') : CITATION_KIND;
   }
-  if (isPriorityAttr(name) || isDateAttr(name)) return { type: CITATION, label: CITATION };
+  if (isPriorityAttr(name) || isDateAttr(name)) return CITATION_KIND;
   return undefined;
 }
 

@@ -5,6 +5,7 @@ import { allNodes, documentOf, fileTree, filterNodes, nodeForPlace } from './fil
 
 const files: FilesResponse = {
   views: ['all', 'requirements', 'decisions'],
+  collections: { requirements: 'requisito', decisions: 'registro' },
   warnings: [],
   relationTypes: [],
   layoutOrphans: 0,
@@ -12,6 +13,7 @@ const files: FilesResponse = {
     {
       path: 'requirements.md',
       kind: 'requirements',
+      role: 'requisito',
       title: 'Requisiti',
       view: 'requirements',
       warnings: [],
@@ -19,9 +21,11 @@ const files: FilesResponse = {
     {
       path: 'adr/ADR-010-repo.md',
       kind: 'adr-file',
+      role: 'registro',
       title: 'Repository',
       element: {
         id: 'ADR-010',
+        header: 'ADR-010',
         title: 'Repository',
         status: 'accettato',
         view: 'ADR-010',
@@ -33,8 +37,9 @@ const files: FilesResponse = {
     {
       path: 'adr/ADR-002-server.md',
       kind: 'adr-file',
+      role: 'registro',
       title: 'Server',
-      element: { id: 'ADR-002', title: 'Server', view: 'ADR-002', line: 1 },
+      element: { id: 'ADR-002', header: 'ADR-002', title: 'Server', view: 'ADR-002', line: 1 },
       view: 'ADR-002',
       warnings: [
         {
@@ -48,8 +53,9 @@ const files: FilesResponse = {
     {
       path: 'decisions.md',
       kind: 'decisions',
+      role: 'registro',
       title: 'Decisioni',
-      adrs: [{ id: 'ADR-020', title: 'Venti', view: 'ADR-020', line: 3 }],
+      adrs: [{ id: 'ADR-020', header: 'ADR-020', title: 'Venti', view: 'ADR-020', line: 3 }],
       warnings: [],
     },
     { path: 'diagrams/flusso.mermaid', kind: 'diagram', warnings: [] },
@@ -111,9 +117,10 @@ describe("l'elenco dei file (Requisito 4)", () => {
   });
 
   it('dà chiavi diverse a un ADR duplicato, nello stesso file o in file diversi', () => {
-    const adr = { id: 'ADR-003', title: 'Tre', view: 'ADR-003', line: 1 };
+    const adr = { id: 'ADR-003', header: 'ADR-003', title: 'Tre', view: 'ADR-003', line: 1 };
     const t = fileTree({
       views: [],
+      collections: {},
       warnings: [],
       relationTypes: [],
       layoutOrphans: 0,

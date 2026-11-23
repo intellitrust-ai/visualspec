@@ -1,20 +1,21 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import type {
-  ElementKind,
-  FilterKind,
+  Language,
   Priority,
+  RelationRole,
   Status,
   Warning,
   WarningKind,
   WarningParams,
 } from '@visualspec/protocol';
+import type { KindOption } from './filters/filters';
 
 /**
  * Le lingue dell'interfaccia (Requisito 18). I testi sono in un dizionario letto tramite un signal, così si cambia
  * lingua senza ricaricare la pagina: l'i18n di Angular (`$localize`) produrrebbe invece un'applicazione per lingua.
  */
-export type Lang = 'it' | 'en';
+export type Lang = Language;
 
 export const LANGS: readonly Lang[] = ['it', 'en'];
 
@@ -25,8 +26,11 @@ export interface NotationText {
   priority(p: Priority): string;
   decisions(n: number): string;
   children(n: number): string;
-  /** Il nome dei tipi di relazione noti (format.md, sezione 6.3); per gli altri si usa il nome dell'attributo. */
-  relation: Record<string, string>;
+  /**
+   * Il nome di ogni ruolo di relazione (ADR-012 D2), per le relazioni con un nome noto; per le altre si usa il nome
+   * scritto (`relationLabel` in `notation.ts`).
+   */
+  relation: Record<RelationRole, string>;
 }
 
 export interface Messages {
@@ -67,7 +71,6 @@ export interface Messages {
     openDocument: string;
     openView: string;
     notFound: string;
-    kind: Record<ElementKind, string>;
     date: string;
     superseded: string;
     parent: string;
@@ -96,7 +99,7 @@ export interface Messages {
     button: string;
     label: string;
     kinds: string;
-    kind: Record<FilterKind, string>;
+    kind: Record<KindOption, string>;
     priority: string;
     priorities: Record<Priority, string>;
     status: string;
@@ -235,7 +238,6 @@ const IT: Messages = {
     openDocument: 'Apri nel documento',
     openView: 'Apri la sua vista',
     notFound: 'Elemento non trovato',
-    kind: { requirement: 'Requisito', adr: 'ADR', decision: 'Decisione', plan: 'Piano' },
     date: 'Data',
     superseded: 'superato',
     parent: 'Requisito padre',
@@ -262,7 +264,7 @@ const IT: Messages = {
     button: 'Filtri',
     label: 'Filtri della vista',
     kinds: 'Tipo di elemento',
-    kind: { requirement: 'Requisito', decision: 'Decisione', plan: 'Piano' },
+    kind: { requisito: 'Requisito', decisione: 'Decisione', cambiamento: 'Piano' },
     priority: 'Priorità',
     priorities: { alta: 'alta', media: 'media', bassa: 'bassa' },
     status: 'Stato',
@@ -440,6 +442,8 @@ const IT: Messages = {
       sostituisce: 'Sostituisce',
       'sostituito-da': 'Sostituito da',
       citazione: 'Citazione',
+      contenimento: 'Contenimento',
+      modifica: 'Modifica',
     },
   },
 };
@@ -495,7 +499,6 @@ const EN: Messages = {
     openDocument: 'Open in the document',
     openView: 'Open its view',
     notFound: 'Element not found',
-    kind: { requirement: 'Requirement', adr: 'ADR', decision: 'Decision', plan: 'Plan' },
     date: 'Date',
     superseded: 'superseded',
     parent: 'Parent requirement',
@@ -522,7 +525,7 @@ const EN: Messages = {
     button: 'Filters',
     label: 'View filters',
     kinds: 'Element type',
-    kind: { requirement: 'Requirement', decision: 'Decision', plan: 'Plan' },
+    kind: { requisito: 'Requirement', decisione: 'Decision', cambiamento: 'Plan' },
     priority: 'Priority',
     priorities: PRIORITY_EN,
     status: 'Status',
@@ -698,6 +701,8 @@ const EN: Messages = {
       sostituisce: 'Supersedes',
       'sostituito-da': 'Superseded by',
       citazione: 'Citation',
+      contenimento: 'Containment',
+      modifica: 'Modifies',
     },
   },
 };

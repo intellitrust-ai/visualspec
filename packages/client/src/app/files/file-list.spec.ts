@@ -7,6 +7,7 @@ import { fileTree } from './file-tree';
 // decisions.md è un file con un luogo (la vista documento) e con figli (i suoi ADR).
 const files: FilesResponse = {
   views: [],
+  collections: {},
   warnings: [],
   relationTypes: [],
   layoutOrphans: 0,
@@ -15,7 +16,7 @@ const files: FilesResponse = {
       path: 'decisions.md',
       kind: 'decisions',
       title: 'Decisioni',
-      adrs: [{ id: 'ADR-020', title: 'Venti', view: 'ADR-020', line: 3 }],
+      adrs: [{ id: 'ADR-020', header: 'ADR-020', title: 'Venti', view: 'ADR-020', line: 3 }],
       warnings: [],
     },
   ],

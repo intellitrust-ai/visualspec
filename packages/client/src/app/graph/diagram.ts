@@ -4,6 +4,7 @@ import type {
   LinkShape,
   NodePosition,
   View,
+  RelationRole,
   ViewFrame,
   ViewId,
   ViewLayout,
@@ -337,7 +338,7 @@ export class Diagram {
     for (const l of view.links) {
       if (!this.nodes.has(l.from) || !this.nodes.has(l.to) || l.from === l.to) continue;
       const shape = shapesOf.get(l.key);
-      if (saved && !shape && shapesLayout(l.type)) unrouted.push(l.key);
+      if (saved && !shape && shapesLayout(l.role)) unrouted.push(l.key);
       cells.push(linkCell(l, shape, text, colors));
     }
     this.paper.freeze();
@@ -442,7 +443,10 @@ export class Diagram {
     const linkIds = replace
       ? this.graph
           .getLinks()
-          .filter((l) => shapesLayout(String(l.get('vsType'))) || this.dirtyLinks.has(String(l.id)))
+          .filter(
+            (l) =>
+              shapesLayout(l.get('vsRole') as RelationRole) || this.dirtyLinks.has(String(l.id)),
+          )
           .map((l) => String(l.id))
       : [...this.dirtyLinks];
     for (const id of nodeIds) {
@@ -786,7 +790,8 @@ export class Diagram {
     const cell = this.graph.getCell(this.drag.id);
     if (!cell?.isElement()) return;
     for (const l of this.graph.getConnectedLinks(cell)) {
-      if (!shapesLayout(String(l.get('vsType'))) || l.get('vsRoute') === 'straight') continue;
+      if (!shapesLayout(l.get('vsRole') as RelationRole) || l.get('vsRoute') === 'straight')
+        continue;
       l.set({
         vertices: [],
         router: { name: 'rightAngle', args: { margin: 12 } },
@@ -815,7 +820,8 @@ export class Diagram {
     if (!cell?.isElement()) return;
     this.dirtyNodes.add(drag.id);
     for (const l of this.graph.getConnectedLinks(cell)) {
-      if (!shapesLayout(String(l.get('vsType'))) || l.get('vsRoute') === 'straight') continue;
+      if (!shapesLayout(l.get('vsRole') as RelationRole) || l.get('vsRoute') === 'straight')
+        continue;
       this.reroute(l);
       this.dirtyLinks.add(String(l.id));
     }
@@ -874,7 +880,7 @@ const clamp = (s: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
 function nodeCell(n: ViewNode, shape: NodeShape, position: Point): dia.Element {
   const markup: dia.MarkupJSON = [{ tagName: 'rect', selector: 'body' }];
   const attrs: Record<string, Record<string, unknown>> = {
-    root: { 'data-kind': n.kind, ...(n.external ? { 'data-external': 'true' } : {}) },
+    root: { 'data-role': n.role, ...(n.external ? { 'data-external': 'true' } : {}) },
     body: {
       width: shape.width,
       height: shape.height,
@@ -951,10 +957,10 @@ function linkCell(
   const to = anchorJson(shape?.to);
   if (from) Object.assign(source, { anchor: from, connectionPoint: { name: 'anchor' } });
   if (to) Object.assign(target, { anchor: to, connectionPoint: { name: 'anchor' } });
-  const route: LinkRoute = shape?.route ?? (shapesLayout(l.type) ? 'orthogonal' : 'straight');
+  const route: LinkRoute = shape?.route ?? (shapesLayout(l.role) ? 'orthogonal' : 'straight');
   return new shapes.standard.Link({
     id: l.key,
-    vsType: l.type,
+    vsRole: l.role,
     vsRoute: route,
     source,
     target,

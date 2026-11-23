@@ -23,7 +23,15 @@ export function elementDetail(
     return {
       type: r.type,
       label: r.label,
-      element: { id: o.id, kind: o.kind, title: o.title, view: viewOf(project, o) },
+      role: r.role,
+      element: {
+        id: o.id,
+        kind: o.kind,
+        role: o.role,
+        header: o.header,
+        title: o.title,
+        view: viewOf(project, o),
+      },
       sources: r.sources.map((s) => ({
         path: s.path,
         line: s.line,
@@ -36,6 +44,9 @@ export function elementDetail(
   const detail: ElementDetail = {
     id: e.id,
     kind: e.kind,
+    role: e.role,
+    formatType: e.formatType,
+    header: e.header,
     title: e.title,
     path: e.path,
     line: e.line,

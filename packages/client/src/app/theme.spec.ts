@@ -34,6 +34,6 @@ describe("tema dell'interfaccia (Requisito 19)", () => {
     expect(Object.keys(DARK_COLORS.relation).sort()).toEqual(
       Object.keys(LIGHT_COLORS.relation).sort(),
     );
-    expect(Object.keys(DARK_COLORS.kind).sort()).toEqual(Object.keys(LIGHT_COLORS.kind).sort());
+    expect(Object.keys(DARK_COLORS.role).sort()).toEqual(Object.keys(LIGHT_COLORS.role).sort());
   });
 });

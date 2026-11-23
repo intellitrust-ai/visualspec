@@ -1,5 +1,6 @@
 import { isPrefix, parseNumber, reqId } from './ids';
 import { readBody, type Body } from './elements';
+import { presentation } from './roles';
 import type { RefContext } from './references';
 import { endOf, linesText, type Heading, type Parsed } from './structure';
 import { requirementTitle } from './text';
@@ -119,6 +120,7 @@ function requirement(
   return {
     kind: 'requirement',
     id,
+    ...presentation('requirement', id),
     number,
     title,
     path,

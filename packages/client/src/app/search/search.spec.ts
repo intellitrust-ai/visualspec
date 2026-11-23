@@ -6,6 +6,8 @@ describe('ricerca (Requisito 11)', () => {
       {
         id: 'Req-1',
         kind: 'requirement',
+        role: 'requisito',
+        header: 'Req-1',
         title: 'A',
         path: 'requirements.md',
         view: 'requirements',
@@ -14,6 +16,8 @@ describe('ricerca (Requisito 11)', () => {
       {
         id: 'ADR-004/D2',
         kind: 'decision',
+        role: 'decisione',
+        header: 'D2',
         title: 'D',
         path: 'decisions.md',
         view: 'ADR-004',
@@ -22,6 +26,8 @@ describe('ricerca (Requisito 11)', () => {
       {
         id: 'ADR-007',
         kind: 'adr',
+        role: 'registro',
+        header: 'ADR-007',
         title: 'E',
         path: 'decisions.md',
         view: 'ADR-007',

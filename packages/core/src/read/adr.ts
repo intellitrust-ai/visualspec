@@ -1,6 +1,7 @@
 import type { Token } from 'markdown-it';
 import { adrId, decisionId } from './ids';
 import { readBody } from './elements';
+import { presentation } from './roles';
 import type { RefContext } from './references';
 import { levelOneExtrasAsTwo } from './requirements';
 import { endOf, linesText, type Heading, type Parsed } from './structure';
@@ -182,6 +183,7 @@ function readAdr(
     decisions.push({
       kind: 'decision',
       id: did,
+      ...presentation('decision', did),
       adr: id,
       number: d.number,
       title: d.title,
@@ -203,6 +205,7 @@ function readAdr(
   const adr: AdrElement = {
     kind: 'adr',
     id,
+    ...presentation('adr', id),
     number,
     title,
     path,

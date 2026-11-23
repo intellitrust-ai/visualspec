@@ -9,12 +9,12 @@ describe('filtri delle viste (Requisito 11)', () => {
   it("chiede solo i valori scelti, nell'ordine noto", () => {
     const f = {
       ...DEFAULT_FILTERS,
-      kinds: ['plan', 'requirement'] as const,
+      kinds: ['cambiamento', 'requisito'] as const,
       statuses: toggle(DEFAULT_FILTERS.statuses, 'nessuno', false),
       external: false,
     };
     expect(filterParams(f)).toEqual({
-      kinds: 'requirement,plan',
+      kinds: 'requisito,cambiamento',
       statuses: 'proposto,accettato,in corso,implementato,rifiutato,deprecato,superato',
       external: '0',
     });
