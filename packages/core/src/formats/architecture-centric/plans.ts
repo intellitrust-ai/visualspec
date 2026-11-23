@@ -3,7 +3,8 @@ import { readBody } from './elements';
 import { presentation } from './roles';
 import { linesText, type Heading, type Parsed } from '../../kit/parse';
 import { planTitle } from './text';
-import type { PlanElement, Warning } from '../../model/types';
+import type { Warning } from '../../model/types';
+import type { PlanElement } from './types';
 
 /** Un file di piano (format.md, sezione 7): titolo, intestazione con gli attributi, testo libero. */
 export function readPlanFile(p: Parsed, path: string, number: number, warnings: Warning[]) {

@@ -1,4 +1,4 @@
-export { allWarnings, readProject, type ProjectFile } from './read';
+export { allWarnings, discoverFiles, readDocument, readProject, type ProjectFile } from './read';
 export { descendants, resolveProject } from './resolve';
 export { projectView, viewIds, viewOf } from './views';
 export { search } from './search';

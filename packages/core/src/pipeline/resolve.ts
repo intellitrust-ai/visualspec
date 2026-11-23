@@ -1,23 +1,24 @@
-import { allWarnings } from './read';
-import type { Element, ProjectContent, RawReference, Warning } from '../model/types';
-import { isDateAttr, isPriorityAttr, isStatusAttr } from '../formats/architecture-centric/text';
 import {
   CITATION_KIND,
-  relationType,
+  type Element,
+  type ProjectContent,
+  type RawReference,
+  type Relation,
   type RelationKind,
-} from '../formats/architecture-centric/relation-types';
-import type {
-  Relation,
-  RelationSource,
-  ResolvedProject,
-  UnresolvedReference,
+  type RelationSource,
+  type ResolvedProject,
+  type UnresolvedReference,
+  type Warning,
 } from '../model/types';
+import { adapterOf } from './adapters';
+import { allWarnings } from './read';
 
 /**
  * Risolve il progetto letto (model.md, sezione 4; ADR-006 D3): collega ogni riferimento all'elemento che indica e
  * ne ricava le relazioni, con il loro tipo. Riparte ogni volta dall'insieme dei documenti letti.
  */
 export function resolveProject(content: ProjectContent): ResolvedProject {
+  const adapter = adapterOf(content);
   const elements = content.elements;
   const children = childrenOf(elements);
   const relations = new Map<string, Relation>();
@@ -61,7 +62,7 @@ export function resolveProject(content: ProjectContent): ResolvedProject {
       add(from, ref.target, kind, source);
       return;
     }
-    // `Req-N.*`: una relazione verso Req-N e una verso ciascuno dei suoi discendenti (format.md, sezione 6.3).
+    // Un sottoalbero (`Req-N.*`): una relazione verso l'elemento e una verso ciascuno di quelli che contiene.
     for (const id of [ref.target, ...descendants(ref.target, children)]) {
       add(from, id, kind, { ...source, subtree: ref.target });
     }
@@ -69,10 +70,9 @@ export function resolveProject(content: ProjectContent): ResolvedProject {
 
   for (const e of elements.values()) {
     for (const a of e.attributes) {
-      const kind = recognizedAttribute(e, a.name);
+      const { kind, subtrees } = adapter.relation(a.name, e);
       for (const ref of a.references) {
-        if (kind) resolve(e, { ...ref, subtree: false }, kind, a.name);
-        else resolve(e, ref, relationType(a.name), a.name);
+        resolve(e, subtrees ? ref : { ...ref, subtree: false }, kind, a.name);
       }
     }
     for (const ref of e.references) resolve(e, ref, CITATION_KIND);
@@ -89,29 +89,16 @@ export function resolveProject(content: ProjectContent): ResolvedProject {
     incoming,
     unresolved,
     children,
-    superseded: superseded(elements, list),
+    superseded: adapter.resolve(content, list).superseded,
     warnings: [...allWarnings(content), ...warnings],
   };
 }
 
-/**
- * Stato, priorità e data non sono attributi di relazione (format.md, sezione 6.3): i riferimenti dello stato di un
- * elemento superato sono relazioni `Sostituito da`, tutti gli altri sono citazioni. `undefined` per gli altri
- * attributi, che sono attributi di relazione.
- */
-function recognizedAttribute(e: Element, name: string): RelationKind | undefined {
-  if (isStatusAttr(name)) {
-    const superseded = e.kind !== 'decision' && e.status === 'superato';
-    return superseded ? relationType('Sostituito da') : CITATION_KIND;
-  }
-  if (isPriorityAttr(name) || isDateAttr(name)) return CITATION_KIND;
-  return undefined;
-}
-
+/** Gli elementi contenuti direttamente in ciascun elemento, in ordine di lettura. */
 function childrenOf(elements: Map<string, Element>): Map<string, string[]> {
   const children = new Map<string, string[]>();
   for (const e of elements.values()) {
-    if (e.kind !== 'requirement' || !e.parent) continue;
+    if (!e.parent) continue;
     const list = children.get(e.parent) ?? [];
     list.push(e.id);
     children.set(e.parent, list);
@@ -119,24 +106,10 @@ function childrenOf(elements: Map<string, Element>): Map<string, string[]> {
   return children;
 }
 
-/** Tutti i discendenti di un requisito, a qualunque profondità, in ordine di lettura. */
+/** Tutti gli elementi contenuti in un elemento, a qualunque profondità, in ordine di lettura. */
 export function descendants(id: string, children: Map<string, string[]>): string[] {
   const out: string[] = [];
   for (const c of children.get(id) ?? []) out.push(c, ...descendants(c, children));
-  return out;
-}
-
-/**
- * Un ADR è superato se il suo stato è `superato`, se è la destinazione di `Sostituisce` o se è l'origine di
- * `Sostituito da` (model.md, sezione 3; format.md, sezione 6.3).
- */
-function superseded(elements: Map<string, Element>, relations: Relation[]): Set<string> {
-  const out = new Set<string>();
-  for (const e of elements.values()) if (e.kind === 'adr' && e.status === 'superato') out.add(e.id);
-  for (const r of relations) {
-    if (r.type === 'sostituisce' && elements.get(r.to)?.kind === 'adr') out.add(r.to);
-    if (r.type === 'sostituito-da' && elements.get(r.from)?.kind === 'adr') out.add(r.from);
-  }
   return out;
 }
 

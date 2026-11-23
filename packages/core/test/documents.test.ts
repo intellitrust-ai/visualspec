@@ -1,19 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import {
-  readDocument,
-  type AdrElement,
-  type DecisionElement,
-  type DiscoveredFile,
-  type Element,
-  type RequirementElement,
-} from '../src';
+import { readDocument, type Element, type FileClaim } from '../src';
+import type {
+  AdrElement,
+  DecisionElement,
+  RequirementElement,
+} from '../src/formats/architecture-centric/types';
 
-const doc = (
-  kind: DiscoveredFile['kind'],
-  text: string,
-  number?: number[],
-  path = `spec/${kind}.md`,
-) => readDocument({ path, kind, ...(number ? { number } : {}) }, text);
+const doc = (kind: FileClaim['kind'], text: string, number?: number[], path = `spec/${kind}.md`) =>
+  readDocument({ path, kind, ...(number ? { number } : {}) }, text);
 const ids = (els: Element[]) => els.map((e) => e.id);
 const kinds = (d: ReturnType<typeof doc>) => d.warnings.map((w) => w.kind);
 
@@ -159,7 +153,7 @@ describe('file di ADR (format.md, sezioni 4.1-4.4)', () => {
   const adr = (text: string, n = 5) => doc('adr-file', text, [n], `spec/adr/ADR-00${n}-x.md`);
   const decisions = (d: ReturnType<typeof adr>) =>
     d.elements
-      .filter((e): e is DecisionElement => e.kind === 'decision')
+      .filter((e): e is DecisionElement => (e as DecisionElement).kind === 'decision')
       .map((e) => [e.id, e.title || e.summary]);
 
   it('testo libero: la sezione intera è D1', () => {
@@ -192,7 +186,9 @@ describe('file di ADR (format.md, sezioni 4.1-4.4)', () => {
     const d = adr(
       '# T\n\n## Decisioni\n\n### D1 - Uno\n- **Soddisfa:** [Req-1](../requirements.md#req-1)\n\nVedi Req-2.\n\n### D2 - Due\n- **Etichetta**: non è un attributo, cita Req-3\n',
     );
-    const [d1, d2] = d.elements.filter((e): e is DecisionElement => e.kind === 'decision');
+    const [d1, d2] = d.elements.filter(
+      (e): e is DecisionElement => (e as DecisionElement).kind === 'decision',
+    );
     expect(d1!.attributes.map((a) => [a.name, a.references.map((r) => r.target)])).toEqual([
       ['Soddisfa', ['Req-1']],
     ]);

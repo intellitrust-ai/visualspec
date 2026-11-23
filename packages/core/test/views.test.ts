@@ -135,7 +135,6 @@ describe('viste (model.md, sezione 5)', () => {
     const req1 = v.nodes[0]!;
     expect(req1).toEqual({
       id: 'Req-1',
-      kind: 'requirement',
       role: 'requisito',
       formatType: { id: 'requisito', label: { it: 'Requisito', en: 'Requirement' } },
       header: 'Req-1',

@@ -1,11 +1,10 @@
 import type { DetailAttribute, DiagramBlock, DocumentResponse } from '@visualspec/protocol';
 import { isDiagramFence } from '../diagrams';
 import { HTML_ENV, type HtmlEnv } from '../html';
-import { scannerOf, type RefContext } from '../formats/architecture-centric/references';
 import { attributeBlock } from '../kit/attributes';
 import { parseDocument } from '../kit/parse';
-import type { DiscoveredFile, DocumentContent, Element, ResolvedProject } from '../model/types';
-import { READ_KINDS } from '../pipeline/read';
+import type { DocumentContent, Element, ResolvedProject } from '../model/types';
+import { adapterOf } from '../pipeline/adapters';
 import { renderInline, renderMarkdown, type RenderOptions } from './html';
 
 /**
@@ -47,7 +46,7 @@ export function renderElement(
   const lines = p.lines.slice(start, e.lineEnd);
   // Una decisione scritta come voce di un elenco numerato (format.md, sezione 4.4): il suo testo è il contenuto della
   // voce, senza il numero, che il titolo dell'elemento già indica.
-  if (!heading && e.kind === 'decision') unwrapListItem(lines);
+  if (!heading && e.role === 'decisione') unwrapListItem(lines);
   const diagramOffset = p.tokens.filter((t) => isDiagramFence(t) && t.map![0] < start).length;
   const body = renderMarkdown(lines.join('\n'), {
     ...options,
@@ -91,7 +90,6 @@ function unwrapListItem(lines: string[]) {
 
 /** Indici di un progetto risolto per il rendering, calcolati una volta per progetto. */
 interface RenderIndex {
-  files: Map<string, DiscoveredFile>;
   paths: ReadonlySet<string>;
   documents: Map<string, DocumentContent>;
 }
@@ -101,10 +99,8 @@ const indexes = new WeakMap<ResolvedProject, RenderIndex>();
 function indexOf(project: ResolvedProject): RenderIndex {
   let index = indexes.get(project);
   if (!index) {
-    const files = new Map(project.content.files.map((f) => [f.path, f]));
     index = {
-      files,
-      paths: new Set(files.keys()),
+      paths: new Set(project.content.files.map((f) => f.path)),
       documents: new Map(project.content.documents.map((d) => [d.path, d])),
     };
     indexes.set(project, index);
@@ -115,19 +111,12 @@ function indexOf(project: ResolvedProject): RenderIndex {
 /** Le opzioni di rendering di un documento del progetto; `undefined` se non è un documento markdown. */
 function renderOptions(project: ResolvedProject, path: string): RenderOptions | undefined {
   const index = indexOf(project);
-  const file = index.files.get(path);
-  if (!file || !READ_KINDS.has(file.kind)) return undefined;
-  const fileKind = file.kind as RefContext['fileKind'];
-  // `Dn` si risolve nell'ADR che contiene il testo (format.md, sezione 6.2): in `decisions.md` dipende dalla riga.
-  const adrs = (index.documents.get(path)?.elements ?? []).filter((e) => e.kind === 'adr');
-  const ctxAt = (line: number): RefContext => {
-    if (file.kind === 'adr-file') return { fileKind, adr: file.number![0]!, path };
-    const adr = adrs.find((a) => line >= a.lineStart && line < a.lineEnd);
-    return adr?.kind === 'adr' ? { fileKind, adr: adr.number, path } : { fileKind, path };
-  };
+  const document = index.documents.get(path);
+  if (!document) return undefined;
+  const scanner = adapterOf(project).references(document);
   return {
     path,
-    scanAt: (line) => scannerOf(ctxAt(line)),
+    scanAt: (line) => scanner.at(line),
     exists: (id) => project.elements.has(id),
     files: index.paths,
   };

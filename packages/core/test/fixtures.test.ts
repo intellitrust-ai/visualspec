@@ -12,14 +12,14 @@ import {
   search,
   viewIds,
   viewOf,
-  type Element,
 } from '../src';
+import { ac, type AcKind, type AdrElement } from '../src/formats/architecture-centric/types';
 import { projectFiles, repoRoot } from './helpers';
 
 // I documenti di spec/ seguono il formato che definiscono e sono il primo insieme di casi di prova (ADR-006 D5).
 const spec = readProject(projectFiles(repoRoot).filter((f) => f.path.startsWith('spec/')));
 const els = [...spec.elements.values()];
-const of = (kind: Element['kind']) => els.filter((e) => e.kind === kind);
+const of = (kind: AcKind) => els.filter((e) => ac(e).kind === kind);
 
 describe('i documenti di spec/', () => {
   it('si leggono senza avvisi', () => {
@@ -43,8 +43,8 @@ describe('i documenti di spec/', () => {
     // Ogni ADR di spec/ usa le sottosezioni ### Dn: tante decisioni quante sottosezioni.
     for (const f of spec.files.filter((x) => x.kind === 'adr-file')) {
       const text = readFileSync(join(repoRoot, f.path), 'utf8');
-      const adr = els.find((e) => e.path === f.path && e.kind === 'adr')!;
-      expect([adr.id, (adr as { decisions: string[] }).decisions.length]).toEqual([
+      const adr = els.find((e) => e.path === f.path && ac(e).kind === 'adr')!;
+      expect([adr.id, (adr as AdrElement).decisions.length]).toEqual([
         adr.id,
         text.match(/^### D\d/gm)!.length,
       ]);
@@ -167,7 +167,8 @@ describe('le risposte su spec/ (rete di sicurezza di PLAN-2)', () => {
   });
 
   function kindOf(id: string) {
-    return resolved.elements.get(id)?.kind;
+    const e = resolved.elements.get(id);
+    return e && ac(e).kind;
   }
 });
 

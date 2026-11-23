@@ -6,7 +6,6 @@ import { DetailPanel, type DetailTarget } from './detail-panel';
 
 const detail: ElementDetail = {
   id: 'Req-1',
-  kind: 'requirement',
   role: 'requisito',
   formatType: { id: 'requisito', label: { it: 'Requisito', en: 'Requirement' } },
   header: 'Req-1',
@@ -33,7 +32,6 @@ const detail: ElementDetail = {
       label: 'Correlato',
       element: {
         id: 'ADR-001',
-        kind: 'adr',
         role: 'registro',
         header: 'ADR-001',
         title: 'Token',
@@ -49,7 +47,6 @@ const detail: ElementDetail = {
       label: 'citazione',
       element: {
         id: 'ADR-002',
-        kind: 'adr',
         role: 'registro',
         header: 'ADR-002',
         title: 'Server',

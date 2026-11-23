@@ -9,14 +9,12 @@ const texts = (n: ViewNode) =>
 
 const REQ_TYPE = { id: 'requisito', label: { it: 'Requisito', en: 'Requirement' } };
 const ADR = {
-  kind: 'adr',
   role: 'registro',
   formatType: { id: 'adr', label: { it: 'ADR', en: 'ADR' } },
 } as const;
 
 const req: ViewNode = {
   id: 'Req-3.1',
-  kind: 'requirement',
   role: 'requisito',
   formatType: REQ_TYPE,
   header: 'Req-3.1',
@@ -58,7 +56,6 @@ describe('notazione dei nodi (Requisito 3.1)', () => {
     expect(adr).toContain('6 decisioni');
     const d = texts({
       id: 'ADR-004/D2',
-      kind: 'decision',
       role: 'decisione',
       formatType: { id: 'decisione', label: { it: 'Decisione', en: 'Decision' } },
       header: 'D2',

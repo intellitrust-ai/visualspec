@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { allWarnings, readProject, type RequirementElement } from '../src';
+import { allWarnings, readProject } from '../src';
+import type { RequirementElement } from '../src/formats/architecture-centric/types';
 
 describe('readProject', () => {
   it("unisce le forme e, tra duplicati, tiene il primo nell'ordine previsto (Requisiti 1.3 e 2.1)", () => {

@@ -26,7 +26,6 @@ export function elementDetail(
       role: r.role,
       element: {
         id: o.id,
-        kind: o.kind,
         role: o.role,
         header: o.header,
         title: o.title,
@@ -43,7 +42,6 @@ export function elementDetail(
 
   const detail: ElementDetail = {
     id: e.id,
-    kind: e.kind,
     role: e.role,
     formatType: e.formatType,
     header: e.header,
@@ -66,30 +64,20 @@ export function elementDetail(
       })),
     warnings: project.warnings.filter((w) => w.element === id),
   };
-  switch (e.kind) {
-    case 'requirement': {
-      if (e.status) detail.status = e.status;
-      if (e.priority) detail.priority = e.priority;
-      if (e.parent) detail.parent = e.parent;
-      const children = project.children.get(id);
-      if (children?.length) detail.children = children;
-      break;
-    }
-    case 'adr':
-      if (e.status) detail.status = e.status;
-      if (e.date) detail.date = e.date;
-      if (project.superseded.has(id)) detail.superseded = true;
-      detail.decisions = e.decisions.filter((d) => project.elements.has(d));
-      detail.sections = e.sections.map((s) => ({ type: s.type, title: s.title, line: s.line }));
-      break;
-    case 'decision':
-      detail.adr = e.adr;
-      if (e.summary) detail.summary = e.summary;
-      break;
-    case 'plan':
-      if (e.status) detail.status = e.status;
-      if (e.date) detail.date = e.date;
-      break;
+  if (e.status) detail.status = e.status;
+  if (e.priority) detail.priority = e.priority;
+  if (e.date) detail.date = e.date;
+  if (e.summary) detail.summary = e.summary;
+  if (project.superseded.has(id)) detail.superseded = true;
+  // Il contenitore e gli elementi contenuti: per una decisione il suo registro, per un registro le sue decisioni.
+  const children = project.children.get(id) ?? [];
+  if (e.role === 'decisione') {
+    if (e.parent) detail.adr = e.parent;
+  } else if (e.parent) detail.parent = e.parent;
+  if (e.role === 'registro') detail.decisions = children;
+  else if (children.length) detail.children = children;
+  if (e.sections) {
+    detail.sections = e.sections.map((s) => ({ type: s.type, title: s.title, line: s.line }));
   }
   return detail;
 }

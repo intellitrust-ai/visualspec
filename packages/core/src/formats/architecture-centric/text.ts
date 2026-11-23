@@ -1,5 +1,6 @@
 import { titleAfterNumber } from '../../kit/text';
-import type { Priority, SectionType, Status } from '../../model/types';
+import type { Priority, Status } from '../../model/types';
+import type { SectionType } from './types';
 
 const REQ_TITLE = /^(?:requisito|requirement)\s+(\d+(?:\.\d+)*)(?![\d.]*\d)(.*)$/iu;
 const ADR_TITLE = /^ADR[-\s](\d+)(?!\d)(.*)$/iu;

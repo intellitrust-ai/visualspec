@@ -1,7 +1,8 @@
 // Ruolo, tipo del formato e intestazione degli elementi del formato architecture-centric (ADR-012 D2, ADR-013 D2;
 // Requisiti 3.1 e 21).
 
-import type { ElementKind, ElementRole, FormatType } from '@visualspec/protocol';
+import type { ElementRole, FormatType } from '@visualspec/protocol';
+import type { AcKind as ElementKind } from './types';
 
 const ROLE: Record<ElementKind, ElementRole> = {
   requirement: 'requisito',

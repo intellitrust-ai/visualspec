@@ -1,5 +1,7 @@
 import type { IdentifierMatch, LineScanner } from '../../kit/inline';
-import type { RawReference } from '../../model/types';
+import type { DocumentContent, RawReference } from '../../model/types';
+import type { ReferenceScanner } from '../adapter';
+import { ac, type AcDocument } from './types';
 import { ADR_FOLDERS, isIn } from './discover';
 import { adrId, decisionId, parseNumber, planId, reqId } from './ids';
 
@@ -132,3 +134,20 @@ export const scannerOf = (ctx: RefContext): LineScanner => ({
   identifiers: (text) => identifierMatches(text, ctx),
   link: (href) => linkTarget(href, ctx),
 });
+
+/**
+ * Il riconoscimento dei riferimenti in un documento letto, riga per riga (da 0): `Dn` indica una decisione dell'ADR
+ * che contiene il testo, che in `decisions.md` dipende dalla riga (format.md, sezione 6.2).
+ */
+export function documentScanner(document: DocumentContent): ReferenceScanner {
+  const { path, kind } = document;
+  const fileKind = kind as RefContext['fileKind'];
+  const number = (document as AcDocument).number;
+  const adrs = document.elements.map(ac).filter((e) => e.kind === 'adr');
+  const ctxAt = (line: number): RefContext => {
+    if (kind === 'adr-file' && number) return { fileKind, adr: number[0]!, path };
+    const adr = adrs.find((a) => line >= a.lineStart && line < a.lineEnd);
+    return adr?.kind === 'adr' ? { fileKind, adr: adr.number, path } : { fileKind, path };
+  };
+  return { at: (line) => scannerOf(ctxAt(line)) };
+}

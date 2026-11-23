@@ -1,13 +1,8 @@
-import { discoverFiles, readingOrder } from '../formats/architecture-centric/discover';
-import { readDocument } from '../formats/architecture-centric/document';
-import { isPrefix } from '../formats/architecture-centric/ids';
-import type {
-  DocumentContent,
-  Element,
-  ProjectContent,
-  RequirementElement,
-  Warning,
-} from '../model/types';
+import type { FormatAdapter } from '../formats/adapter';
+import { DEFAULT_ADAPTER } from '../formats/index';
+import { parseDocument } from '../kit/parse';
+import type { DocumentContent, FileClaim, ProjectContent, Warning } from '../model/types';
+import { bindAdapter } from './adapters';
 
 export interface ProjectFile {
   /** Percorso relativo alla cartella del progetto, con `/`. */
@@ -23,26 +18,91 @@ export interface ProjectFile {
   unreadable?: string;
 }
 
-/** Tipi di file markdown che si leggono come documenti (format.md, sezione 1). */
-export const READ_KINDS: ReadonlySet<string> = new Set([
-  'requirements',
-  'requirement-file',
-  'decisions',
-  'adr-file',
-  'plan-file',
-  'markdown',
-]);
+/**
+ * Riconosce i file del progetto (format.md, sezione 1; Requisito 8.1). Riceve tutti i percorsi del progetto, relativi
+ * alla sua cartella e separati da `/`, e restituisce quelli della cartella delle specifiche: i documenti che il formato
+ * rivendica, gli altri documenti markdown, i diagrammi e il file di layout. Cartelle e file nascosti e le dipendenze
+ * restano fuori.
+ */
+export function discoverFiles(
+  paths: string[],
+  adapter: FormatAdapter = DEFAULT_ADAPTER,
+): { specRoot: string; files: FileClaim[] } {
+  const specRoot = paths.some((p) => p.startsWith('spec/')) ? 'spec' : '';
+  const prefix = specRoot ? `${specRoot}/` : '';
+  const files: FileClaim[] = [];
+  for (const path of [...paths].sort()) {
+    if (!path.startsWith(prefix)) continue;
+    const rel = path.slice(prefix.length);
+    const parts = rel.split('/');
+    if (parts.some((p) => p.startsWith('.') || p === 'node_modules')) continue;
+    const lower = rel.toLowerCase();
+    if (lower.endsWith('.mermaid')) files.push({ path, kind: 'diagram' });
+    else if (lower === 'visualspec.layout') files.push({ path, kind: 'layout' });
+    else if (lower.endsWith('.md'))
+      files.push({ path, ...(adapter.claim(rel) ?? { kind: 'markdown' }) });
+  }
+  return { specRoot, files };
+}
+
+/** Il file si legge come documento: un documento del formato o un altro documento markdown. */
+export const isDocument = (f: FileClaim) => f.kind !== 'diagram' && f.kind !== 'layout';
 
 /**
- * Legge il progetto: riconosce i file, legge ogni documento, toglie i duplicati tra documenti (vale il primo
- * nell'ordine dei Requisiti 21.3, 21.4 e 21.7) e ricava la gerarchia dei requisiti (format.md, sezione 3.4).
+ * Legge un documento (ADR-006 D3): funzione pura, che non vede gli altri documenti e non lancia eccezioni. Un
+ * documento del formato lo legge l'adattatore; un altro documento markdown ha solo il suo titolo. Ogni anomalia
+ * diventa un avviso con il percorso e la riga (Requisito 14).
  */
-export function readProject(input: ProjectFile[]): ProjectContent {
-  const { specRoot, files } = discoverFiles(input.map((f) => f.path));
+export function readDocument(
+  file: FileClaim,
+  text: string,
+  adapter: FormatAdapter = DEFAULT_ADAPTER,
+): DocumentContent {
+  try {
+    const p = parseDocument(text);
+    if (file.kind !== 'markdown') return adapter.read(file, p);
+    const title = p.headings.find((h) => h.level === 1)?.text;
+    return {
+      path: file.path,
+      kind: file.kind,
+      ...(title ? { title } : {}),
+      elements: [],
+      warnings: [],
+    };
+  } catch (err) {
+    // Non deve succedere: se succede, il documento non blocca il resto del progetto (Requisito 14).
+    return {
+      path: file.path,
+      kind: file.kind,
+      elements: [],
+      warnings: [
+        {
+          kind: 'errore-interno',
+          params: { reason: (err as Error).message },
+          path: file.path,
+          line: 1,
+        },
+      ],
+    };
+  }
+}
+
+/**
+ * Legge il progetto: riconosce i file, legge ogni documento, poi l'adattatore lega i documenti tra loro (duplicati,
+ * contenitori, avvisi di assenza).
+ */
+export function readProject(
+  input: ProjectFile[],
+  adapter: FormatAdapter = DEFAULT_ADAPTER,
+): ProjectContent {
+  const { specRoot, files } = discoverFiles(
+    input.map((f) => f.path),
+    adapter,
+  );
   const inputs = new Map(input.map((f) => [f.path, f]));
   const documents: DocumentContent[] = [];
   for (const f of files) {
-    if (!READ_KINDS.has(f.kind)) continue;
+    if (!isDocument(f)) continue;
     const file = inputs.get(f.path);
     if (file?.unreadable !== undefined) {
       documents.push({
@@ -50,98 +110,21 @@ export function readProject(input: ProjectFile[]): ProjectContent {
         kind: f.kind,
         elements: [],
         warnings: [
-          {
-            kind: 'file-non-leggibile',
-            params: { reason: file.unreadable },
-            path: f.path,
-          },
+          { kind: 'file-non-leggibile', params: { reason: file.unreadable }, path: f.path },
         ],
       });
       continue;
     }
-    const doc = readDocument(f, file?.text ?? '');
+    const doc = readDocument(f, file?.text ?? '', adapter);
     if (file?.invalidEncoding) {
-      doc.warnings.unshift({
-        kind: 'codifica-non-valida',
-        params: {},
-        path: f.path,
-      });
+      doc.warnings.unshift({ kind: 'codifica-non-valida', params: {}, path: f.path });
     }
     documents.push(doc);
   }
-
-  const warnings: Warning[] = [];
-  const elements = new Map<string, Element>();
-  const rank = new Map(files.map((f) => [f.path, readingOrder(f)]));
-  const ordered = [...documents].sort(
-    (a, b) =>
-      rank.get(a.path)! - rank.get(b.path)! || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0),
-  );
-  for (const d of ordered) {
-    for (const e of d.elements) {
-      const first = elements.get(e.id);
-      if (!first) {
-        elements.set(e.id, e);
-        continue;
-      }
-      if (e.kind === 'decision') continue; // segnalato con il suo ADR
-      const kind: 'requisito-duplicato' | 'adr-duplicato' | 'piano-duplicato' =
-        e.kind === 'requirement'
-          ? 'requisito-duplicato'
-          : e.kind === 'adr'
-            ? 'adr-duplicato'
-            : 'piano-duplicato';
-      warnings.push({
-        kind,
-        params: { id: e.id, first: { path: first.path, line: first.line } },
-        path: e.path,
-        line: e.line,
-        element: e.id,
-      });
-    }
-  }
-  // Le decisioni di un ADR duplicato appartengono all'ADR scartato, anche nello stesso file: si tolgono anche loro.
-  for (const [id, e] of elements) {
-    if (e.kind !== 'decision') continue;
-    const adr = elements.get(e.adr);
-    const inAdr = adr?.path === e.path && e.lineStart >= adr.lineStart && e.lineEnd <= adr.lineEnd;
-    if (!inAdr) elements.delete(id);
-  }
-
-  assignParents(elements);
-
-  const all = [...elements.values()];
-  if (!all.some((e) => e.kind === 'requirement')) {
-    warnings.push({
-      kind: 'requisiti-mancanti',
-      params: {},
-      path: '',
-    });
-  }
-  if (!all.some((e) => e.kind === 'adr')) {
-    warnings.push({
-      kind: 'adr-mancanti',
-      params: {},
-      path: '',
-    });
-  }
-  return { specRoot, files, documents, elements, warnings };
-}
-
-/** Il padre di un requisito è il requisito esistente con il prefisso di numero più lungo. */
-function assignParents(elements: Map<string, Element>) {
-  const reqs = [...elements.values()].filter(
-    (e): e is RequirementElement => e.kind === 'requirement',
-  );
-  for (const r of reqs) {
-    let parent: RequirementElement | undefined;
-    for (const c of reqs) {
-      if (isPrefix(c.number, r.number) && (!parent || c.number.length > parent.number.length))
-        parent = c;
-    }
-    if (parent) r.parent = parent.id;
-    else delete r.parent;
-  }
+  const { elements, warnings } = adapter.link(documents);
+  const content: ProjectContent = { specRoot, files, documents, elements, warnings };
+  bindAdapter(content, adapter);
+  return content;
 }
 
 /** Tutti gli avvisi del progetto: quelli dei documenti e quelli della lettura del progetto. */

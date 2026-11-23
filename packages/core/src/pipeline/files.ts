@@ -1,32 +1,6 @@
-import type {
-  ElementRole,
-  FileElement,
-  FileEntry,
-  FileKind,
-  FilesResponse,
-  ViewId,
-  Warning,
-} from '@visualspec/protocol';
-import type { Element } from '../model/types';
-import { CITATION, KNOWN_TYPES } from '../formats/architecture-centric/relation-types';
-import type { ResolvedProject } from '../model/types';
-import { COLLECTION_VIEWS, viewIds, viewOf } from './views';
-
-/** Il ruolo degli elementi dei file riconosciuti, per la loro icona (ADR-012 D2). */
-const FILE_ROLE: Partial<Record<FileKind, ElementRole>> = {
-  requirements: 'requisito',
-  'requirement-file': 'requisito',
-  decisions: 'registro',
-  'adr-file': 'registro',
-  'plan-file': 'cambiamento',
-};
-
-/** Il ruolo degli elementi delle viste di raccolta; la vista d'insieme non ne ha. */
-const COLLECTION_ROLE: Partial<Record<ViewId, ElementRole>> = {
-  requirements: 'requisito',
-  decisions: 'registro',
-  plans: 'cambiamento',
-};
+import type { FileElement, FileEntry, FilesResponse, Warning } from '@visualspec/protocol';
+import { CITATION_KIND, RELATION_ROLES, type Element, type ResolvedProject } from '../model/types';
+import { catalogOf } from './views';
 
 /**
  * L'elenco dei file a sinistra (Requisito 4): tutti i documenti markdown e i file di diagramma della cartella delle
@@ -40,6 +14,7 @@ export function fileList(
   project: ResolvedProject,
   layout: { warnings: Warning[]; orphans: number } = { warnings: [], orphans: 0 },
 ): FilesResponse {
+  const catalog = catalogOf(project);
   const documents = new Map(project.content.documents.map((d) => [d.path, d]));
   const warningsOf = new Map<string, FileEntry['warnings']>();
   for (const w of project.warnings) {
@@ -47,14 +22,12 @@ export function fileList(
     list.push(w);
     warningsOf.set(w.path, list);
   }
-  // Un elemento vale per il file solo se non è un duplicato scartato (Requisiti 21.3, 21.4, 21.7).
-  const winning = (e: Element) => project.elements.get(e.id) === e;
   const entry = (e: Element): FileElement => ({
     id: e.id,
     header: e.header,
     title: e.title,
-    ...('status' in e && e.status ? { status: e.status } : {}),
-    view: viewOf(project, e),
+    ...(e.status ? { status: e.status } : {}),
+    view: catalog.viewOf(e),
     line: e.line,
   });
 
@@ -63,41 +36,19 @@ export function fileList(
     if (f.kind === 'layout') continue;
     const doc = documents.get(f.path);
     const file: FileEntry = { path: f.path, kind: f.kind, warnings: warningsOf.get(f.path) ?? [] };
-    const role = FILE_ROLE[f.kind];
-    if (role) file.role = role;
-    if (doc?.title) file.title = doc.title;
-    switch (f.kind) {
-      case 'requirements':
-        if ([...project.elements.values()].some((e) => e.kind === 'requirement')) {
-          file.view = 'requirements';
-        }
-        break;
-      case 'decisions':
-        file.adrs = (doc?.elements ?? []).filter((e) => e.kind === 'adr' && winning(e)).map(entry);
-        break;
-      case 'requirement-file':
-      case 'adr-file':
-      case 'plan-file': {
-        const kind =
-          f.kind === 'requirement-file' ? 'requirement' : f.kind === 'adr-file' ? 'adr' : 'plan';
-        const main = doc?.elements.find((e) => e.kind === kind);
-        if (main) file.title = main.title;
-        if (main && winning(main)) {
-          file.element = entry(main);
-          // La vista del file: per un file di requisito, solo se il suo Req-N viene da lì.
-          if (kind !== 'requirement' || file.element.view === main.id)
-            file.view = file.element.view;
-        }
-        break;
-      }
-    }
+    if (f.role) file.role = f.role;
+    const shown = catalog.file(doc, f);
+    const title = shown.title ?? doc?.title;
+    if (title !== undefined) file.title = title;
+    if (shown.element) file.element = entry(shown.element);
+    if (shown.entries) file.adrs = shown.entries.map(entry);
+    if (shown.view) file.view = shown.view;
     files.push(file);
   }
-  const views = viewIds(project).filter((v) => COLLECTION_VIEWS.includes(v));
   const collections: FilesResponse['collections'] = {};
-  for (const v of views) if (COLLECTION_ROLE[v]) collections[v] = COLLECTION_ROLE[v];
+  for (const [v, role] of catalog.collections) if (role) collections[v] = role;
   return {
-    views,
+    views: [...catalog.collections.keys()],
     collections,
     files,
     warnings: [...(warningsOf.get('') ?? []), ...layout.warnings],
@@ -106,16 +57,20 @@ export function fileList(
   };
 }
 
-/** I tipi delle relazioni del progetto, citazioni escluse: prima i tipi noti nel loro ordine, poi gli altri per nome. */
+/**
+ * I tipi delle relazioni del progetto, citazioni escluse: prima quelli con il nome del loro ruolo, nell'ordine dei
+ * ruoli, poi gli altri per nome.
+ */
 function relationTypes(project: ResolvedProject): FilesResponse['relationTypes'] {
-  const known = new Map(KNOWN_TYPES.map((t, i) => [t, i]));
+  const order = new Map(RELATION_ROLES.map((t, i) => [t, i]));
+  const rank = (r: { type: string; role: string }) =>
+    r.type === r.role ? (order.get(r.role as never) ?? order.size) : order.size;
   const types = new Map<string, FilesResponse['relationTypes'][number]>();
   for (const r of project.relations) {
-    if (r.type !== CITATION) types.set(r.type, { type: r.type, label: r.label, role: r.role });
+    if (r.type !== CITATION_KIND.type)
+      types.set(r.type, { type: r.type, label: r.label, role: r.role });
   }
   return [...types.values()].sort(
-    (a, b) =>
-      (known.get(a.type) ?? known.size) - (known.get(b.type) ?? known.size) ||
-      a.label.localeCompare(b.label, 'it'),
+    (a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label, 'it'),
   );
 }

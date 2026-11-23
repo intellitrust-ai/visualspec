@@ -62,12 +62,6 @@ export type Status =
 /** Priorità riconosciuta di un requisito (format.md, sezione 3.3). */
 export type Priority = 'alta' | 'media' | 'bassa';
 
-/**
- * Tipo di elemento del formato architecture-centric. Il client non lo usa: ragiona per ruolo (ADR-012 D2). Resta
- * finché la tappa 2 di PLAN-2 non lo rende interno al formato.
- */
-export type ElementKind = 'requirement' | 'adr' | 'decision' | 'plan';
-
 /** Le lingue dell'interfaccia (Requisito 18). */
 export type Language = 'it' | 'en';
 
@@ -120,7 +114,6 @@ export type ViewId = string;
 export interface ViewNode {
   /** Identificatore dell'elemento: è anche la chiave del nodo nel layout. */
   id: string;
-  kind: ElementKind;
   role: ElementRole;
   formatType: FormatType;
   /** Ciò che il nodo mostra in testa per riconoscere e citare l'elemento (Requisito 3.1). */
@@ -298,7 +291,6 @@ export type StatusFilter = Status | 'nessuno';
 /** Un risultato della ricerca testuale (Requisito 11). */
 export interface SearchResult {
   id: string;
-  kind: ElementKind;
   role: ElementRole;
   header: string;
   title: string;
@@ -503,7 +495,6 @@ export interface DetailRelation {
   /** L'altro elemento della relazione: la destinazione per quelle in uscita, l'origine per quelle in ingresso. */
   element: {
     id: string;
-    kind: ElementKind;
     role: ElementRole;
     header: string;
     title: string;
@@ -527,7 +518,6 @@ export interface DetailAttribute {
 /** Risposta di `GET /api/element?id=...`: il dettaglio di un elemento (Requisito 10). */
 export interface ElementDetail {
   id: string;
-  kind: ElementKind;
   role: ElementRole;
   formatType: FormatType;
   header: string;

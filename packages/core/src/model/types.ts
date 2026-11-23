@@ -15,20 +15,25 @@ import type {
 
 export type { FileKind, Priority, Status };
 
-export interface DiscoveredFile {
+/**
+ * Un file del progetto e il tipo di documento con cui si legge: rivendicato da un formato (ADR-015 D4), oppure un
+ * documento markdown qualsiasi, un diagramma o il file di layout. Un formato può aggiungere campi propri, come il
+ * numero preso dal nome del file.
+ */
+export interface FileClaim {
   /** Percorso relativo alla cartella del progetto, con `/`. */
   path: string;
   kind: FileKind;
-  /** Per i file di requisito, di ADR e di piano: il numero preso dal nome del file. */
-  number?: number[];
+  /** Il ruolo degli elementi del file, se è un documento di elementi: ne decide l'icona (ADR-012 D2). */
+  role?: ElementRole;
 }
 
 /** Un riferimento come compare nel documento, non ancora risolto (model.md, sezione 4). */
 export interface RawReference {
   form: 'link' | 'text';
-  /** Identificatore normalizzato della destinazione: `Req-1.2`, `ADR-001`, `ADR-001/D2`, `PLAN-1`. */
+  /** Identificatore della destinazione, come lo dà il formato: `Req-1.2`, `ADR-001`, `ADR-001/D2`, `PLAN-1`. */
   target: string;
-  /** `Req-N.*`: il requisito e tutti i suoi discendenti (solo negli attributi; format.md, sezione 6.3). */
+  /** L'elemento e tutti quelli che contiene, a qualunque profondità (`Req-N.*`, format.md, sezione 6.3). */
   subtree: boolean;
   line: number;
 }
@@ -44,15 +49,32 @@ export interface Attribute {
 
 export type { Warning, WarningKind } from '@visualspec/protocol';
 
-interface ElementBase {
+/** Una sezione con nome di un elemento, come quelle di un ADR (format.md, sezione 4.3). */
+export interface Section {
+  /** Il tipo della sezione nel suo formato (es. `contesto`, `decisioni`). */
+  type: string;
+  title: string;
+  line: number;
+  lineStart: number;
+  lineEnd: number;
+}
+
+/**
+ * Un elemento (model.md, sezione 3): ciò che diventa un nodo. Un formato può aggiungere campi propri, che la parte
+ * generica non usa (ADR-015 D4).
+ */
+export interface Element {
+  /** Identificatore, unico nel progetto: è anche la chiave del nodo nel layout. */
   id: string;
   /** Ruolo e tipo del formato (ADR-012 D2). */
   role: ElementRole;
   formatType: FormatType;
-  /** Intestazione del nodo (Requisito 3.1): per questo formato l'identificatore, `D2` per una decisione. */
+  /** Intestazione del nodo (Requisito 3.1). */
   header: string;
   /** Titolo in testo semplice, senza numero né separatore. */
   title: string;
+  /** Inizio del testo, per gli elementi senza titolo (come una decisione scritta come testo libero). */
+  summary?: string;
   path: string;
   line: number;
   lineStart: number;
@@ -62,73 +84,71 @@ interface ElementBase {
   attributes: Attribute[];
   /** Riferimenti scritti nel testo dell'elemento: citazioni (format.md, sezione 6.2). */
   references: RawReference[];
-}
-
-export interface RequirementElement extends ElementBase {
-  kind: 'requirement';
-  number: number[];
   status?: Status;
   priority?: Priority;
-  /** Padre nella gerarchia (format.md, sezione 3.4); assegnato dalla lettura del progetto. */
+  date?: string;
+  /** Il contenitore: il padre di un requisito, il registro di una decisione. */
   parent?: string;
+  /** Le sezioni dell'elemento, nell'ordine del documento, se il formato le prevede. */
+  sections?: Section[];
 }
 
-export type SectionType =
-  'contesto' | 'opzioni' | 'decisioni' | 'conseguenze' | 'addendum' | 'altra';
-
-export interface Section {
-  type: SectionType;
-  title: string;
-  line: number;
-  lineStart: number;
-  lineEnd: number;
-}
-
-export interface AdrElement extends ElementBase {
-  kind: 'adr';
-  number: number;
-  status?: Status;
-  date?: string;
-  sections: Section[];
-  /** Identificatori delle decisioni, nell'ordine del documento. */
-  decisions: string[];
-}
-
-export interface DecisionElement extends ElementBase {
-  kind: 'decision';
-  adr: string;
-  number: number;
-  /** Inizio del testo, per le decisioni senza titolo (testo libero, voci di elenco lunghe). */
-  summary?: string;
-}
-
-export interface PlanElement extends ElementBase {
-  kind: 'plan';
-  number: number;
-  status?: Status;
-  date?: string;
-}
-
-export type Element = RequirementElement | AdrElement | DecisionElement | PlanElement;
-
+/** Il contenuto di un documento (ADR-006 D3): i suoi elementi e gli avvisi della sua lettura. */
 export interface DocumentContent {
   path: string;
   kind: FileKind;
-  /** Titolo del documento, per i file che ne hanno uno proprio (`requirements.md`, `decisions.md`). */
+  /** Titolo del documento: il titolo di livello 1, o quello proprio del file (`requirements.md`, `decisions.md`). */
   title?: string;
   elements: Element[];
   warnings: Warning[];
 }
 
+/** Il contenuto del progetto: i documenti e i loro elementi, senza duplicati. */
 export interface ProjectContent {
   /** Cartella delle specifiche, relativa al progetto: `spec` oppure `''` (format.md, sezione 1). */
   specRoot: string;
-  files: DiscoveredFile[];
+  files: FileClaim[];
   documents: DocumentContent[];
   /** Elementi del progetto senza duplicati: per ogni identificatore vale il primo trovato (Requisiti 21.3, 21.4, 21.7). */
   elements: Map<string, Element>;
   warnings: Warning[];
 }
+
+/** Tipo, nome da mostrare e ruolo di una relazione (ADR-012 D2). */
+export interface RelationKind {
+  /** Tipo normalizzato, senza spazi (model.md, sezione 5): `correlato`, `deriva-da`, ..., `citazione`. */
+  type: string;
+  /** Nome da mostrare: il nome del tipo per i tipi noti, il nome scritto per gli altri. */
+  label: string;
+  role: RelationRole;
+}
+
+/** Le citazioni: riferimenti nel testo, o in attributi che non sono di relazione. */
+export const CITATION_KIND: RelationKind = {
+  type: 'citazione',
+  label: 'citazione',
+  role: 'citazione',
+};
+
+/** I contenimenti: un elemento e il suo contenitore (`parent`). */
+export const CONTAINMENT_KIND: RelationKind = {
+  type: 'contenimento',
+  label: 'contenimento',
+  role: 'contenimento',
+};
+
+/** I ruoli delle relazioni tipizzate, nell'ordine in cui si elencano (format.md, sezione 6.3). */
+export const RELATION_ROLES: readonly RelationRole[] = [
+  'correlato',
+  'presuppone',
+  'soddisfa',
+  'realizza',
+  'deriva-da',
+  'raffina',
+  'sostituisce',
+  'sostituito-da',
+  'modifica',
+];
 
 /** Il punto di un documento da cui nasce una relazione (model.md, sezione 4). */
 export interface RelationSource {
@@ -145,15 +165,9 @@ export interface RelationSource {
  * Un legame orientato tra due elementi, ricavato da uno o più riferimenti risolti con la stessa origine, la stessa
  * destinazione e lo stesso tipo (model.md, sezione 4).
  */
-export interface Relation {
+export interface Relation extends RelationKind {
   from: string;
   to: string;
-  /** Tipo normalizzato, senza spazi (model.md, sezione 5): `correlato`, `deriva-da`, ..., `citazione`. */
-  type: string;
-  /** Nome da mostrare: il nome italiano per i tipi noti, il nome dell'attributo per gli altri. */
-  label: string;
-  /** Ruolo (ADR-012 D2): il tipo noto omonimo, `citazione`, oppure `correlato` per i nomi non riconosciuti. */
-  role: RelationRole;
   sources: RelationSource[];
 }
 
@@ -177,9 +191,9 @@ export interface ResolvedProject {
   outgoing: Map<string, Relation[]>;
   incoming: Map<string, Relation[]>;
   unresolved: UnresolvedReference[];
-  /** Figli diretti di ogni requisito (format.md, sezione 3.4). */
+  /** Gli elementi contenuti direttamente in ciascun elemento (`parent`), in ordine di lettura. */
   children: Map<string, string[]>;
-  /** ADR superati, per stato o per una relazione di sostituzione (model.md, sezione 3). */
+  /** Gli elementi superati, secondo le regole del formato (per un ADR: model.md, sezione 3). */
   superseded: Set<string>;
   /** Tutti gli avvisi: quelli della lettura e quelli della risoluzione. */
   warnings: Warning[];

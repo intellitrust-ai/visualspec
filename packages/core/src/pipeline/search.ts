@@ -1,7 +1,7 @@
 import type { SearchResult } from '@visualspec/protocol';
-import { identifiersIn } from '../formats/architecture-centric/references';
 import type { Element } from '../model/types';
 import type { ResolvedProject } from '../model/types';
+import { adapterOf } from './adapters';
 import { viewOf } from './views';
 
 const fold = (s: string) =>
@@ -17,13 +17,12 @@ export function search(project: ResolvedProject, query: string, limit = 100): Se
   const q = fold(query).trim();
   if (!q) return [];
   const words = q.split(' ');
-  const ids = new Set(identifiersIn(query));
+  const ids = new Set(adapterOf(project).identifiers(query));
   const hits: { rank: number; result: SearchResult }[] = [];
 
   for (const e of project.elements.values()) {
     const result = (field: SearchResult['field'], excerpt?: string): SearchResult => ({
       id: e.id,
-      kind: e.kind,
       role: e.role,
       header: e.header,
       title: title(e),
@@ -52,7 +51,8 @@ export function search(project: ResolvedProject, query: string, limit = 100): Se
     .map((h) => h.result);
 }
 
-const title = (e: Element) => e.title || (e.kind === 'decision' ? (e.summary ?? '') : '');
+/** Il titolo, o l'inizio del testo per un elemento senza titolo. */
+const title = (e: Element) => e.title || (e.summary ?? '');
 
 /** Il testo intorno alla prima parola cercata trovata, su una riga. */
 function excerpt(text: string, words: string[], radius = 60): string {

@@ -7,7 +7,8 @@ import { levelOneExtrasAsTwo } from './requirements';
 import { endOf, linesText, type Heading, type Parsed } from '../../kit/parse';
 import { plainText } from '../../kit/text';
 import { adrTitle, decisionTitle, sectionType } from './text';
-import type { AdrElement, DecisionElement, Section, Warning } from '../../model/types';
+import type { Warning } from '../../model/types';
+import type { AcSection, AdrElement, DecisionElement } from './types';
 
 type Read = { elements: (AdrElement | DecisionElement)[] };
 
@@ -104,9 +105,9 @@ function readAdr(
   const subLevel = base + 2;
 
   // Sezioni (titoli di livello base+1) e decisioni scritte come titoli.
-  const sections: Section[] = [];
+  const sections: AcSection[] = [];
   const headingDecisions: (DecisionPart & { inAddendum: boolean })[] = [];
-  let current: Section | undefined;
+  let current: AcSection | undefined;
   inner.forEach((h) => {
     const hEnd = endIn(inner, h, end);
     if (h.level === sectionLevel) {
@@ -185,7 +186,7 @@ function readAdr(
       kind: 'decision',
       id: did,
       ...presentation('decision', did),
-      adr: id,
+      parent: id,
       number: d.number,
       title: d.title,
       ...(d.summary ? { summary: d.summary } : {}),
@@ -236,7 +237,7 @@ function endIn(inner: Heading[], h: Heading, end: number): number {
  */
 function bodyDecisions(
   p: Parsed,
-  s: Section,
+  s: AcSection,
   path: string,
   adr: string,
   warnings: Warning[],

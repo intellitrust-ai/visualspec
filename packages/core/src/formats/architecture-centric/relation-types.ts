@@ -1,13 +1,7 @@
 // Tipi di relazione con significato definito e i loro sinonimi (format.md, sezione 6.3).
 
 import type { RelationRole } from '@visualspec/protocol';
-
-/** Tipo, nome da mostrare e ruolo di una relazione (ADR-012 D2). */
-export interface RelationKind {
-  type: string;
-  label: string;
-  role: RelationRole;
-}
+import type { RelationKind } from '../../model/types';
 
 const KNOWN: [type: RelationRole, label: string, names: string[]][] = [
   ['correlato', 'Correlato', ['correlato', 'related']],
@@ -29,15 +23,6 @@ export const KNOWN_TYPES: readonly string[] = KNOWN.map(([type]) => type);
 
 export const CITATION = 'citazione';
 export const CONTAINMENT = 'contenimento';
-
-/** Le citazioni: riferimenti nel testo, o in attributi che non sono di relazione. */
-export const CITATION_KIND: RelationKind = { type: CITATION, label: CITATION, role: CITATION };
-/** La gerarchia dei requisiti e le decisioni di un ADR. */
-export const CONTAINMENT_KIND: RelationKind = {
-  type: CONTAINMENT,
-  label: CONTAINMENT,
-  role: CONTAINMENT,
-};
 
 const normalize = (name: string) =>
   name.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ');
