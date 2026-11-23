@@ -2015,6 +2015,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-014",
       "PLAN-1",
       "ADR-012/D2",
+      "ADR-013/D2",
       "Req-3.1",
       "Req-21",
       "Req-11",
@@ -2037,6 +2038,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-013/D3",
       "ADR-008",
       "Req-4",
+      "ADR-012/D2",
       "Req-22",
       "ADR-014",
       "Req-22.3",
@@ -3265,7 +3267,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
           },
           {
-            "line": 149,
+            "line": 155,
             "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
           },
         ],
@@ -5404,7 +5406,7 @@ se è così grande che intera non si leggerebbe, si centra sull'elemento.</li>
         "label": "citazione",
         "sources": [
           {
-            "line": 117,
+            "line": 120,
             "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
           },
         ],

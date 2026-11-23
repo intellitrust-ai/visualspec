@@ -51,7 +51,10 @@ da confrontare sulla stessa macchina:
 ## Tappa 1 - Ruoli e intestazioni · M
 
 Obiettivo: il modello, il protocollo e il client ragionano per ruolo (ADR-012 D2), con il solo formato
-architecture-centric. Il comportamento visibile non cambia.
+architecture-centric. Il comportamento visibile non cambia, con una sola eccezione voluta: le relazioni con un nome
+non riconosciuto (es. `Implementa`) hanno il ruolo `correlato` (ADR-013 D2) e si disegnano con il colore e il
+tratteggio di `Correlato`, invece dello stile proprio che avevano; l'etichetta resta il loro nome, e il filtro per tipo
+di relazione le elenca ancora per nome.
 
 - Protocollo: ruolo chiuso dell'elemento (`gruppo`, `requisito`, `registro`, `decisione`, `cambiamento`), tipo del
   formato con etichetta nelle due lingue, intestazione del nodo (Requisito 3.1), ruolo della relazione; avanzamento
@@ -116,6 +119,9 @@ Obiettivo: più adattatori nello stesso progetto, uno per categoria (ADR-012 D3�
 - Client: domanda all'apertura con un riconoscimento ambiguo, formati attivi visibili con il comando per cambiarli,
   elenco dei file con più radici e collezioni dichiarate dagli adattatori (Requisito 4); voci del dizionario per la
   domanda e per gli avvisi nuovi.
+- Formato e tipo del formato visibili (ADR-012 D2): il pannello di dettaglio indica il formato dell'elemento (campo
+  `format` di `ElementDetail`), e il nodo mostra il tipo del formato (`ViewNode.formatType`, presente dalla tappa 1 ma
+  non ancora mostrato). Con un solo formato non servono, perciò arrivano con la composizione.
 
 Verifica:
 - un progetto di esempio con OpenSpec (prototipo della tappa 3) per le specifiche e ADR architecture-centric che
