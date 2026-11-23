@@ -100,6 +100,18 @@ Verifica:
 - prove dei passi generici con un adattatore finto (ADR-015 D6);
 - `SAFE_DOCS` su un progetto reale, se disponibile, con lo stesso risultato prima e dopo.
 
+Fatto: il nucleo ha le cartelle di ADR-015 D3 (`model/`, `kit/`, `formats/`, `pipeline/`) e l'interfaccia
+`FormatAdapter` di ADR-015 D4, aggiornata a come è realizzata; il formato architecture-centric è l'adattatore
+`formats/architecture-centric/`. Nel modello i tipi si chiamano `DocumentContent`, `ProjectContent` e
+`FormatContent`, e il contenitore di un elemento è il campo generico `parent`, anche per le decisioni. Nei risultati
+attesi di `spec/` sono spariti i campi `kind`, ed è comparso `parent` per le decisioni nel riassunto della lettura;
+nient'altro è cambiato. I confini di ADR-015 D5 sono in `eslint.config.js`, e `core/test/pipeline.test.ts` prova i
+passi generici con un formato finto. Le prove end-to-end sono passate senza modifiche. Misure sulla macchina di
+sviluppo, da confrontare con la tappa 0: lettura e risoluzione 20,5 ms e 1,0 ms; vista d'insieme 1,3 ms, tutte le
+viste 8,2 ms; aggiornamento circa 22 ms su cinque misure (21,1 ms nella tappa 0, misurato una volta); primo disegno
+1381 ms, 59,5 fotogrammi/s, fotogramma più lungo 33,3 ms. `SAFE_DOCS` non è stato provato: manca ancora un progetto
+reale da usare.
+
 ## Tappa 3 - Prototipo OpenSpec · S
 
 Obiettivo: verificare l'interfaccia di ADR-015 D4 su un formato diverso, prima di costruirci sopra.

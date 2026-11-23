@@ -92,18 +92,18 @@ packages/core/src/
 interface FormatAdapter {
   /** Identificatore stabile, usato in visualspec.settings e nella risposta di /api/project. */
   id: FormatId;
-  /** Le categorie che sa servire (ADR-012 D3). */
-  categories: readonly Category[];
-  /** Per ogni categoria: 'certo', 'possibile' o niente, dai percorsi e, se servono, dai testi (ADR-012 D4). */
-  detect(files: DetectInput, kit: ReadKit): Partial<Record<Category, Evidence>>;
-  /** Il file è suo, per le categorie attive? Con il tipo di documento che gli serve per leggerlo. */
-  claim(path: string, active: readonly Category[]): FileClaim | undefined;
   /**
-   * Legge un documento: pura, non lancia eccezioni, produce elementi, riferimenti grezzi e avvisi (ADR-006 D3).
-   * Ogni elemento ha già ruolo, tipo del formato e intestazione (Requisito 3.1).
+   * Il file è suo? `relative` è il percorso relativo alla cartella delle specifiche. Dà il tipo di documento e i dati
+   * che servono a leggerlo (ad esempio il numero nel nome del file); niente per un documento markdown qualsiasi.
    */
-  read(file: FileClaim, tokens: Token[], kit: ReadKit): DocumentContent;
-  /** Controlli e legami tra documenti dello stesso formato: duplicati, gerarchia, avvisi di assenza. */
+  claim(relative: string): Omit<FileClaim, 'path'> | undefined;
+  /**
+   * Legge un documento dalla sua struttura (`Parsed`, del kit: token di markdown-it, righe, titoli): pura, produce
+   * elementi, riferimenti grezzi e avvisi (ADR-006 D3). Ogni elemento ha già ruolo, tipo del formato e intestazione
+   * (Requisito 3.1). La pipeline trasforma in un avviso un errore imprevisto.
+   */
+  read(file: FileClaim, parsed: Parsed): DocumentContent;
+  /** Controlli e legami tra documenti dello stesso formato: duplicati, contenitori, avvisi di assenza. */
   link(documents: readonly DocumentContent[]): FormatContent;
   /**
    * Come si riconoscono i riferimenti in un documento letto, riga per riga: gli identificatori in un testo e la
@@ -113,28 +113,37 @@ interface FormatAdapter {
   references(document: DocumentContent): ReferenceScanner;
   /** Gli identificatori di elementi in un testo cercato, anche scritti in forma libera (`adr 4`), per la ricerca. */
   identifiers(text: string): string[];
-  /** Il tipo e il ruolo di una relazione, dal nome con cui il formato la scrive. */
-  relation(name: string): RelationKind;
-  /** Regole di risoluzione proprie: riferimenti a più elementi, elementi superati, relazioni dalle delta. */
-  resolve(content: ProjectContent, out: RelationSink): void;
-  /** Le viste del formato: identificatori, elementi interni, ordine nell'elenco, vista che contiene un elemento. */
+  /**
+   * La relazione scritta in un attributo di un elemento: tipo, nome e ruolo, e se un riferimento a un sottoalbero
+   * (`Req-N.*`) vi si espande negli elementi contenuti.
+   */
+  relation(attribute: string, element: Element): AttributeRelation;
+  /** Regole di risoluzione proprie, sulle relazioni già risolte: gli elementi superati. */
+  resolve(content: ProjectContent, relations: readonly Relation[]): FormatResolution;
+  /**
+   * Le viste del formato: identificatori nell'ordine dell'elenco, viste di raccolta con il ruolo dei loro elementi,
+   * elementi interni di una vista, vista che contiene un elemento, e come ogni file compare nell'elenco dei file.
+   */
   views(project: ResolvedProject): ViewCatalog;
-  /** L'elemento indicato da un percorso e un'ancora, per i link tra formati (ADR-012 D5). */
-  locate(path: string, anchor: string | undefined): string | undefined;
-  /** Rinomine da applicare al layout (ADR-014 D4). */
-  renames?(project: ResolvedProject): ReadonlyMap<string, string>;
 }
 ```
 
-I tipi citati (`DetectInput`, `Evidence`, `FileClaim`, `ReadKit`, `FormatContent`, `ReferenceScanner`, `RelationKind`,
-`RelationSink`, `ViewCatalog`) stanno in `formats/adapter.ts`. `DetectInput` dà i percorsi e, per un percorso, i token
-del suo testo, che il server ha già in memoria: `detect` resta pura, e legge solo i pochi file che le servono.
+I tipi dell'interfaccia (`FormatContent`, `ReferenceScanner`, `AttributeRelation`, `FormatResolution`, `ViewCatalog`)
+stanno in `formats/adapter.ts`; quelli del modello (`FileClaim`, `DocumentContent`, `ProjectContent`, `Element`,
+`Relation`, `ResolvedProject`) in `model/`. La pipeline sa quale adattatore ha letto un progetto e lo ritrova dal
+suo contenuto.
 
-- L'adattatore può estendere l'elemento del modello con campi propri (ad esempio il numero di un requisito); la
-  pipeline usa solo i campi del modello. Il tipo interno del formato non arriva al client, che riceve ruolo, tipo del
-  formato e intestazione (ADR-012 D2).
-- I metodi entrano nell'interfaccia quando un passo li chiama: `categories`, `detect` e `locate` con la composizione
-  dei formati, `renames` con l'adattatore OpenSpec (PLAN-2, tappe 4 e 5).
+- L'adattatore può estendere l'elemento, il documento e il file del modello con campi propri (ad esempio il numero
+  di un requisito); la pipeline usa solo i campi del modello. Il tipo interno del formato non arriva al client, che
+  riceve ruolo, tipo del formato e intestazione (ADR-012 D2). Il contenitore di un elemento (il padre di un
+  requisito, l'ADR di una decisione) è il campo generico `parent`: contenimenti, discendenti e dettaglio lo usano.
+- La vista d'insieme (`all`) e il modo in cui una decisione senza nodo proprio è rappresentata dal suo registro sono
+  regole generiche, per ruolo; quali elementi una vista contiene lo dice l'adattatore.
+- I metodi entrano nell'interfaccia quando un passo li chiama. Con la composizione dei formati (PLAN-2, tappa 4)
+  arrivano le categorie servite, il riconoscimento (`detect`, che riceve i percorsi e, per i pochi file che gli
+  servono, i loro token: il server li ha già in memoria), le categorie attive in `claim` e `locate` per i link tra
+  formati (ADR-012 D5); con l'adattatore OpenSpec (tappa 5) le rinomine da applicare al layout (`renames`,
+  ADR-014 D4).
 - L'interfaccia può cambiare finché non è pubblica (ADR-012 D1): il piano che la realizza (PLAN-2, tappa 3) la
   verifica con un prototipo di OpenSpec prima di considerarla stabile.
 
@@ -144,11 +153,12 @@ del suo testo, che il server ha già in memoria: `detect` resta pura, e legge so
 |---|---|---|
 | `model/` | `protocol` | tutto il resto |
 | `kit/` | `model/`, markdown-it | `formats/`, `pipeline/` |
-| `formats/<formato>/` | `model/`, `kit/`, `formats/adapter.ts` | gli altri formati, `pipeline/` |
-| `formats/compose.ts`, `formats/index.ts` | `model/`, i formati | `pipeline/` |
-| `pipeline/` | `model/`, `formats/adapter.ts`, `formats/compose.ts`, `formats/index.ts` | i singoli formati |
+| `formats/<formato>/` | `model/`, `kit/`, `formats/adapter.ts` | gli altri formati, `formats/index.ts`, `pipeline/`, `render/`, `layout/` |
+| `formats/adapter.ts`, `formats/compose.ts`, `formats/index.ts` | `model/`, `kit/`, i formati | `pipeline/` |
+| `pipeline/`, `render/`, `layout/` | `model/`, `kit/`, `formats/adapter.ts`, `formats/compose.ts`, `formats/index.ts`, `pipeline/` | i singoli formati |
 
-ESLint fa fallire la verifica quando un import viola la tabella, come per i pacchetti (ADR-010 D2).
+Tutte le cartelle possono usare i moduli comuni del nucleo (`markdown.ts`, `html.ts`, `diagrams.ts`). ESLint fa
+fallire la verifica quando un import viola la tabella, come per i pacchetti (ADR-010 D2).
 
 ### D6. Prove
 
