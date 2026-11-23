@@ -74,8 +74,11 @@ export interface FormatAdapter {
    * e i dati che servono a leggerlo; `undefined` se il file è un documento markdown qualsiasi.
    */
   claim(relative: string): Omit<FileClaim, 'path'> | undefined;
-  /** Legge un documento: pura, produce elementi, riferimenti grezzi e avvisi (ADR-006 D3). */
-  read(file: FileClaim, parsed: Parsed): DocumentContent;
+  /**
+   * Legge un documento: pura, produce elementi e riferimenti grezzi (ADR-006 D3). Gli avvisi li aggiunge a `warnings`,
+   * che è della pipeline: se la lettura si interrompe per un errore imprevisto, quelli già trovati restano.
+   */
+  read(file: FileClaim, parsed: Parsed, warnings: Warning[]): Omit<DocumentContent, 'warnings'>;
   /** Controlli e legami tra documenti: duplicati, contenitori, avvisi di assenza. */
   link(documents: readonly DocumentContent[]): FormatContent;
   /** Come si riconoscono i riferimenti in un documento letto (ADR-006 D1). */

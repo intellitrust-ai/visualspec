@@ -58,32 +58,28 @@ export function readDocument(
   text: string,
   adapter: FormatAdapter = DEFAULT_ADAPTER,
 ): DocumentContent {
+  const warnings: Warning[] = [];
   try {
     const p = parseDocument(text);
-    if (file.kind !== 'markdown') return adapter.read(file, p);
+    if (file.kind !== 'markdown') return { ...adapter.read(file, p, warnings), warnings };
     const title = p.headings.find((h) => h.level === 1)?.text;
     return {
       path: file.path,
       kind: file.kind,
       ...(title ? { title } : {}),
       elements: [],
-      warnings: [],
+      warnings,
     };
   } catch (err) {
-    // Non deve succedere: se succede, il documento non blocca il resto del progetto (Requisito 14).
-    return {
+    // Non deve succedere: se succede, il documento non blocca il resto del progetto (Requisito 14), e gli avvisi
+    // trovati prima dell'errore restano.
+    warnings.push({
+      kind: 'errore-interno',
+      params: { reason: (err as Error).message },
       path: file.path,
-      kind: file.kind,
-      elements: [],
-      warnings: [
-        {
-          kind: 'errore-interno',
-          params: { reason: (err as Error).message },
-          path: file.path,
-          line: 1,
-        },
-      ],
-    };
+      line: 1,
+    });
+    return { path: file.path, kind: file.kind, elements: [], warnings };
   }
 }
 

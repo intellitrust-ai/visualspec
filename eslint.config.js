@@ -95,14 +95,14 @@ export default tseslint.config(
     files: ['packages/core/src/formats/*/**/*.ts'],
     rules: {
       'no-restricted-imports': coreImports({
-        group: [
-          '../*/**',
-          '!../../**',
-          '../index',
-          '**/pipeline/**',
-          '**/render/**',
-          '**/layout/**',
-        ],
+        // Espressioni regolari, non glob: un import può nominare una cartella senza percorso dopo (il suo index), e
+        // con i glob `..` escluderebbe anche il modello e il kit.
+        regex: [
+          '^\\.\\.(/index)?$', // l'elenco dei formati
+          '^\\.\\./(?!adapter$|\\.\\.(/|$))', // un altro formato, da formats/<formato>/
+          '(^|/)formats(/(?!adapter$)|$)', // l'elenco o un altro formato, da più in alto
+          '^(\\.\\./)+(pipeline|render|layout)(/|$)',
+        ].join('|'),
         message:
           'Un formato usa solo il modello, il kit e formats/adapter.ts: non gli altri formati né la pipeline (ADR-015 D5).',
       }),
@@ -125,7 +125,7 @@ export default tseslint.config(
     ],
     rules: {
       'no-restricted-imports': coreImports({
-        group: ['**/formats/*/**'],
+        group: ['**/formats/*', '**/formats/*/**', '!**/formats/adapter', '!**/formats/index'],
         message:
           "La parte generica raggiunge un formato solo attraverso l'interfaccia FormatAdapter (ADR-015 D2, D5).",
       }),

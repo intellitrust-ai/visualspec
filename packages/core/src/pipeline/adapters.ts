@@ -1,5 +1,4 @@
 import type { FormatAdapter } from '../formats/adapter';
-import { DEFAULT_ADAPTER } from '../formats/index';
 import type { ProjectContent, ResolvedProject } from '../model/types';
 
 /** L'adattatore che ha letto ciascun progetto: i passi successivi lo ritrovano dal contenuto. */
@@ -9,8 +8,15 @@ export function bindAdapter(content: ProjectContent, adapter: FormatAdapter): vo
   adapters.set(content, adapter);
 }
 
-/** L'adattatore di un progetto letto o risolto. */
+/**
+ * L'adattatore di un progetto letto o risolto. Il legame è con l'oggetto restituito da `readProject`: una copia del
+ * contenuto non ce l'ha, e allora è un errore, non un ripiego sul formato predefinito, che leggerebbe gli elementi di
+ * un altro formato senza accorgersene.
+ */
 export function adapterOf(project: ProjectContent | ResolvedProject): FormatAdapter {
   const content = 'content' in project ? project.content : project;
-  return adapters.get(content) ?? DEFAULT_ADAPTER;
+  const adapter = adapters.get(content);
+  if (!adapter)
+    throw new Error('Progetto senza adattatore: il contenuto non viene da readProject.');
+  return adapter;
 }

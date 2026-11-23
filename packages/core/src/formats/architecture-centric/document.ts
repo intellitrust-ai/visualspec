@@ -7,14 +7,16 @@ import type { AcClaim, AcDocument } from './types';
 
 /**
  * Legge un documento del formato (ADR-006 D3): funzione pura, che non vede gli altri documenti. Ogni anomalia diventa
- * un avviso con il percorso e la riga (Requisito 14).
+ * un avviso con il percorso e la riga in `warnings` (Requisito 14).
  */
-export function read(file: AcClaim, p: Parsed): DocumentContent {
-  const warnings: Warning[] = [];
-  const base: AcDocument = {
+export function read(
+  file: AcClaim,
+  p: Parsed,
+  warnings: Warning[],
+): Omit<DocumentContent, 'warnings'> {
+  const base: Omit<AcDocument, 'warnings'> = {
     path: file.path,
     kind: file.kind,
-    warnings,
     elements: [],
     ...(file.number ? { number: file.number } : {}),
   };

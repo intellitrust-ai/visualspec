@@ -7,7 +7,6 @@ const view: View = {
   nodes: [
     {
       id: 'Req-15',
-
       role: 'requisito',
       formatType: { id: 'requisito', label: { it: 'Requisito', en: 'Requirement' } },
       header: 'Req-15',
@@ -17,7 +16,6 @@ const view: View = {
     },
     {
       id: 'ADR-004/D2',
-
       role: 'decisione',
       formatType: { id: 'decisione', label: { it: 'Decisione', en: 'Decision' } },
       header: 'D2',
@@ -27,7 +25,6 @@ const view: View = {
     },
     {
       id: 'ADR-004',
-
       role: 'registro',
       formatType: { id: 'adr', label: { it: 'ADR', en: 'ADR' } },
       header: 'ADR-004',
@@ -37,7 +34,6 @@ const view: View = {
     },
     {
       id: 'PLAN-1',
-
       role: 'cambiamento',
       formatType: { id: 'piano', label: { it: 'Piano', en: 'Plan' } },
       header: 'PLAN-1',
@@ -47,7 +43,6 @@ const view: View = {
     },
     {
       id: 'ADR-004/D10',
-
       role: 'decisione',
       formatType: { id: 'decisione', label: { it: 'Decisione', en: 'Decision' } },
       header: 'D10',

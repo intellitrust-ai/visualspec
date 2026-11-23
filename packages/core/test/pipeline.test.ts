@@ -1,6 +1,7 @@
 import type { ViewId } from '@visualspec/protocol';
 import { describe, expect, it } from 'vitest';
 import {
+  allWarnings,
   elementDetail,
   fileList,
   projectView,
@@ -77,7 +78,7 @@ const notes: FormatAdapter = {
         ...(group ? { parent: groupId } : {}),
       });
     });
-    return { path: file.path, kind: file.kind, elements, warnings: [] };
+    return { path: file.path, kind: file.kind, elements };
   },
   link(documents) {
     const elements = new Map<string, Element>();
@@ -210,5 +211,30 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
     const link = renderDocument(project, 'spec/note/acquisti.md', files[1]!.text)!.html;
     expect(link).toContain('data-ref="n:biglietto"');
     expect(renderDocument(project, 'spec/schema.mermaid', '')).toBeUndefined();
+  });
+
+  it('tiene gli avvisi trovati prima di un errore imprevisto dell’adattatore', () => {
+    const broken: FormatAdapter = {
+      ...notes,
+      read(file, _p, warnings) {
+        warnings.push({
+          kind: 'titolo-non-riconosciuto',
+          params: { heading: 'Nota', expected: 'requirement' },
+          path: file.path,
+          line: 2,
+        });
+        throw new Error('rotto');
+      },
+    };
+    const read = readProject([{ path: 'spec/note/viaggio.md', text: '# Viaggio\n' }], broken);
+    expect(allWarnings(read).map((w) => [w.kind, w.line])).toEqual([
+      ['titolo-non-riconosciuto', 2],
+      ['errore-interno', 1],
+    ]);
+  });
+
+  it('non ripiega sul formato predefinito per un contenuto che non viene da readProject', () => {
+    const read = readProject(files, notes);
+    expect(() => resolveProject({ ...read })).toThrow(/adattatore/);
   });
 });

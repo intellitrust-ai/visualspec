@@ -12,7 +12,7 @@ import { views } from './views';
 export const architectureCentric: FormatAdapter = {
   id: 'architecture-centric',
   claim,
-  read: (file, parsed) => read(file as AcClaim, parsed),
+  read: (file, parsed, warnings) => read(file as AcClaim, parsed, warnings),
   link,
   references: documentScanner,
   identifiers: identifiersIn,
