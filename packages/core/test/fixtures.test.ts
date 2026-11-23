@@ -4,9 +4,14 @@ import { describe, expect, it } from 'vitest';
 import {
   allWarnings,
   createMarkdown,
+  elementDetail,
+  fileList,
   projectView,
   readProject,
   resolveProject,
+  search,
+  viewIds,
+  viewOf,
   type Element,
 } from '../src';
 import { projectFiles, repoRoot } from './helpers';
@@ -88,6 +93,82 @@ describe('le viste di spec/', () => {
     };
     expect({ 'ADR-004': summary('ADR-004'), 'PLAN-1': summary('PLAN-1') }).toMatchSnapshot();
   });
+});
+
+// Rete di sicurezza di PLAN-2 (tappa 0): le risposte che il server costruisce dal nucleo, sui documenti di spec/. Le
+// tappe 1 e 2 spostano il codice dietro gli adattatori senza cambiare comportamento: questi risultati attesi possono
+// cambiare solo per i campi nuovi. Se cambiano i documenti di spec/: npx vitest run -u
+describe('le risposte su spec/ (rete di sicurezza di PLAN-2)', () => {
+  const resolved = resolveProject(spec);
+  const text = (path: string) => readFileSync(join(repoRoot, path), 'utf8');
+
+  it("l'elenco delle viste non cambia", () => {
+    expect(viewIds(resolved)).toMatchSnapshot();
+  });
+
+  it('la vista che contiene ogni elemento non cambia', () => {
+    expect(Object.fromEntries(els.map((e) => [e.id, viewOf(resolved, e)]))).toMatchSnapshot();
+  });
+
+  it('ogni vista non cambia', () => {
+    // Tutte le viste con le opzioni predefinite, più la vista d'insieme con le citazioni.
+    const summary = (id: string, options = {}) => {
+      const v = projectView(resolved, id, options)!;
+      return {
+        nodes: v.nodes.map((n) => (n.external ? `(${n.id})` : n.id)),
+        links: v.links.map(
+          (l) =>
+            l.key +
+            (l.count > 1 ? ` x${l.count}` : '') +
+            (l.decisions ? ` [${l.decisions.join(' ')}]` : '') +
+            (l.descendants ? ` +${l.descendants}` : ''),
+        ),
+      };
+    };
+    expect({
+      ...Object.fromEntries(viewIds(resolved).map((id) => [id, summary(id)])),
+      'all, con le citazioni': summary('all', { citations: true }),
+    }).toMatchSnapshot();
+  });
+
+  it("l'elenco dei file non cambia", () => {
+    expect(fileList(resolved)).toMatchSnapshot();
+  });
+
+  it('il dettaglio di un elemento di ogni tipo non cambia', () => {
+    // Elementi di documenti accettati o implementati, che cambiano di rado; ognuno con relazioni in entrambe le
+    // direzioni.
+    const ids = ['Req-4', 'Req-4.3', 'ADR-004', 'ADR-004/D3', 'PLAN-1'];
+    expect(ids.map((id) => [id, kindOf(id)])).toEqual([
+      ['Req-4', 'requirement'],
+      ['Req-4.3', 'requirement'],
+      ['ADR-004', 'adr'],
+      ['ADR-004/D3', 'decision'],
+      ['PLAN-1', 'plan'],
+    ]);
+    expect(
+      Object.fromEntries(
+        ids.map((id) => [id, elementDetail(resolved, id, text(resolved.elements.get(id)!.path))]),
+      ),
+    ).toMatchSnapshot();
+  });
+
+  it('la ricerca non cambia', () => {
+    // Per identificatore, per titolo e nel testo.
+    const queries = [
+      'adr 4',
+      'requisito 4.3',
+      'Req-20.*',
+      'layout',
+      'diagrammi archyne',
+      'websocket',
+    ];
+    expect(Object.fromEntries(queries.map((q) => [q, search(resolved, q, 20)]))).toMatchSnapshot();
+  });
+
+  function kindOf(id: string) {
+    return resolved.elements.get(id)?.kind;
+  }
 });
 
 /** Gli esempi di documento della proposal: un paragrafo "File `percorso`:" seguito da un blocco di codice. */

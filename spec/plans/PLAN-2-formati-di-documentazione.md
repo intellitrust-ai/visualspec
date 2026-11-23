@@ -1,5 +1,5 @@
 # PLAN 2 - Più formati di documentazione
-- **Stato:** 🟡 proposto
+- **Stato:** 🔵 in corso
 - **Data:** 2026-11-21
 - **Branch:** spec-format-generalisation
 - **Realizza:** Req-1.\*, Req-2.\*, Req-3.\*, Req-4.\*, Req-8.\*, Req-9.\*, Req-11.\*, Req-12.\*, Req-17.\*, Req-20.\*, Req-21, Req-22.\*,
@@ -36,6 +36,17 @@ Obiettivo: fissare il comportamento attuale, così che le tappe 1 e 2 possano di
   `e2e/prestazioni.spec.ts`.
 
 Verifica: `npm test` e `npm run test:e2e` verdi; i nuovi risultati attesi salvati.
+
+Fatto: i risultati attesi sono in `core/test/fixtures.test.ts` ("le risposte su spec/"); la misura
+dell'aggiornamento è `server/test/performance.test.ts`. Misure di riferimento sulla macchina di sviluppo (2026-11-23),
+da confrontare sulla stessa macchina:
+
+| Misura | Test | Valore |
+|---|---|---|
+| lettura e risoluzione del grafo sintetico | `core/test/performance.test.ts` | 20,3 ms e 0,9 ms |
+| vista d'insieme, tutte le 53 viste | `core/test/performance.test.ts` | 1,7 ms, 8,6 ms |
+| aggiornamento dopo la modifica di un ADR | `server/test/performance.test.ts` | 21,1 ms |
+| primo disegno e trascinamento nella vista d'insieme | `e2e/prestazioni.spec.ts` | 1382 ms; 59,5 fotogrammi/s, fotogramma più lungo 33,3 ms |
 
 ## Tappa 1 - Ruoli e intestazioni · M
 
