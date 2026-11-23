@@ -59,7 +59,8 @@ discriminate dove servono), non di classi. Le classi restano dove c'è uno stato
 Ogni formato è un **adattatore**: un oggetto che implementa l'interfaccia della D4 con funzioni pure, senza
 ereditarietà. La parte generica della pipeline non conosce nessun formato: riceve gli adattatori attivi (ADR-012 D3)
 e chiama i loro metodi nei punti in cui oggi decide in base al tipo di elemento o di file. Gli adattatori sono
-elencati in un unico punto (`formats/index.ts`), nell'ordine che vale nel riconoscimento ambiguo (ADR-012 D4).
+elencati in un unico punto (`formats/index.ts`), nell'ordine in cui si propongono all'utente quando il riconoscimento
+è ambiguo (ADR-012 D4).
 
 ### D3. Organizzazione del nucleo
 
@@ -88,12 +89,12 @@ packages/core/src/
 
 ```ts
 interface FormatAdapter {
-  /** Identificatore stabile, usato nella configurazione e nella risposta di /api/project. */
+  /** Identificatore stabile, usato in visualspec.settings e nella risposta di /api/project. */
   id: FormatId;
   /** Le categorie che sa servire (ADR-012 D3). */
   categories: readonly Category[];
-  /** Per ogni categoria: il progetto contiene sicuramente documenti in questo formato? (ADR-012 D4) */
-  detect(paths: readonly string[]): Partial<Record<Category, boolean>>;
+  /** Per ogni categoria: 'certo', 'possibile' o niente, dai percorsi e, se servono, dai testi (ADR-012 D4). */
+  detect(files: DetectInput, kit: ReadKit): Partial<Record<Category, Evidence>>;
   /** Il file è suo, per le categorie attive? Con il tipo di documento che gli serve per leggerlo. */
   claim(path: string, active: readonly Category[]): FileClaim | undefined;
   /** Legge un documento: pura, non lancia eccezioni, produce elementi, riferimenti grezzi e avvisi (ADR-006 D3). */
@@ -115,8 +116,9 @@ interface FormatAdapter {
 }
 ```
 
-I tipi citati (`FileClaim`, `ReadKit`, `FormatRead`, `RelationKind`, `RelationSink`, `ViewCatalog`) stanno in
-`formats/adapter.ts`. L'interfaccia può cambiare finché non è pubblica (ADR-012 D1): il piano che la realizza (PLAN-2,
+I tipi citati (`DetectInput`, `Evidence`, `FileClaim`, `ReadKit`, `FormatRead`, `RelationKind`, `RelationSink`,
+`ViewCatalog`) stanno in `formats/adapter.ts`. `DetectInput` dà i percorsi e, per un percorso, i token del suo testo,
+che il server ha già in memoria: `detect` resta pura, e legge solo i pochi file che le servono. L'interfaccia può cambiare finché non è pubblica (ADR-012 D1): il piano che la realizza (PLAN-2,
 tappa 3) la verifica con un prototipo di OpenSpec prima di considerarla stabile.
 
 ### D5. Confini tra le cartelle, controllati in automatico

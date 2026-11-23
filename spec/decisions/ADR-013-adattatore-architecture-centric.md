@@ -53,9 +53,16 @@ delle specifiche resta quella di format.md (sezione 1): `spec/`, oppure la carte
 
 ### D4. Riconoscimento
 
-L'adattatore trova sicuramente documenti per una categoria se la cartella delle specifiche contiene almeno uno dei
-file della D3 per quella categoria. Nel riconoscimento ambiguo (ADR-012 D4) è il primo adattatore, così un progetto
-che lo usava prima resta com'era.
+Il riconoscimento (ADR-012 D4) guarda i file della D3 nella cartella delle specifiche:
+
+| Categoria | Certo | Possibile |
+|---|---|---|
+| specifiche | un file `REQ-N-*.md` o `PLAN-N-*.md`, oppure un `requirements.md` con almeno un titolo di requisito (format.md, sezione 3.2) | |
+| decisioni architetturali | un file `ADR-NNN-*.md`, un `decisions.md` con almeno un titolo di ADR (sezione 4.5), oppure un file `NNNN-*.md` con il blocco di attributi dopo il titolo (sezione 4.2) | file `NNNN-*.md` senza blocco di attributi |
+
+Il blocco di attributi `- **Nome:** valore` è il segno che distingue un ADR di questo formato da uno MADR (front
+matter YAML) o nello stile di Nygard (stato in una sezione `## Status`). Un progetto che usava l'applicazione prima
+del Requisito 20 ha solo questo adattatore come candidata, certa o possibile, e si apre com'era, senza domande.
 
 ### D5. Identificatori e viste invariati
 
@@ -77,9 +84,5 @@ agli elementi di questo formato.
 - È la prima tappa di ADR-012: una rifattorizzazione verificata dallo snapshot e dalle prove end-to-end.
 - I Requisiti 1, 2, 9 e 17 restano validi così come sono: descrivono la lettura di questo formato.
 - Il client smette di dipendere da `ElementKind`: notazione, filtri e icone passano ai ruoli (ADR-012 D2).
-
-## Questioni aperte
-
-1. I file `NNNN-*.md` in una cartella `decisions/` sono ADR anche per MADR, che li tiene spesso in `docs/decisions/`.
-   Con un adattatore MADR le due rivendicazioni si sovrappongono: andrà deciso da quale contenuto si riconosce il
-   formato di un ADR.
+- Il formato resta com'è: non si allarga per leggere gli ADR di MADR o nello stile di Nygard, che avranno, se
+  serviranno, i propri adattatori (ADR-012 D4).

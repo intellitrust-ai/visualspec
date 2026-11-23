@@ -23,7 +23,8 @@ Nei nodi (Requisito 3.1) l'intestazione è l'identificatore (`Req-1.2`, `ADR-001
 gli elementi di questo formato si citano; il titolo segue.
 
 Il riconoscimento (Requisito 20.3) avviene dalla cartella delle specifiche e dai file di requisito, ADR e piano
-descritti in [format.md](../format.md), sezione 1. Un progetto che usava l'applicazione prima del Requisito 20 si
+descritti in [format.md](../format.md), sezione 1; per gli ADR nella forma `NNNN-*.md`, che altri formati di ADR
+usano, anche dal blocco di attributi dopo il titolo (sezione 4.2). Un progetto che usava l'applicazione prima del Requisito 20 si
 apre e si mostra esattamente come prima, layout compreso.
 
 ---

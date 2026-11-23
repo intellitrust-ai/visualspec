@@ -34,7 +34,7 @@ ciascun formato sono in ADR-013 (architecture-centric) e ADR-014 (OpenSpec).
 
 ## Opzioni considerate
 
-Le opzioni rispondono a tre domande distinte; per ciascuna è indicata la decisione che la sceglie.
+Le opzioni rispondono a quattro domande distinte; per ciascuna è indicata la decisione che la sceglie.
 
 ### Come si legge un formato diverso da quello architecture-centric
 
@@ -77,8 +77,33 @@ architetturali.
 **Formati liberamente mescolati** (scartata). Copre anche due formati di requisiti nello stesso progetto, che si vedono
 solo durante una migrazione, al prezzo di riconoscimenti ambigui e conflitti tra requisiti di formati diversi.
 
-**Adattatori componibili, al massimo uno per categoria** (scelta, D3 e D4). Un adattatore per le specifiche, uno per
+**Adattatori componibili, al massimo uno per categoria** (scelta, D3). Un adattatore per le specifiche, uno per
 le decisioni architetturali, che possono essere lo stesso. L'interfaccia è già componibile: togliere il limite, se servirà, non la cambia.
+
+### Come si sceglie il formato di ciascuna categoria
+
+Il caso difficile sono i formati che si somigliano: un ADR MADR (front matter YAML, `## Decision Outcome`) o uno nello
+stile di Nygard e di adr-tools (sezione `## Status`) sta in un file `NNNN-*.md` come un ADR architecture-centric, e ha
+sezioni che il formato architecture-centric, tollerante, accetta.
+
+**Allargare il formato architecture-centric fino a leggere anche gli altri stili di ADR** (scartata). Toglie
+l'ambiguità, ma rende il formato più largo e meno riconoscibile: avere formati distinti, ciascuno con le sue regole,
+aiuta anche a scrivere i documenti in uno stile coerente.
+
+**Riconoscimento dai soli percorsi; se è ambiguo, vale il primo adattatore con un avviso** (scartata). Con formati che
+condividono i nomi dei file, ogni progetto di uno dei due riceverebbe un avviso pur non avendo niente di sbagliato, e
+la scelta dipenderebbe dall'ordine degli adattatori.
+
+**Una metodologia unica per progetto, scelta dall'utente** (scartata). Esclude la composizione (D3), oppure obbliga a
+definire una metodologia per ogni combinazione di formati.
+
+**Chiedere sempre all'apertura, e salvare la scelta** (scartata). Aggiunge un passaggio anche dove la risposta è
+ovvia, e scrive un file in ogni progetto aperto, anche solo per consultarlo, contro lo spirito del Requisito 12; non
+funziona con le cartelle in sola lettura.
+
+**Riconoscimento dai percorsi e dal contenuto; si chiede all'utente solo se resta ambiguo** (scelta, D4). Formati
+rigorosi hanno segni distintivi nel contenuto, oltre che nei nomi dei file; la domanda e il file delle impostazioni
+servono solo nei casi davvero misti, o quando l'utente vuole fissare la scelta.
 
 ## Decisioni
 
@@ -143,17 +168,51 @@ Ogni elemento ha un **ruolo**, da un insieme chiuso definito nel protocollo, e u
 - L'elenco dei file (Requisito 4) mostra le cartelle rivendicate dagli adattatori attivi, una per radice se sono più
   di una; le collezioni in cima sono quelle che gli adattatori dichiarano, raggruppate per ruolo. La vista d'insieme
   (`all`, Requisito 3) comprende gli elementi di tutti gli adattatori attivi.
+- Le categorie non compaiono nell'interfaccia: servono a comporre gli adattatori. L'utente vede le collezioni e i tipi
+  del formato, con le etichette che l'adattatore dà loro; una categoria senza adattatore non mostra niente.
 
-### D4. Riconoscimento automatico solo nei casi certi
+### D4. Riconoscimento dai percorsi e dal contenuto; l'utente sceglie solo se resta ambiguo
 
-- Ogni adattatore dichiara, per ciascuna categoria, se il progetto contiene sicuramente documenti nel suo formato.
-- Se per una categoria un solo adattatore trova documenti, quello è attivo. Se nessuno li trova, la categoria è vuota.
-- Se più adattatori trovano documenti per la stessa categoria, il riconoscimento è ambiguo (Requisito 20.3):
-  l'applicazione usa il primo nell'ordine degli adattatori (architecture-centric per primo) e mostra un avviso che
-  indica la configurazione.
-- Una configurazione facoltativa nella cartella del progetto, scritta dall'utente e mai dall'applicazione, sceglie
-  l'adattatore di ciascuna categoria e prevale sul riconoscimento.
-- Il formato di ciascuna categoria è nella risposta di `/api/project`.
+**Riconoscimento.**
+- Ogni adattatore dichiara, per ciascuna categoria, quanto è certo che il progetto contenga documenti nel suo formato:
+  **certo**, **possibile** oppure niente. Guarda i percorsi e, quando i percorsi non bastano, il contenuto di qualche
+  file (ad esempio il primo file di una cartella di ADR).
+- *Certo* vuol dire che i documenti hanno un segno che nessun altro formato noto usa: un nome di file o una cartella
+  propri (`ADR-NNN-*.md`, `openspec/`), oppure un contenuto proprio (il blocco di attributi di un ADR
+  architecture-centric, il front matter di un ADR MADR). *Possibile* vuol dire che i nomi corrispondono ma il contenuto
+  non ha segni distintivi.
+- Le candidate di una categoria sono gli adattatori certi, oppure, se non ce ne sono, quelli possibili. Con una sola
+  candidata, quella è attiva; senza candidate la categoria è vuota; con più candidate il riconoscimento è ambiguo
+  (Requisito 20.3).
+- Ogni formato ha regole abbastanza rigorose da avere segni distintivi: un formato non si allarga per leggere i
+  documenti di un altro.
+- Il riconoscimento si ripete quando cambia l'elenco dei file (ADR-008). Una categoria vuota che riceve una sola
+  candidata la attiva; una candidata nuova in una categoria che ha già un adattatore non lo sostituisce, ma produce un
+  avviso con il comando per scegliere.
+
+**Scelta dell'utente.**
+- Con un riconoscimento ambiguo il server apre il progetto senza leggerlo, nello stato "formato da scegliere":
+  `/api/project` restituisce le combinazioni possibili, una candidata per categoria, e il client le propone
+  all'utente prima di mostrare il progetto. La scelta si salva nel file delle impostazioni.
+- I formati attivi si vedono nell'interfaccia, con un comando per cambiarli che propone le stesse combinazioni e salva
+  la scelta allo stesso modo.
+- Con un riconoscimento certo l'applicazione non chiede niente e non scrive niente.
+
+**File delle impostazioni.**
+- Si chiama `visualspec.settings` e sta accanto al file di layout (ADR-001), nella cartella delle specifiche. È JSON,
+  con l'adattatore scelto per ciascuna categoria:
+  `{ "formati": { "specifiche": "openspec", "decisioni-architetturali": "architecture-centric" } }`. Una categoria
+  assente si riconosce come sopra.
+- L'applicazione lo scrive solo per una scelta dell'utente (Requisito 12), per intero e in modo deterministico.
+  L'utente può scriverlo a mano.
+- Se c'è, prevale sul riconoscimento. Un formato sconosciuto, o che non serve quella categoria, produce un avviso e la
+  categoria si riconosce come se il file non lo indicasse. Se il riconoscimento trova per una categoria candidate
+  diverse da quella salvata, un avviso lo segnala con il comando per scegliere di nuovo.
+- L'aggiornamento automatico (ADR-008) lo osserva come il file di layout, riconoscendo le proprie scritture dal
+  contenuto: una modifica esterna rilegge il progetto con i formati nuovi.
+
+Il formato attivo di ciascuna categoria, le candidate e se la scelta viene dal file delle impostazioni sono nella
+risposta di `/api/project`.
 
 ### D5. Riferimenti tra formati solo come link markdown per percorso
 
@@ -167,8 +226,9 @@ Ogni elemento ha un **ruolo**, da un insieme chiuso definito nel protocollo, e u
 ### D6. Cosa resta fuori
 
 - La scrittura dei documenti di qualunque formato e l'esecuzione dei loro comandi: l'applicazione continua a scrivere
-  solo il layout e i diagrammi (Requisito 12, ADR-004 D3).
+  solo il layout, i diagrammi e le impostazioni (Requisito 12, ADR-004 D3, D4).
 - Due adattatori per la stessa categoria (D3).
+- Un formato allargato per leggere i documenti di un altro (D4).
 
 ## Conseguenze
 
@@ -178,18 +238,14 @@ Ogni elemento ha un **ruolo**, da un insieme chiuso definito nel protocollo, e u
   2. la composizione (D3, D4, D5), provata con un progetto di esempio che usa il formato architecture-centric solo per
      le decisioni architetturali;
   3. l'adattatore OpenSpec (ADR-014).
-  Un adattatore per MADR è un buon candidato successivo: verifica la composizione nel caso più probabile, specifiche in
-  un formato e decisioni architetturali in un altro.
+  Un adattatore per MADR è un buon candidato successivo: verifica il riconoscimento dal contenuto tra due formati di
+  ADR che condividono i nomi dei file.
 - [format.md](../format.md) resta il documento del formato architecture-centric. Ogni altro formato, per come
   l'applicazione lo legge, si descrive in un documento a parte (`format-openspec.md`, ...), che cita la documentazione
   del formato senza ripeterla.
 - [model.md](../requirements/model.md) va aggiornato per ruoli, tipi del formato, adattatori e relazione `modifica`.
 - I casi di prova dei formati diversi da quello architecture-centric stanno nei test di `core`, non in `spec/`, che
   resta in quel formato.
-
-## Questioni aperte
-
-1. Nome, posizione e forma della configurazione della D4: un file a sé (ad esempio `visualspec.json`) oppure righe
-   nel file di layout, che però l'applicazione riscrive.
-2. Con un riconoscimento ambiguo la D4 sceglie e avvisa; in alternativa il selettore delle cartelle (Requisito 8)
-   potrebbe chiedere all'utente all'apertura.
+- Il Requisito 12 comprende il file delle impostazioni tra quelli che l'applicazione scrive. Gli avvisi della D4
+  (impostazioni non valide, formato diverso da quello salvato o in uso) hanno le loro voci nel protocollo e nei due
+  dizionari.

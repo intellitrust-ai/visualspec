@@ -21,11 +21,8 @@ Ogni tappa termina con il codice provato e i documenti aggiornati (vedi "Regole 
 ## Prima di iniziare: decisioni del PO
 
 - Accettare ADR-012, ADR-013, ADR-014 e ADR-015, o indicare cosa cambiare.
-- Decidere le questioni aperte che servono alle tappe 4 e 5:
-  - nome, posizione e forma della configurazione dei formati (ADR-012, questione 1);
-  - comportamento con un riconoscimento ambiguo: scegliere e avvisare, oppure chiedere all'apertura (ADR-012,
-    questione 2);
-  - identificatori dei requisiti di OpenSpec per nome (ADR-014, questione 1).
+- Decidere la questione aperta che serve alla tappa 5: identificatori dei requisiti di OpenSpec per nome (ADR-014,
+  questione 1).
 - Indicare un progetto OpenSpec reale da usare come prova in sola lettura, come SAFE per la tappa 1 di PLAN-1.
 
 ## Tappa 0 - Rete di sicurezza · S
@@ -94,16 +91,29 @@ Verifica: prove di lettura sul progetto di esempio; ADR-015 aggiornato, oppure c
 
 Obiettivo: più adattatori nello stesso progetto, uno per categoria (ADR-012 D3–D5; Requisiti 20.2, 20.3, 20.4).
 
-- Categorie, rivendicazione dei file, riconoscimento e avviso di ambiguità, configurazione decisa dal PO.
+- Categorie e rivendicazione dei file.
+- Riconoscimento con i livelli certo e possibile, dai percorsi e dal contenuto (ADR-012 D4; ADR-013 D4, ADR-014 D1);
+  `detect` riceve `DetectInput` (ADR-015 D4).
+- File `visualspec.settings`: lettura, scrittura per una scelta dell'utente, avvisi per impostazioni non valide e per
+  un formato diverso da quello salvato o in uso; il Requisito 12 lo comprende.
 - Adattatore architecture-centric per una sola categoria (ADR-013 D3): con le specifiche in un altro formato,
   `requirements.md`, `requirements/` e `plans/` sono altri documenti markdown.
 - Indice dei percorsi e link tra formati, in entrambe le direzioni.
-- Server: elenco dei file con più radici, formati attivi in `/api/project`; l'aggiornamento automatico (ADR-008)
-  osserva le cartelle di tutti gli adattatori attivi.
-- Client: elenco dei file con più radici e collezioni dichiarate dagli adattatori (Requisito 4).
+- Server: stato "formato da scegliere" con un riconoscimento ambiguo; formati attivi, candidate e origine della scelta
+  in `/api/project`, e una chiamata per scegliere; elenco dei file con più radici; l'aggiornamento automatico
+  (ADR-008) osserva le cartelle di tutti gli adattatori attivi e `visualspec.settings`, e ripete il riconoscimento.
+- Client: domanda all'apertura con un riconoscimento ambiguo, formati attivi visibili con il comando per cambiarli,
+  elenco dei file con più radici e collezioni dichiarate dagli adattatori (Requisito 4); voci del dizionario per la
+  domanda e per gli avvisi nuovi.
 
-Verifica: un progetto di esempio con OpenSpec (prototipo della tappa 3) per le specifiche e ADR architecture-centric
-che citano requisiti OpenSpec; un caso ambiguo con il suo avviso; prove end-to-end sul progetto misto.
+Verifica:
+- un progetto di esempio con OpenSpec (prototipo della tappa 3) per le specifiche e ADR architecture-centric che
+  citano requisiti OpenSpec: si apre senza domande e senza scrivere `visualspec.settings`;
+- un progetto ambiguo (`openspec/` e `requirements/REQ-*` insieme): la domanda, la scelta salvata, la riapertura senza
+  domande;
+- un progetto con `visualspec.settings` scritto a mano, anche non valido, e la sua modifica a progetto aperto;
+- `spec/` e i progetti esistenti si aprono come prima;
+- prove end-to-end sul progetto misto e sul caso ambiguo, su copie temporanee.
 
 ## Tappa 5 - OpenSpec completo · L
 
@@ -124,7 +134,7 @@ PO, in sola lettura.
 - Requisiti realizzati a 🟢 implementato; ADR-012, ADR-013, ADR-014 e ADR-015 accettati; questioni aperte chiuse o
   rimandate in modo esplicito.
 - [model.md](../requirements/model.md): tolta la nota "proposto" sui formati.
-- CLAUDE.md e README aggiornati (formati supportati, opzione o configurazione dei formati).
+- CLAUDE.md e README aggiornati (formati supportati, riconoscimento e `visualspec.settings`).
 - Nuova versione del pacchetto, pubblicata come in PLAN-1 (ADR-009).
 
 ## Cosa si può fare in parallelo

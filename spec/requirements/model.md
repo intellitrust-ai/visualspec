@@ -75,9 +75,12 @@ riferimenti grezzi, regole di risoluzione e viste (ADR-012 D1).
 categorie sono due: le **specifiche** (requisiti, gruppi di requisiti, cambiamenti e le decisioni di design che fanno
 parte di un cambiamento) e le **decisioni architetturali** (registri di decisioni, come gli ADR, e le loro
 decisioni). Ogni categoria ha al più un adattatore attivo; uno stesso adattatore
-può servirle entrambe. L'adattatore di ogni categoria è riconosciuto all'apertura del progetto, oppure indicato in una
-configurazione (Requisito 20.3). Il progetto è l'unione degli elementi letti dagli adattatori attivi, e i documenti
-sono quelli che essi rivendicano, più gli altri documenti markdown e i diagrammi.
+può servirle entrambe. L'adattatore di ogni categoria è riconosciuto all'apertura del progetto dai percorsi e dal
+contenuto dei documenti; se il riconoscimento è ambiguo lo sceglie l'utente, e la scelta è salvata nelle
+**impostazioni** del progetto, che prevalgono sul riconoscimento (Requisito 20.3). Il progetto è l'unione degli
+elementi letti dagli adattatori attivi, e i documenti sono quelli che essi rivendicano, più gli altri documenti
+markdown e i diagrammi. Le categorie servono a comporre gli adattatori e non compaiono nell'interfaccia, che mostra le
+collezioni e i tipi di ciascun formato.
 
 I documenti di OpenSpec (Requisito 22) stanno nella cartella `openspec/`: un **documento di specifica**
 (`specs/<capability>/spec.md`), con una capability e i suoi requisiti; i documenti di un **cambiamento** in corso o

@@ -55,7 +55,8 @@ il layout, come si rappresentano le delta, e quali viste offre l'adattatore.
 
 L'adattatore `openspec` serve solo la categoria delle specifiche (ADR-012 D3): le decisioni di design di `design.md` fanno
 parte della change, e un progetto OpenSpec può avere le decisioni architetturali in un altro formato. Rivendica tutti i file sotto `openspec/`, e
-trova sicuramente documenti se `openspec/` contiene `specs/` o `changes/`.
+il riconoscimento è certo (ADR-012 D4) se `openspec/` contiene `specs/` o `changes/`: la cartella è un segno che
+nessun altro formato noto usa.
 
 ### D2. Elementi e ruoli
 

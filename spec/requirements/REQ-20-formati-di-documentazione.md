@@ -37,17 +37,28 @@ design che fanno parte di un cambiamento) e uno, uguale o diverso, per le decisi
 per la stessa categoria. Il grafo, le viste d'insieme (Requisito 3) e la ricerca comprendono gli elementi di
 entrambi.
 
+Le categorie non compaiono nell'interfaccia: l'elenco dei file (Requisito 4) mostra le raccolte di ciascun formato con
+i nomi che il formato dà loro (ad esempio "Requisiti" e "Piani", oppure "Specs" e "Changes"). Una categoria senza
+documenti non mostra niente.
+
 ---
 
 ## Requisito 20.3 - Il formato è riconosciuto da solo, e si può scegliere
 - **Priorità:** media
 - **Stato:** 🟡 proposto
 
-All'apertura di un progetto l'applicazione riconosce, per ogni categoria, il formato dei suoi documenti, senza che
-l'utente debba indicarlo. Se il riconoscimento è ambiguo, perché la stessa categoria ha documenti in più formati,
-l'applicazione sceglie un formato e lo segnala con un avviso (Requisito 14), che dice come indicarlo. L'utente può
-indicare il formato di ogni categoria in una configurazione nella cartella del progetto, che l'applicazione legge e
-non scrive (Requisito 12).
+All'apertura di un progetto l'applicazione riconosce, per ogni categoria, il formato dei suoi documenti dai loro nomi
+e, dove i nomi non bastano, dal loro contenuto, senza che l'utente debba indicarlo. I formati riconosciuti sono
+visibili, e l'utente può cambiarli.
+- Se il riconoscimento è certo, il progetto si apre senza domande e senza che l'applicazione scriva niente.
+- Se il riconoscimento è ambiguo, perché la stessa categoria ha documenti che più formati riconoscono come propri,
+  l'applicazione chiede all'utente quale formato usare prima di mostrare il progetto.
+- La scelta dell'utente, all'apertura o in seguito, è salvata nel file delle impostazioni del progetto
+  (Requisito 12), che vale per le aperture successive e per chiunque usi il progetto. L'utente può anche scriverlo a
+  mano. Se c'è, prevale sul riconoscimento.
+- Se i documenti non corrispondono più alla scelta salvata, o durante l'aggiornamento automatico (Requisito 13)
+  compare un formato diverso da quello in uso, l'applicazione lo segnala con un avviso (Requisito 14) che permette di
+  scegliere di nuovo, senza cambiare formato da sola.
 
 ---
 
