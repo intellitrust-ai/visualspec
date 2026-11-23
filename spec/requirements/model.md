@@ -21,12 +21,12 @@ Ogni anomalia incontrata in questi passi produce un avviso. Quando un documento 
 ripetuti; il layout salvato resta valido perché è legato agli identificatori degli elementi.
 
 I documenti sono di sola lettura (Requisito 12): elementi, riferimenti, relazioni e viste sono interamente ricavati
-dai documenti. L'unico stato che l'applicazione conserva e scrive è il layout; scrive inoltre i diagrammi del
-modello, che però non interpreta.
+dai documenti. Lo stato che l'applicazione conserva e scrive è il layout e, quando l'utente sceglie i formati, le
+impostazioni; scrive inoltre i diagrammi del modello, che però non interpreta.
 
 ```mermaid
 flowchart LR
-  Documenti[("Documenti del progetto<br>requisiti, ADR, altri markdown")]
+  Documenti[("Documenti del progetto<br>di ciascun formato, altri markdown")]
   Lettura["1. Lettura"]
   Grezzi["Elementi e riferimenti grezzi"]
   Risoluzione["2. Risoluzione"]
@@ -47,23 +47,21 @@ flowchart LR
 
 ## 2. Progetto e documenti
 
-**Progetto**: la cartella scelta dall'utente (Requisiti 7 e 8). Un solo progetto è aperto alla volta. Contiene la
-cartella delle specifiche ([format.md](../format.md), sezione 1) con i documenti dei requisiti, i documenti ADR, gli
-altri documenti markdown e i file di diagramma, il layout e gli avvisi correnti.
+**Progetto**: la cartella scelta dall'utente (Requisiti 7 e 8). Un solo progetto è aperto alla volta. Contiene i
+documenti di ciascun formato, gli altri documenti markdown e i file di diagramma, il layout, le impostazioni se
+l'utente ha scelto i formati, e gli avvisi correnti.
 
 **Documento**: un file del progetto letto dall'applicazione, identificato dal suo percorso relativo alla cartella.
-È uno di questi:
+È un **documento di un formato**, che un adattatore rivendica e da cui ricava elementi (sotto), oppure un **altro
+documento markdown**, che non contiene elementi ma si consulta nella vista documento (Requisito 4.3).
+
+Nel formato architecture-centric i documenti stanno nella cartella delle specifiche ([format.md](../format.md),
+sezione 1) e sono di tre tipi:
 - un **documento dei requisiti**: il file unico `requirements.md`, con tutti i requisiti, oppure un file della
   cartella `requirements/`, con un requisito e i suoi figli;
 - un **documento ADR**: un file della cartella `decisions/`, con un solo ADR, oppure il file unico `decisions.md`,
   con tutti gli ADR;
-- un **documento di piano**: un file della cartella `plans/`, con un solo piano;
-- un **altro documento markdown**, che non contiene elementi ma si consulta nella vista documento (Requisito 4.3).
-
-I documenti stanno nella cartella delle specifiche. La posizione dei documenti è definita in [format.md](../format.md), sezione 1.
-
-> I concetti che seguono in questa sezione, e quelli che le sezioni successive attribuiscono ai formati diversi da
-> quello architecture-centric, sono proposti (Requisito 20, ADR-012, ADR-013, ADR-014) e non ancora realizzati.
+- un **documento di piano**: un file della cartella `plans/`, con un solo piano.
 
 **Formato**: un modo di scrivere la documentazione, con le sue regole su file, struttura, identificatori e riferimenti
 (Requisito 20). Il formato descritto finora, quello di [format.md](../format.md), è il **formato architecture-centric**
@@ -110,9 +108,15 @@ classDiagram
     identificatore
     ruolo
     tipoDelFormato
+    intestazione
+  }
+  class Impostazioni {
+    adattatore scelto per categoria
   }
 
   Progetto "1" *-- "2" Categoria
+  Progetto "1" *-- "0..1" Impostazioni
+  Impostazioni ..> Categoria : sceglie l'adattatore
   Categoria "*" --> "0..1" Adattatore : attivo
   Adattatore "1" --> "1" Formato : legge
   Adattatore "1" --> "*" Documento : rivendica
@@ -134,7 +138,11 @@ elementi del documento che lo contiene.
   costruisce dalla struttura, con un prefisso che lo distingue dagli altri formati (in OpenSpec `cap:auth#user-login`,
   `change:add-2fa`; ADR-014 D3);
 - un **ruolo** e un **tipo del formato** (sotto);
+- un'**intestazione**: ciò che il nodo mostra in testa per riconoscere e citare l'elemento (Requisito 3.1). Ogni
+  formato la sceglie: nel formato architecture-centric è l'identificatore (`Req-1.2`, `ADR-001`, `D2`), in OpenSpec
+  un nome breve. L'identificatore resta la chiave dell'elemento anche quando non si mostra;
 - un **titolo** e un **testo** in markdown;
+- al più un **contenitore**: l'elemento che lo contiene (sezione 4, contenimento);
 - un insieme di **attributi**;
 - un'**origine**: documento e intervallo di righe da cui è stato letto, usata dagli avvisi e dalla navigazione.
 
@@ -178,6 +186,9 @@ Le parti del testo (es. le tappe) non sono elementi.
 **Capability** (OpenSpec, ruolo gruppo): l'elemento di un documento di specifica. Contiene i requisiti scritti nel
 documento e, nella sua capability, quelli aggiunti da cambiamenti in corso; il suo testo è lo scopo (`## Purpose`).
 
+**Decisione di design** (OpenSpec, ruolo decisione): una decisione della sezione `## Decisions` del `design.md` di un
+cambiamento, che la contiene (`change:<nome>/Dn`).
+
 **Requisito di OpenSpec** (ruolo requisito): un `### Requirement:` di una capability, riconosciuto dal nome. Ha uno
 **stato** ricavato dalla posizione: implementato se è nella specifica, proposto se è aggiunto da un cambiamento in
 corso (Requisito 22.3). Gli **scenari** fanno parte del suo testo e non sono elementi.
@@ -190,6 +201,8 @@ identificatore in corso e in archivio.
 **Attributo**: una coppia nome-valore del blocco di attributi di un elemento. Conserva il **valore** così come è
 scritto e, per gli attributi noti (priorità, stato), il **valore riconosciuto**. Un attributo il cui valore contiene
 riferimenti è un **attributo di relazione**. I formati senza attributi (come OpenSpec) ricavano lo stato in altro modo.
+
+Il primo diagramma mostra i documenti e gli elementi del formato architecture-centric, il secondo quelli di OpenSpec.
 
 ```mermaid
 classDiagram
@@ -276,6 +289,60 @@ classDiagram
 %% graph:positions {"Progetto":{"x":-204,"y":421},"Documento":{"x":12,"y":638},"DocumentoRequisiti":{"x":292,"y":525},"DocumentoADR":{"x":292,"y":660},"DocumentoPiano":{"x":292,"y":210},"DocumentoMarkdown":{"x":292,"y":287},"Diagramma":{"x":24,"y":24},"FileDiagramma":{"x":-96,"y":132},"BloccoDiagramma":{"x":120,"y":132},"Elemento":{"x":292,"y":360},"Requisito":{"x":542,"y":479},"ADR":{"x":542,"y":614},"Piano":{"x":542,"y":201},"Decisione":{"x":792,"y":403},"Sezione":{"x":792,"y":629},"Attributo":{"x":542,"y":318}}
 ```
 
+```mermaid
+classDiagram
+  direction LR
+
+  class Progetto {
+    cartella
+  }
+  class DocumentoSpecifica["Documento di specifica"] {
+    percorso
+  }
+  class DocumentoCambiamento["Documenti di un cambiamento"] {
+    proposal.md
+    design.md
+    tasks.md
+  }
+  class DocumentoDelta["Documento delta"] {
+    percorso
+  }
+  class Elemento {
+    <<abstract>>
+    identificatore
+    ruolo
+    intestazione
+  }
+  class Capability {
+    percorso
+  }
+  class RequisitoOpenSpec["Requisito di OpenSpec"] {
+    nome
+    stato
+  }
+  class Change {
+    nome
+    stato
+    avanzamento
+  }
+  class DecisioneDiDesign["Decisione di design"] {
+    numero
+  }
+
+  Progetto "1" *-- "*" DocumentoSpecifica
+  Progetto "1" *-- "*" DocumentoCambiamento
+  DocumentoCambiamento "1" *-- "*" DocumentoDelta
+  DocumentoSpecifica "1" *-- "1" Capability
+  DocumentoCambiamento "1" *-- "1" Change
+  Capability "1" *-- "*" RequisitoOpenSpec
+  Change "1" *-- "*" DecisioneDiDesign
+  DocumentoDelta ..> RequisitoOpenSpec : aggiunge, modifica, rimuove, rinomina
+  Elemento <|-- Capability
+  Elemento <|-- RequisitoOpenSpec
+  Elemento <|-- Change
+  Elemento <|-- DecisioneDiDesign
+```
+
 ## 4. Riferimenti e relazioni
 
 **Riferimento**: un punto del testo o di un attributo di un elemento che cita un altro elemento. Ha:
@@ -301,8 +368,9 @@ Regole:
 - una relazione tipizzata nasconde una citazione tra gli stessi elementi (Requisito 9.2). La regola si applica nelle
   viste, ai collegamenti tra due nodi (sezione 5): le relazioni restano tutte, e il dettaglio di un elemento elenca
   sempre le sue citazioni;
-- la gerarchia dei requisiti non è una relazione di questo tipo: è un **contenimento**, rappresentato a parte
-  (Requisito 3.2).
+- il legame tra un elemento e il suo contenitore non è una relazione di questo tipo: è un **contenimento**,
+  rappresentato a parte (Requisito 3.2). Sono contenimenti la gerarchia dei requisiti, le decisioni di un ADR, i
+  requisiti di una capability e le decisioni di design di un cambiamento.
 
 Come gli elementi, le relazioni hanno un **ruolo**, da un insieme chiuso: i tipi noti di format.md (sezione 6.3),
 `citazione`, e **modifica**, il legame tra un cambiamento e un elemento che cambia; i tipi non noti hanno il ruolo
@@ -373,23 +441,28 @@ Queste sono le viste del formato architecture-centric. Ogni adattatore dichiara 
 - `change:<nome>` per la **vista di un cambiamento**: il cambiamento, le sue decisioni e, come nodi esterni, i
   requisiti che tocca.
 
-La vista d'insieme `all` comprende gli elementi di tutti gli adattatori attivi, scelti per ruolo.
+La vista d'insieme `all` comprende gli elementi di tutti gli adattatori attivi, scelti per ruolo. Le viste sono
+quindi di tre tipi: la vista d'insieme; le **viste di raccolta**, che riuniscono gli elementi di un ruolo di tutti i
+documenti (`requirements`, `decisions`, `plans`, `capabilities`, `changes`) e stanno in cima all'elenco dei file; le
+**viste di un documento**.
 
 Le viste grafiche dei documenti contengono anche i nodi esterni. La vista documento (Requisito 4.3) non è una
 vista di questo tipo: mostra il testo del file e non ha nodi né layout.
 
 **Nodo**: la rappresentazione di un elemento in una vista. Un **nodo esterno** rappresenta, nella vista di un
 documento, un elemento di un altro documento in relazione (in uscita o in ingresso) con un elemento della vista, e
-porta alla vista del suo documento. Un ADR esterno è sempre un unico nodo, anche quando la relazione riguarda una
-sua decisione.
+porta alla vista del suo documento. Una decisione esterna non ha un nodo proprio: la rappresenta il nodo del suo
+contenitore (l'ADR, o il cambiamento per una decisione di design), che è sempre un unico nodo anche quando la
+relazione riguarda una sua decisione.
 
 **Collegamento**: la rappresentazione in una vista di una o più relazioni, oppure di un contenimento. Ogni relazione
 è proiettata sui nodi che rappresentano la sua origine e la sua destinazione, oppure, se un estremo è una decisione
-senza nodo nella vista, sul nodo del suo ADR. Le relazioni dello stesso tipo proiettate sugli stessi due nodi
-formano un solo collegamento, che ne indica il numero; se riguardano decisioni di un ADR senza nodo, ne indica gli
+senza nodo nella vista, sul nodo del suo contenitore. Le relazioni dello stesso tipo proiettate sugli stessi due nodi
+formano un solo collegamento, che ne indica il numero; se riguardano decisioni senza nodo, ne indica gli
 identificatori. Le relazioni nate da uno stesso riferimento `Req-N.*` verso requisiti esterni sono proiettate sul nodo
-di `Req-N`, e il collegamento indica il numero dei discendenti. I contenimenti sono la gerarchia dei requisiti e, nelle viste degli ADR e delle decisioni, il legame tra
-l'ADR e le sue decisioni.
+di `Req-N`, e il collegamento indica il numero dei discendenti. Un contenimento è un collegamento quando l'elemento e
+il suo contenitore hanno entrambi un nodo nella vista: la gerarchia dei requisiti, un ADR con le sue decisioni, una
+capability con i suoi requisiti, un cambiamento con le sue decisioni di design.
 Ogni collegamento ha una **chiave** stabile `origine>tipo>destinazione`, formata con gli identificatori dei due nodi
 e usata dal layout. Nella chiave il tipo è scritto senza spazi: per i tipi noti è il nome italiano normalizzato
 (`correlato`, `presuppone`, `soddisfa`, `realizza`, `deriva-da`, `raffina`, `sostituisce`, `sostituito-da`), qualunque
@@ -439,9 +512,9 @@ classDiagram
   }
   class TipoVista {
     <<enumeration>>
-    requirements
-    ADR-NNN
-    all
+    insieme
+    raccolta
+    documento
   }
   class Nodo {
     esterno
@@ -449,6 +522,7 @@ classDiagram
   class Collegamento {
     chiave
     tipo
+    ruolo
     numero
     decisioni
   }
@@ -499,7 +573,8 @@ classDiagram
 ## 7. Avvisi
 
 **Avviso**: un'anomalia rilevata durante la lettura o la risoluzione (Requisito 14). Ha un **tipo** (es. sezione non
-riconosciuta, identificatore duplicato, riferimento non risolto, valore di attributo non riconosciuto), i
+riconosciuta, identificatore duplicato, riferimento non risolto, valore di attributo non riconosciuto, impostazioni
+non valide, formato diverso da quello salvato), i
 **parametri** che lo descrivono (es. l'identificatore duplicato e dove è definito la prima volta), una posizione
 (documento e riga) e, se c'è, l'elemento coinvolto. Il testo dell'avviso si compone dal tipo e dai parametri nella
 lingua dell'interfaccia (Requisito 18). Gli avvisi sono ricalcolati a ogni lettura e non vengono salvati.
