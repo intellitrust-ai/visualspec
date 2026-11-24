@@ -242,8 +242,14 @@ dell'identificatore sintetico. Precisazioni scritte prima del codice: in Req-22 
 OpenSpec, lo scopo di una capability nuova e l'intestazione `Dn` delle decisioni numerate dall'autore; in ADR-007 D1
 la direzione predefinita del layout per ruolo dei nodi interni, non per identificatore della vista (le change da
 sinistra a destra, le capability dall'alto in basso); in Req-4 l'inquadratura iniziale di una vista così grande che
-intera i nodi si vedrebbero appena: senza un elemento selezionato si adatta a un lato e parte dall'alto, e così la
-vista di una change del progetto reale (70 nodi in colonna) si apre leggibile. Restavano dalla tappa 4: il pannello
+intera i nodi si vedrebbero appena: senza un elemento selezionato si adatta a un lato e parte dall'alto, e così una
+delta con decine di requisiti si apre leggibile. Dopo la prova sul progetto reale, in Req-22.4 e ADR-014 D7 ogni
+delta di una change in corso ha la sua vista, come un ADR distinto (la change, interna, la capability e i requisiti
+che la delta tocca; il file della delta la apre), e nelle viste delle change un requisito esterno è rappresentato
+dalla sua capability, con un collegamento per operazione e il numero dei requisiti, come una decisione esterna dal suo
+registro: l'interfaccia ha per questo un metodo facoltativo del catalogo delle viste, `represent` (ADR-015 D4). Sul
+progetto reale la vista di una change scende da 70 a 24 nodi, quella di tutte le change da 92 a 46, e le viste delle
+quattro delta hanno da 11 a 21 nodi. Restavano dalla tappa 4: il pannello
 di dettaglio mostra le intestazioni (una decisione con il suo contenitore, `ADR-004/D2`, `add-2fa/D1`, come prima
 nel formato architecture-centric) e nomina il contenitore con il suo tipo del formato; il testo d'esempio della
 ricerca non nomina più requisiti, ADR e piani; tra i file di una vista l'elenco sceglie quello del suo elemento (la
@@ -251,7 +257,8 @@ proposta di una change, non una delta). Nei risultati attesi di `spec/` sono cam
 nel dettaglio e l'intestazione delle decisioni nel dettaglio e nella ricerca. Prove: `core/test/formats/openspec.test.ts`
 (progetto di esempio con i titoli dei modelli, uno scopo in una delta e decisioni `### D1 — …`), le prove del client
 per notazione, dettaglio, elenco dei file, direzione e avvisi, ed `e2e/openspec.spec.ts` (apertura, vista di una
-change, testo proposto, archiviazione senza riscrivere il layout, una change con sessanta requisiti). Il progetto
+change, dalla capability alla vista della delta, testo proposto, archiviazione senza riscrivere il layout, una change
+con sessanta requisiti raccolti sulla capability e la sua delta che si apre leggibile). Il progetto
 OpenSpec reale si legge senza avvisi (4 change, 38 decisioni numerate dall'autore, 4 capability nuove con il loro
 scopo, 50 requisiti). Misure sulla macchina di sviluppo, da confrontare con la tappa 0: lettura e risoluzione
 22–24 ms e 1,1 ms, tutte le viste 8–9 ms, aggiornamento 22 ms, primo disegno 1375 ms, 59,5 fotogrammi/s.

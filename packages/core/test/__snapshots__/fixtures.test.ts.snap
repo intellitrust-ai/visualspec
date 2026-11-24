@@ -2166,6 +2166,9 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-014/D2",
       "ADR-007/D1",
       "Req-4",
+      "Req-22.4",
+      "ADR-014/D7",
+      "ADR-015/D4",
       "ADR-012",
       "ADR-013",
       "ADR-014",
@@ -3600,15 +3603,15 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
           },
           {
-            "line": 265,
-            "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
-          },
-          {
-            "line": 271,
-            "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
-          },
-          {
             "line": 272,
+            "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
+          },
+          {
+            "line": 278,
+            "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
+          },
+          {
+            "line": 279,
             "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
           },
         ],
