@@ -2126,6 +2126,9 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-015/D4",
       "Req-12",
       "ADR-013/D3",
+      "ADR-015/D4",
+      "ADR-014/D5",
+      "ADR-015/D4",
       "ADR-008",
       "Req-4",
       "ADR-015/D4",
@@ -3461,7 +3464,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
           },
           {
-            "line": 207,
+            "line": 214,
             "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
           },
         ],
@@ -5844,7 +5847,7 @@ se è così grande che intera non si leggerebbe, si centra sull'elemento.</li>
         "role": "citazione",
         "sources": [
           {
-            "line": 161,
+            "line": 168,
             "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
           },
         ],

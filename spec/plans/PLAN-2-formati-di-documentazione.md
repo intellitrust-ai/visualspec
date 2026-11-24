@@ -154,6 +154,13 @@ Obiettivo: più adattatori nello stesso progetto, uno per categoria (ADR-012 D3�
 - Adattatore architecture-centric per una sola categoria (ADR-013 D3): con le specifiche in un altro formato,
   `requirements.md`, `requirements/` e `plans/` sono altri documenti markdown.
 - Indice dei percorsi e link tra formati, in entrambe le direzioni.
+- Il progetto nel riconoscimento dei riferimenti, decisione proposta: `references(document, project)` al posto di
+  `references(document)` (ADR-015 D4, da aggiornare prima del codice). Per riconoscere un link, il rendering di un
+  documento ha bisogno del resto del progetto: l'adattatore OpenSpec deve sapere se l'ancora indica un requisito o la
+  capability (ADR-014 D5), e i link tra formati passano dall'indice dei percorsi. Oggi l'adattatore OpenSpec trova le
+  ancore in uno stato nascosto, una `WeakMap` che `link` riempie per ogni documento. Con il progetto tra gli argomenti
+  la funzione torna pura (ADR-015 D4) e la `WeakMap` sparisce. Va cambiato anche l'adattatore architecture-centric,
+  che ignora il nuovo argomento.
 - Server: stato "formato da scegliere" con un riconoscimento ambiguo; formati attivi, candidate e origine della scelta
   in `/api/project`, e una chiamata per scegliere; elenco dei file con più radici; l'aggiornamento automatico
   (ADR-008) osserva le cartelle di tutti gli adattatori attivi e `visualspec.settings`, e ripete il riconoscimento.
