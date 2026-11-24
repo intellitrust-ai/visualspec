@@ -118,11 +118,11 @@ describe('il formato OpenSpec', () => {
       'change:drop-legacy-tokens >rimuove> cap:auth/user-auth#legacy-api-tokens',
       // Una rinomina in corso tocca il requisito con il nome di adesso.
       'change:drop-legacy-tokens >rinomina> cap:auth/user-auth#password-reset',
-      // Le delta archiviate seguono le rinomine successive; i requisiti rimossi non sono riferimenti non risolti.
-      'change:add-billing >aggiunge> cap:auth/user-auth#session-expiry',
-      'change:add-billing >aggiunge> cap:billing#invoice-generation',
-      'change:rename-session >rinomina> cap:auth/user-auth#session-expiry',
     ]);
+    // Le delta archiviate sono già applicate alle specifiche e non si leggono (ADR-014 D4): i requisiti che hanno
+    // rinominato o rimosso non sono riferimenti non risolti.
+    expect(project.outgoing.get('change:add-billing') ?? []).toEqual([]);
+    expect(project.outgoing.get('change:rename-session') ?? []).toEqual([]);
     // La relazione viene dal file della delta, non dalla proposta della change.
     const modifies = project.outgoing.get('change:add-2fa')!.find((r) => r.type === 'modifica')!;
     expect(modifies.sources).toEqual([
@@ -229,8 +229,11 @@ describe('il formato OpenSpec', () => {
     expect(cap.nodes.map((n) => [n.id, n.external])).toEqual([
       ['cap:billing', false],
       ['cap:billing#invoice-generation', false],
-      ['change:add-billing', true],
     ]);
+    // Una change archiviata ha la sua vista, con le decisioni, ma senza i requisiti che toccava.
+    const archived = projectView(project, 'change:add-billing')!;
+    expect(archived.nodes.every((n) => !n.external)).toBe(true);
+    expect(archived.nodes[0]).toMatchObject({ status: 'implementato' });
     const changes = projectView(project, 'changes', { statuses: ['proposto', 'in corso'] })!;
     expect(
       changes.nodes.filter((n) => !n.filteredOut && n.role === 'cambiamento').map((n) => n.id),

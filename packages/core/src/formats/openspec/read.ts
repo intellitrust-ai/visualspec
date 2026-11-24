@@ -231,10 +231,11 @@ function summary(inline: Token | undefined): string | undefined {
 
 /**
  * Una delta (ADR-014 D5): i requisiti di ogni sezione di operazione, e le coppie `FROM`/`TO` delle rinomine. I
- * requisiti aggiunti da una change in corso sono elementi della loro capability, proposti (ADR-014 D6); quelli di una
- * change archiviata sono già nella specifica corrente.
+ * requisiti aggiunti sono elementi della loro capability, proposti (ADR-014 D6). Le delta di una change archiviata
+ * sono già applicate alle specifiche e non si leggono (ADR-014 D4).
  */
 function readDelta(file: OsClaim, p: Parsed): { deltas: Delta[]; elements: OsElement[] } {
+  if (file.change!.archived) return { deltas: [], elements: [] };
   const capability = file.capability!;
   const deltas: Delta[] = [];
   const elements: OsElement[] = [];
@@ -249,7 +250,7 @@ function readDelta(file: OsClaim, p: Parsed): { deltas: Delta[]; elements: OsEle
     }
     for (const r of requirementsIn(file, p, h.line, end, 'proposto')) {
       deltas.push({ operation, target: r.id, line: r.line });
-      if (operation === 'ADDED' && !file.change!.archived) elements.push(r);
+      if (operation === 'ADDED') elements.push(r);
     }
   });
   return { deltas, elements };
