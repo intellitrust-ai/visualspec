@@ -184,11 +184,19 @@ Ogni elemento ha un **ruolo**, da un insieme chiuso definito nel protocollo, e u
 - Le candidate di una categoria sono gli adattatori certi, oppure, se non ce ne sono, quelli possibili. Con una sola
   candidata, quella è attiva; senza candidate la categoria è vuota; con più candidate il riconoscimento è ambiguo
   (Requisito 20.3).
+- Una categoria senza candidate è servita dall'adattatore attivo nell'altra, se sa servirla: in un progetto con i
+  soli ADR del formato architecture-centric anche i requisiti sono di quel formato, e la loro assenza produce
+  l'avviso di sempre. Se nessuna categoria ha candidate, le serve il primo adattatore dell'elenco (ADR-015 D2): un
+  progetto senza documenti riconosciuti si apre come prima del Requisito 20.
 - Ogni formato ha regole abbastanza rigorose da avere segni distintivi: un formato non si allarga per leggere i
   documenti di un altro.
+- Ogni adattatore ha la sua cartella: la cartella delle specifiche per il formato architecture-centric (format.md,
+  sezione 1), `openspec/` per OpenSpec. Il server elenca e osserva le cartelle di tutti gli adattatori, anche di quelli
+  non attivi, perché il riconoscimento le guarda tutte; l'elenco dei file mostra solo quelle degli adattatori attivi.
 - Il riconoscimento si ripete quando cambia l'elenco dei file (ADR-008). Una categoria vuota che riceve una sola
   candidata la attiva; una candidata nuova in una categoria che ha già un adattatore non lo sostituisce, ma produce un
-  avviso con il comando per scegliere.
+  avviso con il comando per scegliere. Lo stesso avviso compare se una categoria vuota riceve più candidate: resta
+  vuota finché l'utente non sceglie.
 
 **Scelta dell'utente.**
 - Con un riconoscimento ambiguo il server apre il progetto senza leggerlo, nello stato "formato da scegliere":

@@ -91,11 +91,28 @@ packages/core/src/
 interface FormatAdapter {
   /** Identificatore stabile, usato in visualspec.settings e nella risposta di /api/project. */
   id: FormatId;
+  /** Il nome del formato, da mostrare (`OpenSpec`): è un nome proprio, uguale nelle due lingue. */
+  name: string;
+  /** Le categorie che sa servire (ADR-012 D3). */
+  categories: readonly FormatCategory[];
   /**
-   * Il file è suo? `relative` è il percorso relativo alla cartella delle specifiche. Dà il tipo di documento e i dati
-   * che servono a leggerlo (ad esempio il numero nel nome del file); niente per un documento markdown qualsiasi.
+   * La cartella dei suoi documenti, relativa al progetto, data la cartella delle specifiche: la cartella delle
+   * specifiche stessa per il formato architecture-centric, `openspec` per OpenSpec. Il server elenca e osserva le
+   * cartelle di tutti gli adattatori.
    */
-  claim(relative: string): Omit<FileClaim, 'path'> | undefined;
+  root(specRoot: string): string;
+  /**
+   * Quanto è certo, per ciascuna categoria, che il progetto contenga documenti nel suo formato (ADR-012 D4). Riceve i
+   * percorsi dei file della sua cartella, relativi a essa, e la struttura dei pochi file che deve leggere: il server ha
+   * già i testi in memoria.
+   */
+  detect(input: DetectInput): Partial<Record<FormatCategory, Certainty>>;
+  /**
+   * Il file è suo, per le categorie in cui è attivo? `relative` è il percorso relativo alla sua cartella. Dà il tipo di
+   * documento e i dati che servono a leggerlo (ad esempio il numero nel nome del file); niente per un documento
+   * markdown qualsiasi.
+   */
+  claim(relative: string, categories: ReadonlySet<FormatCategory>): Omit<FileClaim, 'path'> | undefined;
   /**
    * Legge un documento dalla sua struttura (`Parsed`, del kit: token di markdown-it, righe, titoli): pura, produce
    * elementi, riferimenti grezzi e avvisi (ADR-006 D3). Ogni elemento ha già ruolo, tipo del formato e intestazione
@@ -104,18 +121,25 @@ interface FormatAdapter {
    */
   read(file: FileClaim, parsed: Parsed, warnings: Warning[]): Omit<DocumentContent, 'warnings'>;
   /**
-   * Controlli e legami tra documenti dello stesso formato: duplicati, contenitori, avvisi di assenza. Riceve tutti i
-   * documenti letti, anche i documenti markdown qualsiasi. Completa gli elementi con ciò che dipende da altri
-   * documenti (l'avanzamento e lo stato di una change, i legami delle sue delta), e può aggiungere elementi che nessun
+   * Controlli e legami tra i documenti del formato, per le categorie in cui è attivo: duplicati, contenitori, avvisi
+   * di assenza. Riceve i documenti che ha rivendicato. Completa gli elementi con ciò che dipende da altri documenti
+   * (l'avanzamento e lo stato di una change, i legami delle sue delta), e può aggiungere elementi che nessun
    * documento definisce da solo (una change senza proposta); ciò che completa lo ricalcola da capo ogni volta.
    */
-  link(documents: readonly DocumentContent[]): FormatContent;
+  link(documents: readonly DocumentContent[], categories: ReadonlySet<FormatCategory>): FormatContent;
   /**
    * Come si riconoscono i riferimenti in un documento letto, riga per riga: gli identificatori in un testo e la
    * destinazione di un link. La lettura e l'HTML della vista documento usano lo stesso riconoscimento, così ciò che
-   * si mostra come riferimento è ciò che è stato letto come tale (ADR-006 D1).
+   * si mostra come riferimento è ciò che è stato letto come tale (ADR-006 D1). Riceve il progetto letto: la
+   * destinazione di un link può dipendere da altri documenti (l'ancora di un link a una spec di OpenSpec indica un
+   * requisito o la capability, ADR-014 D5).
    */
-  references(document: DocumentContent): ReferenceScanner;
+  references(document: DocumentContent, project: ProjectContent): ReferenceScanner;
+  /**
+   * L'elemento indicato da un link scritto in un documento di un altro formato (ADR-012 D5): il percorso del file,
+   * relativo al progetto, e l'ancora; niente se il link non indica un elemento.
+   */
+  locate(path: string, anchor: string, project: ProjectContent): string | undefined;
   /** Gli identificatori di elementi in un testo cercato, anche scritti in forma libera (`adr 4`), per la ricerca. */
   identifiers(text: string): string[];
   /**
@@ -126,43 +150,50 @@ interface FormatAdapter {
   /** Regole di risoluzione proprie, sulle relazioni già risolte: gli elementi superati. */
   resolve(content: ProjectContent, relations: readonly Relation[]): FormatResolution;
   /**
-   * Le viste del formato: identificatori nell'ordine dell'elenco, viste di raccolta con il ruolo dei loro elementi,
-   * elementi interni di una vista, vista che contiene un elemento, e come ogni file compare nell'elenco dei file.
+   * Le viste del formato: identificatori nell'ordine dell'elenco, viste di raccolta con i ruoli dei loro elementi e
+   * il loro nome nelle due lingue, elementi interni di una vista, vista che contiene un elemento, e come ogni file
+   * compare nell'elenco dei file.
    */
   views(project: ResolvedProject): ViewCatalog;
 }
 ```
 
-I tipi dell'interfaccia (`FormatContent`, `ReferenceScanner`, `AttributeRelation`, `FormatResolution`, `ViewCatalog`)
-stanno in `formats/adapter.ts`; quelli del modello (`FileClaim`, `DocumentContent`, `ProjectContent`, `Element`,
-`Relation`, `ResolvedProject`) in `model/`. La pipeline sa quale adattatore ha letto un progetto e lo ritrova dal
-suo contenuto.
+I tipi dell'interfaccia (`DetectInput`, `FormatContent`, `ReferenceScanner`, `AttributeRelation`,
+`FormatResolution`, `ViewCatalog`) stanno in `formats/adapter.ts`; quelli del modello (`FileClaim`,
+`DocumentContent`, `ProjectContent`, `Element`, `Relation`, `ResolvedProject`) in `model/`; categorie e certezze
+(`FormatCategory`, `Certainty`) nel protocollo, perché arrivano al client. La pipeline sa quali adattatori hanno letto
+un progetto e li ritrova dal suo contenuto: ogni file rivendicato porta l'identificatore del suo formato, e un
+elemento appartiene al formato del file in cui è scritto.
 
 - L'adattatore può estendere l'elemento, il documento e il file del modello con campi propri (ad esempio il numero
   di un requisito); la pipeline usa solo i campi del modello. Il tipo interno del formato non arriva al client, che
   riceve ruolo, tipo del formato e intestazione (ADR-012 D2). Il contenitore di un elemento (il padre di un
   requisito, l'ADR di una decisione) è il campo generico `parent`: contenimenti, discendenti e dettaglio lo usano.
 - La vista d'insieme (`all`) e il modo in cui una decisione senza nodo proprio è rappresentata dal suo registro sono
-  regole generiche, per ruolo; quali elementi una vista contiene lo dice l'adattatore.
+  regole generiche, per ruolo: la vista d'insieme comprende gli elementi di tutti gli adattatori attivi, tranne i
+  ruoli che l'utente esclude, e una decisione segue il suo contenitore. Le opzioni della vista d'insieme sono quindi
+  ruoli, e il client le propone con le viste di raccolta dei formati attivi, con il loro nome. Quali elementi
+  contiene ogni altra vista lo dice l'adattatore.
 - Un riferimento grezzo è un link, un identificatore nel testo, oppure un **legame strutturale**: un legame che il
   formato ricava dalla posizione dei documenti, come una delta di OpenSpec (ADR-014 D5). Un riferimento può portare la
   sua relazione (tipo, nome e ruolo), quando non nasce da un attributo né è una citazione, e il file in cui è scritto,
   quando non è quello del suo elemento: la delta è un file della change, e la relazione nasce lì.
+- Un link verso un file markdown che il formato del documento non riconosce resta un **riferimento per percorso**: il
+  kit lo registra con il percorso del file e l'ancora, e la risoluzione lo affida a `locate` dell'adattatore che
+  rivendica quel file, se è un altro formato (ADR-012 D5). Se nessun altro formato rivendica il file, o il link non
+  indica un elemento, non è un riferimento: resta un link a un documento, come prima. La vista documento riconosce
+  questi link allo stesso modo.
 - Il tipo di file (`FileKind`) di un documento rivendicato da un formato diverso da quello architecture-centric è
   `document`: il tipo del documento nel formato resta nell'adattatore, come il tipo interno degli elementi.
 - La pipeline usa i campi generici anche dove il formato architecture-centric non ne ha bisogno: l'avanzamento di un
   elemento (`progress`) va nei nodi e nel dettaglio, e la ricerca trova un elemento anche dalla sua intestazione,
   l'unico nome breve di un formato senza identificatori da scrivere (Requisito 22.1).
-- I metodi entrano nell'interfaccia quando un passo li chiama. Con la composizione dei formati (PLAN-2, tappa 4)
-  arrivano le categorie servite, il riconoscimento (`detect`, che riceve i percorsi e, per i pochi file che gli
-  servono, i loro token: il server li ha già in memoria), le categorie attive in `claim`, `locate` per i link tra
-  formati (ADR-012 D5) e le opzioni della vista d'insieme per ruolo (oggi sono `requirements`, `adrs` e `plans`, i
-  tipi del formato architecture-centric); con l'adattatore OpenSpec completo (tappa 5) i nomi delle relazioni del
-  formato nelle due lingue (come i tipi del formato) e,
-  negli avvisi, l'intestazione dell'elemento al posto del suo identificatore sintetico, che non si mostra.
+- I metodi entrano nell'interfaccia quando un passo li chiama. Con l'adattatore OpenSpec completo (PLAN-2, tappa 5)
+  arrivano i nomi delle relazioni del formato nelle due lingue (come i tipi del formato) e, negli avvisi,
+  l'intestazione dell'elemento al posto del suo identificatore sintetico, che non si mostra.
 - L'interfaccia può cambiare finché non è pubblica (ADR-012 D1). Un prototipo dell'adattatore OpenSpec (PLAN-2,
-  tappa 3), molto diverso dal formato architecture-centric, l'ha verificata: le differenze che ha richiesto sono quelle
-  dei punti precedenti.
+  tappa 3), molto diverso dal formato architecture-centric, l'ha verificata, e la composizione dei formati (tappa 4)
+  l'ha completata: le differenze che hanno richiesto sono quelle dei punti precedenti.
 
 ### D5. Confini tra le cartelle, controllati in automatico
 
