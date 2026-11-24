@@ -79,6 +79,12 @@ export interface Collection {
   roles: readonly ElementRole[];
 }
 
+/** Il nodo che rappresenta un elemento esterno in una vista, e la vista che apre. */
+export interface Representative {
+  node: string;
+  view?: ViewId;
+}
+
 /** Le viste del formato (model.md, sezione 5). La vista d'insieme è della pipeline. */
 export interface ViewCatalog {
   /** Tutte le viste, nell'ordine dell'elenco dei file: prima quelle di raccolta. */
@@ -89,6 +95,12 @@ export interface ViewCatalog {
   internal(id: ViewId, options: ViewOptions): ReadonlySet<string> | undefined;
   /** La vista del documento che contiene un elemento: quella che si apre dal suo nodo esterno (Requisito 4). */
   viewOf(e: Element): ViewId;
+  /**
+   * Il nodo che rappresenta un elemento esterno nella vista, quando non è il suo, e la vista che quel nodo apre se non
+   * è quella del suo elemento (model.md, sezione 5); `undefined` se l'elemento ha il suo nodo. Le decisioni seguono il
+   * loro contenitore senza chiederlo all'adattatore.
+   */
+  represent?(view: ViewId, e: Element): Representative | undefined;
   /** Come un documento compare nell'elenco dei file. */
   file(document: DocumentContent | undefined, claim: FileClaim): FileView;
 }

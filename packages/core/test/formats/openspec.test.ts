@@ -300,26 +300,54 @@ describe('il formato OpenSpec', () => {
       'cap:billing',
       'cap:notifications',
       'change:add-2fa',
+      'change:add-2fa/specs/auth/user-auth',
+      'change:add-2fa/specs/notifications',
       'change:drop-legacy-tokens',
+      'change:drop-legacy-tokens/specs/auth/user-auth',
       'change:add-billing',
       'change:rename-session',
     ]);
+    // I requisiti toccati sono rappresentati dalla loro capability, che apre la vista della delta.
     const change = projectView(project, 'change:add-2fa')!;
     expect(change.nodes.map((n) => [n.id, n.external, n.view])).toEqual([
       ['change:add-2fa', false, 'change:add-2fa'],
       ['change:add-2fa/D1', false, 'change:add-2fa'],
       ['change:add-2fa/D2', false, 'change:add-2fa'],
-      ['cap:auth/user-auth#user-login', true, 'cap:auth/user-auth'],
-      ['cap:auth/user-auth#two-factor-login', true, 'cap:auth/user-auth'],
-      ['cap:notifications#login-alert', true, 'cap:notifications'],
+      ['cap:auth/user-auth', true, 'change:add-2fa/specs/auth/user-auth'],
+      ['cap:notifications', true, 'change:add-2fa/specs/notifications'],
     ]);
-    // La citazione nella proposta è nascosta dal collegamento della delta tra gli stessi nodi.
-    expect(change.links.map((l) => `${l.key} ${l.role}`)).toEqual([
-      'change:add-2fa>contenimento>change:add-2fa/D1 contenimento',
-      'change:add-2fa>contenimento>change:add-2fa/D2 contenimento',
-      'change:add-2fa>aggiunge>cap:auth/user-auth#two-factor-login modifica',
-      'change:add-2fa>modifica>cap:auth/user-auth#user-login modifica',
-      'change:add-2fa>aggiunge>cap:notifications#login-alert modifica',
+    // Un collegamento per operazione, con il numero dei requisiti; la citazione nella proposta è nascosta dal
+    // collegamento della delta tra gli stessi nodi.
+    expect(change.links.map((l) => `${l.key} ${l.role} ${l.count}`)).toEqual([
+      'change:add-2fa>contenimento>change:add-2fa/D1 contenimento 1',
+      'change:add-2fa>contenimento>change:add-2fa/D2 contenimento 1',
+      'change:add-2fa>aggiunge>cap:auth/user-auth modifica 1',
+      'change:add-2fa>modifica>cap:auth/user-auth modifica 1',
+      'change:add-2fa>aggiunge>cap:notifications modifica 1',
+    ]);
+
+    // La vista di una delta: la change, la capability e i requisiti che la delta tocca; i requisiti delle altre
+    // delta della change sono rappresentati dalla loro capability, che apre la loro delta.
+    const delta = projectView(project, 'change:add-2fa/specs/auth/user-auth')!;
+    expect(delta.nodes.map((n) => [n.id, n.external, n.view])).toEqual([
+      ['cap:auth/user-auth', false, 'cap:auth/user-auth'],
+      ['cap:auth/user-auth#user-login', false, 'cap:auth/user-auth'],
+      ['change:add-2fa', false, 'change:add-2fa'],
+      ['cap:auth/user-auth#two-factor-login', false, 'cap:auth/user-auth'],
+      ['cap:notifications', true, 'change:add-2fa/specs/notifications'],
+    ]);
+    expect(delta.links.map((l) => l.key)).toEqual([
+      'cap:auth/user-auth>contenimento>cap:auth/user-auth#two-factor-login',
+      'cap:auth/user-auth>contenimento>cap:auth/user-auth#user-login',
+      'change:add-2fa>aggiunge>cap:auth/user-auth#two-factor-login',
+      'change:add-2fa>modifica>cap:auth/user-auth#user-login',
+      'change:add-2fa>aggiunge>cap:notifications',
+    ]);
+    // Nella vista di tutte le change la capability apre la sua vista: più change possono toccarla.
+    const all = projectView(project, 'changes')!;
+    expect(all.nodes.filter((n) => n.external).map((n) => [n.id, n.view])).toEqual([
+      ['cap:auth/user-auth', 'cap:auth/user-auth'],
+      ['cap:notifications', 'cap:notifications'],
     ]);
     expect(change.nodes[0]).toMatchObject({ status: 'in corso', progress: { done: 2, total: 4 } });
 
@@ -365,6 +393,13 @@ describe('il formato OpenSpec', () => {
       undefined,
       'change:add-2fa',
     ]);
+    // La delta di una change in corso apre la sua vista; quella di una change archiviata, non letta, la change.
+    expect(row('openspec/changes/add-2fa/specs/notifications/spec.md')[2]).toBe(
+      'change:add-2fa/specs/notifications',
+    );
+    expect(row('openspec/changes/archive/2026-09-15-add-billing/specs/billing/spec.md')[2]).toBe(
+      'change:add-billing',
+    );
     // Un archivio senza data con il nome di una change in corso è un duplicato scartato: i suoi file non aprono la
     // change in corso.
     const archived = 'openspec/changes/archive/add-2fa/tasks.md';

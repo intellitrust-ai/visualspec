@@ -266,6 +266,7 @@ describe('un progetto con due formati (ADR-012 D3, D5)', () => {
       'decisions',
       'cap:auth',
       'change:add-2fa',
+      'change:add-2fa/specs/auth',
       'ADR-001',
     ]);
     const all = projectView(project, 'all')!;

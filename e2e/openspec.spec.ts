@@ -103,11 +103,12 @@ test('si apre come OpenSpec, con le viste di capability e change e i nomi al pos
   await expect(node(page, 'cap:auth/user-auth#user-login')).toContainText('User login');
   await expect(node(page, 'cap:auth/user-auth#user-login')).not.toContainText('cap:');
 
-  // La vista di una change: le decisioni e i requisiti che tocca, con l'operazione sul collegamento.
+  // La vista di una change: le decisioni e le capability che tocca, con l'operazione sul collegamento.
   await open(page, 'change:add-2fa');
   await expect(node(page, 'change:add-2fa')).toContainText('2 decisioni');
   await expect(node(page, 'change:add-2fa')).toContainText('in corso');
-  await expect(node(page, 'cap:notifications#login-alert')).toBeAttached();
+  await expect(node(page, 'cap:notifications')).toBeAttached();
+  await expect(node(page, 'cap:notifications#login-alert')).toHaveCount(0);
   await expect(graph(page)).toContainText('Aggiunge');
   await expect(graph(page)).toContainText('Modifica');
   // Da sinistra a destra, come la vista di un ADR: le decisioni stanno a destra della change.
@@ -115,12 +116,16 @@ test('si apre come OpenSpec, con le viste di capability e change e i nomi al pos
     (await position(page, 'change:add-2fa')).x,
   );
 
-  // Il requisito modificato: il dettaglio mostra il testo proposto accanto all'attuale.
-  await node(page, 'cap:auth/user-auth#user-login').click();
-  await expect(graph(page)).toHaveAttribute('data-view', 'cap:auth/user-auth');
-  await node(page, 'cap:auth/user-auth#user-login').click();
+  // Dalla capability si apre la vista della delta, con i requisiti che tocca; il requisito modificato: il dettaglio
+  // mostra il testo proposto accanto all'attuale.
+  await node(page, 'cap:auth/user-auth').click();
+  await expect(graph(page)).toHaveAttribute('data-view', 'change:add-2fa/specs/auth/user-auth');
+  await expect(graph(page)).toHaveAttribute('data-ready', 'true');
+  await expect(node(page, 'cap:auth/user-auth#two-factor-login')).toBeAttached();
   const detail = page.getByTestId('detail');
-  await expect(detail.locator('h2')).toHaveText('User login');
+  await expect(detail.locator('h2').first()).toContainText('auth/user-auth');
+  await node(page, 'cap:auth/user-auth#user-login').click();
+  await expect(detail.locator('h2').first()).toHaveText('User login');
   await expect(detail.getByTestId('proposed')).toContainText('Testo proposto da add-2fa');
   await expect(detail.locator('.proposed')).toContainText('followed by a one-time code');
   await expect(detail).toContainText('Capability');
@@ -178,7 +183,7 @@ test("l'archiviazione di una change non sposta i nodi e non riscrive il layout (
   expect(layout()).toBe(saved);
 });
 
-test('una change con molti requisiti si apre leggibile, dall’alto (Requisito 4)', async ({
+test('una change con molti requisiti: la capability li raccoglie, la delta si apre leggibile (Requisiti 4, 22.4)', async ({
   page,
 }) => {
   const requirements = Array.from(
@@ -191,9 +196,16 @@ test('una change con molti requisiti si apre leggibile, dall’alto (Requisito 4
   });
   await page.goto(`${URL}/?token=${TOKEN}`);
   await open(page, 'change:many-rules');
-  // Intera, una colonna di 61 nodi sarebbe illeggibile: la vista si adatta alla larghezza e parte dall'alto.
+  // Nella vista della change i requisiti sono rappresentati dalla loro capability, con il loro numero.
+  await expect(node(page, 'cap:rules')).toBeInViewport();
+  await expect(node(page, 'cap:rules#rule-1')).toHaveCount(0);
+  await expect(graph(page)).toContainText('×60');
+  // La vista della delta, da sinistra a destra come quella della change: intera, una colonna di 62 nodi sarebbe
+  // illeggibile, quindi si adatta alla larghezza e parte dall'alto.
+  await open(page, 'change:many-rules/specs/rules');
   await expect(node(page, 'change:many-rules')).toBeInViewport();
   await expect(node(page, 'cap:rules#rule-1')).toBeInViewport();
   await expect(node(page, 'cap:rules#rule-60')).not.toBeInViewport();
-  expect((await node(page, 'cap:rules#rule-1').boundingBox())!.height).toBeGreaterThan(30);
+  // Almeno alla scala che si legge (0,5: i nodi sono alti 50).
+  expect((await node(page, 'cap:rules#rule-1').boundingBox())!.height).toBeGreaterThanOrEqual(25);
 });

@@ -1,5 +1,11 @@
 import type { View, ViewId, ViewLink, ViewNode, ViewOptions } from '@visualspec/protocol';
-import type { Collection, FileView, FormatAdapter, ViewCatalog } from '../formats/adapter';
+import type {
+  Collection,
+  FileView,
+  FormatAdapter,
+  Representative,
+  ViewCatalog,
+} from '../formats/adapter';
 import {
   CONTAINMENT_KIND,
   type DocumentContent,
@@ -27,6 +33,7 @@ export interface ProjectCatalog {
   collections: ReadonlyMap<ViewId, Collection>;
   internal(id: ViewId, options: ViewOptions): ReadonlySet<string> | undefined;
   viewOf(e: Element): ViewId;
+  represent(view: ViewId, e: Element): Representative | undefined;
   file(document: DocumentContent | undefined, claim: FileClaim): FileView;
 }
 
@@ -64,6 +71,9 @@ function compose(project: ResolvedProject): ProjectCatalog {
     ...parts.flatMap(({ catalog }) => catalog.ids.filter((v) => !collections.has(v))),
   ];
   const catalogFor = (e: Element) => parts.find((p) => p.adapter === ownerOf(e))?.catalog;
+  // Il catalogo che dichiara una vista, e che quindi decide come vi si rappresentano gli elementi esterni.
+  const declaring = new Map<ViewId, ViewCatalog>();
+  for (const { catalog } of parts) for (const v of catalog.ids) declaring.set(v, catalog);
 
   const overview = (options: ViewOptions): Set<string> => {
     const without = new Set(options.without ?? []);
@@ -90,6 +100,7 @@ function compose(project: ResolvedProject): ProjectCatalog {
       return undefined;
     },
     viewOf: (e) => catalogFor(e)?.viewOf(e) ?? e.id,
+    represent: (view, e) => declaring.get(view)?.represent?.(view, e),
     file: (document, claim) => {
       const part = parts.find((p) => p.adapter.id === claim.format);
       return part ? part.catalog.file(document, claim) : {};
@@ -130,20 +141,26 @@ export function projectView(
   const { elements } = project;
 
   // Il nodo che rappresenta un elemento nella vista, e la decisione che il nodo del suo registro rappresenta: una
-  // decisione senza nodo proprio (esterna, o nella vista d'insieme) è rappresentata dal suo registro.
-  const nodeFor = (eid: string): { node: string; decision?: string } | undefined => {
+  // decisione senza nodo proprio (esterna, o nella vista d'insieme) è rappresentata dal suo registro, un altro
+  // elemento esterno dal nodo che l'adattatore sceglie, se ne sceglie uno (ADR-015 D4), con la vista che quel nodo apre.
+  const nodeFor = (eid: string): { node: string; decision?: string; view?: ViewId } | undefined => {
     const e = elements.get(eid)!;
     if (internal.has(eid) && !(overview && isDecision(e))) return { node: eid };
     if (isDecision(e)) {
       if (overview && !internal.has(e.parent)) return undefined;
       return { node: e.parent, decision: eid };
     }
-    return overview ? undefined : { node: eid };
+    if (overview) return undefined;
+    const rep = catalog.represent(id, e);
+    return rep && elements.has(rep.node) ? rep : { node: eid };
   };
 
   const nodes = new Map<string, ViewNode>();
-  const addNode = (eid: string, external: boolean) => {
-    if (!nodes.has(eid)) nodes.set(eid, node(project, catalog, elements.get(eid)!, external));
+  const addNode = (eid: string, external: boolean, view?: ViewId) => {
+    if (nodes.has(eid)) return;
+    const n = node(project, catalog, elements.get(eid)!, external);
+    if (view && external) n.view = view;
+    nodes.set(eid, n);
   };
   for (const eid of internal) {
     if (!(overview && isDecision(elements.get(eid)!))) addNode(eid, false);
@@ -192,8 +209,8 @@ export function projectView(
     const root = !toInternal && !overview ? subtreeRoot(r) : undefined;
     const b = root ? nodeFor(root) : nodeFor(r.to);
     if (!a || !b || a.node === b.node) continue;
-    addNode(a.node, !internal.has(a.node));
-    addNode(b.node, !internal.has(b.node));
+    addNode(a.node, !internal.has(a.node), a.view);
+    addNode(b.node, !internal.has(b.node), b.view);
     addLink(a.node, b.node, r, [a.decision, b.decision], root && root !== r.to ? r.to : undefined);
   }
 

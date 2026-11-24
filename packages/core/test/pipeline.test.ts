@@ -182,6 +182,36 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
     expect(projectView(project, 'nessuna')).toBeUndefined();
   });
 
+  it('rappresenta un elemento esterno con il nodo che l’adattatore sceglie, unendo i collegamenti (ADR-015 D4)', () => {
+    // Un adattatore che fa rappresentare ogni nota esterna dal suo gruppo, con una vista propria.
+    const grouped: FormatAdapter = {
+      ...notes,
+      views: (p) => ({
+        ...notes.views(p),
+        represent: (_view, e) =>
+          e.role === 'requisito' && e.parent ? { node: e.parent, view: 'g:altrove' } : undefined,
+      }),
+    };
+    const more = [
+      ...files,
+      {
+        path: 'spec/note/zaino.md',
+        text: '# Zaino\n\n## Borraccia\n- **Segue:** n:partenza, n:arrivo\n',
+      },
+    ];
+    const p = resolveProject(readProject(more, grouped));
+    const v = projectView(p, 'g:zaino')!;
+    expect(v.nodes.map((n) => [n.id, n.external, n.view])).toEqual([
+      ['g:zaino', false, 'g:zaino'],
+      ['n:borraccia', false, 'g:zaino'],
+      ['g:viaggio', true, 'g:altrove'],
+    ]);
+    expect(v.links.map((l) => [l.key, l.count])).toEqual([
+      ['g:zaino>contenimento>n:borraccia', 1],
+      ['n:borraccia>presuppone>g:viaggio', 2],
+    ]);
+  });
+
   it('elenca i file, con l’elemento, il ruolo e la vista che dà l’adattatore', () => {
     const list = fileList(project);
     expect(list.views).toEqual(['all']);
