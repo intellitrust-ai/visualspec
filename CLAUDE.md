@@ -45,6 +45,7 @@ npm run test:e2e              # Playwright; needs `npm run build` and `npx playw
 cd packages/core && npx vitest run -u     # accept a change in the spec/ regression snapshot (fixtures.test.ts)
 SAFE_DOCS=/path/to/docs npx vitest run test/safe.test.ts   # optional read-only check on another project's documents
 SAFE_DOCS=/path/to/docs npm run test:e2e                     # also runs e2e/prestazioni.spec.ts on a temp copy of those documents
+OPENSPEC_DOCS=/path/to/project npx vitest run test/formats/openspec-safe.test.ts   # optional read-only check of the OpenSpec adapter on a real project (the folder holding openspec/)
 npm start -- spec             # run the built package on the spec/ folder
 ```
 
