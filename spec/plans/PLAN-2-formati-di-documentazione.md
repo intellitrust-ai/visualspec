@@ -18,12 +18,12 @@ identificatori, stato ricavato, delta): un'interfaccia ricavata da un solo forma
 Ogni tappa termina con il codice provato e i documenti aggiornati (vedi "Regole comuni"). Le dimensioni sono relative
 (S piccola, M media, L grande).
 
-## Prima di iniziare: decisioni del PO
+## Decisioni del PO
 
-- Accettare ADR-012, ADR-013, ADR-014 e ADR-015, o indicare cosa cambiare.
-- Decidere la questione aperta che serve alla tappa 5: identificatori dei requisiti di OpenSpec per nome (ADR-014,
-  questione 1).
-- Indicare un progetto OpenSpec reale da usare come prova in sola lettura, come SAFE per la tappa 1 di PLAN-1.
+- ADR-012, ADR-013, ADR-014 e ADR-015 sono accettati.
+- Gli identificatori dei requisiti di OpenSpec seguono il loro nome (ADR-014 D3).
+- Il progetto OpenSpec reale da usare come prova in sola lettura, come SAFE per la tappa 1 di PLAN-1, è `konstellar`
+  del PO.
 
 ## Tappa 0 - Rete di sicurezza · S
 

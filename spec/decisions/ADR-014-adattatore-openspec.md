@@ -1,6 +1,6 @@
 # ADR 014 - OpenSpec è letto da un adattatore per la categoria delle specifiche
 
-- **Stato:** 🟡 proposto (bozza da discutere con il PO)
+- **Stato:** ✅ accettato
 - **Data:** 2026-11-21
 - **Soddisfa:** [Req-22](../requirements/REQ-22-formato-openspec.md)
 - **Correlato:** [Req-5](../requirements/REQ-05-posizionamento-dei-nodi.md), [Req-9](../requirements/REQ-09-riferimenti-incrociati.md)
@@ -88,6 +88,10 @@ nessun altro formato noto usa.
 - Il nome normalizzato di un requisito è il titolo in minuscolo, con ogni sequenza di caratteri diversi da lettere e
   cifre sostituita da `-`, senza `-` all'inizio e alla fine. Gli identificatori non contengono spazi né `>`, come richiede il file di layout (ADR-001 D2),
   e i prefissi li separano da quelli degli altri adattatori (ADR-012 D3).
+- L'identificatore di un requisito segue il suo nome, come in OpenSpec, che riconosce un requisito dal titolo anche
+  nelle delta. Rinominare un requisito ne cambia l'identificatore, e la posizione salvata resta al vecchio (D4).
+  L'alternativa, la posizione nella capability, cambierebbe a ogni inserimento o riordino e passerebbe la posizione
+  salvata al requisito sbagliato senza che si veda; un requisito aggiunto da una delta non ha ancora una posizione.
 - Gli identificatori sintetici servono al modello e al layout, non si mostrano: l'intestazione dei nodi è il nome
   breve del Requisito 22.1 (percorso della capability, nome del requisito, nome della change).
 - Una change ha lo stesso identificatore in corso e in archivio: archiviarla non fa perdere il suo layout. Un requisito
@@ -167,9 +171,7 @@ Gli schemi personalizzati di `config.yaml` e gli store esterni: si legge lo sche
 
 ## Questioni aperte
 
-1. Gli identificatori seguono il nome dei requisiti (D3). In alternativa possono seguire la posizione, ma una
-   posizione cambia a ogni riordino, e OpenSpec stesso identifica un requisito per nome.
-2. Gli scenari potrebbero diventare nodi facoltativi, nascosti di default come le citazioni; servirebbe un ruolo
+1. Gli scenari potrebbero diventare nodi facoltativi, nascosti di default come le citazioni; servirebbe un ruolo
    `criterio` (ADR-012 D2).
-3. Una vista con le differenze tra testo corrente e testo proposto da un `MODIFIED` è un'estensione possibile, non
+2. Una vista con le differenze tra testo corrente e testo proposto da un `MODIFIED` è un'estensione possibile, non
    necessaria alla prima versione.

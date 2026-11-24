@@ -1,6 +1,6 @@
 # ADR 015 - Il nucleo è una pipeline funzionale, e il formato è una strategia
 
-- **Stato:** 🟡 proposto (bozza da discutere con il PO)
+- **Stato:** ✅ accettato
 - **Data:** 2026-11-21
 - **Correlato:** [Req-20](../requirements/REQ-20-formati-di-documentazione.md), [Req-21](../requirements/REQ-21-formato-architecture-centric.md), [Req-22](../requirements/REQ-22-formato-openspec.md)
 - **Presuppone:** [ADR-5](./ADR-005-typescript-node-angular.md), [ADR-6](./ADR-006-lettura-dei-documenti.md), [ADR-10](./ADR-010-struttura-del-repository.md), [ADR-12](./ADR-012-formati-di-documentazione.md)

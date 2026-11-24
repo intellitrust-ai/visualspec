@@ -1,6 +1,6 @@
 # ADR 013 - Il formato architecture-centric è il primo adattatore, senza cambiare comportamento
 
-- **Stato:** 🟡 proposto (bozza da discutere con il PO)
+- **Stato:** ✅ accettato
 - **Data:** 2026-11-21
 - **Soddisfa:** [Req-21](../requirements/REQ-21-formato-architecture-centric.md)
 - **Correlato:** [Req-1](../requirements/REQ-01-lettura-dei-requisiti.md), [Req-2](../requirements/REQ-02-lettura-delle-decisioni-architetturali.md), [Req-9](../requirements/REQ-09-riferimenti-incrociati.md), [Req-17](../requirements/REQ-17-cambiamenti.md)

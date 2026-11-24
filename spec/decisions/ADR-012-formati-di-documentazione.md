@@ -1,6 +1,6 @@
 # ADR 012 - I formati di documentazione sono letti da adattatori interni componibili
 
-- **Stato:** 🟡 proposto (bozza da discutere con il PO)
+- **Stato:** ✅ accettato
 - **Data:** 2026-11-21
 - **Soddisfa:** [Req-20](../requirements/REQ-20-formati-di-documentazione.md)
 - **Correlato:** [Req-3](../requirements/REQ-03-vista-d-insieme.md), [Req-4](../requirements/REQ-04-viste-dei-documenti.md), [Req-9](../requirements/REQ-09-riferimenti-incrociati.md), [Req-14](../requirements/REQ-14-documenti-non-conformi.md), [Req-18](../requirements/REQ-18-lingua-dell-interfaccia.md)
