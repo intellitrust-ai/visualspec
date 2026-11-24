@@ -1,6 +1,6 @@
 # Da fare
 
-Il codice della tappa 8 è pronto: file delle licenze, README per npm, versione `0.1.0`, pacchetto provato da
+Il codice della tappa 8 è pronto: file delle licenze, README per npm, pacchetto provato da
 `npm pack`, prestazioni misurate. Resta la pubblicazione, che dipende da azioni del PO. Il peso del pacchetto (circa 22 MB da
 scaricare, 75 MB installati, quasi tutto archyne) è accettato così com'è (ADR-009).
 
@@ -42,30 +42,31 @@ chiaro vede l'editor scuro.
   (`colorScheme: null`), che forzerebbe la preferenza anche nell'iframe.
 - [ ] Portare il Requisito 19 a 🟢 implementato e togliere la nota nella tappa 8 del piano.
 
-## 2. Pubblicazione della 0.1.0
+## 2. Pubblicazione della 0.2.0
 
-Dopo il punto 1:
+Dopo il punto 1. La `0.1.0` non è mai stata pubblicata: la prima versione è la `0.2.0`, con PLAN-2.
 
+- [ ] Unire il ramo `spec-format-generalisation` in `main`.
 - [ ] Controllare sul `main` aggiornato che la CI sia verde.
 - [ ] Facoltativo: provare la misura sui documenti di SAFE con
   `SAFE_DOCS=/percorso/dei/documenti npm run test:e2e`.
-- [ ] Creare e inviare il tag: `git tag v0.1.0 && git push origin v0.1.0`.
-  - La pipeline controlla che il tag coincida con la versione in `packages/server/package.json` (`0.1.0`), poi esegue
+- [ ] Creare e inviare il tag: `git tag v0.2.0 && git push origin v0.2.0`.
+  - La pipeline controlla che il tag coincida con la versione in `packages/server/package.json` (`0.2.0`), poi esegue
     lint, formato, typecheck, test, build ed end-to-end, e pubblica con `npm publish -w visualspec --provenance
     --access public`.
-- [ ] Se la pipeline fallisce prima di `npm publish`, si corregge, si cancella il tag (`git tag -d v0.1.0`,
-  `git push origin :refs/tags/v0.1.0`) e lo si ricrea. Se fallisce dopo, la versione è già su npm e non si può
-  ripubblicare: si passa a `0.1.1`.
+- [ ] Se la pipeline fallisce prima di `npm publish`, si corregge, si cancella il tag (`git tag -d v0.2.0`,
+  `git push origin :refs/tags/v0.2.0`) e lo si ricrea. Se fallisce dopo, la versione è già su npm e non si può
+  ripubblicare: si passa a `0.2.1`.
 
 ## 3. Dopo la pubblicazione
 
 - [ ] Provare il pacchetto dal registro, in una cartella vuota e senza il workspace:
-  `npx visualspec@0.1.0 --version`, poi `npx visualspec@0.1.0 <cartella con spec/>`. Controllare nel browser la vista
+  `npx visualspec@0.2.0 --version`, poi `npx visualspec@0.2.0 <cartella con spec/>`. Controllare nel browser la vista
   d'insieme, la vista documento con un diagramma disegnato e l'apertura dell'editor dei diagrammi.
 - [ ] Controllare la pagina npm: README leggibile, link funzionanti, provenienza indicata, `THIRD-PARTY-NOTICES.md`
   presente tra i file.
 - [ ] Controllare che il badge npm del README del repository mostri la versione.
-- [ ] Chiudere la tappa 8 nel piano (✅) e portare PLAN-1 a 🟢 implementato; aggiornare lo stato del progetto in
+- [ ] Chiudere la tappa 8 di PLAN-1 e la tappa 6 di PLAN-2 e portare i due piani a 🟢 implementato; aggiornare lo stato del progetto in
   CLAUDE.md.
 - [ ] Eliminare le sezioni 1–3 di questo file; la sezione 4 resta per la versione successiva.
 
