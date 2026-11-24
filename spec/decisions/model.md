@@ -339,6 +339,7 @@ flowchart TB
   pipeline --> model
   render --> model
   adapterI --> model
+%% graph:positions {"core":{"x":12,"y":12,"w":645,"h":812},"pipeline":{"x":469,"y":40},"render":{"x":16,"y":422},"adapterI":{"x":157,"y":588},"compose":{"x":317,"y":150,"w":160,"h":78},"index":{"x":390,"y":298},"ac":{"x":417,"y":422},"os":{"x":217,"y":422},"kit":{"x":417,"y":546},"model":{"x":408,"y":684,"w":160,"h":102}}
 ```
 
 ### 3.3 Il modello
@@ -459,13 +460,42 @@ Ogni metodo è una domanda che la pipeline fa al formato (ADR-015 D4):
 - `relation`: la relazione scritta in un attributo di un elemento (tipo, nome, ruolo), e se un riferimento a un
   sottoalbero vi si espande;
 - `resolve`: le regole di risoluzione proprie del formato, come gli ADR superati;
-- `views`: il catalogo delle viste del formato;
+- `views`: il catalogo delle viste del formato: quali esistono, gli elementi interni di ciascuna, la vista di ogni
+  elemento e di ogni file e, se serve, il nodo che rappresenta un elemento esterno (`represent`);
 - `locate`: l'elemento indicato da un percorso e un'ancora, per i link da un altro formato.
 
 Le regole generiche, uguali per tutti i formati, restano nella pipeline: l'espansione di un sottoalbero nei suoi
 elementi contenuti, i contenimenti tra un elemento e il suo contenitore, la vista d'insieme (`all`) con gli elementi
 di tutti i formati tranne i ruoli esclusi, un'unica decisione esterna rappresentata dal nodo del suo registro, i
 filtri per ruolo, stato e priorità, i link verso i file di un altro formato.
+
+La tabella mostra, per ogni domanda, un esempio di ciò che passa tra la pipeline e i due adattatori. Gli oggetti sono
+semplificati: i campi propri di un formato (come `number` o `change`) li legge solo il suo adattatore, che li riceve
+indietro con il file o l'elemento.
+
+| Scambio | Architecture-centric | OpenSpec |
+|---|---|---|
+| `root(specRoot)`: la cartella dei documenti | `'spec'` | `'openspec'` |
+| `detect`: percorsi e struttura di pochi file → certezza per categoria | `REQ-4-viste.md` → `{ specifiche: 'certo' }`; un `0004-x.md` senza blocco di attributi → `{ 'decisioni-architetturali': 'possibile' }` | `specs/` o `changes/` presenti → `{ specifiche: 'certo' }` |
+| `claim`: percorso relativo → tipo di documento | `decisions/ADR-004-diagrammi.md` → `{ kind: 'adr-file', role: 'registro', number: [4] }` | `changes/add-2fa/specs/auth/user-auth/spec.md` → `{ kind: 'document', type: 'delta', capability: 'auth/user-auth', change: { name: 'add-2fa', archived: false } }` |
+| `read`: struttura del documento → elementi | `{ id: 'ADR-004', role: 'registro', formatType: { id: 'adr' }, header: 'ADR-004' }` e le decisioni `{ id: 'ADR-004/D2', role: 'decisione', parent: 'ADR-004' }` | dalla proposta `{ id: 'change:add-2fa', role: 'cambiamento', formatType: { id: 'change' }, header: 'add-2fa', title: 'Add two-factor authentication' }`; da una delta nessun elemento, solo le operazioni (`ADDED`, `MODIFIED` …) nei campi propri del documento |
+| `read`: riferimenti grezzi | `{ form: 'text', target: 'Req-4.3', subtree: false }` nell'attributo `Soddisfa`; `{ form: 'text', target: 'Req-4.*', subtree: true }` | `{ form: 'link', target: 'cap:auth/user-auth#user-login' }` da un link alla spec con l'ancora |
+| `link`: documenti del formato → elementi legati, avvisi | duplicati (vale il primo), padre di `Req-4.3` = `Req-4`, avviso se mancano i requisiti | stato e avanzamento della change da `tasks.md`; le delta diventano legami strutturali della change: `{ form: 'structure', target: 'cap:auth/user-auth#user-login', path: '…/specs/auth/user-auth/spec.md', relation: { type: 'modifica', role: 'modifica', names: { it: 'Modifica', en: 'Modifies' } }, label: 'User login' }`; nel requisito `proposals: [{ from: 'change:add-2fa', path: '…/spec.md' }]` |
+| `references(documento, progetto)`: come si riconoscono i riferimenti riga per riga | `ADR-004 D2` nel testo → `ADR-004/D2`; un link `../decisions/ADR-004-x.md#d2` → `ADR-004/D2` | niente identificatori nel testo; un link `../../specs/auth/user-auth/spec.md#user-login` → `cap:auth/user-auth#user-login` se l'ancora è un requisito, altrimenti la capability |
+| `relation(attributo, elemento)` | `'Soddisfa'` → `{ kind: { type: 'soddisfa', role: 'soddisfa' }, subtrees: true }` | ogni attributo → citazione (OpenSpec non ha attributi) |
+| `locate(percorso, ancora)`: un link da un altro formato | `spec/decisions/ADR-004-diagrammi.md`, `d2` → `ADR-004/D2` | `openspec/specs/auth/user-auth/spec.md`, `user-login` → `cap:auth/user-auth#user-login` |
+| `identifiers(testo cercato)` | `'adr 4'` → `['ADR-004']` | `[]`: la ricerca trova gli elementi dall'intestazione |
+| `resolve`: regole proprie sulle relazioni risolte | `ADR-002` con `Sostituito da: ADR-009` → `superseded: { 'ADR-002' }` | `superseded` vuoto |
+| `views().ids`: le viste nell'ordine dell'elenco | `requirements`, `decisions`, `plans`, `Req-4`, `ADR-004`, `PLAN-2` | `capabilities`, `changes`, `cap:auth/user-auth`, `change:add-2fa`, `change:add-2fa/specs/auth/user-auth` |
+| `internal(vista)`: gli elementi con un nodo interno | `ADR-004` → l'ADR e le sue decisioni | `change:add-2fa/specs/auth/user-auth` → la change, la capability e i requisiti che la delta tocca |
+| `represent(vista, elemento)`: il nodo di un elemento esterno | non c'è: una decisione esterna segue il suo registro per una regola della pipeline | nella vista `change:add-2fa`, il requisito `cap:auth/user-auth#user-login` → `{ node: 'cap:auth/user-auth', view: 'change:add-2fa/specs/auth/user-auth' }` |
+| `viewOf(elemento)`: la vista che apre un nodo esterno | `ADR-004/D2` → `ADR-004`; `Req-4.3` → `Req-4` | `cap:auth/user-auth#user-login` → `cap:auth/user-auth`; `change:add-2fa/D1` → `change:add-2fa` |
+| `file(documento, claim)`: come il file compare nell'elenco | `decisions/ADR-004-diagrammi.md` → `{ element: ADR-004, view: 'ADR-004' }`; `decisions.md` → `{ entries: [ADR-001, ADR-002, …] }` | la proposta → `{ element: change:add-2fa, view: 'change:add-2fa' }`; la delta → `{ view: 'change:add-2fa/specs/auth/user-auth' }`; `tasks.md` → `{ view: 'change:add-2fa' }` |
+
+In uscita dalla pipeline i risultati non hanno più niente del formato: una `Relation` come
+`{ from: 'change:add-2fa', to: 'cap:auth/user-auth#user-login', type: 'modifica', role: 'modifica' }` diventa, nella
+vista della change, il collegamento `change:add-2fa>modifica>cap:auth/user-auth` con il numero dei requisiti, che il
+client disegna per ruolo.
 
 ### 3.5 I due formati
 
@@ -480,7 +510,9 @@ ADR (`registro`), decisioni (`decisione`) e piani (`cambiamento`); l'intestazion
 Le change (`change:<nome>`, lo stesso in corso e in archivio) sono cambiamenti che contengono le decisioni del loro
 `design.md` e mostrano l'avanzamento di `tasks.md`; le sezioni delta delle change in corso diventano relazioni di ruolo `modifica`
 (`aggiunge`, `modifica`, `rimuove`, `rinomina`). Lo stato si ricava da dove stanno i file. Le viste sono
-`capabilities`, `changes`, quella di ogni capability e di ogni change.
+`capabilities`, `changes`, quella di ogni capability, di ogni change e di ogni delta di una change in corso
+(`change:<nome>/specs/<percorso>`); nelle viste delle change un requisito esterno è rappresentato dalla sua
+capability.
 
 ### 3.6 Composizione dei formati
 
