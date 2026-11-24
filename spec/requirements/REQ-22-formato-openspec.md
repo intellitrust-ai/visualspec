@@ -1,6 +1,6 @@
 # Requisito 22 - L'applicazione supporta il formato OpenSpec
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 - **Deriva da:** [Req-20](./REQ-20-formati-di-documentazione.md)
 
 [OpenSpec](https://github.com/Fission-AI/OpenSpec) organizza la documentazione per capability e per cambiamento:
@@ -25,7 +25,7 @@ per OpenSpec i Requisiti 1 (requisiti), 9 (riferimenti) e 17 (cambiamenti).
 
 ## Requisito 22.1 - Capability, requisiti e cambiamenti sono elementi
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 Ogni capability è un elemento che contiene i suoi requisiti, con lo scopo (`## Purpose`) come testo; ogni requisito
 è un elemento, e i suoi scenari fanno parte del suo testo (si vedono nel pannello di dettaglio e nella vista
@@ -52,7 +52,7 @@ Gli identificatori sintetici con cui l'applicazione distingue questi elementi no
 
 ## Requisito 22.2 - Le delta collegano i cambiamenti ai requisiti
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 Ogni requisito di una delta di un cambiamento in corso collega il cambiamento al requisito con il nome
 dell'operazione: aggiunge, modifica, rimuove, rinomina. Le delta di un cambiamento archiviato sono già applicate alle
@@ -65,7 +65,7 @@ requisito se l'ancora è il suo nome.
 
 ## Requisito 22.3 - Lo stato si ricava dalla posizione dei documenti
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 Lo stato di requisiti e cambiamenti si ricava da dove stanno: un requisito della specifica è implementato, uno
 aggiunto da un cambiamento in corso è proposto; un cambiamento in corso è proposto finché nessun compito è
@@ -76,7 +76,7 @@ altri formati.
 
 ## Requisito 22.4 - Le viste mostrano capability e impatto dei cambiamenti
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 Oltre alla vista d'insieme (Requisito 3), l'elenco dei file offre:
 - la vista di tutte le capability, con i loro requisiti;
@@ -89,7 +89,7 @@ Oltre alla vista d'insieme (Requisito 3), l'elenco dei file offre:
 
 ## Requisito 22.5 - Il layout sopravvive all'archiviazione
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 Archiviare un cambiamento non fa perdere la posizione dei suoi nodi, né quella dei requisiti che aggiunge, e
 l'applicazione non riscrive il file di layout per il solo fatto dell'archiviazione. Un requisito rinominato è, per il
@@ -100,7 +100,7 @@ esistono più finché l'utente non la elimina (Requisito 5.1).
 
 ## Requisito 22.6 - Le anomalie del formato sono segnalate
 - **Priorità:** bassa
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 Vengono segnalati come avviso (Requisito 14), con il file e la riga:
 - due requisiti con lo stesso nome nella stessa capability (vale il primo), ma non lo stesso requisito aggiunto da

@@ -264,6 +264,14 @@ scopo, 50 requisiti). Misure sulla macchina di sviluppo, da confrontare con la t
 - CLAUDE.md e README aggiornati (formati supportati, riconoscimento e `visualspec.settings`).
 - Nuova versione del pacchetto, pubblicata come in PLAN-1 (ADR-009).
 
+Fatto in parte. I Requisiti 20 e 22 sono 🟢 implementati, come già i Requisiti 1–4, 8, 9, 11, 12, 17 e 21; ADR-012,
+ADR-013, ADR-014 e ADR-015 sono accettati. Le due questioni aperte di ADR-014 (gli scenari come nodi, una vista delle
+differenze di un `MODIFIED`) sono rimandate a una versione successiva; in model.md la nota "proposto" sui formati non
+c'era più dalla tappa 5. CLAUDE.md e i due README descrivono i formati supportati, il riconoscimento e
+`visualspec.settings`. La versione del pacchetto è `0.2.0`: la `0.1.0` di PLAN-1 non è mai stata pubblicata, e la
+prima versione pubblicata sarà questa. Resta la pubblicazione, che segue la tappa 8 di PLAN-1: dopo l'unione del ramo
+in `main` e le azioni del PO, il tag `v0.2.0` avvia la pipeline (`todo.md`).
+
 ## Cosa si può fare in parallelo
 
 La tappa 1 lato client (notazione per ruolo) e la tappa 2 nel nucleo toccano pacchetti diversi e possono procedere

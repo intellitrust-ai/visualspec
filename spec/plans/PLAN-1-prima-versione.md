@@ -222,7 +222,8 @@ funzionano senza altre dipendenze. Misura del 2026-11-19: sul grafo sintetico ci
 il trascinamento, primo disegno in circa 1,4 s; sugli ADR di SAFE (52 ADR, 271 decisioni) circa 59 fotogrammi al
 secondo sia nella vista d'insieme sia in quella di tutte le decisioni (323 nodi, 423 collegamenti), primo disegno
 sotto il secondo. La misura su SAFE si ripete con `SAFE_DOCS=… npm run test:e2e`. Resta la pubblicazione, dopo le
-azioni del PO: il tag `v0.1.0` avvia la pipeline.
+azioni del PO. La `0.1.0` non è stata pubblicata: la prima versione pubblicata è la `0.2.0`, che comprende anche
+PLAN-2, e il tag `v0.2.0` avvia la pipeline.
 
 Aggiunto prima della pubblicazione: il tema scuro (Requisito 19). Il servizio è `packages/client/src/app/theme.ts`
 (classe `dark` sulla radice, scelta ricordata nel browser, tema del sistema seguito anche mentre la pagina è aperta),
@@ -239,7 +240,7 @@ il Requisito 19 non è implementato per intero.
   componenti *helm* copiati in `packages/client/src/ui/`, MIT), Angular CDK (MIT), Tailwind CSS (MIT, solo per il
   CSS generato), `clsx`, `tailwind-merge` e `tw-animate-css` (MIT), `class-variance-authority` (Apache-2.0), le icone di Lucide scritte nei componenti checkbox e spinner e nel selettore del tema (ISC). Per la vista documento comprende DOMPurify (MPL-2.0 o Apache-2.0, a scelta: si usa la Apache-2.0).
 - Verifica finale delle prestazioni con il grafo grande e con gli ADR di SAFE (Requisito 16).
-- Prova della pipeline di pubblicazione e prima versione `0.1.0` su npm (ADR-009 D3 e D4).
+- Prova della pipeline di pubblicazione e prima versione su npm (`0.2.0`, con PLAN-2) (ADR-009 D3 e D4).
 
 ## Cosa si può fare in parallelo
 

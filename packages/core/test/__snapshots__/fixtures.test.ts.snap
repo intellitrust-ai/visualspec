@@ -513,7 +513,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-20",
     "line": 1,
-    "status": "proposto",
+    "status": "implementato",
     "title": "L'applicazione supporta formati di documentazione diversi",
   },
   {
@@ -527,7 +527,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-20.1",
     "line": 17,
     "parent": "Req-20",
-    "status": "proposto",
+    "status": "implementato",
     "title": "Gli elementi di ogni formato sono mostrati per ruolo",
   },
   {
@@ -542,7 +542,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-20.2",
     "line": 29,
     "parent": "Req-20",
-    "status": "proposto",
+    "status": "implementato",
     "title": "Un progetto può usare un formato per le specifiche e uno per le decisioni architetturali",
   },
   {
@@ -558,7 +558,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-20.3",
     "line": 46,
     "parent": "Req-20",
-    "status": "proposto",
+    "status": "implementato",
     "title": "Il formato è riconosciuto da solo, e si può scegliere",
   },
   {
@@ -572,7 +572,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-20.4",
     "line": 65,
     "parent": "Req-20",
-    "status": "proposto",
+    "status": "implementato",
     "title": "Gli elementi di formati diversi si possono collegare",
   },
   {
@@ -739,7 +739,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-22",
     "line": 1,
-    "status": "proposto",
+    "status": "implementato",
     "title": "L'applicazione supporta il formato OpenSpec",
   },
   {
@@ -753,7 +753,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-22.1",
     "line": 26,
     "parent": "Req-22",
-    "status": "proposto",
+    "status": "implementato",
     "title": "Capability, requisiti e cambiamenti sono elementi",
   },
   {
@@ -765,7 +765,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-22.2",
     "line": 53,
     "parent": "Req-22",
-    "status": "proposto",
+    "status": "implementato",
     "title": "Le delta collegano i cambiamenti ai requisiti",
   },
   {
@@ -777,7 +777,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-22.3",
     "line": 66,
     "parent": "Req-22",
-    "status": "proposto",
+    "status": "implementato",
     "title": "Lo stato si ricava dalla posizione dei documenti",
   },
   {
@@ -791,7 +791,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-22.4",
     "line": 77,
     "parent": "Req-22",
-    "status": "proposto",
+    "status": "implementato",
     "title": "Le viste mostrano capability e impatto dei cambiamenti",
   },
   {
@@ -805,7 +805,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-22.5",
     "line": 90,
     "parent": "Req-22",
-    "status": "proposto",
+    "status": "implementato",
     "title": "Il layout sopravvive all'archiviazione",
   },
   {
@@ -821,7 +821,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-22.6",
     "line": 101,
     "parent": "Req-22",
-    "status": "proposto",
+    "status": "implementato",
     "title": "Le anomalie del formato sono segnalate",
   },
   {
@@ -1834,7 +1834,9 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-012",
       "Req-22.6",
       "ADR-015/D4",
+      "Req-22",
       "ADR-012/D2",
+      "Req-22.2",
     ],
     "id": "ADR-014",
     "line": 1,
@@ -2072,12 +2074,14 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-004/D3",
       "ADR-006/D4",
       "ADR-004/D5",
+      "PLAN-2",
       "Req-19",
       "ADR-004/D6",
       "Req-19",
       "ADR-009/D2",
       "ADR-011",
       "Req-16",
+      "PLAN-2",
       "ADR-009/D3",
       "ADR-003/D2",
       "ADR-005/D3",
@@ -2165,6 +2169,13 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-015",
       "PLAN-1",
       "ADR-009",
+      "ADR-012",
+      "ADR-013",
+      "ADR-014",
+      "ADR-015",
+      "ADR-014",
+      "PLAN-1",
+      "PLAN-1",
       "ADR-008",
       "ADR-014/D8",
     ],
@@ -3478,7 +3489,8 @@ funzionano senza altre dipendenze. Misura del 2026-11-19: sul grafo sintetico ci
 il trascinamento, primo disegno in circa 1,4 s; sugli ADR di SAFE (52 ADR, 271 decisioni) circa 59 fotogrammi al
 secondo sia nella vista d'insieme sia in quella di tutte le decisioni (323 nodi, 423 collegamenti), primo disegno
 sotto il secondo. La misura su SAFE si ripete con <code>SAFE_DOCS=… npm run test:e2e</code>. Resta la pubblicazione, dopo le
-azioni del PO: il tag <code>v0.1.0</code> avvia la pipeline.</p>
+azioni del PO. La <code>0.1.0</code> non è stata pubblicata: la prima versione pubblicata è la <code>0.2.0</code>, che comprende anche
+<a href="#" class="vs-ref" data-ref="PLAN-2">PLAN-2</a>, e il tag <code>v0.2.0</code> avvia la pipeline.</p>
 <p>Aggiunto prima della pubblicazione: il tema scuro (<a href="#" class="vs-ref" data-ref="Req-19">Requisito 19</a>). Il servizio è <code>packages/client/src/app/theme.ts</code>
 (classe <code>dark</code> sulla radice, scelta ricordata nel browser, tema del sistema seguito anche mentre la pagina è aperta),
 con il selettore accanto a quello della lingua; i colori dei nostri componenti sono variabili <code>--vs-*</code> di
@@ -3494,7 +3506,7 @@ il <a href="#" class="vs-ref" data-ref="Req-19">Requisito 19</a> non è implemen
 componenti <em>helm</em> copiati in <code>packages/client/src/ui/</code>, MIT), Angular CDK (MIT), Tailwind CSS (MIT, solo per il
 CSS generato), <code>clsx</code>, <code>tailwind-merge</code> e <code>tw-animate-css</code> (MIT), <code>class-variance-authority</code> (Apache-2.0), le icone di Lucide scritte nei componenti checkbox e spinner e nel selettore del tema (ISC). Per la vista documento comprende DOMPurify (MPL-2.0 o Apache-2.0, a scelta: si usa la Apache-2.0).</li>
 <li>Verifica finale delle prestazioni con il grafo grande e con gli ADR di SAFE (<a href="#" class="vs-ref" data-ref="Req-16">Requisito 16</a>).</li>
-<li>Prova della pipeline di pubblicazione e prima versione <code>0.1.0</code> su npm (<a href="#" class="vs-ref" data-ref="ADR-009/D3">ADR-009 D3</a> e D4).</li>
+<li>Prova della pipeline di pubblicazione e prima versione su npm (<code>0.2.0</code>, con <a href="#" class="vs-ref" data-ref="PLAN-2">PLAN-2</a>) (<a href="#" class="vs-ref" data-ref="ADR-009/D3">ADR-009 D3</a> e D4).</li>
 </ul>
 <h2>Cosa si può fare in parallelo</h2>
 <ul>
@@ -3586,6 +3598,14 @@ prova costruite con i tipi di <code>protocol</code>.</li>
           },
           {
             "line": 265,
+            "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
+          },
+          {
+            "line": 271,
+            "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
+          },
+          {
+            "line": 272,
             "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
           },
         ],
@@ -4776,11 +4796,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 234,
+            "line": 235,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 256,
+            "line": 257,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -4958,7 +4978,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 241,
+            "line": 242,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -5078,7 +5098,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 238,
+            "line": 239,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -5194,7 +5214,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 254,
+            "line": 255,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -5220,7 +5240,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 254,
+            "line": 255,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -5242,7 +5262,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 258,
+            "line": 259,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -5466,6 +5486,28 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
       {
         "element": {
+          "header": "PLAN-2",
+          "id": "PLAN-2",
+          "role": "cambiamento",
+          "title": "Più formati di documentazione",
+          "view": "PLAN-2",
+        },
+        "label": "citazione",
+        "role": "citazione",
+        "sources": [
+          {
+            "line": 226,
+            "path": "spec/plans/PLAN-1-prima-versione.md",
+          },
+          {
+            "line": 243,
+            "path": "spec/plans/PLAN-1-prima-versione.md",
+          },
+        ],
+        "type": "citazione",
+      },
+      {
+        "element": {
           "header": "Req-19",
           "id": "Req-19",
           "role": "requisito",
@@ -5476,11 +5518,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "role": "citazione",
         "sources": [
           {
-            "line": 227,
+            "line": 228,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 235,
+            "line": 236,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -5498,7 +5540,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "role": "citazione",
         "sources": [
           {
-            "line": 237,
+            "line": 238,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -5516,7 +5558,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "role": "citazione",
         "sources": [
           {
-            "line": 242,
+            "line": 243,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -7327,7 +7369,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-20",
         "id": "Req-20",
         "line": 1,
-        "status": "proposto",
+        "status": "implementato",
         "title": "L'applicazione supporta formati di documentazione diversi",
         "view": "Req-20",
       },
@@ -7359,7 +7401,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-22",
         "id": "Req-22",
         "line": 1,
-        "status": "proposto",
+        "status": "implementato",
         "title": "L'applicazione supporta il formato OpenSpec",
         "view": "Req-22",
       },
@@ -10204,6 +10246,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > ogni vista non cam
       "ADR-014>presuppone>ADR-012",
       "ADR-014>citazione>Req-22.6 x3 [ADR-014/D2 ADR-014/D3]",
       "ADR-014>citazione>ADR-015 [ADR-015/D4]",
+      "ADR-014>citazione>Req-22.2",
       "ADR-014>citazione>Req-22.1 [ADR-014/D3]",
       "ADR-014>citazione>Req-22.5 x2 [ADR-014/D3 ADR-014/D4]",
       "ADR-014>citazione>ADR-007 x2 [ADR-014/D4 ADR-014/D7 ADR-007/D1]",

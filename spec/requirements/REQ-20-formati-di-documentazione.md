@@ -1,6 +1,6 @@
 # Requisito 20 - L'applicazione supporta formati di documentazione diversi
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 - **Correlato:** [Req-1](./REQ-01-lettura-dei-requisiti.md), [Req-2](./REQ-02-lettura-delle-decisioni-architetturali.md), [Req-9](./REQ-09-riferimenti-incrociati.md), [Req-17](./REQ-17-cambiamenti.md)
 
 Esistono molti modi di scrivere requisiti, decisioni e cambiamenti in markdown accanto al codice, e se ne stanno
@@ -16,7 +16,7 @@ formati già supportati.
 
 ## Requisito 20.1 - Gli elementi di ogni formato sono mostrati per ruolo
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 Formati diversi chiamano in modo diverso cose simili: un requisito, un gruppo di requisiti, una decisione, un registro
 di decisioni (come un ADR), un cambiamento pianificato. L'applicazione mostra ogni elemento con la notazione del suo
@@ -28,7 +28,7 @@ formati.
 
 ## Requisito 20.2 - Un progetto può usare un formato per le specifiche e uno per le decisioni architetturali
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 Molti formati per le specifiche non hanno registri di decisioni architetturali: tengono le decisioni di design dentro
 ogni cambiamento, e chi vuole registrare le decisioni architetturali usa un altro formato (ad esempio gli ADR). Un
@@ -45,7 +45,7 @@ documenti non mostra niente.
 
 ## Requisito 20.3 - Il formato è riconosciuto da solo, e si può scegliere
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 All'apertura di un progetto l'applicazione riconosce, per ogni categoria, il formato dei suoi documenti dai loro nomi
 e, dove i nomi non bastano, dal loro contenuto, senza che l'utente debba indicarlo. I formati riconosciuti sono
@@ -64,7 +64,7 @@ visibili, e l'utente può cambiarli.
 
 ## Requisito 20.4 - Gli elementi di formati diversi si possono collegare
 - **Priorità:** bassa
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 Un documento di un formato può riferirsi a un elemento di un altro formato con un link markdown al file (e, dove il
 formato lo prevede, all'ancora) dell'elemento: ad esempio una decisione architetturale che dice quale requisito

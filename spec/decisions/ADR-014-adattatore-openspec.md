@@ -196,9 +196,11 @@ Gli schemi personalizzati di `config.yaml` e gli store esterni: si legge lo sche
   gli altri (change duplicata, rinomina incompleta, requisito fuori da un'operazione, scenario di livello sbagliato)
   sono nuovi.
 
-## Questioni aperte
+## Questioni rimandate
+
+Le due questioni seguenti non servono al Requisito 22 e sono rimandate a una versione successiva, senza un piano:
 
 1. Gli scenari potrebbero diventare nodi facoltativi, nascosti di default come le citazioni; servirebbe un ruolo
    `criterio` (ADR-012 D2).
-2. Una vista con le differenze tra testo corrente e testo proposto da un `MODIFIED` è un'estensione possibile, non
-   necessaria alla prima versione.
+2. Una vista con le differenze tra testo corrente e testo proposto da un `MODIFIED`: oggi il pannello di dettaglio
+   mostra i due testi uno accanto all'altro (Requisito 22.2).
