@@ -18,6 +18,11 @@ export interface FileItem {
   /** Il luogo che si apre selezionando la voce; le cartelle non ne hanno. */
   place?: Place;
   diagram?: boolean;
+  /**
+   * Il file contiene l'elemento principale della sua vista (la proposta di una change, non una sua delta): tra i file
+   * di una vista è quello che la rappresenta.
+   */
+  main?: boolean;
 }
 
 /** Una voce dell'albero dei file. */
@@ -141,6 +146,7 @@ function fileNode(f: FileEntry, name: string): FileNode {
   if (title) item.title = title;
   if (e?.status) item.status = e.status;
   if (f.kind === 'diagram') item.diagram = true;
+  if (e && f.view && e.view === f.view) item.main = true;
   const node: FileNode = {
     key: `file:${f.path}`,
     label: [item.name, title, e ? name : ''].filter(Boolean).join(' '),
@@ -191,27 +197,39 @@ export function* allNodes(nodes: FileNode[]): Generator<FileNode> {
 
 /**
  * La voce che corrisponde a un luogo, da mostrare selezionata: quella con la stessa vista grafica (le viste in cima
- * prima dei file), oppure quella dello stesso file.
+ * prima dei file, e tra i file di una vista quello del suo elemento principale), oppure quella dello stesso file.
  */
 export function nodeForPlace(nodes: FileNode[], place: Place | undefined): FileNode | undefined {
   if (!place) return undefined;
-  let byPath: FileNode | undefined;
+  if (place.view) return viewNode(nodes, place.view);
   for (const n of allNodes(nodes)) {
     const p = n.data?.place;
-    if (!p) continue;
-    if (place.view && p.view === place.view) return n;
-    if (!place.view && place.path && p.path === place.path && n.data?.kind === 'file') byPath ??= n;
+    if (place.path && p?.path === place.path && n.data?.kind === 'file') return n;
   }
-  return byPath;
+  return undefined;
+}
+
+/**
+ * La voce di una vista grafica tra quelle che `accept` ammette: la vista in cima all'elenco o una voce di ADR, oppure il
+ * file del suo elemento principale, oppure il primo dei suoi file.
+ */
+function viewNode(
+  nodes: FileNode[],
+  view: ViewId,
+  accept: (n: FileNode) => boolean = () => true,
+): FileNode | undefined {
+  let first: FileNode | undefined;
+  for (const n of allNodes(nodes)) {
+    if (n.data?.place?.view !== view || !accept(n)) continue;
+    if (n.data.kind !== 'file' || n.data.main) return n;
+    first ??= n;
+  }
+  return first;
 }
 
 /** Il file da mostrare nella vista documento di una vista grafica (selettore Grafo / Documento, Requisito 4). */
 export function documentOf(nodes: FileNode[], view: ViewId): string | undefined {
-  for (const n of allNodes(nodes)) {
-    const p = n.data?.place;
-    if (p?.view === view && p.path) return p.path;
-  }
-  return undefined;
+  return viewNode(nodes, view, (n) => !!n.data.place?.path)?.data.place?.path;
 }
 
 /**

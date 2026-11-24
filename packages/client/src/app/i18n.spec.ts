@@ -86,6 +86,33 @@ describe("avvisi nella lingua dell'interfaccia (Requisiti 14 e 18)", () => {
     expect(warningText(w, MESSAGES.en)).toBe(en);
   });
 
+  it('compone gli avvisi del formato OpenSpec (Requisito 22.6)', () => {
+    const w = (kind: Warning['kind'], params: object) =>
+      ({ path: 'openspec/changes/x/specs/a/spec.md', kind, params }) as Warning;
+    expect(
+      warningText(w('rinomina-incompleta', { missing: 'to', name: 'Login' }), MESSAGES.it),
+    ).toBe('La rinomina di "Login" non ha il TO con il nome nuovo: è ignorata');
+    expect(
+      warningText(w('scenario-livello-errato', { name: 'Valid code', level: 3 }), MESSAGES.en),
+    ).toBe(
+      'The scenario "Valid code" has a level-3 heading: OpenSpec only recognises #### Scenario:',
+    );
+    expect(
+      warningText(
+        w('cambiamento-duplicato', {
+          name: 'add-2fa',
+          first: { path: 'openspec/changes/add-2fa/proposal.md', line: 1 },
+        }),
+        MESSAGES.it,
+      ),
+    ).toBe("La change add-2fa c'è già in openspec/changes/add-2fa/proposal.md: vale quella");
+    expect(
+      warningText(w('requisito-fuori-da-operazione', { name: 'Credit notes' }), MESSAGES.en),
+    ).toBe(
+      'The requirement "Credit notes" is not in an ADDED, MODIFIED, REMOVED or RENAMED section: it is ignored',
+    );
+  });
+
   it('nomina i formati con il loro nome (Requisito 20.3)', () => {
     const names = { openspec: 'OpenSpec', 'architecture-centric': 'architecture-centric' };
     const w: Warning = {

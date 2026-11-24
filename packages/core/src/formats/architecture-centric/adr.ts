@@ -1,12 +1,16 @@
-import type { Token } from 'markdown-it';
 import { adrId, decisionId } from './ids';
 import { readBody } from './elements';
 import { presentation } from './roles';
 import type { RefContext } from './references';
 import { levelOneExtrasAsTwo } from './requirements';
 import { endOf, linesText, type Heading, type Parsed } from '../../kit/parse';
-import { plainText } from '../../kit/text';
-import { adrTitle, decisionTitle, sectionType } from './text';
+import {
+  bodyDecisions,
+  decisionTitle,
+  headingDecision,
+  type DecisionPart,
+} from '../../kit/decisions';
+import { adrTitle, sectionType } from './text';
 import type { Warning } from '../../model/types';
 import type { AcSection, AdrElement, DecisionElement } from './types';
 
@@ -74,19 +78,6 @@ export function readDecisionsFile(p: Parsed, path: string, warnings: Warning[]) 
   return { title, elements };
 }
 
-interface DecisionPart {
-  /** Titolo che apre la decisione, per le decisioni scritte come titolo: dopo può esserci un blocco di attributi. */
-  heading?: Heading;
-  number: number;
-  title: string;
-  summary?: string;
-  /** Prima riga del testo della decisione (da 0): dopo il titolo, se la decisione ne ha uno. */
-  textStart: number;
-  line: number;
-  lineStart: number;
-  lineEnd: number;
-}
-
 function readAdr(
   p: Parsed,
   path: string,
@@ -115,13 +106,7 @@ function readAdr(
       if (d) {
         current = undefined;
         headingDecisions.push({
-          heading: h,
-          number: +d.number,
-          title: d.title,
-          textStart: h.line + 1,
-          line: h.line + 1,
-          lineStart: h.line,
-          lineEnd: hEnd,
+          ...headingDecision(h, +d.number, d.title, hEnd),
           inAddendum: false,
         });
         return;
@@ -138,13 +123,7 @@ function readAdr(
       const d = decisionTitle(h.text);
       if (d) {
         headingDecisions.push({
-          heading: h,
-          number: +d.number,
-          title: d.title,
-          textStart: h.line + 1,
-          line: h.line + 1,
-          lineStart: h.line,
-          lineEnd: hEnd,
+          ...headingDecision(h, +d.number, d.title, hEnd),
           inAddendum: current?.type === 'addendum',
         });
       }
@@ -160,7 +139,17 @@ function readAdr(
   } else {
     const section = sections.find((s) => s.type === 'decisioni');
     parts = [
-      ...(section ? bodyDecisions(p, section, path, id, warnings) : []),
+      ...(section
+        ? bodyDecisions(p, section, (after, line) =>
+            warnings.push({
+              kind: 'elenco-non-continuo',
+              params: { after },
+              path,
+              line,
+              element: id,
+            }),
+          )
+        : []),
       ...headingDecisions,
     ];
   }
@@ -229,87 +218,4 @@ function endIn(inner: Heading[], h: Heading, end: number): number {
   const i = inner.indexOf(h);
   for (let k = i + 1; k < inner.length; k++) if (inner[k]!.level <= h.level) return inner[k]!.line;
   return end;
-}
-
-/**
- * Decisioni nel corpo della sezione delle decisioni: le voci degli elenchi numerati, oppure il testo libero. Un elenco
- * interrotto (ad esempio da un blocco di codice) continua solo se riprende la numerazione (format.md, sezione 4.4).
- */
-function bodyDecisions(
-  p: Parsed,
-  s: AcSection,
-  path: string,
-  adr: string,
-  warnings: Warning[],
-): DecisionPart[] {
-  const inSection = (t: Token) =>
-    t.level === 0 && !!t.map && t.map[0] > s.lineStart && t.map[0] < s.lineEnd;
-  const parts: DecisionPart[] = [];
-  let lists = 0;
-  for (let i = 0; i < p.tokens.length; i++) {
-    const open = p.tokens[i]!;
-    if (open.type !== 'ordered_list_open' || !inSection(open)) continue;
-    const items = listItems(p, i);
-    lists++;
-    const last = parts[parts.length - 1];
-    if (last && items[0]?.number !== last.number + 1) {
-      warnings.push({
-        kind: 'elenco-non-continuo',
-        params: { after: last.number },
-        path,
-        line: open.map![0] + 1,
-        element: adr,
-      });
-      continue;
-    }
-    parts.push(...items);
-  }
-  if (lists > 0) return parts;
-
-  const content = p.tokens.filter((t) => inSection(t) && t.type !== 'heading_open');
-  if (content.length === 0) return [];
-  const first = p.tokens.find(
-    (t) => t.type === 'inline' && t.map && t.map[0] > s.lineStart && t.map[0] < s.lineEnd,
-  );
-  return [
-    {
-      number: 1,
-      title: '',
-      summary: summary(first),
-      textStart: s.lineStart + 1,
-      line: s.line,
-      lineStart: s.lineStart,
-      lineEnd: s.lineEnd,
-    },
-  ];
-}
-
-/** Voci di primo livello dell'elenco numerato che si apre al token `start`, con il numero scritto in ogni voce. */
-function listItems(p: Parsed, start: number): DecisionPart[] {
-  const parts: DecisionPart[] = [];
-  const first = Number(p.tokens[start]!.attrGet('start') ?? 1);
-  for (let i = start + 1; i < p.tokens.length; i++) {
-    const t = p.tokens[i]!;
-    if (t.type === 'ordered_list_close' && t.level === 0) break;
-    if (t.type !== 'list_item_open' || t.level !== 1 || !t.map) continue;
-    const written = Number.parseInt(t.info, 10);
-    const n = Number.isNaN(written) ? first + parts.length : written;
-    const inline = p.tokens.slice(i, i + 4).find((x) => x.type === 'inline');
-    parts.push({
-      number: n,
-      title: '',
-      summary: summary(inline),
-      textStart: t.map[0],
-      line: t.map[0] + 1,
-      lineStart: t.map[0],
-      lineEnd: t.map[1],
-    });
-  }
-  return parts;
-}
-
-function summary(inline: Token | undefined): string | undefined {
-  const t = plainText(inline);
-  if (!t) return undefined;
-  return t.length > 160 ? `${t.slice(0, 157).trimEnd()}…` : t;
 }

@@ -2,7 +2,7 @@ import type { SearchResult } from '@visualspec/protocol';
 import type { Element } from '../model/types';
 import type { ResolvedProject } from '../model/types';
 import { adaptersOf } from './adapters';
-import { viewOf } from './views';
+import { shownName, viewOf } from './views';
 
 const fold = (s: string) =>
   s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ');
@@ -24,7 +24,7 @@ export function search(project: ResolvedProject, query: string, limit = 100): Se
     const result = (field: SearchResult['field'], excerpt?: string): SearchResult => ({
       id: e.id,
       role: e.role,
-      header: e.header,
+      header: shownName(project, e),
       title: title(e),
       path: e.path,
       view: viewOf(project, e),

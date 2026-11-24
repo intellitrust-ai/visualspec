@@ -1,3 +1,8 @@
+# Spec Delta
+
+## Purpose
+Messages sent to users about their account.
+
 ## ADDED Requirements
 
 ### Requirement: Login alert

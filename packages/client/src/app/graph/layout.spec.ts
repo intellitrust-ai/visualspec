@@ -1,4 +1,4 @@
-import type { View } from '@visualspec/protocol';
+import type { ElementRole, View, ViewNode } from '@visualspec/protocol';
 import ELK from 'elkjs/lib/elk.bundled.js';
 import { byId, directionOf, elkGraph, readLayout } from './layout';
 
@@ -102,14 +102,24 @@ const view: View = {
 const sizes = new Map(view.nodes.map((n) => [n.id, { width: 200, height: 60 }]));
 
 describe('layout automatico (ADR-007 D1)', () => {
-  it("direzione: requisiti e vista d'insieme dall'alto in basso, ADR e piani da sinistra a destra", () => {
-    expect(directionOf({ id: 'requirements' })).toBe('down');
-    expect(directionOf({ id: 'Req-3' })).toBe('down');
-    expect(directionOf({ id: 'all' })).toBe('down');
-    expect(directionOf({ id: 'ADR-004' })).toBe('right');
-    expect(directionOf({ id: 'PLAN-1' })).toBe('right');
+  it('direzione dai ruoli dei nodi interni: requisiti e gruppi in basso, registri e cambiamenti a destra', () => {
+    const v = (id: string, ...roles: [ElementRole, boolean?][]) => ({
+      id,
+      nodes: roles.map(([role, external = false]) => ({ role, external })) as ViewNode[],
+    });
+    expect(directionOf(v('requirements', ['requisito'], ['requisito']))).toBe('down');
+    // Un piano esterno non cambia la direzione della vista di un requisito.
+    expect(directionOf(v('Req-3', ['requisito'], ['cambiamento', true]))).toBe('down');
+    expect(directionOf(v('all', ['requisito'], ['registro'], ['cambiamento']))).toBe('down');
+    expect(directionOf(v('ADR-004', ['registro'], ['decisione']))).toBe('right');
+    expect(directionOf(v('PLAN-1', ['cambiamento'], ['requisito', true]))).toBe('right');
+    // Le viste di OpenSpec: le capability come i requisiti, le change come un ADR.
+    expect(directionOf(v('cap:auth', ['gruppo'], ['requisito'], ['cambiamento', true]))).toBe(
+      'down',
+    );
+    expect(directionOf(v('change:add-2fa', ['cambiamento'], ['decisione']))).toBe('right');
     // La direzione scelta dall'utente vale su quella predefinita (ADR-007 D2).
-    expect(directionOf({ id: 'ADR-004', direction: 'up' })).toBe('up');
+    expect(directionOf({ ...v('ADR-004', ['registro']), direction: 'up' })).toBe('up');
   });
 
   it('nodi e collegamenti ordinati, senza citazioni, con i nodi esterni dopo quelli del documento', () => {

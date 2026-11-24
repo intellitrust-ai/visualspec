@@ -1,4 +1,11 @@
-import type { ElementRole, RelationRole, Status, ViewLink, ViewNode } from '@visualspec/protocol';
+import type {
+  ElementRole,
+  LocalizedText,
+  RelationRole,
+  Status,
+  ViewLink,
+  ViewNode,
+} from '@visualspec/protocol';
 import { MESSAGES, type NotationText } from '../i18n';
 
 /**
@@ -282,7 +289,7 @@ export function nodeShape(
           fill: retired ? GRAY : (PRIORITY_COLOR[n.priority] ?? GRAY),
         });
         y += CHIP_H;
-      } else if (n.role === 'registro') {
+      } else if (n.role === 'registro' || (n.role === 'cambiamento' && n.decisions)) {
         y += 8;
         const count = n.decisions ?? 0;
         prims.push({
@@ -370,12 +377,14 @@ export function canvasMeasure(): Measure {
 }
 
 /**
- * Il nome di una relazione o di un tipo di relazione: quello del dizionario per un nome noto, che ha il tipo uguale al
- * ruolo; altrimenti il nome scritto nel documento (ADR-013 D2).
+ * Il nome di una relazione o di un tipo di relazione: quello che il formato dà nelle due lingue (le operazioni delle
+ * delta di OpenSpec, ADR-014 D5); quello del dizionario per un nome noto, che ha il tipo uguale al ruolo; altrimenti il
+ * nome scritto nel documento (ADR-013 D2).
  */
 export function relationLabel(
-  r: { type: string; label: string; role: RelationRole },
+  r: { type: string; label: string; names?: LocalizedText; role: RelationRole },
   text: NotationText,
 ): string {
+  if (r.names) return r.names[text.lang];
   return r.type === r.role ? text.relation[r.role] : r.label;
 }

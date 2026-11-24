@@ -100,6 +100,16 @@ function compose(project: ResolvedProject): ProjectCatalog {
 /** Le viste grafiche del progetto (model.md, sezione 5), nell'ordine dell'elenco dei file (Requisito 4). */
 export const viewIds = (project: ResolvedProject): ViewId[] => [...catalogOf(project).ids];
 
+/**
+ * Come si nomina un elemento fuori dal suo nodo (nel dettaglio di un altro elemento, tra i risultati della ricerca):
+ * l'intestazione, preceduta da quella del contenitore per una decisione, che da sola non dice di quale registro o
+ * cambiamento è (`ADR-004/D2`, `add-2fa/D1`).
+ */
+export function shownName(project: ResolvedProject, e: Element): string {
+  const parent = isDecision(e) ? project.elements.get(e.parent) : undefined;
+  return parent ? `${parent.header}/${e.header}` : e.header;
+}
+
 /** La vista del documento che contiene un elemento: quella che si apre dal suo nodo esterno (Requisito 4). */
 export const viewOf = (project: ResolvedProject, e: Element): ViewId =>
   catalogOf(project).viewOf(e);
@@ -156,6 +166,7 @@ export function projectView(
         to,
         type: r.type,
         label: r.label,
+        ...(r.names ? { names: r.names } : {}),
         role: r.role,
         count: 0,
         relations: new Set(),
@@ -249,7 +260,13 @@ function node(
   if (e.status) n.status = e.status;
   if (e.priority) n.priority = e.priority;
   if (e.progress) n.progress = e.progress;
-  if (e.role === 'registro') n.decisions = project.children.get(e.id)?.length ?? 0;
+  // Le decisioni contenute: sempre per un registro, per un cambiamento se ne ha (le decisioni di design di una change).
+  if (e.role === 'registro' || e.role === 'cambiamento') {
+    const decisions = (project.children.get(e.id) ?? []).filter(
+      (c) => project.elements.get(c)?.role === 'decisione',
+    ).length;
+    if (decisions || e.role === 'registro') n.decisions = decisions;
+  }
   if (project.superseded.has(e.id)) n.superseded = true;
   return n;
 }

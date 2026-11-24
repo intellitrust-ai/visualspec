@@ -130,3 +130,107 @@ describe('pannello di dettaglio (Requisito 10)', () => {
     ]);
   });
 });
+
+describe('pannello di dettaglio di un requisito di OpenSpec (Requisito 22)', () => {
+  const openspec: ElementDetail = {
+    ...detail,
+    id: 'cap:auth#user-login',
+    formatType: { id: 'requirement', label: { it: 'Requisito', en: 'Requirement' } },
+    format: { id: 'openspec', name: 'OpenSpec', categories: ['specifiche'] },
+    header: 'User login',
+    title: '',
+    priority: undefined,
+    status: 'implementato',
+    path: 'openspec/specs/auth/spec.md',
+    view: 'cap:auth',
+    parent: 'cap:auth',
+    children: undefined,
+    related: {
+      'cap:auth': {
+        header: 'auth',
+        role: 'gruppo',
+        formatType: { id: 'capability', label: { it: 'Capability', en: 'Capability' } },
+      },
+    },
+    attributes: [],
+    html: '<p>The system SHALL authenticate users.</p>',
+    outgoing: [],
+    incoming: [
+      {
+        type: 'modifica',
+        role: 'modifica',
+        label: 'modifica',
+        names: { it: 'Modifica', en: 'Modifies' },
+        element: {
+          id: 'change:add-2fa',
+          role: 'cambiamento',
+          header: 'add-2fa',
+          title: 'Add two-factor authentication',
+          view: 'change:add-2fa',
+        },
+        sources: [{ path: 'openspec/changes/add-2fa/specs/auth/spec.md', line: 12 }],
+      },
+    ],
+    unresolved: [],
+    warnings: [],
+    proposed: [
+      {
+        change: {
+          id: 'change:add-2fa',
+          header: 'add-2fa',
+          title: 'Add two-factor authentication',
+          view: 'change:add-2fa',
+        },
+        path: 'openspec/changes/add-2fa/specs/auth/spec.md',
+        line: 12,
+        html: '<p>The system SHALL also ask for a one-time code.</p>',
+        diagrams: [],
+      },
+    ],
+  };
+  let fixture: ComponentFixture<DetailPanel>;
+  let http: HttpTestingController;
+  const host = () => fixture.nativeElement as HTMLElement;
+  const text = () => host().textContent ?? '';
+
+  beforeEach(async () => {
+    localStorage.setItem('visualspec.lang', 'it');
+    await TestBed.configureTestingModule({
+      imports: [DetailPanel],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(DetailPanel);
+    fixture.componentRef.setInput('element', openspec.id);
+    fixture.componentRef.setInput('currentView', 'cap:auth');
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/element').flush(openspec);
+    await fixture.whenStable();
+    fixture.detectChanges();
+  });
+
+  afterEach(() => http.verify());
+
+  it("mostra le intestazioni, non gli identificatori sintetici, e il testo proposto accanto all'attuale", () => {
+    expect(host().querySelector('h2')!.textContent!.trim()).toBe('User login');
+    expect(text()).not.toContain('cap:auth');
+    expect(text()).not.toContain('change:add-2fa');
+    // Il contenitore si nomina con il tipo del formato.
+    expect(text()).toContain('Capability');
+    expect(host().querySelector('[data-testid=relations-incoming]')!.textContent).toContain(
+      'Modifica',
+    );
+    expect(host().querySelector('[data-testid=proposed]')!.textContent).toContain(
+      'Testo proposto da',
+    );
+    expect(host().querySelector('.proposed')!.textContent).toContain('one-time code');
+    expect(text()).toContain('authenticate users');
+  });
+
+  it('il cambiamento che propone il testo porta alla sua vista', () => {
+    const went: DetailTarget[] = [];
+    fixture.componentInstance.go.subscribe((t) => went.push(t));
+    host().querySelector<HTMLButtonElement>('[data-testid=proposed] button')!.click();
+    expect(went).toEqual([{ id: 'change:add-2fa', view: 'change:add-2fa' }]);
+  });
+});

@@ -9,6 +9,7 @@ import type {
   FormatCategory,
   FormatId,
   FormatType,
+  LocalizedText,
   Priority,
   Progress,
   RelationRole,
@@ -51,6 +52,11 @@ export interface RawReference {
   path?: string;
   /** La relazione, per un riferimento che non è in un attributo né una citazione (ADR-014 D5). */
   relation?: RelationKind;
+  /**
+   * Come si mostra la destinazione, quando l'identificatore è sintetico e non si mostra (ADR-015 D4): il nome di un
+   * requisito di OpenSpec. Lo usano l'avviso e il dettaglio di un riferimento non risolto.
+   */
+  label?: string;
   /**
    * Un link a un file che il formato del documento non riconosce: `target` è il percorso del file, relativo al
    * progetto, con l'ancora dopo `#`. La risoluzione lo affida al formato che rivendica il file (ADR-012 D5).
@@ -113,6 +119,18 @@ export interface Element {
   parent?: string;
   /** Le sezioni dell'elemento, nell'ordine del documento, se il formato le prevede. */
   sections?: Section[];
+  /** I testi che i cambiamenti in corso propongono per l'elemento (ADR-015 D4; un `MODIFIED` di OpenSpec). */
+  proposals?: Proposal[];
+}
+
+/** Il testo che un cambiamento propone per un elemento: il cambiamento e le righe del file in cui è scritto. */
+export interface Proposal {
+  /** Il cambiamento che lo propone. */
+  from: string;
+  path: string;
+  line: number;
+  lineStart: number;
+  lineEnd: number;
 }
 
 /** Il contenuto di un documento (ADR-006 D3): i suoi elementi e gli avvisi della sua lettura. */
@@ -147,6 +165,8 @@ export interface RelationKind {
   type: string;
   /** Nome da mostrare: il nome del tipo per i tipi noti, il nome scritto per gli altri. */
   label: string;
+  /** Il nome nelle due lingue, per i tipi che il formato nomina (ADR-015 D4). */
+  names?: LocalizedText;
   role: RelationRole;
 }
 

@@ -67,6 +67,21 @@ describe('notazione dei nodi (Requisito 3.1)', () => {
     expect(d).toEqual(['D2', 'Archyne è incorporato']);
   });
 
+  it('una change mostra il numero delle sue decisioni, se ne ha; un piano no', () => {
+    const change = {
+      ...req,
+      id: 'change:add-2fa',
+      role: 'cambiamento' as const,
+      formatType: { id: 'change', label: { it: 'Change', en: 'Change' } },
+      header: 'add-2fa',
+      title: 'Add two-factor authentication',
+      priority: undefined,
+      view: 'change:add-2fa',
+    };
+    expect(texts({ ...change, decisions: 2 })).toContain('2 decisioni');
+    expect(texts(change).some((t) => t.includes('decision'))).toBe(false);
+  });
+
   it('mostra il tipo del formato solo se la notazione lo chiede: un progetto con più formati (ADR-012 D2)', () => {
     const plain = nodeShape(req, measure);
     const text = { ...MESSAGES.en.notation, formatType: (f: ViewNode['formatType']) => f.label.en };
@@ -148,6 +163,20 @@ describe('collegamenti (Requisiti 3, 4 e 9.2)', () => {
     const named = linkStyle(link({ type: 'implementa', label: 'Implementa' }));
     expect(named).toMatchObject({ color: linkStyle(link({})).color, label: 'Implementa' });
     expect(named.dash).toBeUndefined();
+  });
+
+  it('il nome che il formato dà nelle due lingue vale su quello scritto (ADR-014 D5)', () => {
+    const adds = link({
+      type: 'aggiunge',
+      label: 'aggiunge',
+      role: 'modifica',
+      names: { it: 'Aggiunge', en: 'Adds' },
+    });
+    expect(linkStyle(adds).label).toBe('Aggiunge');
+    expect(linkStyle(adds, MESSAGES.en.notation).label).toBe('Adds');
+    expect(linkStyle(adds).color).toBe(
+      linkStyle(link({ type: 'modifica', role: 'modifica' })).color,
+    );
   });
 
   it('riporta decisioni, discendenti e numero delle relazioni unite', () => {

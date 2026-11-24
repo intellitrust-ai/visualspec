@@ -2365,7 +2365,7 @@ sbagliato.</li>
     "incoming": [
       {
         "element": {
-          "header": "D5",
+          "header": "ADR-002/D5",
           "id": "ADR-002/D5",
           "role": "decisione",
           "title": "Le risorse sono locali quando possibile",
@@ -2401,7 +2401,7 @@ sbagliato.</li>
       },
       {
         "element": {
-          "header": "D1",
+          "header": "ADR-003/D1",
           "id": "ADR-003/D1",
           "role": "decisione",
           "title": "La vista grafica usa JointJS core",
@@ -2771,7 +2771,7 @@ sbagliato.</li>
       },
       {
         "element": {
-          "header": "D5",
+          "header": "ADR-002/D5",
           "id": "ADR-002/D5",
           "role": "decisione",
           "title": "Le risorse sono locali quando possibile",
@@ -2789,7 +2789,7 @@ sbagliato.</li>
       },
       {
         "element": {
-          "header": "D6",
+          "header": "ADR-004/D6",
           "id": "ADR-004/D6",
           "role": "decisione",
           "title": "Archyne viene dal fork del PO, dai pacchetti della sua release",
@@ -2807,7 +2807,7 @@ sbagliato.</li>
       },
       {
         "element": {
-          "header": "D3",
+          "header": "ADR-004/D3",
           "id": "ADR-004/D3",
           "role": "decisione",
           "title": "Il server legge e scrive i diagrammi",
@@ -2825,6 +2825,74 @@ sbagliato.</li>
       },
     ],
     "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
+    "related": {
+      "ADR-004/D1": {
+        "formatType": {
+          "id": "decisione",
+          "label": {
+            "en": "Decision",
+            "it": "Decisione",
+          },
+        },
+        "header": "D1",
+        "role": "decisione",
+      },
+      "ADR-004/D2": {
+        "formatType": {
+          "id": "decisione",
+          "label": {
+            "en": "Decision",
+            "it": "Decisione",
+          },
+        },
+        "header": "D2",
+        "role": "decisione",
+      },
+      "ADR-004/D3": {
+        "formatType": {
+          "id": "decisione",
+          "label": {
+            "en": "Decision",
+            "it": "Decisione",
+          },
+        },
+        "header": "D3",
+        "role": "decisione",
+      },
+      "ADR-004/D4": {
+        "formatType": {
+          "id": "decisione",
+          "label": {
+            "en": "Decision",
+            "it": "Decisione",
+          },
+        },
+        "header": "D4",
+        "role": "decisione",
+      },
+      "ADR-004/D5": {
+        "formatType": {
+          "id": "decisione",
+          "label": {
+            "en": "Decision",
+            "it": "Decisione",
+          },
+        },
+        "header": "D5",
+        "role": "decisione",
+      },
+      "ADR-004/D6": {
+        "formatType": {
+          "id": "decisione",
+          "label": {
+            "en": "Decision",
+            "it": "Decisione",
+          },
+        },
+        "header": "D6",
+        "role": "decisione",
+      },
+    },
     "role": "registro",
     "sections": [
       {
@@ -2900,7 +2968,7 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
     "incoming": [
       {
         "element": {
-          "header": "D3",
+          "header": "ADR-002/D3",
           "id": "ADR-002/D3",
           "role": "decisione",
           "title": "Il server è raggiungibile solo dal client che ha avviato",
@@ -2954,7 +3022,7 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
       },
       {
         "element": {
-          "header": "D2",
+          "header": "ADR-006/D2",
           "id": "ADR-006/D2",
           "role": "decisione",
           "title": "Il server invia viste come JSON e documenti come HTML",
@@ -2972,7 +3040,7 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
       },
       {
         "element": {
-          "header": "D4",
+          "header": "ADR-006/D4",
           "id": "ADR-006/D4",
           "role": "decisione",
           "title": "Testo, codifica e fine riga",
@@ -3008,7 +3076,7 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
       },
       {
         "element": {
-          "header": "D4",
+          "header": "ADR-008/D4",
           "id": "ADR-008/D4",
           "role": "decisione",
           "title": "Il client richiede di nuovo solo ciò che sta mostrando",
@@ -3026,7 +3094,7 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
       },
       {
         "element": {
-          "header": "D6",
+          "header": "ADR-012/D6",
           "id": "ADR-012/D6",
           "role": "decisione",
           "title": "Cosa resta fuori",
@@ -3087,7 +3155,7 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
       },
       {
         "element": {
-          "header": "D6",
+          "header": "ADR-002/D6",
           "id": "ADR-002/D6",
           "role": "decisione",
           "title": "Il client e il server comunicano con richieste HTTP e un canale di notifiche",
@@ -3123,7 +3191,7 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
       },
       {
         "element": {
-          "header": "D3",
+          "header": "ADR-002/D3",
           "id": "ADR-002/D3",
           "role": "decisione",
           "title": "Il server è raggiungibile solo dal client che ha avviato",
@@ -3141,6 +3209,19 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
       },
     ],
     "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
+    "related": {
+      "ADR-004": {
+        "formatType": {
+          "id": "adr",
+          "label": {
+            "en": "ADR",
+            "it": "ADR",
+          },
+        },
+        "header": "ADR-004",
+        "role": "registro",
+      },
+    },
     "role": "decisione",
     "title": "Il server legge e scrive i diagrammi",
     "unresolved": [],
@@ -4677,7 +4758,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
       {
         "element": {
-          "header": "D6",
+          "header": "ADR-004/D6",
           "id": "ADR-004/D6",
           "role": "decisione",
           "title": "Archyne viene dal fork del PO, dai pacchetti della sua release",
@@ -4743,7 +4824,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
       {
         "element": {
-          "header": "D1",
+          "header": "ADR-006/D1",
           "id": "ADR-006/D1",
           "role": "decisione",
           "title": "Il markdown si legge solo nel server, con markdown-it",
@@ -4783,7 +4864,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
       {
         "element": {
-          "header": "D3",
+          "header": "ADR-006/D3",
           "id": "ADR-006/D3",
           "role": "decisione",
           "title": "La lettura è per documento, la risoluzione è sull'intero progetto",
@@ -4801,7 +4882,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
       {
         "element": {
-          "header": "D5",
+          "header": "ADR-006/D5",
           "id": "ADR-006/D5",
           "role": "decisione",
           "title": "I documenti di spec/ e gli esempi della proposal sono i casi di prova",
@@ -4885,7 +4966,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
       {
         "element": {
-          "header": "D2",
+          "header": "ADR-006/D2",
           "id": "ADR-006/D2",
           "role": "decisione",
           "title": "Il server invia viste come JSON e documenti come HTML",
@@ -4903,7 +4984,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
       {
         "element": {
-          "header": "D4",
+          "header": "ADR-006/D4",
           "id": "ADR-006/D4",
           "role": "decisione",
           "title": "Testo, codifica e fine riga",
@@ -4925,7 +5006,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
       {
         "element": {
-          "header": "D3",
+          "header": "ADR-002/D3",
           "id": "ADR-002/D3",
           "role": "decisione",
           "title": "Il server è raggiungibile solo dal client che ha avviato",
@@ -4943,7 +5024,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
       {
         "element": {
-          "header": "D2",
+          "header": "ADR-002/D2",
           "id": "ADR-002/D2",
           "role": "decisione",
           "title": "La cartella del progetto si sceglie da riga di comando oppure dall'interfaccia",
@@ -5023,7 +5104,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
       {
         "element": {
-          "header": "D3",
+          "header": "ADR-003/D3",
           "id": "ADR-003/D3",
           "role": "decisione",
           "title": "La libreria resta dietro un confine",
@@ -5077,7 +5158,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
       {
         "element": {
-          "header": "D1",
+          "header": "ADR-007/D1",
           "id": "ADR-007/D1",
           "role": "decisione",
           "title": "Il layout automatico si calcola nel client, con ELK in un web worker",
@@ -5095,7 +5176,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
       {
         "element": {
-          "header": "D2",
+          "header": "ADR-003/D2",
           "id": "ADR-003/D2",
           "role": "decisione",
           "title": "Il router manhattan si usa solo dove serve",
@@ -5121,7 +5202,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
       {
         "element": {
-          "header": "D3",
+          "header": "ADR-005/D3",
           "id": "ADR-005/D3",
           "role": "decisione",
           "title": "Gli eventi di JointJS stanno fuori dal rilevamento dei cambiamenti di Angular",
@@ -5187,7 +5268,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
       {
         "element": {
-          "header": "D2",
+          "header": "ADR-001/D2",
           "id": "ADR-001/D2",
           "role": "decisione",
           "title": "Ogni annotazione occupa una riga e descrive un solo elemento di una vista",
@@ -5223,7 +5304,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
       {
         "element": {
-          "header": "D2",
+          "header": "ADR-007/D2",
           "id": "ADR-007/D2",
           "role": "decisione",
           "title": "Una vista resta automatica finché l'utente non la modifica, poi viene fissata per intero",
@@ -5241,7 +5322,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
       {
         "element": {
-          "header": "D3",
+          "header": "ADR-007/D3",
           "id": "ADR-007/D3",
           "role": "decisione",
           "title": "In una vista fissata gli elementi nuovi si posizionano senza spostare gli altri",
@@ -5259,7 +5340,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
       {
         "element": {
-          "header": "D4",
+          "header": "ADR-007/D4",
           "id": "ADR-007/D4",
           "role": "decisione",
           "title": "I collegamenti hanno sempre una forma, calcolata o salvata",
@@ -5349,7 +5430,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
       {
         "element": {
-          "header": "D3",
+          "header": "ADR-004/D3",
           "id": "ADR-004/D3",
           "role": "decisione",
           "title": "Il server legge e scrive i diagrammi",
@@ -5367,7 +5448,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
       {
         "element": {
-          "header": "D5",
+          "header": "ADR-004/D5",
           "id": "ADR-004/D5",
           "role": "decisione",
           "title": "La vista documento disegna i diagrammi con archyne-render",
@@ -5407,7 +5488,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
       {
         "element": {
-          "header": "D2",
+          "header": "ADR-009/D2",
           "id": "ADR-009/D2",
           "role": "decisione",
           "title": "Il pacchetto è autosufficiente: nessuna dipendenza da installare",
@@ -5425,7 +5506,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
       {
         "element": {
-          "header": "D3",
+          "header": "ADR-009/D3",
           "id": "ADR-009/D3",
           "role": "decisione",
           "title": "La pubblicazione avviene da GitHub Actions a ogni tag di versione",
@@ -5718,7 +5799,7 @@ cambiamento) si legge scorrendo.</li>
       },
       {
         "element": {
-          "header": "D1",
+          "header": "ADR-004/D1",
           "id": "ADR-004/D1",
           "role": "decisione",
           "title": "L'interfaccia è di VisualSpec; archyne è usato solo per modificare i diagrammi",
@@ -5812,7 +5893,7 @@ cambiamento) si legge scorrendo.</li>
       },
       {
         "element": {
-          "header": "D3",
+          "header": "ADR-012/D3",
           "id": "ADR-012/D3",
           "role": "decisione",
           "title": "Adattatori componibili, al massimo uno per categoria",
@@ -6116,6 +6197,52 @@ cambiamento) si legge scorrendo.</li>
     ],
     "path": "spec/requirements/REQ-04-viste-dei-documenti.md",
     "priority": "alta",
+    "related": {
+      "Req-4.1": {
+        "formatType": {
+          "id": "requisito",
+          "label": {
+            "en": "Requirement",
+            "it": "Requisito",
+          },
+        },
+        "header": "Req-4.1",
+        "role": "requisito",
+      },
+      "Req-4.2": {
+        "formatType": {
+          "id": "requisito",
+          "label": {
+            "en": "Requirement",
+            "it": "Requisito",
+          },
+        },
+        "header": "Req-4.2",
+        "role": "requisito",
+      },
+      "Req-4.3": {
+        "formatType": {
+          "id": "requisito",
+          "label": {
+            "en": "Requirement",
+            "it": "Requisito",
+          },
+        },
+        "header": "Req-4.3",
+        "role": "requisito",
+      },
+      "Req-4.4": {
+        "formatType": {
+          "id": "requisito",
+          "label": {
+            "en": "Requirement",
+            "it": "Requisito",
+          },
+        },
+        "header": "Req-4.4",
+        "role": "requisito",
+      },
+    },
     "role": "requisito",
     "status": "implementato",
     "title": "Ogni documento del progetto ha una vista dedicata, scelta da un elenco dei file",
@@ -6312,7 +6439,7 @@ vista grafica, e viceversa.</li>
       },
       {
         "element": {
-          "header": "D1",
+          "header": "ADR-004/D1",
           "id": "ADR-004/D1",
           "role": "decisione",
           "title": "L'interfaccia è di VisualSpec; archyne è usato solo per modificare i diagrammi",
@@ -6330,7 +6457,7 @@ vista grafica, e viceversa.</li>
       },
       {
         "element": {
-          "header": "D5",
+          "header": "ADR-004/D5",
           "id": "ADR-004/D5",
           "role": "decisione",
           "title": "La vista documento disegna i diagrammi con archyne-render",
@@ -6422,7 +6549,7 @@ vista grafica, e viceversa.</li>
       },
       {
         "element": {
-          "header": "D3",
+          "header": "ADR-013/D3",
           "id": "ADR-013/D3",
           "role": "decisione",
           "title": "File rivendicati per categoria",
@@ -6539,6 +6666,19 @@ vista grafica, e viceversa.</li>
     "parent": "Req-4",
     "path": "spec/requirements/REQ-04-viste-dei-documenti.md",
     "priority": "alta",
+    "related": {
+      "Req-4": {
+        "formatType": {
+          "id": "requisito",
+          "label": {
+            "en": "Requirement",
+            "it": "Requisito",
+          },
+        },
+        "header": "Req-4",
+        "role": "requisito",
+      },
+    },
     "role": "requisito",
     "status": "implementato",
     "title": "La vista documento mostra un file markdown con i suoi diagrammi",
@@ -7351,7 +7491,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "id",
-      "header": "D4",
+      "header": "ADR-001/D4",
       "id": "ADR-001/D4",
       "path": "spec/decisions/ADR-001-posizionamento-nodi-tramite-annotazioni.md",
       "role": "decisione",
@@ -7360,7 +7500,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "id",
-      "header": "D4",
+      "header": "ADR-002/D4",
       "id": "ADR-002/D4",
       "path": "spec/decisions/ADR-002-server-locale-e-browser.md",
       "role": "decisione",
@@ -7369,7 +7509,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "id",
-      "header": "D1",
+      "header": "ADR-004/D1",
       "id": "ADR-004/D1",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
       "role": "decisione",
@@ -7378,7 +7518,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "id",
-      "header": "D2",
+      "header": "ADR-004/D2",
       "id": "ADR-004/D2",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
       "role": "decisione",
@@ -7387,7 +7527,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "id",
-      "header": "D3",
+      "header": "ADR-004/D3",
       "id": "ADR-004/D3",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
       "role": "decisione",
@@ -7396,7 +7536,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "id",
-      "header": "D4",
+      "header": "ADR-004/D4",
       "id": "ADR-004/D4",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
       "role": "decisione",
@@ -7405,7 +7545,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "id",
-      "header": "D5",
+      "header": "ADR-004/D5",
       "id": "ADR-004/D5",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
       "role": "decisione",
@@ -7414,7 +7554,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "id",
-      "header": "D6",
+      "header": "ADR-004/D6",
       "id": "ADR-004/D6",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
       "role": "decisione",
@@ -7423,7 +7563,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "id",
-      "header": "D4",
+      "header": "ADR-006/D4",
       "id": "ADR-006/D4",
       "path": "spec/decisions/ADR-006-lettura-dei-documenti.md",
       "role": "decisione",
@@ -7432,7 +7572,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "id",
-      "header": "D4",
+      "header": "ADR-007/D4",
       "id": "ADR-007/D4",
       "path": "spec/decisions/ADR-007-layout-automatico.md",
       "role": "decisione",
@@ -7441,7 +7581,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "id",
-      "header": "D4",
+      "header": "ADR-008/D4",
       "id": "ADR-008/D4",
       "path": "spec/decisions/ADR-008-aggiornamento-automatico.md",
       "role": "decisione",
@@ -7450,7 +7590,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "id",
-      "header": "D4",
+      "header": "ADR-009/D4",
       "id": "ADR-009/D4",
       "path": "spec/decisions/ADR-009-distribuzione.md",
       "role": "decisione",
@@ -7459,7 +7599,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "id",
-      "header": "D4",
+      "header": "ADR-010/D4",
       "id": "ADR-010/D4",
       "path": "spec/decisions/ADR-010-struttura-del-repository.md",
       "role": "decisione",
@@ -7468,7 +7608,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "id",
-      "header": "D4",
+      "header": "ADR-011/D4",
       "id": "ADR-011/D4",
       "path": "spec/decisions/ADR-011-componenti-del-client.md",
       "role": "decisione",
@@ -7477,7 +7617,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "id",
-      "header": "D4",
+      "header": "ADR-012/D4",
       "id": "ADR-012/D4",
       "path": "spec/decisions/ADR-012-formati-di-documentazione.md",
       "role": "decisione",
@@ -7486,7 +7626,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "id",
-      "header": "D4",
+      "header": "ADR-013/D4",
       "id": "ADR-013/D4",
       "path": "spec/decisions/ADR-013-adattatore-architecture-centric.md",
       "role": "decisione",
@@ -7504,7 +7644,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "id",
-      "header": "D1",
+      "header": "ADR-014/D1",
       "id": "ADR-014/D1",
       "path": "spec/decisions/ADR-014-adattatore-openspec.md",
       "role": "decisione",
@@ -7513,7 +7653,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "id",
-      "header": "D2",
+      "header": "ADR-014/D2",
       "id": "ADR-014/D2",
       "path": "spec/decisions/ADR-014-adattatore-openspec.md",
       "role": "decisione",
@@ -7533,7 +7673,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "title",
-      "header": "D1",
+      "header": "ADR-004/D1",
       "id": "ADR-004/D1",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
       "role": "decisione",
@@ -7542,7 +7682,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "title",
-      "header": "D5",
+      "header": "ADR-004/D5",
       "id": "ADR-004/D5",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
       "role": "decisione",
@@ -7562,7 +7702,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     {
       "excerpt": "I diagrammi sono i file \`*.mermaid\` della cartella delle speci…",
       "field": "text",
-      "header": "D3",
+      "header": "ADR-004/D3",
       "id": "ADR-004/D3",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
       "role": "decisione",
@@ -7572,7 +7712,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     {
       "excerpt": "L'editor e \`archyne-render\` sono i pacchetti \`archyne\` e \`archyne-render…",
       "field": "text",
-      "header": "D6",
+      "header": "ADR-004/D6",
       "id": "ADR-004/D6",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
       "role": "decisione",
@@ -7602,7 +7742,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     {
       "excerpt": "…ML, disegna ogni diagramma al posto del suo segnaposto con \`archyne-render\` (ADR-004 D5) e gestisce i clic sui riferimen…",
       "field": "text",
-      "header": "D2",
+      "header": "ADR-006/D2",
       "id": "ADR-006/D2",
       "path": "spec/decisions/ADR-006-lettura-dei-documenti.md",
       "role": "decisione",
@@ -7671,7 +7811,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "title",
-      "header": "D1",
+      "header": "ADR-001/D1",
       "id": "ADR-001/D1",
       "path": "spec/decisions/ADR-001-posizionamento-nodi-tramite-annotazioni.md",
       "role": "decisione",
@@ -7689,7 +7829,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "title",
-      "header": "D1",
+      "header": "ADR-007/D1",
       "id": "ADR-007/D1",
       "path": "spec/decisions/ADR-007-layout-automatico.md",
       "role": "decisione",
@@ -7789,7 +7929,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     {
       "excerpt": "…sta, tutti facoltativi: - la direzione in cui la dispone il layout automatico (\`"direction"\`): \`"down"\` dall'alto in bas…",
       "field": "text",
-      "header": "D2",
+      "header": "ADR-001/D2",
       "id": "ADR-001/D2",
       "path": "spec/decisions/ADR-001-posizionamento-nodi-tramite-annotazioni.md",
       "role": "decisione",
@@ -7799,7 +7939,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     {
       "excerpt": "…rdine \`direction\`, \`zoom\`, \`origin\`. Così salvare lo stesso layout produce sempre lo stesso file. Le righe che l'applica…",
       "field": "text",
-      "header": "D3",
+      "header": "ADR-001/D3",
       "id": "ADR-001/D3",
       "path": "spec/decisions/ADR-001-posizionamento-nodi-tramite-annotazioni.md",
       "role": "decisione",
@@ -7819,7 +7959,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     {
       "excerpt": "…e i documenti, ne osserva le modifiche e scrive \`visualspec.layout\`; - il **client**, l'interfaccia web servita dal serv…",
       "field": "text",
-      "header": "D1",
+      "header": "ADR-002/D1",
       "id": "ADR-002/D1",
       "path": "spec/decisions/ADR-002-server-locale-e-browser.md",
       "role": "decisione",
@@ -7829,7 +7969,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     {
       "excerpt": "…gge solo i documenti del progetto e scrive solo \`visualspec.layout\`, i file di diagramma e il contenuto dei blocchi di d…",
       "field": "text",
-      "header": "D3",
+      "header": "ADR-002/D3",
       "id": "ADR-002/D3",
       "path": "spec/decisions/ADR-002-server-locale-e-browser.md",
       "role": "decisione",
@@ -7839,7 +7979,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     {
       "excerpt": "…al server i dati del progetto e gli invia le modifiche del layout con richieste HTTP. Il server avvisa il client dei ca…",
       "field": "text",
-      "header": "D6",
+      "header": "ADR-002/D6",
       "id": "ADR-002/D6",
       "path": "spec/decisions/ADR-002-server-locale-e-browser.md",
       "role": "decisione",
@@ -7950,7 +8090,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     {
       "excerpt": "…ntiene la navigazione tra le viste, cioè l'elenco dei file (Requisito 4). L'area centrale mostra archyne, con il suo can…",
       "field": "text",
-      "header": "D1",
+      "header": "ADR-004/D1",
       "id": "ADR-004/D1",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
       "role": "decisione",
@@ -7960,7 +8100,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     {
       "excerpt": "Nella vista documento (Requisito 4.3) i blocchi di diagramma si disegnano con \`arch…",
       "field": "text",
-      "header": "D5",
+      "header": "ADR-004/D5",
       "id": "ADR-004/D5",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
       "role": "decisione",
@@ -8000,7 +8140,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     {
       "excerpt": "…la delle specifiche è un documento markdown come gli altri (Requisito 4.3). La cartella delle specifiche resta quella di…",
       "field": "text",
-      "header": "D3",
+      "header": "ADR-013/D3",
       "id": "ADR-013/D3",
       "path": "spec/decisions/ADR-013-adattatore-architecture-centric.md",
       "role": "decisione",
@@ -8030,7 +8170,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     },
     {
       "field": "title",
-      "header": "D3",
+      "header": "ADR-008/D3",
       "id": "ADR-008/D3",
       "path": "spec/decisions/ADR-008-aggiornamento-automatico.md",
       "role": "decisione",
@@ -8050,7 +8190,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     {
       "excerpt": "…ti dei documenti con un canale di notifiche. Il canale è un WebSocket (ADR-008 D3).",
       "field": "text",
-      "header": "D6",
+      "header": "ADR-002/D6",
       "id": "ADR-002/D6",
       "path": "spec/decisions/ADR-002-server-locale-e-browser.md",
       "role": "decisione",
@@ -8070,7 +8210,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
     {
       "excerpt": "…/protocol, privato: tipi delle risposte HTTP e dei messaggi WebSocket │ ├── core/ # @visualspec/core, privato: lettura,…",
       "field": "text",
-      "header": "D1",
+      "header": "ADR-010/D1",
       "id": "ADR-010/D1",
       "path": "spec/decisions/ADR-010-struttura-del-repository.md",
       "role": "decisione",

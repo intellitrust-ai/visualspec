@@ -11,6 +11,7 @@ import {
 } from '../../src';
 import { openspec } from '../../src/formats/openspec';
 import { normalizeName } from '../../src/formats/openspec/ids';
+import { FORMAT_TYPES } from '../../src/formats/openspec/read';
 import { projectFiles } from '../helpers';
 
 // L'adattatore OpenSpec (ADR-014; PLAN-2, tappa 3) sul progetto di esempio in `formats/openspec/`: le specifiche
@@ -179,12 +180,16 @@ describe('il formato OpenSpec', () => {
     expect(p.unresolved).toEqual([
       {
         from: 'change:fix-typo',
-        target: 'cap:billing#refunds',
+        // Il nome scritto, non l'identificatore sintetico, che non si mostra (ADR-015 D4).
+        target: 'Refunds',
         path: 'openspec/changes/fix-typo/specs/billing/spec.md',
         line: 3,
       },
     ]);
     // Una change senza proposta esiste lo stesso, dal suo primo documento.
+    expect(p.warnings.map((w) => [w.kind, w.params])).toEqual([
+      ['riferimento-non-risolto', { target: 'Refunds' }],
+    ]);
     expect(p.elements.get('change:fix-typo')).toMatchObject({
       header: 'fix-typo',
       status: 'proposto',
@@ -399,18 +404,247 @@ describe('il formato OpenSpec', () => {
       'change:add-2fa',
       textOf('openspec/changes/add-2fa/proposal.md'),
     )!;
-    expect([d.header, d.title, d.progress, d.children]).toEqual([
+    expect([d.header, d.title, d.progress, d.decisions]).toEqual([
       'add-2fa',
       'Add two-factor authentication',
       { done: 2, total: 4 },
       ['change:add-2fa/D1', 'change:add-2fa/D2'],
     ]);
+    // Gli elementi nominati si mostrano con la loro intestazione.
+    expect(d.related!['change:add-2fa/D2']!.header).toBe('Store recovery codes hashed');
     const r = elementDetail(project, 'cap:auth/user-auth#user-login', textOf(USER_AUTH))!;
+    expect([r.parent, r.related![r.parent!]]).toEqual([
+      'cap:auth/user-auth',
+      { header: 'auth/user-auth', role: 'gruppo', formatType: FORMAT_TYPES.capability },
+    ]);
     expect(r.html).toContain('Wrong password');
     expect(r.incoming.map((x) => `${x.element.header} ${x.type}`)).toEqual([
       'billing citazione',
       'add-2fa citazione',
       'add-2fa modifica',
     ]);
+  });
+
+  it('non prende per titoli quelli dei modelli di OpenSpec (ADR-014 D2)', () => {
+    // `# Proposal` non è un titolo; `# Proposal: <titolo>` lo è, senza il prefisso.
+    expect(el('change:add-billing').title).toBe('');
+    expect(el('change:drop-legacy-tokens').title).toBe('Drop legacy API tokens');
+    const titles = Object.fromEntries(project.content.documents.map((d) => [d.path, d.title]));
+    expect(titles['openspec/changes/add-2fa/tasks.md']).toBeUndefined();
+    expect(titles['openspec/changes/add-2fa/specs/notifications/spec.md']).toBeUndefined();
+    expect(titles[USER_AUTH]).toBe('User Authentication Specification');
+  });
+
+  it('dà a una capability nuova lo scopo scritto nella delta (Req. 22.1)', () => {
+    const delta = 'openspec/changes/add-2fa/specs/notifications/spec.md';
+    expect(el('cap:notifications')).toMatchObject({
+      text: 'Messages sent to users about their account.',
+      path: delta,
+      line: 3,
+    });
+    const d = elementDetail(project, 'cap:notifications', textOf(delta))!;
+    expect(d.html).toContain('Messages sent to users');
+    expect(d.html).not.toContain('Login alert');
+  });
+
+  it('legge le decisioni di design nelle forme del kit, con il numero dell’autore (ADR-014 D2)', () => {
+    // `### D1 — Titolo`: intestazione `D1`, titolo senza il prefisso.
+    expect([el('change:add-billing/D1').header, el('change:add-billing/D1').title]).toEqual([
+      'D1',
+      'Invoices are PDF files',
+    ]);
+    const design = (text: string) => {
+      const path = 'openspec/changes/add-2fa/design.md';
+      const p = resolveProject(
+        readProject([...files.filter((f) => f.path !== path), { path, text }], openspec),
+      );
+      return {
+        decisions: [...p.elements.values()]
+          .filter((e) => e.parent === 'change:add-2fa')
+          .map((e) => `${e.id.slice(e.id.lastIndexOf('/') + 1)} ${e.header}|${e.title}`),
+        warnings: p.warnings.map((w) => [w.kind, w.params, w.line]),
+      };
+    };
+    // Basta un titolo senza `Dn` perché i titoli si numerino nell'ordine del documento.
+    expect(
+      design('## Decisions\n\n### D3 - Third\nx\n\n### Unnumbered\ny\n#### Detail\nz\n').decisions,
+    ).toEqual(['D1 D3 - Third|', 'D2 Unnumbered|']);
+    // Due decisioni con lo stesso numero: vale la prima (Req. 22.6).
+    expect(design('## Decisions\n\n### D1 - One\nx\n\n### D1 - Again\ny\n')).toEqual({
+      decisions: ['D1 D1|One'],
+      warnings: [['decisione-duplicata', { id: 'D1' }, 6]],
+    });
+    // Un elenco che non riprende la numerazione non contiene decisioni (Req. 22.6).
+    expect(
+      design('## Decisions\n\n1. First.\n2. Second.\n\n```\ncode\n```\n\n1. Again.\n'),
+    ).toEqual({
+      decisions: ['D1 First.|', 'D2 Second.|'],
+      warnings: [['elenco-non-continuo', { after: 2 }, 10]],
+    });
+  });
+
+  it('indica sul nodo di una change quante decisioni ha', () => {
+    const changes = projectView(project, 'changes')!;
+    const decisions = Object.fromEntries(
+      changes.nodes.filter((n) => n.role === 'cambiamento').map((n) => [n.id, n.decisions]),
+    );
+    expect(decisions).toEqual({
+      'change:add-2fa': 2,
+      'change:drop-legacy-tokens': 2,
+      'change:add-billing': 2,
+      'change:rename-session': undefined,
+    });
+  });
+
+  it('nomina le relazioni delle delta nelle due lingue (ADR-014 D5)', () => {
+    const change = projectView(project, 'change:add-2fa')!;
+    expect(change.links.find((l) => l.type === 'aggiunge')!.names).toEqual({
+      it: 'Aggiunge',
+      en: 'Adds',
+    });
+    expect(fileList(project).relationTypes.map((r) => r.names?.en)).toEqual([
+      'Modifies',
+      'Adds',
+      'Removes',
+      'Renames',
+    ]);
+    const d = elementDetail(project, 'cap:auth/user-auth#user-login', textOf(USER_AUTH))!;
+    expect(d.incoming.find((r) => r.type === 'modifica')!.names).toEqual({
+      it: 'Modifica',
+      en: 'Modifies',
+    });
+  });
+
+  it('mostra nel dettaglio il testo proposto da un MODIFIED accanto a quello corrente (Req. 22.2)', () => {
+    const delta = 'openspec/changes/add-2fa/specs/auth/user-auth/spec.md';
+    const d = elementDetail(project, 'cap:auth/user-auth#user-login', textOf(USER_AUTH), textOf)!;
+    expect(d.html).not.toContain('one-time code');
+    expect(d.proposed).toHaveLength(1);
+    const [proposed] = d.proposed!;
+    expect([proposed!.change, proposed!.path, proposed!.line]).toEqual([
+      {
+        id: 'change:add-2fa',
+        header: 'add-2fa',
+        title: 'Add two-factor authentication',
+        view: 'change:add-2fa',
+      },
+      delta,
+      12,
+    ]);
+    expect(proposed!.html).toContain('followed by a one-time code');
+    expect(proposed!.html).toContain('the one-time code is asked');
+    expect(proposed!.html).not.toContain('User login');
+    // Senza il testo del file della delta il dettaglio non ha il testo proposto; un requisito non modificato non ne ha.
+    expect(
+      elementDetail(project, 'cap:auth/user-auth#user-login', textOf(USER_AUTH))!.proposed,
+    ).toBeUndefined();
+    expect(
+      elementDetail(project, 'cap:auth/user-auth#session-expiry', textOf(USER_AUTH), textOf)!
+        .proposed,
+    ).toBeUndefined();
+  });
+
+  it('ricalcola il testo proposto a ogni legame dei documenti', () => {
+    // `link` aggiorna gli elementi letti: legati di nuovo senza il `MODIFIED`, non devono tenere il testo proposto.
+    const delta = 'openspec/changes/add-2fa/specs/auth/user-auth/spec.md';
+    const content = readProject(files, openspec);
+    const docs = content.documents.map((d) => {
+      const deltas = (d as { deltas?: { operation: string }[] }).deltas;
+      return d.path === delta
+        ? { ...d, deltas: deltas!.filter((x) => x.operation !== 'MODIFIED') }
+        : d;
+    });
+    const login = content.elements.get('cap:auth/user-auth#user-login')!;
+    expect(login.proposals).toHaveLength(1);
+    openspec.link(docs, new Set(['specifiche']));
+    expect(login.proposals).toBeUndefined();
+  });
+
+  it('segnala le anomalie del formato con il file e la riga (Req. 22.6)', () => {
+    const extra = [
+      ...files,
+      {
+        path: 'openspec/specs/billing/spec.md',
+        text: [
+          '# Billing',
+          '',
+          '### Requirement: Refunds',
+          'First.',
+          '',
+          '### Scenario: Partial refund',
+          '',
+          '### Requirement: refunds',
+          'Second.',
+          '',
+        ].join('\n'),
+      },
+      {
+        path: 'openspec/changes/archive/2026-01-01-add-2fa/proposal.md',
+        text: '# Change: An old one\n',
+      },
+      {
+        path: 'openspec/changes/fix-billing/specs/billing/spec.md',
+        text: [
+          '# Spec Delta',
+          '',
+          '### Requirement: Credit notes',
+          'Not in an operation.',
+          '',
+          '## RENAMED Requirements',
+          '- FROM: `### Requirement: Refunds`',
+          '- FROM: `### Requirement: Invoices`',
+          '- TO: `### Requirement: Invoice generation`',
+          '- TO: `### Requirement: Orphan`',
+          '',
+          '## ADDED Requirements',
+          '',
+          '### Requirement: Refunds',
+          'Already in the spec.',
+          '',
+          '##### Scenario: Deep',
+          '',
+        ].join('\n'),
+      },
+    ].filter((f, i, all) => all.findLastIndex((g) => g.path === f.path) === i);
+    const p = resolveProject(readProject(extra, openspec));
+    const fix = 'openspec/changes/fix-billing/specs/billing/spec.md';
+    expect(p.warnings.map((w) => [w.kind, w.params, w.path, w.line, w.element ?? null])).toEqual([
+      ['requisito-fuori-da-operazione', { name: 'Credit notes' }, fix, 3, null],
+      ['rinomina-incompleta', { missing: 'to', name: 'Refunds' }, fix, 7, null],
+      ['rinomina-incompleta', { missing: 'from', name: 'Orphan' }, fix, 10, null],
+      ['scenario-livello-errato', { name: 'Deep', level: 5 }, fix, 17, null],
+      [
+        'scenario-livello-errato',
+        { name: 'Partial refund', level: 3 },
+        'openspec/specs/billing/spec.md',
+        6,
+        null,
+      ],
+      [
+        'requisito-duplicato',
+        { id: 'refunds' },
+        'openspec/specs/billing/spec.md',
+        8,
+        'cap:billing#refunds',
+      ],
+      [
+        'cambiamento-duplicato',
+        { name: 'add-2fa', first: { path: 'openspec/changes/add-2fa/design.md', line: 1 } },
+        'openspec/changes/archive/2026-01-01-add-2fa/proposal.md',
+        1,
+        'change:add-2fa',
+      ],
+      [
+        'requisito-duplicato',
+        { id: 'Refunds', first: { path: 'openspec/specs/billing/spec.md', line: 3 } },
+        fix,
+        14,
+        'cap:billing#refunds',
+      ],
+      // Una rinomina di un requisito che non esiste è un riferimento non risolto, con il nome scritto.
+      ['riferimento-non-risolto', { target: 'Invoices' }, fix, 8, 'change:fix-billing'],
+    ]);
+    // Il requisito fuori dalle operazioni non è un elemento.
+    expect(p.elements.has('cap:billing#credit-notes')).toBe(false);
   });
 });

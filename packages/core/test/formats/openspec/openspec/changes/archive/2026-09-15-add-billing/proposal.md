@@ -1,4 +1,4 @@
-# Change: Add billing
+# Proposal
 
 ## Why
 Paying users need invoices.

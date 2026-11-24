@@ -368,10 +368,7 @@ export class GraphView {
     if (!this.saving) this.saveState.set('idle');
     try {
       // La direzione predefinita non si scrive nel file (ADR-001 D2).
-      await this.store.reset(
-        view.id,
-        direction === defaultDirection(view.id) ? undefined : direction,
-      );
+      await this.store.reset(view.id, direction === defaultDirection(view) ? undefined : direction);
       this.saveError.set(null);
     } catch (e) {
       // La vista resta com'era sul server: fissata, o automatica nella direzione di prima; il modo non è cambiato.

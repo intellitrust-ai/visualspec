@@ -198,7 +198,8 @@ export async function handleApi(
     }
     case '/api/element': {
       const e = resolved.elements.get(q.get('id') ?? '');
-      const detail = e && elementDetail(resolved, e.id, project.text(e.path) ?? '');
+      const detail =
+        e && elementDetail(resolved, e.id, project.text(e.path) ?? '', (p) => project.text(p));
       return detail ? sendJson(res, 200, detail) : fail(res, 404, 'Elemento non trovato');
     }
     case '/api/search': {

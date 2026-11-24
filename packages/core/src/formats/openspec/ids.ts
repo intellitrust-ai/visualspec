@@ -15,3 +15,9 @@ export const requirementId = (capability: string, name: string) =>
   `cap:${capability}#${normalizeName(name)}`;
 export const changeId = (name: string) => `change:${name}`;
 export const decisionId = (change: string, n: number) => `change:${change}/D${n}`;
+
+/**
+ * Un identificatore sintetico come si mostra, senza il prefisso (`auth/user-auth#user-login`): per la destinazione di
+ * un riferimento non risolto, che non ha un'intestazione (ADR-015 D4).
+ */
+export const shownId = (id: string) => id.replace(/^(?:cap|change):/, '');

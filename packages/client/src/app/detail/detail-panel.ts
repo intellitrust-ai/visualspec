@@ -47,8 +47,8 @@ export interface DetailTarget {
     </div>
     @if (detail(); as d) {
       <h2>
-        <span class="id">{{ d.id }}</span>
-        {{ d.title || d.summary }}
+        <span class="id">{{ shown(d) }}</span>
+        {{ d.title || (d.summary === d.header ? '' : d.summary) }}
       </h2>
       <div class="tags">
         @if (d.status; as s) {
@@ -78,22 +78,22 @@ export interface DetailTarget {
       @if (d.parent || d.adr || d.children?.length || d.decisions?.length) {
         <dl class="links">
           @if (d.parent; as p) {
-            <dt>{{ t().detail.parent }}</dt>
+            <dt>{{ containerLabel(d, p, t().detail.parent) }}</dt>
             <dd>
-              <button class="ref" (click)="go.emit({ id: p })">{{ p }}</button>
+              <button class="ref" (click)="go.emit({ id: p })">{{ header(d, p) }}</button>
             </dd>
           }
           @if (d.adr; as a) {
-            <dt>{{ t().detail.adr }}</dt>
+            <dt>{{ containerLabel(d, a, t().detail.adr) }}</dt>
             <dd>
-              <button class="ref" (click)="go.emit({ id: a })">{{ a }}</button>
+              <button class="ref" (click)="go.emit({ id: a })">{{ header(d, a) }}</button>
             </dd>
           }
           @if (d.children?.length) {
             <dt>{{ t().detail.children }}</dt>
             <dd>
               @for (c of d.children; track c) {
-                <button class="ref" (click)="go.emit({ id: c })">{{ c }}</button>
+                <button class="ref" (click)="go.emit({ id: c })">{{ header(d, c) }}</button>
               }
             </dd>
           }
@@ -101,7 +101,7 @@ export interface DetailTarget {
             <dt>{{ t().detail.decisions }}</dt>
             <dd>
               @for (c of d.decisions; track c) {
-                <button class="ref" (click)="go.emit({ id: c })">{{ short(c) }}</button>
+                <button class="ref" (click)="go.emit({ id: c })">{{ header(d, c) }}</button>
               }
             </dd>
           }
@@ -131,6 +131,25 @@ export interface DetailTarget {
         ></div>
       }
 
+      @for (p of d.proposed ?? []; track $index) {
+        <h3 data-testid="proposed">
+          {{ t().detail.proposed }}
+          <button
+            class="ref"
+            [title]="p.path + ':' + p.line"
+            (click)="go.emit({ id: p.change.id, view: p.change.view })"
+          >
+            {{ p.change.header }}
+          </button>
+        </h3>
+        <div
+          class="vs-document compact proposed"
+          [appRichHtml]="p.html"
+          (ref)="go.emit({ id: $event })"
+          (file)="file.emit($event)"
+        ></div>
+      }
+
       @for (group of groups(); track group.key) {
         <h3>{{ group.title }}</h3>
         @if (group.relations.length) {
@@ -143,7 +162,7 @@ export interface DetailTarget {
                   [title]="sources(r)"
                   (click)="go.emit({ id: r.element.id, view: r.element.view })"
                 >
-                  {{ r.element.id }}
+                  {{ r.element.header }}
                 </button>
                 <span class="title">{{ r.element.title }}</span>
                 @if (r.subtree) {
@@ -247,6 +266,10 @@ export interface DetailTarget {
       min-width: 0;
       overflow-wrap: anywhere;
     }
+    .proposed {
+      border-left: 3px solid var(--border);
+      padding-left: 0.6rem;
+    }
     .ref {
       color: var(--vs-link);
       font-weight: 600;
@@ -334,8 +357,25 @@ export class DetailPanel {
       .join('\n');
   }
 
-  protected short(id: string): string {
-    return id.slice(id.lastIndexOf('/') + 1);
+  /** L'elemento del dettaglio: l'intestazione, preceduta da quella del contenitore per una decisione (`ADR-004/D2`). */
+  protected shown(d: ElementDetail): string {
+    return d.adr ? `${this.header(d, d.adr)}/${d.header}` : d.header;
+  }
+
+  /** Come si mostra un elemento nominato nel dettaglio: la sua intestazione (Requisito 3.1). */
+  protected header(d: ElementDetail, id: string): string {
+    return d.related?.[id]?.header ?? id;
+  }
+
+  /**
+   * Il nome del contenitore: `fallback` (requisito padre, ADR) se è un requisito o un registro, altrimenti il tipo del
+   * formato del contenitore (la capability di un requisito, la change di una decisione di design).
+   */
+  protected containerLabel(d: ElementDetail, id: string, fallback: string): string {
+    const r = d.related?.[id];
+    return !r || r.role === 'requisito' || r.role === 'registro'
+      ? fallback
+      : r.formatType.label[this.lang()];
   }
 
   protected color(s: Status): string {

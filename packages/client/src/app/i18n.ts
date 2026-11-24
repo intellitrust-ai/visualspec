@@ -22,14 +22,16 @@ export const LANGS: readonly Lang[] = ['it', 'en'];
 
 /** I testi delle etichette dei nodi e dei collegamenti, usati da `notation.ts`. */
 export interface NotationText {
+  /** La lingua dei testi: sceglie il nome di una relazione che il formato dà nelle due lingue. */
+  lang: Lang;
   status: Record<Status, string>;
   /** Il contrassegno della priorità di un requisito, es. "priorità alta". */
   priority(p: Priority): string;
   decisions(n: number): string;
   children(n: number): string;
   /**
-   * Il nome di ogni ruolo di relazione (ADR-012 D2), per le relazioni con un nome noto; per le altre si usa il nome
-   * scritto (`relationLabel` in `notation.ts`).
+   * Il nome di ogni ruolo di relazione (ADR-012 D2), per le relazioni con un nome noto; per le altre si usa il nome che
+   * dà il formato nelle due lingue, o il nome scritto (`relationLabel` in `notation.ts`).
    */
   relation: Record<RelationRole, string>;
   /**
@@ -108,6 +110,8 @@ export interface Messages {
     /** Una relazione nata da un riferimento `Req-N.*` (format.md, sezione 6.3). */
     subtree(id: string): string;
     unresolved: string;
+    /** Il testo che un cambiamento propone per l'elemento (Requisito 22.2), seguito dal cambiamento. */
+    proposed: string;
     warnings: string;
   };
   search: {
@@ -283,11 +287,12 @@ const IT: Messages = {
     none: 'Nessuna',
     subtree: (id) => `da ${id}.*`,
     unresolved: 'Riferimenti non risolti',
+    proposed: 'Testo proposto da',
     warnings: 'Avvisi',
   },
   search: {
     label: 'Cerca negli elementi',
-    placeholder: 'Cerca requisiti, ADR, piani…',
+    placeholder: 'Cerca per nome, identificatore o testo…',
     none: 'Nessun risultato',
     results: (n) => (n === 1 ? '1 risultato' : `${n} risultati`),
     inFile: 'Contiene risultati della ricerca',
@@ -357,6 +362,15 @@ const IT: Messages = {
         p.format
           ? `I documenti sono riconosciuti da ${p.candidates.join(', ')}, ma resta in uso ${p.format}${p.saved ? ', salvato nelle impostazioni' : ''}: scegli per cambiare`
           : `I documenti sono riconosciuti da più formati (${p.candidates.join(', ')}): scegli quale usare`,
+      'cambiamento-duplicato': (p) => `La change ${p.name} c'è già in ${p.first.path}: vale quella`,
+      'rinomina-incompleta': (p) =>
+        p.missing === 'to'
+          ? `La rinomina di "${p.name}" non ha il TO con il nome nuovo: è ignorata`
+          : `La rinomina verso "${p.name}" non ha il FROM con il nome di prima: è ignorata`,
+      'requisito-fuori-da-operazione': (p) =>
+        `Il requisito "${p.name}" non è in una sezione ADDED, MODIFIED, REMOVED o RENAMED: è ignorato`,
+      'scenario-livello-errato': (p) =>
+        `Lo scenario "${p.name}" ha un titolo di livello ${p.level}: OpenSpec riconosce solo #### Scenario:`,
     },
     reasons: {
       EACCES: 'permesso negato',
@@ -464,6 +478,7 @@ const IT: Messages = {
     openFailed: 'Impossibile aprire la cartella',
   },
   notation: {
+    lang: 'it',
     status: {
       proposto: 'proposto',
       accettato: 'accettato',
@@ -564,11 +579,12 @@ const EN: Messages = {
     none: 'None',
     subtree: (id) => `from ${id}.*`,
     unresolved: 'Unresolved references',
+    proposed: 'Text proposed by',
     warnings: 'Warnings',
   },
   search: {
     label: 'Search the elements',
-    placeholder: 'Search requirements, ADRs, plans…',
+    placeholder: 'Search by name, ID or text…',
     none: 'No results',
     results: (n) => (n === 1 ? '1 result' : `${n} results`),
     inFile: 'Contains search results',
@@ -637,6 +653,16 @@ const EN: Messages = {
         p.format
           ? `The documents are recognised by ${p.candidates.join(', ')}, but ${p.format} stays in use${p.saved ? ', as saved in the settings' : ''}: choose to change`
           : `The documents are recognised by more than one format (${p.candidates.join(', ')}): choose which one to use`,
+      'cambiamento-duplicato': (p) =>
+        `The change ${p.name} already exists in ${p.first.path}: that one applies`,
+      'rinomina-incompleta': (p) =>
+        p.missing === 'to'
+          ? `The rename of "${p.name}" has no TO with the new name: it is ignored`
+          : `The rename to "${p.name}" has no FROM with the previous name: it is ignored`,
+      'requisito-fuori-da-operazione': (p) =>
+        `The requirement "${p.name}" is not in an ADDED, MODIFIED, REMOVED or RENAMED section: it is ignored`,
+      'scenario-livello-errato': (p) =>
+        `The scenario "${p.name}" has a level-${p.level} heading: OpenSpec only recognises #### Scenario:`,
     },
     reasons: {
       EACCES: 'permission denied',
@@ -743,6 +769,7 @@ const EN: Messages = {
     openFailed: 'Unable to open the folder',
   },
   notation: {
+    lang: 'en',
     status: {
       proposto: 'proposed',
       accettato: 'accepted',

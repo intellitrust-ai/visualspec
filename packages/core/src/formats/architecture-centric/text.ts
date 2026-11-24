@@ -1,30 +1,14 @@
-import { titleAfterNumber } from '../../kit/text';
+import { numberedTitle } from '../../kit/text';
 import type { Priority, Status } from '../../model/types';
 import type { SectionType } from './types';
 
 const REQ_TITLE = /^(?:requisito|requirement)\s+(\d+(?:\.\d+)*)(?![\d.]*\d)(.*)$/iu;
 const ADR_TITLE = /^ADR[-\s](\d+)(?!\d)(.*)$/iu;
 const PLAN_TITLE = /^PLAN[-\s](\d+)(?!\d)(.*)$/iu;
-const DECISION_TITLE = /^D(\d+)(?!\d)(.*)$/iu;
 
-export interface NumberedTitle {
-  number: string;
-  title: string;
-}
-
-function numbered(re: RegExp, text: string): NumberedTitle | undefined {
-  const m = re.exec(text.trim());
-  if (!m) return undefined;
-  const rest = m[2] ?? '';
-  // Dopo il numero ci vuole un separatore, uno spazio o niente: `D1x` non è un titolo di decisione.
-  if (rest && !/^[\s\p{P}\p{S}]/u.test(rest)) return undefined;
-  return { number: m[1]!, title: titleAfterNumber(rest) };
-}
-
-export const requirementTitle = (t: string) => numbered(REQ_TITLE, t);
-export const adrTitle = (t: string) => numbered(ADR_TITLE, t);
-export const planTitle = (t: string) => numbered(PLAN_TITLE, t);
-export const decisionTitle = (t: string) => numbered(DECISION_TITLE, t);
+export const requirementTitle = (t: string) => numberedTitle(REQ_TITLE, t);
+export const adrTitle = (t: string) => numberedTitle(ADR_TITLE, t);
+export const planTitle = (t: string) => numberedTitle(PLAN_TITLE, t);
 
 /** Tipo di una sezione di ADR dal suo titolo (format.md, sezione 4.3). */
 export function sectionType(title: string): SectionType {

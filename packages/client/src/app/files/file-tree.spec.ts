@@ -144,6 +144,43 @@ describe("l'elenco dei file (Requisito 4)", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
+  it('tra i file di una vista sceglie quello del suo elemento: la proposta di una change, non una delta', () => {
+    const change = {
+      id: 'change:x',
+      header: 'x',
+      title: 'X',
+      view: 'change:x',
+      line: 1,
+    };
+    const t = fileTree({
+      views: [],
+      collections: {},
+      roots: [''],
+      warnings: [],
+      relationTypes: [],
+      layoutOrphans: 0,
+      files: [
+        {
+          path: 'openspec/changes/x/specs/auth/spec.md',
+          kind: 'document',
+          view: 'change:x',
+          warnings: [],
+        },
+        {
+          path: 'openspec/changes/x/proposal.md',
+          kind: 'document',
+          element: change,
+          view: 'change:x',
+          warnings: [],
+        },
+      ],
+    });
+    expect(nodeForPlace(t, { mode: 'graph', view: 'change:x' })!.key).toBe(
+      'file:openspec/changes/x/proposal.md',
+    );
+    expect(documentOf(t, 'change:x')).toBe('openspec/changes/x/proposal.md');
+  });
+
   it("la vista d'insieme in cima contiene tutto", () => {
     expect(tree[0]!.data!.place).toEqual({ mode: 'graph', view: 'all', overview: ALL_OVERVIEW });
   });

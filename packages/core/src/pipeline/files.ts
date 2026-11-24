@@ -84,7 +84,12 @@ function relationTypes(project: ResolvedProject): FilesResponse['relationTypes']
   const types = new Map<string, FilesResponse['relationTypes'][number]>();
   for (const r of project.relations) {
     if (r.type !== CITATION_KIND.type)
-      types.set(r.type, { type: r.type, label: r.label, role: r.role });
+      types.set(r.type, {
+        type: r.type,
+        label: r.label,
+        ...(r.names ? { names: r.names } : {}),
+        role: r.role,
+      });
   }
   return [...types.values()].sort(
     (a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label, 'it'),

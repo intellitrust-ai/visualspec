@@ -64,7 +64,7 @@ import { Search } from './search';
                 (keydown.arrowdown)="move($event, i + 1)"
                 (keydown.arrowup)="move($event, i - 1)"
               >
-                <span class="font-semibold">{{ r.id }}</span>
+                <span class="font-semibold">{{ r.header }}</span>
                 <span class="truncate">{{ r.title }}</span>
                 @if (r.excerpt) {
                   <span class="excerpt">{{ r.excerpt }}</span>

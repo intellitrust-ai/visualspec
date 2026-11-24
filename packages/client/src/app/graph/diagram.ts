@@ -108,6 +108,11 @@ export interface ShowOptions {
 const MIN_SCALE = 0.05;
 /** Sotto questa scala il testo dei nodi non si legge più: una vista aperta su un elemento si centra su di esso. */
 const READABLE_SCALE = 0.5;
+/**
+ * Sotto questa scala una vista intera non serve neanche come panoramica, perché i nodi si vedono appena: senza un
+ * elemento da mostrare si adatta a un suo lato (Requisito 4).
+ */
+const OVERVIEW_SCALE = 0.25;
 const MAX_SCALE = 3;
 const ARROW = 'M 9 -4.5 0 0 9 4.5 z';
 /** Attesa dopo l'ultima modifica prima di inviarla: le modifiche ravvicinate vanno insieme (ADR-001 D3). */
@@ -504,7 +509,9 @@ export class Diagram {
   /**
    * Una vista appena aperta, dall'elenco dei file o da un nodo esterno, si mostra come l'utente l'ha lasciata
    * (Requisito 5); se l'elemento selezionato resta fuori, la vista scorre quanto basta a mostrarlo. Se l'utente non
-   * l'ha mai spostata si mostra intera, e si centra sull'elemento solo se intera non si leggerebbe (Requisito 4).
+   * l'ha mai spostata si mostra intera, e si centra sull'elemento solo se intera non si leggerebbe (Requisito 4);
+   * senza un elemento, una vista così grande che intera i nodi si vedrebbero appena si adatta alla larghezza o
+   * all'altezza, se così si legge, dall'angolo in alto a sinistra.
    */
   private present(focus: string | null): void {
     if (this.savedFrame) {
@@ -512,9 +519,27 @@ export class Diagram {
       if (focus) this.reveal(focus);
     } else {
       this.fitContent();
-      if (focus && this.paper.scale().sx < READABLE_SCALE) this.center(focus, 1);
+      const s = this.paper.scale().sx;
+      if (focus && s < READABLE_SCALE) this.center(focus, 1);
+      else if (!focus && s < OVERVIEW_SCALE) this.fitSide();
     }
     this.framing = focus;
+  }
+
+  /**
+   * Adatta la vista al suo lato che la lascia più grande, la larghezza o l'altezza, se così si legge, e la mostra
+   * dall'angolo in alto a sinistra; altrimenti la lascia intera.
+   */
+  private fitSide(): void {
+    const box = this.graph.getBBox();
+    if (!box) return;
+    const pad = { top: 56, right: 30, bottom: 30, left: 30 };
+    const width = (this.host.clientWidth - pad.left - pad.right) / box.width;
+    const height = (this.host.clientHeight - pad.top - pad.bottom) / box.height;
+    const s = clamp(Math.min(1, Math.max(width, height)));
+    if (s < READABLE_SCALE) return;
+    this.paper.scale(s, s);
+    this.paper.translate(pad.left - box.x * s, pad.top - box.y * s);
   }
 
   /** L'inquadratura attuale: lo zoom e il punto del diagramma nell'angolo in alto a sinistra della tela. */

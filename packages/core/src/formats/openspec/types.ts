@@ -42,8 +42,21 @@ export interface Delta {
   target: string;
   /** Per una rinomina, il requisito con il nome di prima. */
   from?: string;
+  /** Il nome del requisito toccato, come è scritto: quello di prima per una rinomina. */
+  name: string;
   /** Riga (da 1) del requisito o della rinomina. */
   line: number;
+  /** Le righe del requisito nella delta, per un'aggiunta o una modifica: per un `MODIFIED` sono il testo proposto. */
+  lineStart?: number;
+  lineEnd?: number;
+}
+
+/** Lo scopo (`## Purpose`) scritto in una delta: il testo di una capability che esiste solo nelle delta. */
+export interface Purpose {
+  line: number;
+  lineStart: number;
+  lineEnd: number;
+  text: string;
 }
 
 export interface OsDocument extends DocumentContent {
@@ -52,6 +65,8 @@ export interface OsDocument extends DocumentContent {
   change?: ChangeFolder;
   /** Le delta di un file delta. */
   deltas?: Delta[];
+  /** Lo scopo di un file delta. */
+  purpose?: Purpose;
   /** Le caselle di `tasks.md`. */
   progress?: Progress;
 }

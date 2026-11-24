@@ -125,7 +125,7 @@ export interface ViewNode {
   priority?: Priority;
   /** Avanzamento, per un cambiamento il cui formato lo prevede. */
   progress?: Progress;
-  /** Numero delle decisioni, per un ADR. */
+  /** Numero delle decisioni contenute: per un registro sempre, per un cambiamento se ne ha. */
   decisions?: number;
   /** ADR superato: per stato o per una relazione di sostituzione (model.md, sezione 3). */
   superseded?: boolean;
@@ -147,6 +147,11 @@ export interface ViewLink {
   type: string;
   /** Nome del tipo da mostrare: il nome italiano per i tipi noti, il nome dell'attributo per gli altri. */
   label: string;
+  /**
+   * Il nome della relazione nelle due lingue, per i tipi che il formato nomina (le operazioni delle delta di OpenSpec,
+   * ADR-014 D5): il client lo preferisce a `label`.
+   */
+  names?: LocalizedText;
   /** Ruolo della relazione: ne decide lo stile. */
   role: RelationRole;
   /** Numero delle relazioni rappresentate. */
@@ -293,6 +298,7 @@ export type StatusFilter = Status | 'nessuno';
 export interface SearchResult {
   id: string;
   role: ElementRole;
+  /** Come si mostra: l'intestazione, preceduta da quella del contenitore per una decisione (`ADR-004/D2`). */
   header: string;
   title: string;
   path: string;
@@ -401,7 +407,10 @@ export interface WarningParams {
   'figlio-fuori-dal-file': { id: string; file: string };
   /** Il valore di uno stato o di una priorità non è tra quelli riconosciuti. */
   'valore-non-riconosciuto': { attribute: 'status' | 'priority'; value: string };
-  /** Un elemento definito due volte; senza `first`, due volte nello stesso file, e vale il primo. */
+  /**
+   * Un elemento definito due volte; senza `first`, due volte nello stesso file, e vale il primo. `id` è
+   * l'intestazione dell'elemento, se il formato non ha identificatori da mostrare (il nome di un requisito di OpenSpec).
+   */
   'requisito-duplicato': { id: string; first?: FirstDefinition };
   'adr-duplicato': { id: string; first?: FirstDefinition };
   'piano-duplicato': { id: string; first?: FirstDefinition };
@@ -410,7 +419,10 @@ export interface WarningParams {
   'elenco-non-continuo': { after: number };
   'requisiti-mancanti': Record<string, never>;
   'adr-mancanti': Record<string, never>;
-  /** Un riferimento a un elemento che non esiste (Requisito 9.3). */
+  /**
+   * Un riferimento a un elemento che non esiste (Requisito 9.3): `target` è la destinazione come si mostra,
+   * l'identificatore oppure, in un formato senza identificatori, il nome scritto.
+   */
   'riferimento-non-risolto': { target: string };
   'codifica-non-valida': Record<string, never>;
   /** Il file non si può leggere: `reason` è il codice dell'errore del sistema (es. `EACCES`) o il suo messaggio. */
@@ -440,6 +452,17 @@ export interface WarningParams {
    * scegliere di nuovo (Requisito 20.3).
    */
   'formato-diverso': { format?: FormatId; saved: boolean; candidates: FormatId[] };
+  /**
+   * Un cambiamento di OpenSpec (`name`) presente due volte, in corso e in archivio o in due archivi: vale `first`, in
+   * corso prima che in archivio (Requisito 22.6).
+   */
+  'cambiamento-duplicato': { name: string; first: FirstDefinition };
+  /** Una rinomina di una delta di OpenSpec senza `FROM` o senza `TO` (`missing`): `name` è il nome scritto. */
+  'rinomina-incompleta': { missing: 'from' | 'to'; name: string };
+  /** Un requisito di una delta di OpenSpec fuori dalle sezioni delle operazioni (`## ADDED Requirements`, ...). */
+  'requisito-fuori-da-operazione': { name: string };
+  /** Uno scenario di OpenSpec con un titolo di livello `level` invece di 4, che OpenSpec non riconoscerebbe. */
+  'scenario-livello-errato': { name: string; level: number };
 }
 
 export type WarningKind = keyof WarningParams;
@@ -516,7 +539,7 @@ export interface FilesResponse {
    * I tipi di relazione presenti nel progetto, citazioni escluse, per il filtro per tipo di relazione (Requisito 11):
    * prima i tipi noti nell'ordine di format.md, sezione 6.3, poi gli altri. `type` e `label` come in `ViewLink`.
    */
-  relationTypes: { type: string; label: string; role: RelationRole }[];
+  relationTypes: { type: string; label: string; names?: LocalizedText; role: RelationRole }[];
   /** Numero delle voci orfane di `visualspec.layout`, che il comando dedicato elimina (ADR-001 D4). */
   layoutOrphans: number;
 }
@@ -586,8 +609,12 @@ export interface DetailRelation {
   /** Tipo normalizzato (`correlato`, ..., `citazione`) e nome da mostrare, come in `ViewLink`. */
   type: string;
   label: string;
+  names?: LocalizedText;
   role: RelationRole;
-  /** L'altro elemento della relazione: la destinazione per quelle in uscita, l'origine per quelle in ingresso. */
+  /**
+   * L'altro elemento della relazione: la destinazione per quelle in uscita, l'origine per quelle in ingresso. `header`
+   * è come in `SearchResult`.
+   */
   element: {
     id: string;
     role: ElementRole;
@@ -630,11 +657,16 @@ export interface ElementDetail {
   line: number;
   /** La vista grafica del documento che contiene l'elemento. */
   view: ViewId;
-  /** Requisito padre, figli diretti, ADR di una decisione, decisioni di un ADR. */
+  /**
+   * Il contenitore e gli elementi contenuti: requisito padre (o la capability di un requisito di OpenSpec), figli
+   * diretti, registro o cambiamento di una decisione (`adr`), decisioni di un registro o di un cambiamento.
+   */
   parent?: string;
   children?: string[];
   adr?: string;
   decisions?: string[];
+  /** Gli elementi nominati in `parent`, `children`, `adr` e `decisions`: come si mostrano e di che tipo sono. */
+  related?: Record<string, { header: string; role: ElementRole; formatType: FormatType }>;
   /** Sezioni di un ADR, nell'ordine del documento. */
   sections?: { type: string; title: string; line: number }[];
   attributes: DetailAttribute[];
@@ -644,9 +676,27 @@ export interface ElementDetail {
   /** Relazioni in uscita e in ingresso, citazioni comprese (Requisito 11). */
   outgoing: DetailRelation[];
   incoming: DetailRelation[];
-  /** Riferimenti scritti nell'elemento verso elementi che non esistono (Requisito 9.3). */
+  /**
+   * Riferimenti scritti nell'elemento verso elementi che non esistono (Requisito 9.3): `target` è la destinazione da
+   * mostrare, come è scritta.
+   */
   unresolved: { target: string; path: string; line: number; attribute?: string }[];
+  /**
+   * I testi che i cambiamenti in corso propongono per l'elemento (Requisito 22.2: un `MODIFIED` di OpenSpec), da
+   * mostrare accanto al testo corrente.
+   */
+  proposed?: ProposedText[];
   warnings: Warning[];
+}
+
+/** Il testo che un cambiamento propone per un elemento, in HTML come `ElementDetail.html`, e dove è scritto. */
+export interface ProposedText {
+  change: { id: string; header: string; title: string; view: ViewId };
+  path: string;
+  /** Riga da 1 in cui inizia il testo proposto. */
+  line: number;
+  html: string;
+  diagrams: DiagramBlock[];
 }
 
 /** Risposta di `GET /api/search?q=...` (Requisito 11). */

@@ -1,4 +1,4 @@
-# Change: Drop legacy API tokens
+# Proposal: Drop legacy API tokens
 
 ## Why
 The tokens issued before version 2 cannot be revoked.

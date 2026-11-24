@@ -30,5 +30,23 @@ export function titleAfterNumber(rest: string): string {
   return t.replace(/\.$/, '').trim();
 }
 
+/** Un titolo con un numero: il numero e il titolo che lo segue. */
+export interface NumberedTitle {
+  number: string;
+  title: string;
+}
+
+/**
+ * Il numero e il titolo di un titolo di elemento numerato, con l'espressione `re` che cattura il numero e il resto
+ * del titolo. Dopo il numero ci vuole un separatore, uno spazio o niente: `D1x` non è un titolo di decisione.
+ */
+export function numberedTitle(re: RegExp, text: string): NumberedTitle | undefined {
+  const m = re.exec(text.trim());
+  if (!m) return undefined;
+  const rest = m[2] ?? '';
+  if (rest && !/^[\s\p{P}\p{S}]/u.test(rest)) return undefined;
+  return { number: m[1]!, title: titleAfterNumber(rest) };
+}
+
 /** Testo di un valore senza formattazione markdown e senza i tag HTML ammessi (ADR-006 D6). */
 export const plainValue = (v: string) => withoutTags(v).replace(/[*_`]/g, '').trim();

@@ -51,7 +51,9 @@ export function resolveProject(content: ProjectContent): ResolvedProject {
       ...(attribute !== undefined ? { attribute } : {}),
     };
     if (!elements.has(ref.target)) {
-      const target = ref.subtree ? `${ref.target}.*` : ref.target;
+      // La destinazione come si mostra: il nome scritto, se l'identificatore è sintetico (ADR-015 D4).
+      const shown = ref.label ?? ref.target;
+      const target = ref.subtree ? `${shown}.*` : shown;
       unresolved.push({
         from: from.id,
         target,
