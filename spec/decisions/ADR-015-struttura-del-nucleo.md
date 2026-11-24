@@ -80,7 +80,7 @@ packages/core/src/
 ├── pipeline/         i passi generici: read, resolve, project (viste), files, detail, search; delegano agli
 │                     adattatori
 ├── render/           HTML dei documenti; riconosce i riferimenti con l'adattatore del documento (`references`)
-├── layout/           file di layout (invariato; legge le rinomine dagli adattatori, ADR-014 D4)
+├── layout/           file di layout (invariato)
 ├── markdown.ts, html.ts, diagrams.ts   invariati
 └── index.ts          l'interfaccia pubblica del nucleo verso il server, che non cambia forma
 ```
@@ -157,8 +157,8 @@ suo contenuto.
   arrivano le categorie servite, il riconoscimento (`detect`, che riceve i percorsi e, per i pochi file che gli
   servono, i loro token: il server li ha già in memoria), le categorie attive in `claim`, `locate` per i link tra
   formati (ADR-012 D5) e le opzioni della vista d'insieme per ruolo (oggi sono `requirements`, `adrs` e `plans`, i
-  tipi del formato architecture-centric); con l'adattatore OpenSpec completo (tappa 5) le rinomine da applicare al
-  layout (`renames`, ADR-014 D4), i nomi delle relazioni del formato nelle due lingue (come i tipi del formato) e,
+  tipi del formato architecture-centric); con l'adattatore OpenSpec completo (tappa 5) i nomi delle relazioni del
+  formato nelle due lingue (come i tipi del formato) e,
   negli avvisi, l'intestazione dell'elemento al posto del suo identificatore sintetico, che non si mostra.
 - L'interfaccia può cambiare finché non è pubblica (ADR-012 D1). Un prototipo dell'adattatore OpenSpec (PLAN-2,
   tappa 3), molto diverso dal formato architecture-centric, l'ha verificata: le differenze che ha richiesto sono quelle

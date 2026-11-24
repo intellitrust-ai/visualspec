@@ -131,8 +131,7 @@ Il server è il pacchetto pubblicato `visualspec` (ADR-009), che include il nucl
   nessun formato: è descritto nella sezione 3. Accanto ai suoi passi ci sono:
   - `markdown.ts`: l'unica configurazione di markdown-it, usata sia per il modello sia per l'HTML;
   - `render/`: HTML dei documenti, con i riferimenti come link e i diagrammi come segnaposto numerati;
-  - `layout/`: lettura e scrittura di `visualspec.layout`, ricerca delle voci orfane (ADR-001) e rinomine del layout
-    che un formato chiede (ADR-014 D4);
+  - `layout/`: lettura e scrittura di `visualspec.layout` e ricerca delle voci orfane (ADR-001);
   - `diagrams.ts`: i blocchi di diagramma di un documento e la loro sostituzione sicura (ADR-004 D3).
 
 Il progetto aperto sa quali formati sono attivi: li riconosce all'apertura, li rilegge dal file delle impostazioni se
@@ -368,7 +367,6 @@ classDiagram
     resolve(contenuto, relazioni) FormatResolution
     views(progetto) ViewCatalog
     locate(percorso, ancora) identificatore
-    renames(progetto) rinomine
   }
   class architectureCentric {
     <<adattatore>>
@@ -455,8 +453,7 @@ Ogni metodo è una domanda che la pipeline fa al formato (ADR-015 D4):
   sottoalbero vi si espande;
 - `resolve`: le regole di risoluzione proprie del formato, come gli ADR superati;
 - `views`: il catalogo delle viste del formato;
-- `locate`: l'elemento indicato da un percorso e un'ancora, per i link da un altro formato;
-- `renames`: le rinomine da applicare al layout in lettura, senza scriverlo (ADR-014 D4).
+- `locate`: l'elemento indicato da un percorso e un'ancora, per i link da un altro formato.
 
 Le regole generiche, uguali per tutti i formati, restano nella pipeline: l'espansione di un sottoalbero nei suoi
 elementi contenuti, i contenimenti tra un elemento e il suo contenitore, la vista d'insieme (`all`) con tutti gli
@@ -473,7 +470,7 @@ ADR (`registro`), decisioni (`decisione`) e piani (`cambiamento`); l'intestazion
 **OpenSpec** (ADR-014). Serve solo le specifiche e rivendica i file sotto `openspec/`. Le capability sono gruppi
 (`cap:<percorso>`) che contengono i loro requisiti (`cap:<percorso>#<nome>`); gli scenari sono testo del requisito.
 Le change (`change:<nome>`, lo stesso in corso e in archivio) sono cambiamenti che contengono le decisioni del loro
-`design.md` e mostrano l'avanzamento di `tasks.md`; le sezioni delta diventano relazioni di ruolo `modifica`
+`design.md` e mostrano l'avanzamento di `tasks.md`; le sezioni delta delle change in corso diventano relazioni di ruolo `modifica`
 (`aggiunge`, `modifica`, `rimuove`, `rinomina`). Lo stato si ricava da dove stanno i file. Le viste sono
 `capabilities`, `changes`, quella di ogni capability e di ogni change.
 

@@ -121,22 +121,22 @@ Obiettivo: verificare l'interfaccia di ADR-015 D4 su un formato diverso, prima d
 
 - Un adattatore `openspec` che legge capability, requisiti, change e decisioni di design (Requisito 22.1), con le
   relazioni dalle delta (Requisito 22.2), non ancora attivabile dall'applicazione.
-- Un progetto OpenSpec di esempio in `packages/core/test/formats/openspec/`: specifiche, una change in corso, una
-  archiviata con una rinomina.
+- Un progetto OpenSpec di esempio in `packages/core/test/formats/openspec/`: specifiche, change in corso e
+  archiviate.
 - Un elenco delle modifiche che l'interfaccia richiede; se ce ne sono, si aggiornano ADR-015 e l'adattatore
   architecture-centric prima di andare avanti.
 
 Verifica: prove di lettura sul progetto di esempio; ADR-015 aggiornato, oppure confermato così com'è.
 
 Fatto: l'adattatore è `formats/openspec/`, non ancora nell'elenco degli adattatori; il progetto di esempio è in
-`packages/core/test/formats/openspec/` (due change in corso, due archiviate, una rinomina e una rimozione negli
-archivi, una capability nuova), provato da `core/test/formats/openspec.test.ts` con i passi generici (viste, elenco dei
+`packages/core/test/formats/openspec/` (due change in corso con aggiunte, modifiche, una rimozione e una
+rinomina, due archiviate, una capability nuova), provato da `core/test/formats/openspec.test.ts` con i passi generici (viste, elenco dei
 file, ricerca, dettaglio, HTML). L'interfaccia ha retto con poche modifiche, ora in ADR-015 D4: un riferimento può
 essere un legame strutturale, con la sua relazione e il file in cui è scritto (le delta); `link` completa gli elementi
 con ciò che viene da altri documenti e può crearne; i documenti degli altri formati hanno il tipo di file `document`;
 la pipeline porta l'avanzamento nei nodi e nel dettaglio e cerca anche nell'intestazione. Nel kit sono arrivati le
-caselle da spuntare e la destinazione dei link relativi. ADR-014 precisa le rinomine in corso, le delta archiviate,
-le change senza proposta e le capability nuove. I risultati attesi di `spec/` non sono cambiati per il codice.
+caselle da spuntare e la destinazione dei link relativi. ADR-014 precisa le rinomine in corso, le change senza
+proposta e le capability nuove; le delta delle change archiviate non si leggono, e con loro le rinomine del layout. I risultati attesi di `spec/` non sono cambiati per il codice.
 Restano per le tappe successive, perché toccano protocollo e client: le opzioni della vista d'insieme per ruolo
 (tappa 4); i nomi delle relazioni del formato nelle due lingue, l'intestazione al posto dell'identificatore sintetico
 negli avvisi, le forme delle decisioni (elenco numerato, testo libero) spostate nel kit e il numero delle decisioni
@@ -179,8 +179,9 @@ Verifica:
 Obiettivo: il Requisito 22 per intero (ADR-014).
 
 - Stato ricavato (Requisito 22.3), viste di capability e change (Requisito 22.4), intestazioni (Requisito 22.1).
-- Rinomine applicate al layout in lettura, senza scriverlo (Requisito 22.5; ADR-014 D4).
 - Testo proposto da un `MODIFIED` nel pannello di dettaglio (Requisito 22.2).
+- Lo scopo (`## Purpose`) scritto nella delta di una capability che esiste solo nelle delta come testo della
+  capability proposta: lo usa il progetto reale indicato dal PO.
 - Avvisi del Requisito 22.6, con le voci nel protocollo e nei due dizionari; negli avvisi l'intestazione
   dell'elemento al posto del suo identificatore sintetico (ADR-015 D4).
 - Nomi delle relazioni delle delta nelle due lingue (ADR-014 D5, ADR-015 D4); le forme delle decisioni comuni ai due
@@ -188,7 +189,7 @@ Obiettivo: il Requisito 22 per intero (ADR-014).
 - `spec/format-openspec.md`, il documento per gli autori.
 
 Verifica: prove del nucleo per ogni regola e ogni avviso; prove end-to-end su una copia temporanea del progetto di
-esempio (apertura, viste, layout dopo un'archiviazione con rinomina); lettura del progetto OpenSpec reale indicato dal
+esempio (apertura, viste, layout dopo un'archiviazione); lettura del progetto OpenSpec reale indicato dal
 PO, in sola lettura.
 
 ## Tappa 6 - Chiusura · S

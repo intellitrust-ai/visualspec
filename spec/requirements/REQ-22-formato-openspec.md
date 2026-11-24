@@ -48,8 +48,9 @@ Gli identificatori sintetici con cui l'applicazione distingue questi elementi no
 - **Priorità:** media
 - **Stato:** 🟡 proposto
 
-Ogni requisito di una delta collega il cambiamento al requisito con il nome dell'operazione: aggiunge, modifica,
-rimuove, rinomina. Un requisito aggiunto da un cambiamento in corso compare nella sua capability anche se non è
+Ogni requisito di una delta di un cambiamento in corso collega il cambiamento al requisito con il nome
+dell'operazione: aggiunge, modifica, rimuove, rinomina. Le delta di un cambiamento archiviato sono già applicate alle
+specifiche e non collegano niente: il cambiamento archiviato si vede con le sue decisioni e i suoi compiti. Un requisito aggiunto da un cambiamento in corso compare nella sua capability anche se non è
 ancora nella specifica. Per un requisito modificato da un cambiamento in corso il pannello di dettaglio mostra il testo
 proposto accanto a quello corrente. Un link markdown a un file di specifica è un riferimento alla capability, o al
 requisito se l'ancora è il suo nome.
@@ -80,13 +81,14 @@ Oltre alla vista d'insieme (Requisito 3), l'elenco dei file offre:
 
 ---
 
-## Requisito 22.5 - Il layout sopravvive all'archiviazione e alle rinomine
+## Requisito 22.5 - Il layout sopravvive all'archiviazione
 - **Priorità:** media
 - **Stato:** 🟡 proposto
 
-Archiviare un cambiamento non fa perdere la posizione dei suoi nodi, né quella dei requisiti che aggiunge. Un
-requisito rinominato da un cambiamento archiviato mantiene la sua posizione (Requisito 5), senza che l'applicazione
-riscriva il file di layout per il solo fatto dell'archiviazione.
+Archiviare un cambiamento non fa perdere la posizione dei suoi nodi, né quella dei requisiti che aggiunge, e
+l'applicazione non riscrive il file di layout per il solo fatto dell'archiviazione. Un requisito rinominato è, per il
+layout, un elemento nuovo: riceve una posizione automatica, e quella del vecchio nome resta tra le voci che non
+esistono più finché l'utente non la elimina (Requisito 5.1).
 
 ---
 
@@ -97,8 +99,8 @@ riscriva il file di layout per il solo fatto dell'archiviazione.
 Vengono segnalati come avviso (Requisito 14), con il file e la riga:
 - due requisiti con lo stesso nome nella stessa capability (vale il primo);
 - un cambiamento presente sia in corso sia in archivio (vale quello in corso);
-- una delta che modifica, rimuove o rinomina un requisito che non esiste (come un riferimento non risolto,
-  Requisito 9.3);
+- una delta di un cambiamento in corso che modifica, rimuove o rinomina un requisito che non esiste (come un
+  riferimento non risolto, Requisito 9.3);
 - una rinomina senza nome di origine o di destinazione;
 - un requisito di una delta fuori da una sezione di operazione;
 - uno scenario scritto con un titolo di livello diverso da 4, che OpenSpec non riconoscerebbe.

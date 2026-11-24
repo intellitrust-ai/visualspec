@@ -96,17 +96,21 @@ nessun altro formato noto usa.
   archivio, sono duplicati: vale il primo, con un avviso (Requisito 22.6). Le change in corso vengono prima di quelle
   archiviate.
 
-### D4. Le rinomine dell'archivio spostano il layout senza scriverlo
+### D4. Le delta delle change archiviate non si leggono
 
-Rinominare un requisito ne cambia l'identificatore, e le righe di layout del vecchio identificatore diventerebbero
-orfane (ADR-001 D4). Le `RENAMED` delle change archiviate formano una catena di rinomine (`FROM` → `TO`, in ordine di
-data). Leggendo il layout, una chiave che non esiste più ma ha una rinomina vale per l'identificatore nuovo. Il primo
-salvataggio della vista la scrive con la chiave nuova. L'applicazione non scrive il file di layout solo perché una
-change è stata archiviata (Requisito 22.5).
+Una change archiviata è un elemento, con le sue decisioni, l'avanzamento e lo stato `implementato`, ma le sue delta
+non creano relazioni né requisiti: sono già applicate alle specifiche correnti, che dicono come stanno le cose oggi.
+Collegarle ai requisiti di oggi vorrebbe dire seguire la storia, cioè cercare con il nome nuovo un requisito
+rinominato da un archivio successivo e tacere su quelli rimossi poi, per un'informazione che serve poco.
+
+Ne segue che una rinomina non sposta il layout. Rinominare un requisito ne cambia l'identificatore (D3): dopo
+l'archiviazione il requisito rinominato riceve una posizione automatica, senza spostare gli altri nodi (ADR-007), e la
+riga del vecchio identificatore diventa orfana (ADR-001 D4), finché l'utente non la elimina. L'applicazione non scrive
+il file di layout solo perché una change è stata archiviata (Requisito 22.5).
 
 ### D5. Relazioni dalle delta
 
-Ogni requisito di un file delta crea una relazione di ruolo `modifica` (ADR-012 D2) dalla change al requisito, con il
+Ogni requisito di un file delta di una change in corso crea una relazione di ruolo `modifica` (ADR-012 D2) dalla change al requisito, con il
 nome dell'operazione: `aggiunge` (`ADDED`), `modifica` (`MODIFIED`), `rimuove` (`REMOVED`), `rinomina` (`RENAMED`,
 verso il nome nuovo); in inglese `adds`, `modifies`, `removes`, `renames`.
 - Un requisito `MODIFIED` è un solo nodo, quello della specifica corrente; il pannello di dettaglio mostra il testo
@@ -116,11 +120,8 @@ verso il nome nuovo); in inglese `adds`, `modifies`, `removes`, `renames`.
 - La relazione nasce nel file della delta, che è la posizione del riferimento, anche se l'origine è la change.
 - Una `RENAMED` di una change in corso collega la change al requisito con il nome di adesso, l'unico che esiste: lo
   porterà al nome nuovo l'archiviazione.
-- `MODIFIED`, `REMOVED` o `RENAMED` di un requisito che non esiste, in una change in corso, sono riferimenti non
-  risolti (Requisito 9.3).
-- Le delta di una change archiviata sono storia: un requisito rinominato più tardi si cerca con il nome nuovo, seguendo
-  le rinomine degli archivi successivi (D4), e un requisito che non esiste più, perché rimosso da quella change o da
-  una successiva, non è un riferimento non risolto: la relazione non c'è.
+- `MODIFIED`, `REMOVED` o `RENAMED` di un requisito che non esiste sono riferimenti non risolti (Requisito 9.3).
+- Le delta di una change archiviata non creano relazioni (D4).
 - I link markdown verso un file di OpenSpec, scritti in OpenSpec o in un altro formato (ADR-012 D5), indicano la
   capability se puntano a `spec.md`, il requisito se l'ancora è il suo nome normalizzato, anche nella forma che GitHub
   dà al titolo (`#requirement-user-login`). Nel testo di OpenSpec sono citazioni.
@@ -160,8 +161,8 @@ Gli schemi personalizzati di `config.yaml` e gli store esterni: si legge lo sche
 
 - Il formato, per come l'applicazione lo legge, si descrive in `format-openspec.md`, che cita la documentazione di
   OpenSpec senza ripeterla.
-- I casi di prova sono un progetto OpenSpec di esempio nei test di `core`, con specifiche, una change in corso e una
-  archiviata con una rinomina.
+- I casi di prova sono un progetto OpenSpec di esempio nei test di `core`, con specifiche, change in corso e
+  change archiviate.
 - I nuovi avvisi del Requisito 22.6 hanno ciascuno il loro `kind` nel protocollo e le voci nei due dizionari.
 
 ## Questioni aperte

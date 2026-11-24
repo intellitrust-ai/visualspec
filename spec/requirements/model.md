@@ -378,9 +378,9 @@ Come gli elementi, le relazioni hanno un **ruolo**, da un insieme chiuso: i tipi
 `citazione`, e **modifica**, il legame tra un cambiamento e un elemento che cambia; i tipi non noti hanno il ruolo
 `correlato`. Il colore del collegamento dipende dal ruolo, l'etichetta dal tipo. In OpenSpec ogni requisito di un
 documento delta produce una relazione di ruolo modifica dal cambiamento al requisito, con il tipo dell'operazione:
-`aggiunge`, `modifica`, `rimuove`, `rinomina` (Requisito 22.2); una delta di un cambiamento in corso che riguarda un
-requisito inesistente è un riferimento non risolto, mentre quelle di un cambiamento archiviato sono storia, e un
-requisito che non esiste più non dà relazioni (ADR-014 D5).
+`aggiunge`, `modifica`, `rimuove`, `rinomina` (Requisito 22.2); una delta che riguarda un requisito inesistente è un
+riferimento non risolto. Le delta di un cambiamento archiviato sono già applicate alle specifiche e non danno
+relazioni (ADR-014 D4).
 
 I riferimenti tra documenti di formati diversi sono solo link markdown, risolti con un **indice dei percorsi** a cui
 contribuiscono tutti gli adattatori: ogni adattatore dice quale elemento corrisponde a un suo file e a un'ancora
@@ -502,11 +502,6 @@ vista contiene:
 
 Il layout può contenere voci di elementi o collegamenti che non esistono più: vengono conservate finché l'utente non
 le elimina (Requisito 5.1). I nodi senza posizione salvata ricevono una posizione automatica, senza spostare gli altri.
-
-Un adattatore può dichiarare delle **rinomine**: coppie di identificatori, vecchio e nuovo, dello stesso elemento. In
-OpenSpec sono le `RENAMED` dei cambiamenti archiviati. Una voce del layout il cui identificatore non esiste più ma ha
-una rinomina vale per l'identificatore nuovo, e viene riscritta con quello al primo salvataggio della vista
-(Requisito 22.5, ADR-014 D4).
 
 ```mermaid
 classDiagram
