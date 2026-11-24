@@ -154,13 +154,11 @@ Obiettivo: più adattatori nello stesso progetto, uno per categoria (ADR-012 D3�
 - Adattatore architecture-centric per una sola categoria (ADR-013 D3): con le specifiche in un altro formato,
   `requirements.md`, `requirements/` e `plans/` sono altri documenti markdown.
 - Indice dei percorsi e link tra formati, in entrambe le direzioni.
-- Il progetto nel riconoscimento dei riferimenti, decisione proposta: `references(document, project)` al posto di
-  `references(document)` (ADR-015 D4, da aggiornare prima del codice). Per riconoscere un link, il rendering di un
-  documento ha bisogno del resto del progetto: l'adattatore OpenSpec deve sapere se l'ancora indica un requisito o la
-  capability (ADR-014 D5), e i link tra formati passano dall'indice dei percorsi. Oggi l'adattatore OpenSpec trova le
-  ancore in uno stato nascosto, una `WeakMap` che `link` riempie per ogni documento. Con il progetto tra gli argomenti
-  la funzione torna pura (ADR-015 D4) e la `WeakMap` sparisce. Va cambiato anche l'adattatore architecture-centric,
-  che ignora il nuovo argomento.
+- Il progetto nel riconoscimento dei riferimenti: `references(document, project)` (ADR-015 D4). Per riconoscere un
+  link, il rendering di un documento ha bisogno del resto del progetto: l'adattatore OpenSpec deve sapere se l'ancora
+  indica un requisito o la capability (ADR-014 D5), e i link tra formati passano dall'indice dei percorsi. Con il
+  progetto tra gli argomenti la funzione è pura, senza lo stato nascosto in cui il prototipo della tappa 3 teneva le
+  ancore.
 - Server: stato "formato da scegliere" con un riconoscimento ambiguo; formati attivi, candidate e origine della scelta
   in `/api/project`, e una chiamata per scegliere; elenco dei file con più radici; l'aggiornamento automatico
   (ADR-008) osserva le cartelle di tutti gli adattatori attivi e `visualspec.settings`, e ripete il riconoscimento.
@@ -180,6 +178,32 @@ Verifica:
 - un progetto con `visualspec.settings` scritto a mano, anche non valido, e la sua modifica a progetto aperto;
 - `spec/` e i progetti esistenti si aprono come prima;
 - prove end-to-end sul progetto misto e sul caso ambiguo, su copie temporanee.
+
+Fatto: l'interfaccia di ADR-015 D4 ha `name`, `categories`, `root`, `detect`, le categorie attive in `claim` e in
+`link`, il progetto in `references` e `locate`; la composizione è in `formats/compose.ts` (cartelle da elencare,
+`visualspec.settings`, riconoscimento, combinazioni da proporre), e `detectAndRead` riconosce e legge analizzando ogni
+documento una volta. L'adattatore OpenSpec è nell'elenco degli adattatori, con la cartella `openspec/` in cima al
+progetto. Precisazioni scritte prima del codice in ADR-012 D4: una categoria senza candidate la serve l'adattatore
+dell'altra, se sa servirla, o, se nessuna ne ha, il primo adattatore (così un progetto con i soli ADR, o senza
+documenti riconosciuti, si apre come prima, con gli stessi avvisi di assenza); il server elenca e osserva le cartelle
+di tutti gli adattatori, anche quelle che compaiono a progetto aperto; una categoria vuota che durante
+l'aggiornamento riceve più candidate resta vuota, con un avviso. Un link a un file che il formato del documento non
+riconosce resta un riferimento per percorso solo se il file è di un altro formato attivo: in un progetto con un solo
+formato i riferimenti letti non cambiano. Le opzioni della vista d'insieme sono ruoli (parametro `without`), proposti
+con le viste di raccolta dei formati attivi e il loro nome: per il formato architecture-centric la casella "ADR" è
+diventata "Decisioni", come la sua raccolta. Il tipo del formato sui nodi e il formato nel pannello di dettaglio si
+mostrano solo con più formati attivi. Nei risultati attesi di `spec/` sono cambiati solo `collections` (nome e ruoli),
+`roots` e `format`; le prove end-to-end esistenti sono passate cambiando solo la casella della vista d'insieme.
+Prove: `core/test/compose.test.ts` con il progetto di esempio `core/test/formats/mixed/`,
+`server/test/formats.test.ts`, la cartella di un formato creata a progetto aperto in `server/test/live.test.ts`,
+`client/.../format-chooser.spec.ts`, ed `e2e/formati.spec.ts` (progetto misto, progetto ambiguo con la scelta salvata
+e la riapertura, impostazioni scritte a mano e modificate, avviso di un formato nuovo che porta alla scelta). Misure
+sulla macchina di sviluppo, da confrontare con la tappa 0: lettura e risoluzione 22,5 ms e 1,1 ms (21,7 ms la lettura
+senza la tappa, misurata ora), tutte le viste 9,1 ms; aggiornamento 22–25 ms; primo disegno 1378 ms, 59,1
+fotogrammi/s. Il progetto OpenSpec reale si apre come OpenSpec senza domande e senza scrivere niente, con ogni vista,
+documento e dettaglio. Restano per la tappa 5, con le altre regole di OpenSpec: l'intestazione al posto
+dell'identificatore sintetico anche nel pannello di dettaglio (titolo e relazioni), il testo d'esempio della casella di
+ricerca che nomina requisiti, ADR e piani, la direzione predefinita del layout delle viste di OpenSpec.
 
 ## Tappa 5 - OpenSpec completo · L
 

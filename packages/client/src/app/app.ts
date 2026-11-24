@@ -135,8 +135,9 @@ export class App {
   protected readonly version = valueOf(this.health);
   protected readonly project = httpResource<ProjectInfo>(() => '/api/project');
   protected readonly info = valueOf(this.project);
+  /** L'elenco dei file; non c'è finché il progetto aspetta la scelta dei formati (Requisito 20.3). */
   protected readonly files = httpResource<FilesResponse>(() =>
-    this.info()?.folder ? '/api/files' : undefined,
+    this.info()?.folder && !this.info()?.formats?.choose ? '/api/files' : undefined,
   );
   protected readonly filesValue = valueOf(this.files);
   protected readonly tree = computed(() => {
@@ -325,7 +326,7 @@ export class App {
     onNotice(this.live.opening, () => {
       this.nav.clear();
       this.project.reload();
-      this.files.reload(); // stesso indirizzo, altro progetto
+      this.reloadFiles(); // stesso indirizzo, altro progetto
     });
 
     // Il progetto aperto è diverso da quello mostrato (es. cambiato mentre la connessione era caduta): il luogo
@@ -583,6 +584,15 @@ export class App {
     this.choosingFormats.set(false);
     this.project.set(info);
     this.nav.clear();
+    this.reloadFiles();
+  }
+
+  /**
+   * Rilegge l'elenco dei file di un progetto riaperto, anche con altri formati: quello vecchio non resta mentre arriva
+   * il nuovo, perché sceglierebbe la vista iniziale tra viste che non ci sono più.
+   */
+  private reloadFiles(): void {
+    this.files.set(undefined);
     this.files.reload();
   }
 

@@ -111,7 +111,8 @@ Il server è il pacchetto pubblicato `visualspec` (ADR-009), che include il nucl
   all'API e accetta il WebSocket delle notifiche. Ogni richiesta passa prima dai **controlli di sicurezza**
   (`http/security.ts`): Host e Origin del server stesso, token in un cookie `HttpOnly` per porta (ADR-002 D3).
 - **API JSON** (`http/api.ts`, con `http/options.ts` per le opzioni delle viste): `/api/project` (apertura e
-  chiusura del progetto, Requisito 7), `/api/folders` (selettore delle cartelle), `/api/files`, `/api/view`,
+  chiusura del progetto, Requisito 7), `/api/formats` (scelta dei formati, Requisito 20.3), `/api/folders`
+  (selettore delle cartelle), `/api/files`, `/api/view`,
   `/api/document`, `/api/element`, `/api/search`, `/api/layout` e `/api/layout/orphans` (ADR-001), `/api/diagram`
   (ADR-004 D3), `/api/health`. Non contiene logica del dominio: traduce le richieste in chiamate al progetto aperto
   e al nucleo.
@@ -119,10 +120,12 @@ Il server è il pacchetto pubblicato `visualspec` (ADR-009), che include il nucl
   schede i cambiamenti del progetto e del layout con un numero di revisione (ADR-008).
 - **Progetto aperto** (`project/project.ts`): tiene in memoria i testi dei documenti e il progetto risolto dal
   nucleo, applica subito le modifiche del layout e le scrive poco dopo, scrive i diagrammi controllando il testo di
-  partenza, e rilegge i soli file cambiati quando la cartella cambia. Il cambio di progetto e l'avvio
-  dell'osservazione sono in `http/live.ts`.
+  partenza, e rilegge i soli file cambiati quando la cartella cambia. Legge `visualspec.settings`, tiene il
+  riconoscimento dei formati (o lo stato "formato da scegliere") e scrive la scelta dell'utente. Il cambio di
+  progetto e l'avvio dell'osservazione sono in `http/live.ts`.
 - **Osservazione della cartella** (`project/watch.ts`): chokidar segnala i cambiamenti della cartella delle
-  specifiche, raggruppati dopo un breve silenzio (ADR-008 D1).
+  specifiche e delle cartelle dei formati, anche se compaiono dopo, raggruppati dopo un breve silenzio (ADR-008
+  D1).
 - **File system** (`project/fs.ts`, `project/folders.ts`): l'unico punto che tocca il disco. Elenca e legge i file
   del progetto senza uscire dalla sua cartella; il selettore delle cartelle restituisce solo nomi di sottocartelle
   (ADR-002 D2).
@@ -355,18 +358,19 @@ classDiagram
   direction LR
   class FormatAdapter {
     <<interface>>
-    id
+    id, name
     categories
+    root(cartella delle specifiche) cartella
     detect(input) evidenza per categoria
     claim(percorso, categorie attive) FileClaim
     read(file, struttura) DocumentContent
-    link(documenti) FormatContent
-    references(documento) ReferenceScanner
+    link(documenti, categorie attive) FormatContent
+    references(documento, progetto) ReferenceScanner
     identifiers(testo) identificatori
     relation(attributo, elemento) AttributeRelation
     resolve(contenuto, relazioni) FormatResolution
     views(progetto) ViewCatalog
-    locate(percorso, ancora) identificatore
+    locate(percorso, ancora, progetto) identificatore
   }
   class architectureCentric {
     <<adattatore>>
@@ -435,19 +439,22 @@ classDiagram
 
 Ogni metodo è una domanda che la pipeline fa al formato (ADR-015 D4):
 
+- `name` e `root`: il nome del formato da mostrare, e la cartella dei suoi documenti (la cartella delle specifiche
+  per il formato architecture-centric, `openspec/` per OpenSpec);
 - `categories` e `detect`: quali categorie sa servire, e quanto è certo che il progetto ne contenga documenti nel suo
-  formato. `detect` riceve i percorsi del progetto e, per i pochi file che gli servono, i loro token, che il server
-  ha già in memoria;
+  formato. `detect` riceve i percorsi della sua cartella e, per i pochi file che gli servono, la loro struttura, che
+  la lettura riusa;
 - `claim`: se un file è suo, per le categorie in cui è attivo, con il tipo di documento e i dati che servono a
   leggerlo (ad esempio il numero nel nome del file);
 - `read`: legge un documento dalla struttura che il kit ne ricava, e produce elementi, riferimenti grezzi e avvisi.
   Ogni elemento esce con ruolo, tipo del formato e intestazione. Un errore imprevisto diventa un avviso, e il
   documento resta senza elementi (Requisito 14);
-- `link`: i controlli e i legami tra i documenti del formato: duplicati (vale il primo), contenitori, avvisi di
-  assenza;
+- `link`: i controlli e i legami tra i documenti che il formato ha rivendicato: duplicati (vale il primo),
+  contenitori, avvisi di assenza per le categorie in cui è attivo;
 - `references`: come si riconoscono i riferimenti in un documento, riga per riga: gli identificatori nel testo e la
   destinazione dei link. Lo usano sia la lettura sia l'HTML della vista documento, così ciò che si mostra come
-  riferimento è ciò che è stato letto come tale (ADR-006 D1);
+  riferimento è ciò che è stato letto come tale (ADR-006 D1). Riceve il progetto letto, perché l'ancora di un link
+  può indicare un elemento di un altro documento;
 - `identifiers`: gli identificatori di elementi in un testo cercato, anche scritti in forma libera (`adr 4`);
 - `relation`: la relazione scritta in un attributo di un elemento (tipo, nome, ruolo), e se un riferimento a un
   sottoalbero vi si espande;
@@ -456,8 +463,9 @@ Ogni metodo è una domanda che la pipeline fa al formato (ADR-015 D4):
 - `locate`: l'elemento indicato da un percorso e un'ancora, per i link da un altro formato.
 
 Le regole generiche, uguali per tutti i formati, restano nella pipeline: l'espansione di un sottoalbero nei suoi
-elementi contenuti, i contenimenti tra un elemento e il suo contenitore, la vista d'insieme (`all`) con tutti gli
-elementi, un'unica decisione esterna rappresentata dal nodo del suo registro, i filtri per ruolo, stato e priorità.
+elementi contenuti, i contenimenti tra un elemento e il suo contenitore, la vista d'insieme (`all`) con gli elementi
+di tutti i formati tranne i ruoli esclusi, un'unica decisione esterna rappresentata dal nodo del suo registro, i
+filtri per ruolo, stato e priorità, i link verso i file di un altro formato.
 
 ### 3.5 I due formati
 
@@ -481,9 +489,15 @@ All'apertura di un progetto il nucleo decide quale adattatore serve ciascuna cat
 1. se `visualspec.settings` indica un adattatore per la categoria, vale quello; un formato sconosciuto, o che non
    serve quella categoria, produce un avviso e la categoria si riconosce come se il file non lo indicasse;
 2. altrimenti ogni adattatore si valuta: le candidate sono quelle certe o, se non ce ne sono, quelle possibili. Con
-   una candidata, quella è attiva, senza domande e senza scrivere niente; senza candidate la categoria è vuota;
+   una candidata, quella è attiva, senza domande e senza scrivere niente;
 3. con più candidate il server apre il progetto senza leggerlo e `/api/project` propone le combinazioni possibili,
-   una candidata per categoria. Il client le mostra all'utente, e la scelta si salva in `visualspec.settings`.
+   una candidata per categoria. Il client le mostra all'utente, e la scelta si salva in `visualspec.settings`;
+4. una categoria senza candidate la serve l'adattatore dell'altra, se sa servirla; se nessuna categoria ha candidate,
+   il primo adattatore (architecture-centric), come prima che i formati fossero più d'uno.
+
+Il server elenca e osserva la cartella delle specifiche e le cartelle di tutti gli adattatori (`openspec/`), perché il
+riconoscimento le guarda tutte; l'elenco dei file mostra quelle degli adattatori attivi, una radice per ciascuna se
+sono più di una.
 
 I formati attivi si vedono nell'interfaccia, con il comando per cambiarli. Il riconoscimento si ripete quando cambia
 l'elenco dei file: una categoria vuota che riceve una sola candidata la attiva; una candidata nuova in una categoria
@@ -778,13 +792,36 @@ pacchetto `@visualspec/protocol`.
 `GET /api/project`: il progetto aperto, con la cartella delle specifiche relativa alla cartella del progetto (`spec`,
 oppure vuota se le specifiche sono nella cartella stessa). Senza progetto aperto, `folder` è `null`.
 
+La risposta dice anche i formati (`formats`): quelli che l'applicazione sa leggere, e per ciascuna categoria il
+formato attivo, da dove viene (`impostazioni`, `riconoscimento`, oppure `predefinito` per una categoria senza
+candidate) e le candidate del riconoscimento; le combinazioni da proporre, la prima quella in uso. Con un
+riconoscimento ambiguo `choose` è vero: il progetto è aperto ma non letto, e le combinazioni sono quelle delle
+candidate (sezione 3.6).
+
 ```json
-{"folder": "/percorso/del/progetto/spec", "name": "spec", "specRoot": ""}
+{
+  "folder": "/percorso/del/progetto/spec", "name": "spec", "specRoot": "",
+  "formats": {
+    "available": [
+      {"id": "architecture-centric", "name": "architecture-centric",
+       "categories": ["specifiche", "decisioni-architetturali"]},
+      {"id": "openspec", "name": "OpenSpec", "categories": ["specifiche"]}
+    ],
+    "categories": {
+      "specifiche": {"candidates": ["architecture-centric"], "format": "architecture-centric",
+                     "source": "riconoscimento"},
+      "decisioni-architetturali": {"candidates": ["architecture-centric"], "format": "architecture-centric",
+                                   "source": "riconoscimento"}
+    },
+    "choose": false,
+    "choices": [{"specifiche": "architecture-centric", "decisioni-architetturali": "architecture-centric"}]
+  }
+}
 ```
 
-La risposta dice anche, per ciascuna categoria, il formato attivo, le candidate trovate dal riconoscimento e se la
-scelta viene da `visualspec.settings`. Con un riconoscimento ambiguo il progetto è aperto ma non letto, e la risposta
-porta le combinazioni da proporre all'utente; un'altra chiamata dell'API salva la scelta (sezione 3.6).
+`PUT /api/formats` con `{"formats": {"specifiche": "openspec"}}`: salva la combinazione scelta in
+`visualspec.settings` e rilegge il progetto con quei formati; risponde come `GET /api/project`. Un formato che non
+serve la categoria indicata è un errore 400. Le altre schede ricevono la notifica `apertura`.
 
 `GET /api/folders?path=...`: le sottocartelle di una cartella, per il selettore (Requisito 7); senza `path` parte
 dalla cartella del progetto. `hasSpec` dice se la cartella ha una sottocartella `spec/`.
@@ -800,14 +837,21 @@ dalla cartella del progetto. `hasSpec` dice se la cartella ha una sottocartella 
 
 ### 6.2 Elenco dei file
 
-`GET /api/files`: le viste di raccolta presenti, con il ruolo dei loro elementi; i file con il tipo di documento
-che il formato ha rivendicato (`kind`), il ruolo dei loro elementi, titolo, elemento e avvisi; gli avvisi del
-progetto; i tipi di relazione usati, con il loro ruolo (per i filtri); il numero delle voci orfane del layout.
+`GET /api/files`: le viste di raccolta presenti, con il nome che dà loro il formato e i ruoli dei loro elementi; le
+radici dell'elenco (`roots`: la cartella delle specifiche e quelle dei formati attivi, relative al progetto); i file
+con il tipo di documento che il formato ha rivendicato (`kind`), il ruolo dei loro elementi, titolo, elemento e
+avvisi; gli avvisi del progetto, compresi quelli sui formati; i tipi di relazione usati, con il loro ruolo (per i
+filtri); il numero delle voci orfane del layout.
 
 ```json
 {
   "views": ["all", "requirements", "decisions", "plans"],
-  "collections": {"requirements": "requisito", "decisions": "registro", "plans": "cambiamento"},
+  "collections": {
+    "requirements": {"label": {"it": "Requisiti", "en": "Requirements"}, "roles": ["requisito"]},
+    "decisions": {"label": {"it": "Decisioni", "en": "Decisions"}, "roles": ["registro", "decisione"]},
+    "plans": {"label": {"it": "Piani", "en": "Plans"}, "roles": ["cambiamento"]}
+  },
+  "roots": [""],
   "files": [
     {
       "path": "decisions/ADR-001-posizionamento-nodi-tramite-annotazioni.md",
@@ -837,7 +881,7 @@ una vista che un formato dichiara: `requirements`, `decisions`, `plans` e la vis
 `change:<nome>` in OpenSpec. Ogni nodo porta il ruolo, il tipo del formato con le sue etichette e l'intestazione;
 ogni collegamento il suo ruolo. Le opzioni, facoltative, sono i filtri della vista:
 
-- `requirements`, `adrs` (o `decisions`), `plans`: le parti della vista d'insieme, con `1` o `0`;
+- `without`: i ruoli che la vista d'insieme esclude, separati da virgole (`without=registro,cambiamento`);
 - `citations`, `external`, `incoming`: citazioni, nodi esterni e relazioni in ingresso, con `1` o `0`;
 - `kinds` (i ruoli: `gruppo`, `requisito`, `registro`, `decisione`, `cambiamento`), `priorities` (`alta`, `media`, `bassa`, `nessuna`), `statuses`
   (`accettato`, `implementato`, `superato`, `nessuno`, …), `relationTypes` e `hiddenRelationTypes`: liste separate
@@ -935,7 +979,7 @@ In un documento con diagrammi, ogni blocco è un segnaposto nell'HTML e il suo t
 ```
 
 `GET /api/element?id=...`: il dettaglio di un elemento per il pannello di dettaglio (Requisito 10): ruolo, tipo del
-formato e intestazione, il contenitore e gli elementi contenuti, attributi, testo
+formato, formato e intestazione, il contenitore e gli elementi contenuti, attributi, testo
 in HTML marcato come nei documenti, diagrammi, relazioni in uscita e in ingresso con i punti in cui sono scritte,
 riferimenti non risolti e avvisi. L'identificatore di una decisione contiene la barra: `ADR-006/D1`.
 `GET /api/element?id=Req-10`:
@@ -945,6 +989,8 @@ riferimenti non risolti e avvisi. L'identificatore di una decisione contiene la 
   "id": "Req-10",
   "role": "requisito",
   "formatType": {"id": "requisito", "label": {"it": "Requisito", "en": "Requirement"}},
+  "format": {"id": "architecture-centric", "name": "architecture-centric",
+             "categories": ["specifiche", "decisioni-architetturali"]},
   "header": "Req-10",
   "title": "L'utente può consultare il contenuto di un elemento e navigare tra gli elementi collegati",
   "status": "implementato",

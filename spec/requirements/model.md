@@ -481,8 +481,9 @@ citazione è nascosta, perché il collegamento tipizzato mostra già il legame t
 tipizzato che resta nella vista dopo i filtri (sotto): se un filtro sui tipi di relazione lo toglie, la citazione
 torna visibile, quando le citazioni sono mostrate.
 
-**Opzioni della vista** (Requisiti 3 e 11): la vista d'insieme sceglie quali tipi di elementi contiene; tutte le
-viste ricevono i filtri della consultazione. I filtri sui collegamenti (citazioni, nascoste per impostazione
+**Opzioni della vista** (Requisiti 3 e 11): la vista d'insieme sceglie quali ruoli contiene (i requisiti con i loro
+gruppi, i registri di decisioni, i cambiamenti), proposti con le viste di raccolta dei formati attivi; una decisione
+segue l'elemento che la contiene. Tutte le viste ricevono i filtri della consultazione. I filtri sui collegamenti (citazioni, nascoste per impostazione
 predefinita; relazioni in ingresso; tipi di relazione; nodi esterni) tolgono collegamenti dalla vista, e con essi i
 nodi esterni che restano senza collegamenti. I filtri sugli elementi (tipo, priorità, stato) non tolgono nodi: li
 marcano come esclusi, e il client li nasconde o li attenua. Nessun filtro cambia l'identificatore della vista né il
