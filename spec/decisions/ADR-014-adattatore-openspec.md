@@ -69,6 +69,8 @@ nessun altro formato noto usa.
 | decisione di `design.md` | `decisione`, contenuta nella change | decisione di design / design decision | sezione `## Decisions` |
 
 - Gli scenari non sono nodi: in una capability media sarebbero più dei requisiti e renderebbero il grafo illeggibile.
+- Una change senza `proposal.md` è comunque un elemento, senza titolo né testo. Una capability che esiste solo nelle
+  delta di una change in corso è un elemento, con i requisiti che la change le aggiunge.
 - Le decisioni di `design.md` si leggono con le forme delle decisioni del kit comune (format.md, sezione 4.4)
   applicate alla sezione `## Decisions`, con in più una forma: titoli `### <titolo>` senza `Dn`, numerati nell'ordine
   del documento. Una change senza `design.md` non ha decisioni.
@@ -84,7 +86,7 @@ nessun altro formato noto usa.
 | decisione | `change:<nome>/Dn` | `change:add-2fa/D1` |
 
 - Il nome normalizzato di un requisito è il titolo in minuscolo, con ogni sequenza di caratteri diversi da lettere e
-  cifre sostituita da `-`. Gli identificatori non contengono spazi né `>`, come richiede il file di layout (ADR-001 D2),
+  cifre sostituita da `-`, senza `-` all'inizio e alla fine. Gli identificatori non contengono spazi né `>`, come richiede il file di layout (ADR-001 D2),
   e i prefissi li separano da quelli degli altri adattatori (ADR-012 D3).
 - Gli identificatori sintetici servono al modello e al layout, non si mostrano: l'intestazione dei nodi è il nome
   breve del Requisito 22.1 (percorso della capability, nome del requisito, nome della change).
@@ -111,10 +113,17 @@ verso il nome nuovo); in inglese `adds`, `modifies`, `removes`, `renames`.
   proposto accanto a quello corrente.
 - Un requisito `ADDED` da una change in corso, che non è ancora nella specifica corrente, è un nodo della sua
   capability.
-- `MODIFIED`, `REMOVED` o `RENAMED` di un requisito che non esiste sono riferimenti non risolti (Requisito 9.3).
+- La relazione nasce nel file della delta, che è la posizione del riferimento, anche se l'origine è la change.
+- Una `RENAMED` di una change in corso collega la change al requisito con il nome di adesso, l'unico che esiste: lo
+  porterà al nome nuovo l'archiviazione.
+- `MODIFIED`, `REMOVED` o `RENAMED` di un requisito che non esiste, in una change in corso, sono riferimenti non
+  risolti (Requisito 9.3).
+- Le delta di una change archiviata sono storia: un requisito rinominato più tardi si cerca con il nome nuovo, seguendo
+  le rinomine degli archivi successivi (D4), e un requisito che non esiste più, perché rimosso da quella change o da
+  una successiva, non è un riferimento non risolto: la relazione non c'è.
 - I link markdown verso un file di OpenSpec, scritti in OpenSpec o in un altro formato (ADR-012 D5), indicano la
-  capability se puntano a `spec.md`, il requisito se l'ancora è il suo nome normalizzato. Nel testo di OpenSpec sono
-  citazioni.
+  capability se puntano a `spec.md`, il requisito se l'ancora è il suo nome normalizzato, anche nella forma che GitHub
+  dà al titolo (`#requirement-user-login`). Nel testo di OpenSpec sono citazioni.
 
 ### D6. Stato ricavato
 
@@ -122,6 +131,7 @@ verso il nome nuovo); in inglese `adds`, `modifies`, `removes`, `renames`.
 |---|---|
 | requisito della specifica corrente | `implementato` |
 | requisito aggiunto da una change in corso | `proposto` |
+| capability che esiste solo nelle delta di una change in corso | `proposto` |
 | change in corso senza caselle spuntate | `proposto` |
 | change in corso con almeno una casella spuntata | `in corso` |
 | change archiviata | `implementato` |

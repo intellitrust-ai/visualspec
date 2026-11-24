@@ -346,10 +346,12 @@ classDiagram
 ## 4. Riferimenti e relazioni
 
 **Riferimento**: un punto del testo o di un attributo di un elemento che cita un altro elemento. Ha:
-- una **forma**: link markdown oppure identificatore nel testo (format.md, sezioni 6.1 e 6.2);
+- una **forma**: link markdown oppure identificatore nel testo (format.md, sezioni 6.1 e 6.2), oppure un legame dato
+  dalla struttura dei documenti, come un requisito in un documento delta di OpenSpec;
 - una **destinazione**: l'identificatore citato, già normalizzato (es. `ADR 1` diventa `ADR-001`; `D2` in un ADR
   diventa `ADR-NNN/D2`);
-- una **posizione** (documento e riga);
+- una **posizione** (documento e riga), che per un legame strutturale può essere in un altro documento dell'elemento
+  (la delta di un cambiamento);
 - l'**attributo di relazione** che lo contiene, se c'è.
 
 La destinazione può essere anche un **sottoalbero** di requisiti (`Req-N.*`, solo negli attributi di relazione;
@@ -376,8 +378,9 @@ Come gli elementi, le relazioni hanno un **ruolo**, da un insieme chiuso: i tipi
 `citazione`, e **modifica**, il legame tra un cambiamento e un elemento che cambia; i tipi non noti hanno il ruolo
 `correlato`. Il colore del collegamento dipende dal ruolo, l'etichetta dal tipo. In OpenSpec ogni requisito di un
 documento delta produce una relazione di ruolo modifica dal cambiamento al requisito, con il tipo dell'operazione:
-`aggiunge`, `modifica`, `rimuove`, `rinomina` (Requisito 22.2); una delta che riguarda un requisito inesistente è un
-riferimento non risolto.
+`aggiunge`, `modifica`, `rimuove`, `rinomina` (Requisito 22.2); una delta di un cambiamento in corso che riguarda un
+requisito inesistente è un riferimento non risolto, mentre quelle di un cambiamento archiviato sono storia, e un
+requisito che non esiste più non dà relazioni (ADR-014 D5).
 
 I riferimenti tra documenti di formati diversi sono solo link markdown, risolti con un **indice dei percorsi** a cui
 contribuiscono tutti gli adattatori: ogni adattatore dice quale elemento corrisponde a un suo file e a un'ancora

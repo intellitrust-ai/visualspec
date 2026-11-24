@@ -128,6 +128,20 @@ Obiettivo: verificare l'interfaccia di ADR-015 D4 su un formato diverso, prima d
 
 Verifica: prove di lettura sul progetto di esempio; ADR-015 aggiornato, oppure confermato così com'è.
 
+Fatto: l'adattatore è `formats/openspec/`, non ancora nell'elenco degli adattatori; il progetto di esempio è in
+`packages/core/test/formats/openspec/` (due change in corso, due archiviate, una rinomina e una rimozione negli
+archivi, una capability nuova), provato da `core/test/formats/openspec.test.ts` con i passi generici (viste, elenco dei
+file, ricerca, dettaglio, HTML). L'interfaccia ha retto con poche modifiche, ora in ADR-015 D4: un riferimento può
+essere un legame strutturale, con la sua relazione e il file in cui è scritto (le delta); `link` completa gli elementi
+con ciò che viene da altri documenti e può crearne; i documenti degli altri formati hanno il tipo di file `document`;
+la pipeline porta l'avanzamento nei nodi e nel dettaglio e cerca anche nell'intestazione. Nel kit sono arrivati le
+caselle da spuntare e la destinazione dei link relativi. ADR-014 precisa le rinomine in corso, le delta archiviate,
+le change senza proposta e le capability nuove. I risultati attesi di `spec/` non sono cambiati per il codice.
+Restano per le tappe successive, perché toccano protocollo e client: le opzioni della vista d'insieme per ruolo
+(tappa 4); i nomi delle relazioni del formato nelle due lingue, l'intestazione al posto dell'identificatore sintetico
+negli avvisi, le forme delle decisioni (elenco numerato, testo libero) spostate nel kit e il numero delle decisioni
+di design sul nodo di una change (tappa 5).
+
 ## Tappa 4 - Composizione dei formati · M
 
 Obiettivo: più adattatori nello stesso progetto, uno per categoria (ADR-012 D3–D5; Requisiti 20.2, 20.3, 20.4).
@@ -146,6 +160,7 @@ Obiettivo: più adattatori nello stesso progetto, uno per categoria (ADR-012 D3�
 - Client: domanda all'apertura con un riconoscimento ambiguo, formati attivi visibili con il comando per cambiarli,
   elenco dei file con più radici e collezioni dichiarate dagli adattatori (Requisito 4); voci del dizionario per la
   domanda e per gli avvisi nuovi.
+- Opzioni della vista d'insieme per ruolo, non per i tipi del formato architecture-centric (ADR-015 D4).
 - Formato e tipo del formato visibili (ADR-012 D2): il pannello di dettaglio indica il formato dell'elemento (campo
   `format` di `ElementDetail`), e il nodo mostra il tipo del formato (`ViewNode.formatType`, presente dalla tappa 1 ma
   non ancora mostrato). Con un solo formato non servono, perciò arrivano con la composizione.
@@ -166,7 +181,10 @@ Obiettivo: il Requisito 22 per intero (ADR-014).
 - Stato ricavato (Requisito 22.3), viste di capability e change (Requisito 22.4), intestazioni (Requisito 22.1).
 - Rinomine applicate al layout in lettura, senza scriverlo (Requisito 22.5; ADR-014 D4).
 - Testo proposto da un `MODIFIED` nel pannello di dettaglio (Requisito 22.2).
-- Avvisi del Requisito 22.6, con le voci nel protocollo e nei due dizionari.
+- Avvisi del Requisito 22.6, con le voci nel protocollo e nei due dizionari; negli avvisi l'intestazione
+  dell'elemento al posto del suo identificatore sintetico (ADR-015 D4).
+- Nomi delle relazioni delle delta nelle due lingue (ADR-014 D5, ADR-015 D4); le forme delle decisioni comuni ai due
+  formati nel kit; il numero delle decisioni di design sul nodo di una change.
 - `spec/format-openspec.md`, il documento per gli autori.
 
 Verifica: prove del nucleo per ogni regola e ogni avviso; prove end-to-end su una copia temporanea del progetto di

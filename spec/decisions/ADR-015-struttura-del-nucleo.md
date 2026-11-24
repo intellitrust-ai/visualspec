@@ -103,7 +103,12 @@ interface FormatAdapter {
    * trasforma in un avviso, non fa perdere quelli già trovati.
    */
   read(file: FileClaim, parsed: Parsed, warnings: Warning[]): Omit<DocumentContent, 'warnings'>;
-  /** Controlli e legami tra documenti dello stesso formato: duplicati, contenitori, avvisi di assenza. */
+  /**
+   * Controlli e legami tra documenti dello stesso formato: duplicati, contenitori, avvisi di assenza. Riceve tutti i
+   * documenti letti, anche i documenti markdown qualsiasi. Completa gli elementi con ciò che dipende da altri
+   * documenti (l'avanzamento e lo stato di una change, i legami delle sue delta), e può aggiungere elementi che nessun
+   * documento definisce da solo (una change senza proposta); ciò che completa lo ricalcola da capo ogni volta.
+   */
   link(documents: readonly DocumentContent[]): FormatContent;
   /**
    * Come si riconoscono i riferimenti in un documento letto, riga per riga: gli identificatori in un testo e la
@@ -139,13 +144,25 @@ suo contenuto.
   requisito, l'ADR di una decisione) è il campo generico `parent`: contenimenti, discendenti e dettaglio lo usano.
 - La vista d'insieme (`all`) e il modo in cui una decisione senza nodo proprio è rappresentata dal suo registro sono
   regole generiche, per ruolo; quali elementi una vista contiene lo dice l'adattatore.
+- Un riferimento grezzo è un link, un identificatore nel testo, oppure un **legame strutturale**: un legame che il
+  formato ricava dalla posizione dei documenti, come una delta di OpenSpec (ADR-014 D5). Un riferimento può portare la
+  sua relazione (tipo, nome e ruolo), quando non nasce da un attributo né è una citazione, e il file in cui è scritto,
+  quando non è quello del suo elemento: la delta è un file della change, e la relazione nasce lì.
+- Il tipo di file (`FileKind`) di un documento rivendicato da un formato diverso da quello architecture-centric è
+  `document`: il tipo del documento nel formato resta nell'adattatore, come il tipo interno degli elementi.
+- La pipeline usa i campi generici anche dove il formato architecture-centric non ne ha bisogno: l'avanzamento di un
+  elemento (`progress`) va nei nodi e nel dettaglio, e la ricerca trova un elemento anche dalla sua intestazione,
+  l'unico nome breve di un formato senza identificatori da scrivere (Requisito 22.1).
 - I metodi entrano nell'interfaccia quando un passo li chiama. Con la composizione dei formati (PLAN-2, tappa 4)
   arrivano le categorie servite, il riconoscimento (`detect`, che riceve i percorsi e, per i pochi file che gli
-  servono, i loro token: il server li ha già in memoria), le categorie attive in `claim` e `locate` per i link tra
-  formati (ADR-012 D5); con l'adattatore OpenSpec (tappa 5) le rinomine da applicare al layout (`renames`,
-  ADR-014 D4).
-- L'interfaccia può cambiare finché non è pubblica (ADR-012 D1): il piano che la realizza (PLAN-2, tappa 3) la
-  verifica con un prototipo di OpenSpec prima di considerarla stabile.
+  servono, i loro token: il server li ha già in memoria), le categorie attive in `claim`, `locate` per i link tra
+  formati (ADR-012 D5) e le opzioni della vista d'insieme per ruolo (oggi sono `requirements`, `adrs` e `plans`, i
+  tipi del formato architecture-centric); con l'adattatore OpenSpec completo (tappa 5) le rinomine da applicare al
+  layout (`renames`, ADR-014 D4), i nomi delle relazioni del formato nelle due lingue (come i tipi del formato) e,
+  negli avvisi, l'intestazione dell'elemento al posto del suo identificatore sintetico, che non si mostra.
+- L'interfaccia può cambiare finché non è pubblica (ADR-012 D1). Un prototipo dell'adattatore OpenSpec (PLAN-2,
+  tappa 3), molto diverso dal formato architecture-centric, l'ha verificata: le differenze che ha richiesto sono quelle
+  dei punti precedenti.
 
 ### D5. Confini tra le cartelle, controllati in automatico
 
