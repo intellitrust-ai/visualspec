@@ -58,16 +58,22 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
     .sort((a, b) => rank(a) - rank(b) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   const elements = new Map<string, Element>();
   const warnings: Warning[] = [];
-  const add = (e: Element) => {
+  // La change che ha aggiunto ogni requisito letto da una delta.
+  const addedBy = new Map<string, string>();
+  const add = (e: Element, change?: string) => {
     delete e.proposals;
     const first = elements.get(e.id);
     if (!first) {
       elements.set(e.id, e);
+      if (change) addedBy.set(e.id, change);
       return;
     }
     // Due requisiti con lo stesso nome nella stessa capability (Requisito 22.6). Le capability e le change hanno un
-    // solo documento ciascuna, e una change si scarta prima, con tutta la sua cartella.
+    // solo documento ciascuna, e una change si scarta prima, con tutta la sua cartella. Due change in corso che
+    // aggiungono lo stesso requisito lo propongono entrambe: è un solo elemento, senza avviso (ADR-014 D3).
     if (e.role !== 'requisito') return;
+    const by = addedBy.get(e.id);
+    if (change && by && by !== change) return;
     warnings.push({
       kind: 'requisito-duplicato',
       params: {
@@ -86,7 +92,7 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
   const discarded = new Map<string, OsDocument>();
   for (const d of docs) {
     if (d.type === 'capability') {
-      d.elements.forEach(add);
+      for (const e of d.elements) add(e);
       continue;
     }
     const key = folderKey(d.change!);
@@ -100,7 +106,8 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
     folders.set(key, list);
   }
   for (const d of discarded.values()) {
-    const first = folders.get(winner.get(d.change!.name)!)![0]!;
+    const kept = folders.get(winner.get(d.change!.name)!)!;
+    const first = kept.find((k) => k.type === 'proposal') ?? kept[0]!;
     warnings.push({
       kind: 'cambiamento-duplicato',
       params: { name: d.change!.name, first: { path: first.path, line: 1 } },
@@ -110,7 +117,8 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
     });
   }
 
-  // Lo scopo delle capability scritto nelle delta delle change in corso: vale la prima delta che lo ha.
+  // Lo scopo delle capability scritto nelle delta delle change in corso: vale quello della change che crea la
+  // capability, altrimenti la prima delta che lo ha.
   const purposes = new Map<string, { doc: OsDocument; purpose: Purpose }>();
   for (const list of folders.values()) {
     for (const d of list) {
@@ -118,6 +126,10 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
       if (id && !purposes.has(id)) purposes.set(id, { doc: d, purpose: d.purpose! });
     }
   }
+  const purposeOf = (list: OsDocument[], capability: string) => {
+    const own = list.find((d) => d.purpose && capabilityId(d.capability!) === capability);
+    return own ? { doc: own, purpose: own.purpose! } : purposes.get(capability);
+  };
 
   // Le change, con le decisioni e i requisiti che aggiungono, nell'ordine: prima quelle in corso.
   const changes: { change: OsElement; docs: OsDocument[] }[] = [];
@@ -128,9 +140,9 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
     for (const d of list) {
       for (const e of d.elements) {
         if (e.role === 'requisito' && !elements.has(e.parent!)) {
-          add(newCapability(d, purposes.get(e.parent!)));
+          add(newCapability(d, purposeOf(list, e.parent!)));
         }
-        add(e);
+        add(e, d.type === 'delta' ? d.change!.name : undefined);
       }
     }
   }
@@ -212,7 +224,7 @@ function changeElement(list: OsDocument[]): OsElement {
 
 /**
  * Una capability che esiste solo nelle delta di una change in corso: è proposta, come i suoi requisiti, e ha come
- * testo lo scopo della prima delta che lo scrive (ADR-014 D2).
+ * testo lo scopo scritto dalla change che la crea, o dalla prima delta che lo scrive (ADR-014 D2).
  */
 function newCapability(d: OsDocument, written?: { doc: OsDocument; purpose: Purpose }): OsElement {
   const at = written

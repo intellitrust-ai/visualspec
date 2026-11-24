@@ -240,15 +240,23 @@ function readDesign(file: OsClaim, p: Parsed, warnings: Warning[]): OsElement[] 
       headingDecision(h, i + 1, h.text.replace(/^Decision:\s*/i, ''), endIn(h)),
     );
   } else {
-    parts = bodyDecisions(p, { lineStart: s.line, lineEnd: s.end }, (after, line) =>
-      warnings.push({
-        kind: 'elenco-non-continuo',
-        params: { after },
-        path: file.path,
-        line,
-        element: changeId(change.name),
-      }),
+    parts = bodyDecisions(
+      p,
+      { lineStart: s.line, lineEnd: s.end },
+      (after, line) =>
+        warnings.push({
+          kind: 'elenco-non-continuo',
+          params: { after },
+          path: file.path,
+          line,
+          element: changeId(change.name),
+        }),
+      'shown',
     );
+    // Il testo libero (la decisione che parte dal titolo della sezione) è una decisione solo se ha del testo: un
+    // blocco di codice da solo non lo è.
+    const free = parts.length === 1 && parts[0]!.lineStart === s.line;
+    if (free && !parts[0]!.summary) parts = [];
   }
 
   const out: OsElement[] = [];
@@ -258,7 +266,7 @@ function readDesign(file: OsClaim, p: Parsed, warnings: Warning[]): OsElement[] 
     if (seen.has(d.number)) {
       warnings.push({
         kind: 'decisione-duplicata',
-        params: { id: `D${d.number}` },
+        params: { id: `${change.name}/D${d.number}` },
         path: file.path,
         line: d.line,
         element: id,
@@ -272,7 +280,7 @@ function readDesign(file: OsClaim, p: Parsed, warnings: Warning[]): OsElement[] 
       formatType: FORMAT_TYPES.decision,
       // Il numero dell'autore, come per la decisione di un ADR; altrimenti il titolo, o l'inizio del testo
       // (Requisito 22.1).
-      header: authored ? `D${d.number}` : d.title || (d.summary ?? ''),
+      header: authored ? `D${d.number}` : d.title || d.summary || `D${d.number}`,
       title: authored ? d.title : '',
       ...(d.summary ? { summary: d.summary } : {}),
       path: file.path,

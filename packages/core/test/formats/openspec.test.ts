@@ -472,8 +472,19 @@ describe('il formato OpenSpec', () => {
     // Due decisioni con lo stesso numero: vale la prima (Req. 22.6).
     expect(design('## Decisions\n\n### D1 - One\nx\n\n### D1 - Again\ny\n')).toEqual({
       decisions: ['D1 D1|One'],
-      warnings: [['decisione-duplicata', { id: 'D1' }, 6]],
+      warnings: [['decisione-duplicata', { id: 'add-2fa/D1' }, 6]],
     });
+    // Le voci si numerano come le mostra markdown: `1.` su ogni voce dà D1, D2, D3 (ADR-014 D2).
+    expect(design('## Decisions\n\n1. Use TOTP.\n1. Encrypt secrets.\n1. Rate-limit.\n')).toEqual({
+      decisions: ['D1 Use TOTP.|', 'D2 Encrypt secrets.|', 'D3 Rate-limit.|'],
+      warnings: [],
+    });
+    // Senza testo una voce ha come intestazione il suo numero; un blocco di codice da solo non è una decisione.
+    expect(design('## Decisions\n\n1. First.\n2. ```\n   code\n   ```\n').decisions).toEqual([
+      'D1 First.|',
+      'D2 D2|',
+    ]);
+    expect(design('## Decisions\n\n```\ncode\n```\n')).toEqual({ decisions: [], warnings: [] });
     // Un elenco che non riprende la numerazione non contiene decisioni (Req. 22.6).
     expect(
       design('## Decisions\n\n1. First.\n2. Second.\n\n```\ncode\n```\n\n1. Again.\n'),
@@ -560,6 +571,39 @@ describe('il formato OpenSpec', () => {
     expect(login.proposals).toBeUndefined();
   });
 
+  it('collega a tutte e due le change un requisito che aggiungono entrambe, senza avviso (ADR-014 D3)', () => {
+    const delta = (change: string, purpose?: string) => ({
+      path: `openspec/changes/${change}/specs/audit/spec.md`,
+      text: [
+        '# Spec Delta',
+        '',
+        ...(purpose ? ['## Purpose', purpose, ''] : []),
+        '## ADDED Requirements',
+        '',
+        '### Requirement: Audit log',
+        `Proposed by ${change}.`,
+        '',
+      ].join('\n'),
+    });
+    const p = resolveProject(
+      readProject([...files, delta('a-audit'), delta('b-audit', 'What is audited.')], openspec),
+    );
+    expect(p.warnings.filter((w) => w.kind === 'requisito-duplicato')).toEqual([]);
+    const added = p.relations
+      .filter((r) => r.to === 'cap:audit#audit-log')
+      .map((r) => `${r.from} ${r.type}`);
+    expect(added).toEqual(['change:a-audit aggiunge', 'change:b-audit aggiunge']);
+    // Lo scopo viene dall'altra change solo se quella che crea la capability non lo scrive (ADR-014 D2).
+    expect(p.elements.get('cap:audit')!.text).toBe('What is audited.');
+    const q = resolveProject(
+      readProject([...files, delta('a-audit', 'From a.'), delta('b-audit', 'From b.')], openspec),
+    );
+    expect(q.elements.get('cap:audit')).toMatchObject({
+      text: 'From a.',
+      path: 'openspec/changes/a-audit/specs/audit/spec.md',
+    });
+  });
+
   it('segnala le anomalie del formato con il file e la riga (Req. 22.6)', () => {
     const extra = [
       ...files,
@@ -629,7 +673,7 @@ describe('il formato OpenSpec', () => {
       ],
       [
         'cambiamento-duplicato',
-        { name: 'add-2fa', first: { path: 'openspec/changes/add-2fa/design.md', line: 1 } },
+        { name: 'add-2fa', first: { path: 'openspec/changes/add-2fa/proposal.md', line: 1 } },
         'openspec/changes/archive/2026-01-01-add-2fa/proposal.md',
         1,
         'change:add-2fa',

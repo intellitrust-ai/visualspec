@@ -51,12 +51,14 @@ export const headingDecision = (
  * Le decisioni nel corpo di una sezione: le voci degli elenchi numerati, oppure il testo libero come una sola
  * decisione. Un elenco interrotto (ad esempio da un blocco di codice) continua solo se riprende la numerazione; uno
  * che non la riprende non contiene decisioni, e `gap` riceve il numero dopo cui si interrompe e la riga (da 1) del
- * nuovo elenco (format.md, sezione 4.4).
+ * nuovo elenco (format.md, sezione 4.4). Le voci hanno il numero scritto (`written`, come in un ADR), oppure quello
+ * con cui si mostrano, contate dalla prima (`shown`: `1.` su ogni voce dà 1, 2, 3; ADR-014 D2).
  */
 export function bodyDecisions(
   p: Parsed,
   s: SectionLines,
   gap: (after: number, line: number) => void,
+  numbering: 'written' | 'shown' = 'written',
 ): DecisionPart[] {
   const inSection = (t: Token) =>
     t.level === 0 && !!t.map && t.map[0] > s.lineStart && t.map[0] < s.lineEnd;
@@ -65,7 +67,7 @@ export function bodyDecisions(
   for (let i = 0; i < p.tokens.length; i++) {
     const open = p.tokens[i]!;
     if (open.type !== 'ordered_list_open' || !inSection(open)) continue;
-    const items = listItems(p, i);
+    const items = listItems(p, i, numbering);
     lists++;
     const last = parts[parts.length - 1];
     if (last && items[0]?.number !== last.number + 1) {
@@ -94,15 +96,15 @@ export function bodyDecisions(
   ];
 }
 
-/** Voci di primo livello dell'elenco numerato che si apre al token `start`, con il numero scritto in ogni voce. */
-function listItems(p: Parsed, start: number): DecisionPart[] {
+/** Voci di primo livello dell'elenco numerato che si apre al token `start`, con il numero scritto o quello mostrato. */
+function listItems(p: Parsed, start: number, numbering: 'written' | 'shown'): DecisionPart[] {
   const parts: DecisionPart[] = [];
   const first = Number(p.tokens[start]!.attrGet('start') ?? 1);
   for (let i = start + 1; i < p.tokens.length; i++) {
     const t = p.tokens[i]!;
     if (t.type === 'ordered_list_close' && t.level === 0) break;
     if (t.type !== 'list_item_open' || t.level !== 1 || !t.map) continue;
-    const written = Number.parseInt(t.info, 10);
+    const written = numbering === 'written' ? Number.parseInt(t.info, 10) : NaN;
     const n = Number.isNaN(written) ? first + parts.length : written;
     const inline = p.tokens.slice(i, i + 4).find((x) => x.type === 'inline');
     parts.push({
