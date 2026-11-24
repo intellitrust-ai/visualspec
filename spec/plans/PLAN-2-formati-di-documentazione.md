@@ -180,8 +180,14 @@ Obiettivo: il Requisito 22 per intero (ADR-014).
 
 - Stato ricavato (Requisito 22.3), viste di capability e change (Requisito 22.4), intestazioni (Requisito 22.1).
 - Testo proposto da un `MODIFIED` nel pannello di dettaglio (Requisito 22.2).
-- Lo scopo (`## Purpose`) scritto nella delta di una capability che esiste solo nelle delta come testo della
-  capability proposta: lo usa il progetto reale indicato dal PO.
+- Dal progetto reale indicato dal PO, letto con il prototipo:
+  - lo scopo (`## Purpose`) scritto nella delta di una capability che esiste solo nelle delta è il testo della
+    capability proposta;
+  - i titoli del modello di OpenSpec (`# Proposal`, `# Design`, `# Tasks`, `# Spec Delta`) non sono titoli: una
+    change ha come titolo quello della sua proposta solo se ne ha uno proprio;
+  - una decisione di design scritta `### D1 — <titolo>` ha il numero dell'autore e il titolo senza il prefisso;
+  - la leggibilità delle viste grandi nel client: sul progetto reale la vista di una change ha 70 nodi (19 decisioni
+    e 50 requisiti esterni) e quella di tutte le change 92.
 - Avvisi del Requisito 22.6, con le voci nel protocollo e nei due dizionari; negli avvisi l'intestazione
   dell'elemento al posto del suo identificatore sintetico (ADR-015 D4).
 - Nomi delle relazioni delle delta nelle due lingue (ADR-014 D5, ADR-015 D4); le forme delle decisioni comuni ai due
@@ -190,7 +196,7 @@ Obiettivo: il Requisito 22 per intero (ADR-014).
 
 Verifica: prove del nucleo per ogni regola e ogni avviso; prove end-to-end su una copia temporanea del progetto di
 esempio (apertura, viste, layout dopo un'archiviazione); lettura del progetto OpenSpec reale indicato dal
-PO, in sola lettura.
+PO, in sola lettura, con `OPENSPEC_DOCS` (senza errori interni, con ogni vista, documento e dettaglio).
 
 ## Tappa 6 - Chiusura · S
 
