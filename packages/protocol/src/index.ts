@@ -311,6 +311,7 @@ export type FileKind =
   | 'decisions' // decisions.md
   | 'adr-file' // decisions/ (o design/, adr/), un ADR per file
   | 'plan-file' // plans/PLAN-N-*.md (o implementation/, tasks/)
+  | 'document' // documento di un altro formato, che ne conosce il tipo (es. la spec di una capability OpenSpec)
   | 'markdown' // altro documento markdown
   | 'diagram' // *.mermaid
   | 'layout'; // visualspec.layout

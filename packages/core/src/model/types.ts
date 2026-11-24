@@ -8,12 +8,13 @@ import type {
   FileKind,
   FormatType,
   Priority,
+  Progress,
   RelationRole,
   Status,
   Warning,
 } from '@visualspec/protocol';
 
-export type { FileKind, Priority, Status };
+export type { FileKind, Priority, Progress, Status };
 
 /**
  * Un file del progetto e il tipo di documento con cui si legge: rivendicato da un formato (ADR-015 D4), oppure un
@@ -28,14 +29,24 @@ export interface FileClaim {
   role?: ElementRole;
 }
 
-/** Un riferimento come compare nel documento, non ancora risolto (model.md, sezione 4). */
+/**
+ * Un riferimento come compare nel documento, non ancora risolto (model.md, sezione 4): un link, un identificatore nel
+ * testo, oppure un legame dato dalla struttura dei documenti (`structure`), come una delta di OpenSpec.
+ */
 export interface RawReference {
-  form: 'link' | 'text';
+  form: 'link' | 'text' | 'structure';
   /** Identificatore della destinazione, come lo dà il formato: `Req-1.2`, `ADR-001`, `ADR-001/D2`, `PLAN-1`. */
   target: string;
   /** L'elemento e tutti quelli che contiene, a qualunque profondità (`Req-N.*`, format.md, sezione 6.3). */
   subtree: boolean;
   line: number;
+  /**
+   * Il file in cui è scritto, se non è quello dell'elemento: un legame che il formato ricava da un altro documento (la
+   * delta di una change di OpenSpec è un riferimento della change, ADR-014 D5).
+   */
+  path?: string;
+  /** La relazione, per un riferimento che non è in un attributo né una citazione (ADR-014 D5). */
+  relation?: RelationKind;
 }
 
 export interface Attribute {
@@ -87,6 +98,8 @@ export interface Element {
   status?: Status;
   priority?: Priority;
   date?: string;
+  /** Avanzamento di un cambiamento (ADR-012 D2). */
+  progress?: Progress;
   /** Il contenitore: il padre di un requisito, il registro di una decisione. */
   parent?: string;
   /** Le sezioni dell'elemento, nell'ordine del documento, se il formato le prevede. */
@@ -154,7 +167,7 @@ export const RELATION_ROLES: readonly RelationRole[] = [
 export interface RelationSource {
   path: string;
   line: number;
-  form: 'link' | 'text';
+  form: RawReference['form'];
   /** Nome dell'attributo di relazione, così come è scritto; assente per le citazioni. */
   attribute?: string;
   /** Per le relazioni nate da `Req-N.*`: l'identificatore di `Req-N` (format.md, sezione 6.3). */

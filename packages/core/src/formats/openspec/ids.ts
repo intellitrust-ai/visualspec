@@ -1,0 +1,17 @@
+// Gli identificatori sintetici di OpenSpec (ADR-014 D3): servono al modello e al layout, non si mostrano.
+
+/**
+ * Il nome normalizzato di un requisito: in minuscolo, con ogni sequenza di caratteri diversi da lettere e cifre
+ * sostituita da `-`, senza `-` all'inizio e alla fine.
+ */
+export const normalizeName = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '');
+
+export const capabilityId = (path: string) => `cap:${path}`;
+export const requirementId = (capability: string, name: string) =>
+  `cap:${capability}#${normalizeName(name)}`;
+export const changeId = (name: string) => `change:${name}`;
+export const decisionId = (change: string, n: number) => `change:${change}/D${n}`;

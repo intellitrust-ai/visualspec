@@ -67,6 +67,7 @@ export function elementDetail(
   if (e.status) detail.status = e.status;
   if (e.priority) detail.priority = e.priority;
   if (e.date) detail.date = e.date;
+  if (e.progress) detail.progress = e.progress;
   if (e.summary) detail.summary = e.summary;
   if (project.superseded.has(id)) detail.superseded = true;
   // Il contenitore e gli elementi contenuti: per una decisione il suo registro, per un registro le sue decisioni.

@@ -34,8 +34,9 @@ export function resolveProject(content: ProjectContent): ResolvedProject {
   };
 
   const resolve = (from: Element, ref: RawReference, kind: RelationKind, attribute?: string) => {
+    const path = ref.path ?? from.path;
     const source: RelationSource = {
-      path: from.path,
+      path,
       line: ref.line,
       form: ref.form,
       ...(attribute !== undefined ? { attribute } : {}),
@@ -45,14 +46,14 @@ export function resolveProject(content: ProjectContent): ResolvedProject {
       unresolved.push({
         from: from.id,
         target,
-        path: from.path,
+        path,
         line: ref.line,
         ...(attribute !== undefined ? { attribute } : {}),
       });
       warnings.push({
         kind: 'riferimento-non-risolto',
         params: { target },
-        path: from.path,
+        path,
         line: ref.line,
         element: from.id,
       });
@@ -75,7 +76,7 @@ export function resolveProject(content: ProjectContent): ResolvedProject {
         resolve(e, subtrees ? ref : { ...ref, subtree: false }, kind, a.name);
       }
     }
-    for (const ref of e.references) resolve(e, ref, CITATION_KIND);
+    for (const ref of e.references) resolve(e, ref, ref.relation ?? CITATION_KIND);
   }
 
   const list = [...relations.values()];

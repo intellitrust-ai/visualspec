@@ -31,10 +31,12 @@ export function search(project: ResolvedProject, query: string, limit = 100): Se
       field,
       ...(excerpt ? { excerpt } : {}),
     });
-    const id = fold(e.id);
+    // L'intestazione conta come l'identificatore: per un formato senza identificatori da citare è il nome breve
+    // dell'elemento (Requisito 22.1).
+    const id = fold(e.header === e.id ? e.id : `${e.id} ${e.header}`);
     const t = fold(title(e));
     if (ids.has(e.id) || words.every((w) => id.includes(w))) {
-      hits.push({ rank: ids.has(e.id) || id === q ? 0 : 1, result: result('id') });
+      hits.push({ rank: ids.has(e.id) || fold(e.id) === q ? 0 : 1, result: result('id') });
     } else if (words.every((w) => t.includes(w) || id.includes(w))) {
       hits.push({ rank: 2, result: result('title') });
     } else {

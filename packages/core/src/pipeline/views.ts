@@ -174,6 +174,7 @@ function node(
   if (e.summary) n.summary = e.summary;
   if (e.status) n.status = e.status;
   if (e.priority) n.priority = e.priority;
+  if (e.progress) n.progress = e.progress;
   if (e.role === 'registro') n.decisions = project.children.get(e.id)?.length ?? 0;
   if (project.superseded.has(e.id)) n.superseded = true;
   return n;

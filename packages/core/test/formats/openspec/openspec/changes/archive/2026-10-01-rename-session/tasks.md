@@ -1,0 +1,2 @@
+- [x] Rename the requirement
+- [x] Remove "remember me"
