@@ -48,9 +48,9 @@ const toActive = (formats: FormatAdapter | readonly ActiveFormat[]): readonly Ac
 export function discoverFiles(
   paths: string[],
   formats: FormatAdapter | readonly ActiveFormat[] = DEFAULT_ADAPTER,
+  specRoot = specRootOf(paths),
 ): { specRoot: string; files: FileClaim[]; warnings: Warning[] } {
   const active = toActive(formats);
-  const specRoot = specRootOf(paths);
   const roots = active.map((f) => ({ ...f, root: f.adapter.root(specRoot) }));
   const files: FileClaim[] = [];
   const warnings: Warning[] = [];
@@ -124,14 +124,16 @@ export function readDocument(
 /**
  * Legge il progetto: riconosce i file, legge ogni documento con il suo formato, poi ogni adattatore lega i suoi
  * documenti (duplicati, contenitori, avvisi di assenza). Senza formati indicati si usano quelli riconosciuti (ADR-012
- * D4), senza impostazioni.
+ * D4), senza impostazioni. `specRoot` è la cartella delle specifiche, se chi elenca i file la conosce (format.md,
+ * sezione 1); senza, si ricava dai percorsi.
  */
 export function readProject(
   input: ProjectFile[],
   formats?: FormatAdapter | readonly ActiveFormat[],
+  specRoot?: string,
 ): ProjectContent {
-  if (formats) return readWith(input, toActive(formats), parseDocument);
-  return detectAndRead(input).content;
+  if (formats) return readWith(input, toActive(formats), parseDocument, specRoot);
+  return detectAndRead(input, specRoot === undefined ? {} : { specRoot }).content;
 }
 
 /**
@@ -159,13 +161,14 @@ export function detectAndRead(
     },
     options,
   );
-  return { detection, content: readWith(input, detection.active, parse) };
+  return { detection, content: readWith(input, detection.active, parse, options.specRoot) };
 }
 
 function readWith(
   input: ProjectFile[],
   active: readonly ActiveFormat[],
   parse: (text: string) => Parsed,
+  knownRoot?: string,
 ): ProjectContent {
   const texts = new Map(input.map((f) => [f.path, f]));
   const {
@@ -175,6 +178,7 @@ function readWith(
   } = discoverFiles(
     input.map((f) => f.path),
     active,
+    knownRoot,
   );
   const byId = new Map(active.map((f) => [f.adapter.id, f.adapter]));
   const documents: DocumentContent[] = [];

@@ -73,6 +73,7 @@ const DUPLICATES = new Set<Warning['kind']>([
   'adr-duplicato',
   'piano-duplicato',
   'decisione-duplicata',
+  'elemento-duplicato',
 ]);
 
 interface ViewRequest {
@@ -306,10 +307,11 @@ export class App {
 
     // Aggiornamento automatico (ADR-008 D4): si richiede di nuovo solo ciò che si mostra; vista, inquadratura e
     // selezione restano, perché il luogo non cambia.
-    onNotice(this.live.documents, (change) => {
+    onNotice(this.live.documents, () => {
       this.noticePlace = this.place();
-      // Dopo una riconnessione può essere stato aperto un altro progetto: lo dice il progetto riletto (sotto).
-      if (change.paths === null) this.project.reload();
+      // Il progetto riletto dice i formati (cambiano con i documenti) e, dopo una riconnessione, se è stato aperto un
+      // altro progetto (sotto).
+      this.project.reload();
       this.files.reload();
       if (this.viewRequest()) this.viewResource.reload();
     });

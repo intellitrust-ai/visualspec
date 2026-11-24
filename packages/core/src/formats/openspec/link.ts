@@ -66,9 +66,15 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
   }
 
   // I link scritti con un'ancora indicano un requisito del progetto, o la sua capability (ADR-014 D5).
+  // I link per percorso vanno al file di un altro formato, che li riconduce con `locate`: restano come sono, e solo
+  // se la pipeline li ha tenuti tra i riferimenti, perché il file appartiene a un formato attivo (ADR-012 D5).
   const anchors = anchorIndex(elements.values());
-  const cited = (e: Element) =>
-    (os(e).citations ?? []).map((r) => ({ ...r, target: resolveTarget(anchors, r.target) }));
+  const cited = (e: Element) => {
+    const kept = new Set(e.references.filter((r) => r.byPath));
+    return (os(e).citations ?? []).flatMap((r) =>
+      r.byPath ? (kept.has(r) ? [r] : []) : [{ ...r, target: resolveTarget(anchors, r.target) }],
+    );
+  };
   for (const e of elements.values()) e.references = cited(e);
 
   for (const { change, docs: list } of changes) {

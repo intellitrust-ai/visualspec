@@ -28,7 +28,6 @@ import {
   serializeLayout,
   serializeSettings,
   settingsPath,
-  specRootOf,
   type Detection,
   type LayoutFile,
   type ProjectFile,
@@ -42,7 +41,7 @@ import type {
   ProjectFormats,
   Warning,
 } from '@visualspec/protocol';
-import { inside, listFiles, readText, safePath, type ListedFile } from './fs';
+import { inside, listProject, readText, safePath, type ListedFile } from './fs';
 
 /** Cosa ha cambiato un aggiornamento dal disco (ADR-008 D1). */
 export interface Refresh {
@@ -54,6 +53,11 @@ export interface Refresh {
   diagrams: string[];
   /** Sono cambiati i formati attivi, o il progetto è passato dallo stato "formato da scegliere" o vi è entrato. */
   formats: boolean;
+  /**
+   * Con gli stessi formati attivi, è cambiato ciò che `/api/project` dice dei formati: l'origine della scelta, le
+   * candidate o le combinazioni da proporre.
+   */
+  formatInfo: boolean;
 }
 
 /** Il file delle impostazioni (ADR-012 D4): i formati che indica e gli avvisi della sua lettura. */
@@ -153,12 +157,11 @@ export class Project {
     const path = resolve(folder);
     const info = await stat(path).catch(() => undefined);
     if (!info?.isDirectory()) throw new ProjectError(`Non è una cartella: ${path}`);
-    const listed = await listFiles(path);
+    const { specRoot, files: listed } = await listProject(path);
     const read = await mapLimited(listed, READ_CONCURRENCY, readListed);
     const files = new Map(read.map((f) => [f.path, f]));
-    const specRoot = specRootOf(listed.map((f) => f.path));
     const settings = await readSettings(listed, specRoot);
-    const { detection, content } = detect(read, settings);
+    const { detection, content } = detect(read, settings, specRoot);
     const resolved = resolveProject(content);
     const layout = await readLayout(listed, specRoot);
     const place = await projectName(path);
@@ -199,7 +202,7 @@ export class Project {
     this.remember(path, text);
     await atomicWrite(target, text);
     this.settings = { formats: choice, warnings: [] };
-    const { detection, content } = detect([...this.files.values()], this.settings);
+    const { detection, content } = detect([...this.files.values()], this.settings, specRoot);
     this.detection = detection;
     this.resolvedProject = resolveProject(content);
     this.orphanCount = undefined;
@@ -225,7 +228,7 @@ export class Project {
   }
 
   private async applyRefresh(changed: Set<string>): Promise<Refresh> {
-    const listed = await listFiles(this.folder);
+    const { specRoot, files: listed } = await listProject(this.folder);
     const read = await mapLimited(listed, READ_CONCURRENCY, (f) => {
       const known = this.files.get(f.path);
       return known && !changed.has(f.path) ? Promise.resolve(known) : readListed(f);
@@ -241,20 +244,28 @@ export class Project {
       if (!isLayout(path) && !next.has(path)) documents.add(path);
 
     // Il riconoscimento si ripete quando cambiano i documenti o le impostazioni (ADR-012 D4). Le impostazioni cambiate
-    // da fuori valgono come all'apertura; altrimenti i formati in uso restano, con un avviso per le candidate nuove.
-    const specRoot = specRootOf(listed.map((f) => f.path));
+    // da fuori valgono come all'apertura, e così ogni cambiamento mentre il progetto aspetta la scelta dei formati:
+    // la domanda resta finché il riconoscimento è ambiguo. Altrimenti i formati in uso restano, con un avviso per le
+    // candidate nuove.
     const settings = await this.readChangedSettings(listed, specRoot, changed);
     let detection = this.detection;
     let resolved = this.resolvedProject;
     if (documents.size || settings) {
-      const found = detect(read, settings ?? this.settings, settings ? undefined : this.detection);
+      const keep = !settings && !this.detection.choose;
+      const found = detect(
+        read,
+        settings ?? this.settings,
+        specRoot,
+        keep ? this.detection : undefined,
+      );
       detection = found.detection;
       // Una modifica delle sole impostazioni che non cambia i formati non rilegge i documenti.
       if (documents.size || !sameFormats(detection, this.detection))
         resolved = resolveProject(found.content);
     }
     const formats = !sameFormats(detection, this.detection);
-    const layout = await this.readChangedLayout(listed, resolved.content.specRoot, changed);
+    const formatInfo = !formats && !sameFormatInfo(detection, this.detection);
+    const layout = await this.readChangedLayout(listed, specRoot, changed);
 
     // Da qui in poi nessuna attesa: le richieste vedono il progetto vecchio o quello nuovo, mai uno a metà.
     this.files = next;
@@ -268,7 +279,7 @@ export class Project {
     }
     if (documents.size || layout) this.orphanCount = undefined;
     const diagrams = await this.changedDiagrams(listed, changed, documents);
-    return { documents: [...documents].sort(), layout: !!layout, diagrams, formats };
+    return { documents: [...documents].sort(), layout: !!layout, diagrams, formats, formatInfo };
   }
 
   /**
@@ -361,7 +372,13 @@ export class Project {
     const files = new Map(this.files);
     files.set(path, { path, text: normalizeBom(written) });
     this.files = files;
-    this.resolvedProject = resolveProject(readProject([...files.values()], this.detection.active));
+    this.resolvedProject = resolveProject(
+      readProject(
+        [...files.values()],
+        this.detection.active,
+        this.resolvedProject.content.specRoot,
+      ),
+    );
     this.orphanCount = undefined;
     return { path, block, text: findDiagramBlocks(normalizeBom(written))[block]!.code };
   }
@@ -606,9 +623,11 @@ const isLayout = (path: string) => /(^|\/)visualspec\.(layout|settings)$/i.test(
 function detect(
   files: ProjectFile[],
   settings: Settings,
+  specRoot: string,
   before?: Detection,
 ): ReturnType<typeof detectAndRead> {
   return detectAndRead(files, {
+    specRoot,
     ...(settings.formats ? { settings: settings.formats } : {}),
     ...(before ? { current: before.categories } : {}),
   });
@@ -619,6 +638,10 @@ const sameFormats = (a: Detection, b: Detection) =>
   a.choose === b.choose &&
   JSON.stringify(a.active.map((f) => [f.adapter.id, f.categories])) ===
     JSON.stringify(b.active.map((f) => [f.adapter.id, f.categories]));
+
+/** Le stesse informazioni sui formati, oltre a quelli attivi: origine, candidate e combinazioni da proporre. */
+const sameFormatInfo = (a: Detection, b: Detection) =>
+  JSON.stringify([a.categories, a.choices]) === JSON.stringify([b.categories, b.choices]);
 
 /** Le impostazioni del progetto: il file si riconosce senza badare alle maiuscole, come il layout. */
 async function readSettings(listed: ListedFile[], specRoot: string): Promise<Settings> {

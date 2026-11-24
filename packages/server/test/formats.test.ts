@@ -92,6 +92,29 @@ describe('i formati del progetto (ADR-012 D4)', () => {
     expect(readFileSync(file, 'utf8')).toBe(text);
   });
 
+  it('mentre il progetto aspetta la scelta, un documento cambiato non la sostituisce', async () => {
+    const root = ambiguous();
+    const p = await Project.open(root);
+    writeFileSync(join(root, 'spec', 'note.md'), '# Note\n');
+    const change = await p.refresh(['spec/note.md']);
+    expect([change.formats, p.choosing, ids(p)]).toEqual([false, true, []]);
+    // Tolta l'ambiguità, il progetto si apre da solo.
+    rmSync(join(root, 'openspec'), { recursive: true });
+    expect((await p.refresh(['openspec/specs/auth/spec.md'])).formats).toBe(true);
+    expect([p.choosing, ids(p)]).toEqual([false, ['Req-1', 'ADR-001', 'ADR-001/D1']]);
+  });
+
+  it('una cartella spec/ senza documenti è la cartella delle specifiche (format.md, sezione 1)', async () => {
+    const root = tempFolder({ 'spec/helper_spec.rb': '', 'openspec/specs/auth/spec.md': SPEC });
+    const p = await Project.open(root);
+    expect(p.resolved.content.specRoot).toBe('spec');
+    expect(p.layout.path).toBe('spec/visualspec.layout');
+    await p.chooseFormats({ specifiche: 'openspec' });
+    expect(existsSync(join(root, 'spec', 'visualspec.settings'))).toBe(true);
+    const again = await Project.open(root);
+    expect(again.formats.categories.specifiche.source).toBe('impostazioni');
+  });
+
   it('rifiuta un formato che non serve la categoria', async () => {
     const p = await Project.open(ambiguous());
     await expect(p.chooseFormats({ 'decisioni-architetturali': 'openspec' })).rejects.toThrow(
@@ -132,6 +155,8 @@ describe('i formati del progetto (ADR-012 D4)', () => {
     writeFileSync(join(nested, 'spec.md'), SPEC);
     const change = await p.refresh(['openspec/specs/auth/spec.md']);
     expect(change.formats).toBe(false);
+    // Le schede rileggono il progetto, per le candidate e le combinazioni nuove.
+    expect(change.formatInfo).toBe(true);
     expect(p.formats.categories.specifiche.format).toBe('architecture-centric');
     expect(p.formatWarnings.map((w) => [w.kind, w.params])).toEqual([
       [

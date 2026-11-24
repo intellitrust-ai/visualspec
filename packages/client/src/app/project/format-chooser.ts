@@ -28,6 +28,20 @@ export function activeChoice(formats: ProjectFormats): FormatChoice {
 }
 
 /**
+ * Una combinazione proposta è quella in uso se dà gli stessi formati alle categorie scelte dalle impostazioni o dal
+ * riconoscimento. Le categorie servite per impostazione predefinita (`predefinito`) non sono nelle combinazioni.
+ */
+function isActive(choice: FormatChoice, formats: ProjectFormats): boolean {
+  const chosen = Object.entries(formats.categories).filter(
+    ([, s]) => s.format && s.source !== 'predefinito',
+  );
+  return (
+    Object.keys(choice).length === chosen.length &&
+    chosen.every(([c, s]) => choice[c as keyof FormatChoice] === s.format)
+  );
+}
+
+/**
  * La scelta dei formati dei documenti (Requisito 20.3; ADR-012 D4): all'apertura di un progetto con un riconoscimento
  * ambiguo, prima di mostrarlo, oppure dal comando che mostra i formati in uso. Le combinazioni sono quelle che propone
  * il server; le categorie non si mostrano (ADR-012 D3), solo i nomi dei formati. La scelta si salva sul server.
@@ -122,11 +136,10 @@ export class FormatChooser {
 
   protected readonly options = computed(() => {
     const f = this.formats();
-    const current = JSON.stringify(activeChoice(f));
     return f.choices.map((choice) => ({
       choice,
       name: choiceName(choice, f),
-      current: !f.choose && JSON.stringify(choice) === current,
+      current: !f.choose && isActive(choice, f),
     }));
   });
   /** La combinazione scelta: all'inizio quella in uso, oppure, per la domanda all'apertura, nessuna. */

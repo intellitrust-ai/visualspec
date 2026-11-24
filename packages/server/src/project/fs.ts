@@ -29,7 +29,7 @@ export interface ListedFile {
  * Le cartelle da elencare e osservare, relative al progetto (ADR-012 D4): la cartella delle specifiche (`spec/` se
  * esiste, altrimenti il progetto) e quelle dei formati, come `openspec/`, se esistono.
  */
-export async function projectRoots(folder: string): Promise<string[]> {
+export async function projectRoots(folder: string): Promise<{ specRoot: string; roots: string[] }> {
   const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
   const dirs: string[] = [];
   for (const e of entries) {
@@ -40,7 +40,7 @@ export async function projectRoots(folder: string): Promise<string[]> {
         !!(await stat(join(folder, e.name)).catch(() => undefined))?.isDirectory());
     if (isDir) dirs.push(e.name);
   }
-  return listingRoots(dirs).roots;
+  return listingRoots(dirs);
 }
 
 /**
@@ -49,6 +49,16 @@ export async function projectRoots(folder: string): Promise<string[]> {
  * l'autore li ha messi (format.md, sezione 1).
  */
 export async function listFiles(folder: string): Promise<ListedFile[]> {
+  return (await listProject(folder)).files;
+}
+
+/**
+ * I file del progetto (`listFiles`) e la sua cartella delle specifiche: `spec` se la cartella esiste, anche senza
+ * documenti (format.md, sezione 1). Il nucleo la riceve così com'è, perché dai soli percorsi non si vede.
+ */
+export async function listProject(
+  folder: string,
+): Promise<{ specRoot: string; files: ListedFile[] }> {
   const root = await realpath(folder);
   const out: ListedFile[] = [];
   const visited = new Set<string>();
@@ -76,12 +86,13 @@ export async function listFiles(folder: string): Promise<ListedFile[]> {
       else if (isFile && RELEVANT.test(entry.name)) out.push({ path, disk: real });
     }
   };
-  for (const start of await projectRoots(root)) {
+  const { specRoot, roots } = await projectRoots(root);
+  for (const start of roots) {
     const dir = join(root, ...(start ? start.split('/') : []));
     const real = await realpath(dir).catch(() => undefined);
     if (real && inside(root, real)) await walk(real, start);
   }
-  return out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  return { specRoot, files: out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)) };
 }
 
 /**

@@ -128,6 +128,11 @@ export interface DetectOptions {
    */
   current?: Partial<Record<FormatCategory, CategoryFormat>>;
   adapters?: readonly FormatAdapter[];
+  /**
+   * La cartella delle specifiche, se chi elenca i file la conosce: `spec` se la cartella esiste, anche senza documenti
+   * (format.md, sezione 1). Senza, si ricava dai percorsi (`specRootOf`).
+   */
+  specRoot?: string;
 }
 
 /** Il risultato del riconoscimento: i formati del progetto e gli adattatori attivi. */
@@ -156,7 +161,7 @@ export const availableFormats = (adapters: readonly FormatAdapter[] = ADAPTERS):
 export function detectFormats(files: DetectFiles, options: DetectOptions = {}): Detection {
   const adapters = options.adapters ?? ADAPTERS;
   const byId = new Map(adapters.map((a) => [a.id, a]));
-  const specRoot = specRootOf(files.paths);
+  const specRoot = options.specRoot ?? specRootOf(files.paths);
   const warnings: Warning[] = [];
 
   const evidence = new Map<string, Partial<Record<FormatCategory, Certainty>>>();

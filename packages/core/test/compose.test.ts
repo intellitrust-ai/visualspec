@@ -252,6 +252,8 @@ describe('un progetto con due formati (ADR-012 D3, D5)', () => {
     ]);
     expect(rel('ADR-001/D1')).toEqual(['citazione>change:add-2fa']);
     expect(rel('cap:auth')).toEqual(['citazione>ADR-001']);
+    // L'ancora indica la decisione; il link alla nota, che non è di un formato attivo, resta un link a un documento.
+    expect(rel('cap:auth#session-expiry')).toEqual(['citazione>ADR-001/D1']);
     // Gli altri link restano link a documenti; nessun riferimento non risolto.
     expect(project.unresolved).toEqual([]);
   });

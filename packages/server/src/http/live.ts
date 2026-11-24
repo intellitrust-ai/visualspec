@@ -44,7 +44,8 @@ async function watch(
             if (state.project !== project) return;
             // Formati nuovi: per le schede è come riaprire il progetto (ADR-012 D4).
             if (change.formats) live.events.send({ type: 'apertura' });
-            else if (change.documents.length)
+            // Le informazioni sui formati sono nel progetto, che le schede rileggono a ogni notifica dei documenti.
+            else if (change.documents.length || change.formatInfo)
               live.events.send({ type: 'progetto', paths: change.documents });
             if (change.layout) live.events.send({ type: 'layout', views: null });
             for (const path of change.diagrams) live.events.send({ type: 'diagramma', path });

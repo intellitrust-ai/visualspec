@@ -95,4 +95,26 @@ describe('la scelta dei formati (Requisito 20.3)', () => {
       'Annulla',
     ]);
   });
+
+  it('riconosce quella in uso anche con una categoria servita per impostazione predefinita', () => {
+    const fixture = TestBed.createComponent(FormatChooser);
+    // Un progetto con i soli ADR: le specifiche le serve l'adattatore delle decisioni, e non si propongono.
+    fixture.componentRef.setInput('formats', {
+      available,
+      choose: false,
+      categories: {
+        specifiche: { format: 'architecture-centric', source: 'predefinito', candidates: [] },
+        'decisioni-architetturali': {
+          format: 'architecture-centric',
+          source: 'riconoscimento',
+          candidates: ['architecture-centric'],
+        },
+      },
+      choices: [{ 'decisioni-architetturali': 'architecture-centric' }],
+    } satisfies ProjectFormats);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('input')[0]!.checked).toBe(true);
+    expect(el.textContent).toContain('(in uso)');
+  });
 });

@@ -13,4 +13,5 @@ The system SHALL let a registered user sign in with email and password.
 - **THEN** a session starts
 
 ### Requirement: Session expiry
-The system SHALL end a session after 30 minutes without activity.
+The system SHALL end a session after 30 minutes without activity, as decided in
+[the signed cookie](../../../spec/decisions/ADR-001-sessioni.md#d1). See the [notes](../../../spec/note.md).
