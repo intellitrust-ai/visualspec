@@ -123,12 +123,15 @@ verso il nome nuovo); in inglese `adds`, `modifies`, `removes`, `renames`.
   capability.
 - La relazione nasce nel file della delta, che è la posizione del riferimento, anche se l'origine è la change.
 - Una `RENAMED` di una change in corso collega la change al requisito con il nome di adesso, l'unico che esiste: lo
-  porterà al nome nuovo l'archiviazione.
+  porterà al nome nuovo l'archiviazione. Un `MODIFIED` o un `REMOVED` della stessa delta che usa il nome nuovo,
+  come chiede OpenSpec, tocca anch'esso il requisito con il nome di adesso.
 - `MODIFIED`, `REMOVED` o `RENAMED` di un requisito che non esiste sono riferimenti non risolti (Requisito 9.3).
 - Le delta di una change archiviata non creano relazioni (D4).
 - I link markdown verso un file di OpenSpec, scritti in OpenSpec o in un altro formato (ADR-012 D5), indicano la
-  capability se puntano a `spec.md`, il requisito se l'ancora è il suo nome normalizzato, anche nella forma che GitHub
-  dà al titolo (`#requirement-user-login`). Nel testo di OpenSpec sono citazioni.
+  capability se puntano a `spec.md`, il requisito se l'ancora è quella che GitHub dà al suo titolo
+  (`#requirement-user-login`) o al suo nome, oppure il suo nome normalizzato; vale prima il titolo, poi il nome, poi il
+  nome normalizzato. Un'ancora che non indica un requisito (`#purpose`, uno scenario) indica la capability. Nel testo
+  di OpenSpec sono citazioni.
 
 ### D6. Stato ricavato
 
