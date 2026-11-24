@@ -71,7 +71,7 @@ nessun altro formato noto usa.
 - Gli scenari non sono nodi: in una capability media sarebbero più dei requisiti e renderebbero il grafo illeggibile.
 - Una change senza `proposal.md` è comunque un elemento, senza titolo né testo. Una capability che esiste solo nelle
   delta di una change in corso è un elemento, con i requisiti che la change le aggiunge e, come testo, lo scopo
-  (`## Purpose`) scritto nella prima delta che lo ha.
+  (`## Purpose`) scritto nella delta della change che la crea o, se quella non lo ha, nella prima delta che lo ha.
 - I titoli di livello 1 dei modelli di OpenSpec (`# Proposal`, `# Design`, `# Tasks`, `# Spec Delta`) non sono
   titoli del documento. Il titolo di una change è quello della sua proposta senza il prefisso `Proposal:` o
   `Change:`, se ne resta uno.
@@ -82,8 +82,9 @@ nessun altro formato noto usa.
   - titoli `### <titolo>` senza `Dn`, la forma più comune in OpenSpec: numerati nell'ordine del documento, con il
     titolo come intestazione. Basta un titolo senza `Dn` perché la sezione si legga tutta in questa forma: mescolare
     i numeri dell'autore e quelli della posizione darebbe due decisioni con lo stesso identificatore;
-  - le voci di un elenco numerato, oppure il testo libero della sezione, come una sola decisione; senza titolo,
-    l'intestazione è l'inizio del testo.
+  - le voci di un elenco numerato, numerate come le mostra markdown (dal numero della prima voce, una dopo l'altra:
+    `1.` scritto su ogni voce, forma comune, dà le decisioni 1, 2 e 3), oppure il testo libero della sezione, se ne ha, come
+    una sola decisione; senza titolo, l'intestazione è l'inizio del testo, o il numero se non ce n'è.
 
   Due decisioni con lo stesso numero, e un elenco che non riprende la numerazione, danno gli stessi avvisi che in un
   ADR (Requisito 22.6). Una change senza `design.md` non ha decisioni, e il suo nodo indica quante ne ha.
@@ -110,7 +111,8 @@ nessun altro formato noto usa.
 - Una change ha lo stesso identificatore in corso e in archivio: archiviarla non fa perdere il suo layout. Un requisito
   aggiunto da una change in corso ha già l'identificatore che avrà nella specifica corrente (Requisito 22.5).
 - Due requisiti con lo stesso nome normalizzato nella stessa capability, o una change presente sia in corso sia in
-  archivio, sono duplicati: vale il primo, con un avviso (Requisito 22.6). Le change in corso vengono prima di quelle
+  archivio, sono duplicati: vale il primo, con un avviso (Requisito 22.6). Due change in corso che aggiungono lo
+  stesso requisito propongono lo stesso elemento, che è collegato a tutte e due, senza avviso. Le change in corso vengono prima di quelle
   archiviate.
 
 ### D4. Le delta delle change archiviate non si leggono

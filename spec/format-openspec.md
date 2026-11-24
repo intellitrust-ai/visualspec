@@ -41,7 +41,8 @@ predefinito di OpenSpec (proposta, specifiche, design, compiti).
   `Autenticazione a due fattori`.
 - Una change senza `proposal.md` è comunque un elemento, senza titolo né testo.
 - Una capability che esiste solo nelle delta di una change in corso (una capability nuova) è un elemento, con i
-  requisiti che la change le aggiunge e, come testo, lo scopo (`## Purpose`) scritto nella prima delta che lo ha.
+  requisiti che la change le aggiunge e, come testo, lo scopo (`## Purpose`) scritto nella delta della change che la
+  crea o, se quella non lo ha, nella prima delta che lo ha.
 - L'avanzamento di una change è il numero di caselle spuntate (`- [x]`) su quelle di `tasks.md`, a qualunque livello
   dell'elenco; un `tasks.md` senza caselle non dà un avanzamento.
 
@@ -77,11 +78,13 @@ Le decisioni sono quelle della sezione `## Decisions` di `design.md`, in una di 
   quello scritto, l'intestazione del nodo è `D1` e il titolo è `Motore embedded`, come per le decisioni di un ADR;
 - **titoli senza numero**, `### Motore embedded`: le decisioni si numerano nell'ordine del documento e l'intestazione
   è il titolo. Basta un titolo senza numero perché tutta la sezione si legga in questa forma;
-- **elenco numerato**: ogni voce di primo livello è una decisione, con il numero della voce; un elenco che dopo
-  un'interruzione non riprende la numerazione non contiene decisioni;
-- **testo libero**: la sezione intera è una sola decisione.
+- **elenco numerato**: ogni voce di primo livello è una decisione, con il numero con cui la voce si mostra: le voci
+  si contano dal numero della prima, come fa markdown, così `1.` scritto su ogni voce dà le decisioni 1, 2 e 3; un elenco che
+  dopo un'interruzione non riprende la numerazione non contiene decisioni;
+- **testo libero**: la sezione intera è una sola decisione, se ha del testo (un blocco di codice da solo non è una
+  decisione).
 
-Senza titolo, l'intestazione di una decisione è l'inizio del suo testo. I titoli di livello 4 dentro una decisione
+Senza titolo, l'intestazione di una decisione è l'inizio del suo testo, o `Dn` se la voce non ha testo. I titoli di livello 4 dentro una decisione
 (`#### Dettagli`) fanno parte del suo testo. Una change senza `design.md`, o senza la sezione `## Decisions`, non ha
 decisioni; il nodo di una change indica quante ne ha.
 
@@ -144,7 +147,8 @@ dall'alto in basso, quelle delle change da sinistra a destra.
 VisualSpec segnala, con il file e la riga:
 
 - due requisiti con lo stesso nome nella stessa capability, anche uno della specifica e uno aggiunto da una delta
-  (vale il primo);
+  (vale il primo). Due change in corso che aggiungono lo stesso requisito propongono lo stesso elemento: non è un
+  duplicato, e il requisito è collegato a tutte e due;
 - una change presente due volte, in corso e in archivio o in due archivi (vale quella in corso, poi il primo archivio
   in ordine di data);
 - una delta che modifica, rimuove o rinomina un requisito che non esiste (un riferimento non risolto);

@@ -103,7 +103,8 @@ esistono più finché l'utente non la elimina (Requisito 5.1).
 - **Stato:** 🟡 proposto
 
 Vengono segnalati come avviso (Requisito 14), con il file e la riga:
-- due requisiti con lo stesso nome nella stessa capability (vale il primo);
+- due requisiti con lo stesso nome nella stessa capability (vale il primo), ma non lo stesso requisito aggiunto da
+  due cambiamenti in corso, che lo propongono entrambi;
 - un cambiamento presente due volte, in corso e in archivio o in due archivi (vale quello in corso, poi il primo
   archivio in ordine di data);
 - due decisioni di design con lo stesso numero, e un elenco numerato di decisioni che non riprende la numerazione,
