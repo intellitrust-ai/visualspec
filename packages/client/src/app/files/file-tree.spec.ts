@@ -5,7 +5,11 @@ import { allNodes, documentOf, fileTree, filterNodes, nodeForPlace } from './fil
 
 const files: FilesResponse = {
   views: ['all', 'requirements', 'decisions'],
-  collections: { requirements: 'requisito', decisions: 'registro' },
+  collections: {
+    requirements: { label: { it: 'Requisiti', en: 'Requirements' }, roles: ['requisito'] },
+    decisions: { label: { it: 'Decisioni', en: 'Decisions' }, roles: ['registro', 'decisione'] },
+  },
+  roots: [''],
   warnings: [],
   relationTypes: [],
   layoutOrphans: 0,
@@ -121,6 +125,7 @@ describe("l'elenco dei file (Requisito 4)", () => {
     const t = fileTree({
       views: [],
       collections: {},
+      roots: [''],
       warnings: [],
       relationTypes: [],
       layoutOrphans: 0,
@@ -160,8 +165,8 @@ describe("l'elenco dei file (Requisito 4)", () => {
     expect(category('dir:adr')).toBeNull();
   });
 
-  it('i nomi delle viste seguono la lingua (Requisito 18)', () => {
-    const en = fileTree(files, '', MESSAGES.en.views);
+  it('i nomi delle viste seguono la lingua (Requisito 18), quelli delle raccolte dal loro formato', () => {
+    const en = fileTree(files, MESSAGES.en.views, 'en');
     expect(en.slice(0, 3).map((n) => n.label)).toEqual(['Overview', 'Requirements', 'Decisions']);
   });
 
@@ -179,10 +184,25 @@ describe("l'elenco dei file (Requisito 4)", () => {
   });
 
   it('toglie la cartella delle specifiche dai percorsi', () => {
-    const t = fileTree(
-      { ...files, files: [{ path: 'spec/adr/a.md', kind: 'markdown', warnings: [] }] },
-      'spec',
-    );
+    const t = fileTree({
+      ...files,
+      roots: ['spec'],
+      files: [{ path: 'spec/adr/a.md', kind: 'markdown', warnings: [] }],
+    });
     expect(t[3]!.key).toBe('dir:adr');
+    expect(t[3]!.label).toBe('adr');
+  });
+
+  it('con più radici, ciascuna è una cartella in cima (ADR-012 D3)', () => {
+    const t = fileTree({
+      ...files,
+      roots: ['spec', 'openspec'],
+      files: [
+        { path: 'spec/adr/a.md', kind: 'markdown', warnings: [] },
+        { path: 'openspec/specs/auth/spec.md', kind: 'document', role: 'gruppo', warnings: [] },
+      ],
+    });
+    expect(t.slice(3).map((n) => n.key)).toEqual(['dir:openspec', 'dir:spec']);
+    expect(t[3]!.children![0]!.key).toBe('dir:openspec/specs');
   });
 });

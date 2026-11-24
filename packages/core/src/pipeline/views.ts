@@ -1,12 +1,14 @@
 import type { View, ViewId, ViewLink, ViewNode, ViewOptions } from '@visualspec/protocol';
-import type { ViewCatalog } from '../formats/adapter';
+import type { Collection, FileView, FormatAdapter, ViewCatalog } from '../formats/adapter';
 import {
   CONTAINMENT_KIND,
+  type DocumentContent,
   type Element,
+  type FileClaim,
   type Relation,
   type ResolvedProject,
 } from '../model/types';
-import { adapterOf } from './adapters';
+import { adapterAt, adaptersOf } from './adapters';
 
 const CITATION = 'citazione';
 
@@ -14,13 +16,85 @@ const CITATION = 'citazione';
 const isDecision = (e: Element): e is Element & { parent: string } =>
   e.role === 'decisione' && e.parent !== undefined;
 
-/** Le viste del formato di ciascun progetto, calcolate una volta. */
-const catalogs = new WeakMap<ResolvedProject, ViewCatalog>();
+/** La vista d'insieme (Requisito 3): è della pipeline, con gli elementi di tutti i formati attivi. */
+export const OVERVIEW: ViewId = 'all';
 
-export function catalogOf(project: ResolvedProject): ViewCatalog {
+/** Le viste di tutti i formati attivi di un progetto (ADR-012 D3). */
+export interface ProjectCatalog {
+  /** Tutte le viste, nell'ordine dell'elenco dei file: la vista d'insieme, le viste di raccolta, le altre. */
+  ids: readonly ViewId[];
+  /** Le viste di raccolta dei formati, nell'ordine. */
+  collections: ReadonlyMap<ViewId, Collection>;
+  internal(id: ViewId, options: ViewOptions): ReadonlySet<string> | undefined;
+  viewOf(e: Element): ViewId;
+  file(document: DocumentContent | undefined, claim: FileClaim): FileView;
+}
+
+/** Le viste di ciascun progetto, calcolate una volta. */
+const catalogs = new WeakMap<ResolvedProject, ProjectCatalog>();
+
+export function catalogOf(project: ResolvedProject): ProjectCatalog {
   let catalog = catalogs.get(project);
-  if (!catalog) catalogs.set(project, (catalog = adapterOf(project).views(project)));
+  if (!catalog) catalogs.set(project, (catalog = compose(project)));
   return catalog;
+}
+
+/**
+ * Le viste dei formati attivi riunite: ogni adattatore vede solo i suoi elementi e i suoi file, così le sue viste non
+ * comprendono quelli di un altro formato; la vista d'insieme è generica, per ruolo (ADR-015 D4).
+ */
+function compose(project: ResolvedProject): ProjectCatalog {
+  const adapters = adaptersOf(project);
+  const ownerOf = (e: Element) => adapterAt(project, e.path);
+  const parts: { adapter: FormatAdapter; catalog: ViewCatalog }[] = adapters.map((adapter) => {
+    const elements = new Map([...project.elements].filter(([, e]) => ownerOf(e) === adapter));
+    const files = project.content.files.filter((f) => f.format === adapter.id);
+    const own: ResolvedProject = {
+      ...project,
+      elements,
+      content: { ...project.content, files, elements },
+    };
+    return { adapter, catalog: adapter.views(own) };
+  });
+  const collections = new Map<ViewId, Collection>();
+  for (const { catalog } of parts) for (const [v, c] of catalog.collections) collections.set(v, c);
+  const ids = [
+    OVERVIEW,
+    ...collections.keys(),
+    ...parts.flatMap(({ catalog }) => catalog.ids.filter((v) => !collections.has(v))),
+  ];
+  const catalogFor = (e: Element) => parts.find((p) => p.adapter === ownerOf(e))?.catalog;
+
+  const overview = (options: ViewOptions): Set<string> => {
+    const without = new Set(options.without ?? []);
+    const set = new Set<string>();
+    for (const e of project.elements.values()) {
+      if (e.role !== 'decisione' && !without.has(e.role)) set.add(e.id);
+    }
+    // Una decisione segue il suo contenitore.
+    for (const e of project.elements.values()) {
+      if (isDecision(e) && set.has(e.parent)) set.add(e.id);
+    }
+    return set;
+  };
+
+  return {
+    ids,
+    collections,
+    internal: (id, options) => {
+      if (id === OVERVIEW) return overview(options);
+      for (const { catalog } of parts) {
+        const found = catalog.internal(id, options);
+        if (found) return found;
+      }
+      return undefined;
+    },
+    viewOf: (e) => catalogFor(e)?.viewOf(e) ?? e.id,
+    file: (document, claim) => {
+      const part = parts.find((p) => p.adapter.id === claim.format);
+      return part ? part.catalog.file(document, claim) : {};
+    },
+  };
 }
 
 /** Le viste grafiche del progetto (model.md, sezione 5), nell'ordine dell'elenco dei file (Requisito 4). */
@@ -158,7 +232,7 @@ function subtreeRoot(r: Relation): string | undefined {
 
 function node(
   project: ResolvedProject,
-  catalog: ViewCatalog,
+  catalog: ProjectCatalog,
   e: Element,
   external: boolean,
 ): ViewNode {

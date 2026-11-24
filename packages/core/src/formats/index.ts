@@ -2,8 +2,12 @@
 
 import type { FormatAdapter } from './adapter';
 import { architectureCentric } from './architecture-centric';
+import { openspec } from './openspec';
 
-export const ADAPTERS: readonly FormatAdapter[] = [architectureCentric];
+export const ADAPTERS: readonly FormatAdapter[] = [architectureCentric, openspec];
 
-/** L'adattatore attivo finché i formati non si compongono (PLAN-2, tappa 4). */
+/**
+ * Il primo adattatore: legge un documento quando non se ne indica un altro, e serve un progetto senza documenti
+ * riconosciuti (ADR-012 D4).
+ */
 export const DEFAULT_ADAPTER: FormatAdapter = architectureCentric;

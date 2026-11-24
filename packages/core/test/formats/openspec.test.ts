@@ -337,7 +337,14 @@ describe('il formato OpenSpec', () => {
   it('elenca i file con le viste di raccolta e la vista della change o della capability', () => {
     const list = fileList(project);
     expect(list.views).toEqual(['all', 'capabilities', 'changes']);
-    expect(list.collections).toEqual({ capabilities: 'gruppo', changes: 'cambiamento' });
+    expect(list.collections).toEqual({
+      capabilities: {
+        label: { it: 'Capability', en: 'Capabilities' },
+        roles: ['gruppo', 'requisito'],
+      },
+      changes: { label: { it: 'Change', en: 'Changes' }, roles: ['cambiamento', 'decisione'] },
+    });
+    expect(list.roots).toEqual(['']);
     const row = (path: string) => {
       const f = list.files.find((x) => x.path === path)!;
       return [f.role, f.element?.header, f.view];

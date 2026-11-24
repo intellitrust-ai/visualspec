@@ -1,13 +1,14 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
-import type { ViewId } from '@visualspec/protocol';
+import type { ElementRole, ViewId } from '@visualspec/protocol';
 import type { Viewport } from './graph/diagram';
 
-/** Le opzioni della vista d'insieme (Requisito 3): quali elementi contiene. */
+/**
+ * Le opzioni della vista d'insieme (Requisito 3; ADR-015 D4): i ruoli che esclude. Il client le propone con le viste
+ * di raccolta dei formati attivi.
+ */
 export interface OverviewOptions {
-  requirements: boolean;
-  adrs: boolean;
-  plans: boolean;
+  without: ElementRole[];
 }
 
 /** Dove si trova l'utente: una vista grafica, oppure un documento (Requisito 4). */
@@ -29,18 +30,22 @@ export interface Place {
   edit?: boolean;
 }
 
-export const ALL_OVERVIEW: OverviewOptions = { requirements: true, adrs: true, plans: true };
+export const ALL_OVERVIEW: OverviewOptions = { without: [] };
 
-const OVERVIEW_KEYS = Object.keys(ALL_OVERVIEW) as (keyof OverviewOptions)[];
+const ROLES: readonly ElementRole[] = [
+  'gruppo',
+  'requisito',
+  'registro',
+  'decisione',
+  'cambiamento',
+];
 
 /**
- * Le opzioni della vista d'insieme come parametri: solo quelle spente, con valore `0`. È la stessa forma per
- * l'indirizzo della pagina e per `/api/view` (vedi `ViewResponse` in protocol).
+ * Le opzioni della vista d'insieme come parametri: i ruoli esclusi in `without`, separati da virgole, se ce ne sono. È
+ * la stessa forma per l'indirizzo della pagina e per `/api/view` (vedi `ViewResponse` in protocol).
  */
 export function overviewParams(o: OverviewOptions): Record<string, string> {
-  const params: Record<string, string> = {};
-  for (const k of OVERVIEW_KEYS) if (!o[k]) params[k] = '0';
-  return params;
+  return o.without.length ? { without: o.without.join(',') } : {};
 }
 
 /** Il luogo nell'indirizzo: così si può ricaricare la pagina e usare i pulsanti del browser. */
@@ -78,8 +83,8 @@ export function decodePlace(search: string): Place | undefined {
     if (q.get('edit') === '1') place.edit = true;
   }
   if (view === 'all') {
-    place.overview = { ...ALL_OVERVIEW };
-    for (const k of OVERVIEW_KEYS) place.overview[k] = q.get(k) !== '0';
+    const without = (q.get('without') ?? '').split(',');
+    place.overview = { without: ROLES.filter((r) => without.includes(r)) };
   }
   return place;
 }

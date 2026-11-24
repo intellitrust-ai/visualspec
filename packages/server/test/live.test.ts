@@ -1,4 +1,4 @@
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import type { Server } from 'node:http';
 import { join } from 'node:path';
 import type { FilesResponse, ServerEvent, View } from '@visualspec/protocol';
@@ -131,6 +131,24 @@ describe('aggiornamento dal disco (ADR-008 D1)', () => {
     writeFileSync(file('requirements.md'), readFileSync(file('requirements.md')));
     await new Promise((ok) => setTimeout(ok, 800));
     expect(state.live!.events.revision).toBe(before);
+    tab.socket.close();
+  });
+
+  it('osserva anche la cartella di un formato creata dopo, ma non il resto del progetto (ADR-012 D4)', async () => {
+    const tab = await connect();
+    const before = state.live!.events.revision;
+    writeFileSync(join(root, 'LEGGIMI.md'), '# Fuori\n');
+    await new Promise((ok) => setTimeout(ok, 800));
+    expect(state.live!.events.revision).toBe(before);
+    mkdirSync(join(root, 'openspec', 'specs', 'auth'), { recursive: true });
+    writeFileSync(join(root, 'openspec', 'specs', 'auth', 'spec.md'), '# Auth\n');
+    await tab.next((e) => e.type === 'progetto' && e.paths.includes('openspec/specs/auth/spec.md'));
+    // I requisiti restano nel formato in uso; il nuovo formato si segnala.
+    const files = await get<FilesResponse>('/api/files');
+    expect(files.warnings.map((w) => w.kind)).toContain('formato-diverso');
+    expect(files.roots).toEqual(['spec']);
+    rmSync(join(root, 'openspec'), { recursive: true });
+    await tab.next((e) => e.type === 'progetto' && e.revision > before + 1);
     tab.socket.close();
   });
 

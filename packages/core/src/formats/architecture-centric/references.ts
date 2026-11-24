@@ -1,5 +1,5 @@
 import type { IdentifierMatch, LineScanner } from '../../kit/inline';
-import type { DocumentContent, RawReference } from '../../model/types';
+import type { DocumentContent, ProjectContent, RawReference } from '../../model/types';
 import type { ReferenceScanner } from '../adapter';
 import { ac, type AcDocument } from './types';
 import { ADR_FOLDERS, isIn } from './discover';
@@ -133,7 +133,20 @@ export function identifiersIn(text: string): string[] {
 export const scannerOf = (ctx: RefContext): LineScanner => ({
   identifiers: (text) => identifierMatches(text, ctx),
   link: (href) => linkTarget(href, ctx),
+  ...(ctx.path !== undefined ? { path: ctx.path } : {}),
 });
+
+/**
+ * L'elemento indicato da un link scritto in un altro formato (ADR-012 D5; ADR-013 D6): il file e l'ancora si
+ * riconoscono come in un link di questo formato.
+ */
+export function locate(path: string, anchor: string, project: ProjectContent): string | undefined {
+  const href = path.split('/').map(encodeURIComponent).join('/');
+  const id = linkTarget(anchor ? `${href}#${encodeURIComponent(anchor)}` : href, {
+    fileKind: 'markdown',
+  });
+  return id !== undefined && project.elements.has(id) ? id : undefined;
+}
 
 /**
  * Il riconoscimento dei riferimenti in un documento letto, riga per riga (da 0): `Dn` indica una decisione dell'ADR

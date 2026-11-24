@@ -63,8 +63,9 @@ test("la vista d'insieme sceglie quali elementi contiene", async ({ page }) => {
   await ready(page, 'all');
   await expect(node(page, 'ADR-004')).toBeAttached();
   await expect(node(page, 'ADR-004/D1')).toHaveCount(0); // niente decisioni nella vista d'insieme
-  await page.getByRole('checkbox', { name: 'ADR', exact: true }).click();
-  await expect(page).toHaveURL(/adrs=0/);
+  // Le opzioni sono le viste di raccolta, con il nome che dà loro il formato (ADR-015 D4).
+  await page.getByRole('checkbox', { name: 'Decisioni', exact: true }).click();
+  await expect(page).toHaveURL(/without=registro/);
   await expect(node(page, 'ADR-004')).toHaveCount(0);
   await expect(node(page, 'Req-1')).toBeAttached();
 });

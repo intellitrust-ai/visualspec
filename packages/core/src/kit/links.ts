@@ -23,3 +23,28 @@ export function relativeFile(from: string, href: string): string | undefined {
   }
   return dir.join('/');
 }
+
+/**
+ * Un link relativo a un file markdown, come riferimento per percorso (ADR-012 D5): il percorso del file, relativo al
+ * progetto, con l'ancora dopo `#` se c'è; `undefined` per gli altri link.
+ */
+export function fileLink(from: string, href: string): string | undefined {
+  const file = relativeFile(from, href);
+  if (!file || !file.toLowerCase().endsWith('.md')) return undefined;
+  const hash = href.indexOf('#');
+  let anchor = hash < 0 ? '' : href.slice(hash + 1);
+  try {
+    anchor = decodeURIComponent(anchor);
+  } catch {
+    // l'ancora resta com'è scritta
+  }
+  return anchor ? `${file}#${anchor}` : file;
+}
+
+/** Il file e l'ancora di un riferimento per percorso (`fileLink`). */
+export function splitFileLink(target: string): { path: string; anchor: string } {
+  const hash = target.indexOf('#');
+  return hash < 0
+    ? { path: target, anchor: '' }
+    : { path: target.slice(0, hash), anchor: target.slice(hash + 1) };
+}

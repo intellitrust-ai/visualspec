@@ -266,8 +266,8 @@ describe('viste (model.md, sezione 5)', () => {
     ).toBe(false);
   });
 
-  it("le opzioni della vista d'insieme scelgono gli elementi, senza aggiungere nodi esterni", () => {
-    expect(nodes(view('all', { adrs: false, plans: false }))).toEqual([
+  it("le opzioni della vista d'insieme escludono ruoli, senza aggiungere nodi esterni (ADR-015 D4)", () => {
+    expect(nodes(view('all', { without: ['registro', 'cambiamento'] }))).toEqual([
       'Req-1',
       'Req-1.1',
       'Req-1.2',
@@ -275,7 +275,8 @@ describe('viste (model.md, sezione 5)', () => {
       'Req-3',
       'Req-3.1',
     ]);
-    const adrs = view('all', { requirements: false, plans: false });
+    // Le decisioni seguono il loro registro.
+    const adrs = view('all', { without: ['requisito', 'cambiamento'] });
     expect(nodes(adrs)).toEqual(['ADR-001', 'ADR-002']);
     expect(links(adrs)).toEqual(['ADR-002>presuppone>ADR-001 x2 [ADR-001/D1 ADR-001/D2]']);
   });

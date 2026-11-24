@@ -1,3 +1,4 @@
+import type { FormatCategory } from '@visualspec/protocol';
 import { parseNumber } from './ids';
 import type { AcClaim } from './types';
 
@@ -16,9 +17,20 @@ const PLAN_FILE = /^plan-(\d+)(?=-|$)/i;
 /**
  * I file del formato (format.md, sezione 1; Requisito 8.1), dal percorso relativo alla cartella delle specifiche:
  * `requirements.md` e `decisions.md` in cima, i file di requisito, di ADR e di piano nelle loro cartelle. Gli altri
- * documenti markdown non sono suoi.
+ * documenti markdown non sono suoi, e nemmeno quelli di una categoria in cui il formato non è attivo (ADR-013 D3).
  */
-export function claim(relative: string): Omit<AcClaim, 'path'> | undefined {
+export function claim(
+  relative: string,
+  categories: ReadonlySet<FormatCategory>,
+): Omit<AcClaim, 'path' | 'format'> | undefined {
+  const c = claimAny(relative);
+  if (!c) return undefined;
+  const category: FormatCategory =
+    c.role === 'registro' ? 'decisioni-architetturali' : 'specifiche';
+  return categories.has(category) ? c : undefined;
+}
+
+function claimAny(relative: string): Omit<AcClaim, 'path' | 'format'> | undefined {
   const parts = relative.split('/');
   const name = parts[parts.length - 1]!;
   const dir = parts.length === 2 ? parts[0]!.toLowerCase() : parts.length === 1 ? '' : undefined;

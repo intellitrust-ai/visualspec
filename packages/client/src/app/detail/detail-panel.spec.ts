@@ -8,6 +8,11 @@ const detail: ElementDetail = {
   id: 'Req-1',
   role: 'requisito',
   formatType: { id: 'requisito', label: { it: 'Requisito', en: 'Requirement' } },
+  format: {
+    id: 'architecture-centric',
+    name: 'architecture-centric',
+    categories: ['specifiche', 'decisioni-architetturali'],
+  },
   header: 'Req-1',
   title: 'Accesso',
   status: 'accettato',

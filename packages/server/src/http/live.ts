@@ -42,7 +42,9 @@ async function watch(
           (change) => {
             // Un aggiornamento finito dopo il cambio di progetto non riguarda più nessuno.
             if (state.project !== project) return;
-            if (change.documents.length)
+            // Formati nuovi: per le schede è come riaprire il progetto (ADR-012 D4).
+            if (change.formats) live.events.send({ type: 'apertura' });
+            else if (change.documents.length)
               live.events.send({ type: 'progetto', paths: change.documents });
             if (change.layout) live.events.send({ type: 'layout', views: null });
             for (const path of change.diagrams) live.events.send({ type: 'diagramma', path });

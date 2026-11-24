@@ -2,6 +2,7 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import type { FilesResponse, Warning } from '@visualspec/protocol';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Dismiss } from '../content/dismiss';
+import { rootPrefix } from '../files/file-tree';
 import { I18n, warningText } from '../i18n';
 
 /** Gli avvisi di un file, o del progetto intero (`path` vuoto). */
@@ -129,8 +130,8 @@ export function warningGroups(files: FilesResponse): WarningGroup[] {
 })
 export class WarningList {
   readonly files = input.required<FilesResponse>();
-  /** Cartella delle specifiche: i percorsi si mostrano relativi a essa, come nell'elenco dei file. */
-  readonly specRoot = input('');
+  /** I nomi dei formati, per gli avvisi che li nominano. */
+  readonly formatNames = input<Record<string, string>>({});
   readonly choose = output<Warning>();
 
   protected readonly t = inject(I18n).t;
@@ -140,13 +141,14 @@ export class WarningList {
     this.groups().reduce((n, g) => n + g.warnings.length, 0),
   );
 
+  /** Il percorso come nell'elenco dei file: relativo alla sua sola radice, se è una. */
   protected relative(path: string): string {
-    const prefix = this.specRoot() ? `${this.specRoot()}/` : '';
+    const prefix = rootPrefix(this.files());
     return path.startsWith(prefix) ? path.slice(prefix.length) : path;
   }
 
   protected text(w: Warning): string {
-    return warningText(w, this.t());
+    return warningText(w, this.t(), this.formatNames());
   }
 
   protected pick(w: Warning): void {

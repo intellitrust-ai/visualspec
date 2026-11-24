@@ -3,7 +3,7 @@ import type { FormatContent } from '../adapter';
 import { folderKey } from './discover';
 import { capabilityId, changeId } from './ids';
 import { FORMAT_TYPES } from './read';
-import { anchorIndex, resolveTarget, setAnchors } from './references';
+import { anchorIndex, resolveTarget } from './references';
 import { os, type Operation, type OsDocument, type OsElement } from './types';
 
 /** Le relazioni delle delta (ADR-014 D5), di ruolo `modifica`. */
@@ -65,10 +65,8 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
     }
   }
 
-  // I link scritti con un'ancora indicano un requisito del progetto, o la sua capability (ADR-014 D5): anche nel
-  // rendering, che ritrova le ancore dal documento.
+  // I link scritti con un'ancora indicano un requisito del progetto, o la sua capability (ADR-014 D5).
   const anchors = anchorIndex(elements.values());
-  setAnchors(documents, anchors);
   const cited = (e: Element) =>
     (os(e).citations ?? []).map((r) => ({ ...r, target: resolveTarget(anchors, r.target) }));
   for (const e of elements.values()) e.references = cited(e);

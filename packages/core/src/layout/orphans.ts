@@ -12,9 +12,6 @@ export interface Orphan {
 
 /** La vista con tutti gli elementi e le relazioni: citazioni, nodi esterni e relazioni in ingresso, nessun filtro. */
 const EVERYTHING: ViewOptions = {
-  requirements: true,
-  adrs: true,
-  plans: true,
   citations: true,
   external: true,
   incoming: true,

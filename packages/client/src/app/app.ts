@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import type {
   CreateDiagramRequest,
+  ElementRole,
   DiagramSource,
   ElementDetail,
   FilesResponse,
@@ -57,6 +58,7 @@ import {
   type Place,
 } from './navigation';
 import { FolderPicker } from './project/folder-picker';
+import { activeChoice, choiceName, FormatChooser } from './project/format-chooser';
 import { Search } from './search/search';
 import { SearchBox } from './search/search-box';
 import { WarningList } from './warnings/warning-list';
@@ -64,9 +66,6 @@ import { WarningList } from './warnings/warning-list';
 /** Il valore di una risorsa, `undefined` mentre carica o se la richiesta è fallita (`value()` lancia un errore). */
 export const valueOf = <T>(r: HttpResourceRef<T | undefined>) =>
   computed(() => (r.hasValue() ? r.value() : undefined));
-
-/** Le viste di raccolta: le altre viste hanno l'identificatore dell'elemento principale del loro documento. */
-const COLLECTIONS = new Set(['all', 'requirements', 'decisions', 'plans']);
 
 /** Gli avvisi che indicano un duplicato: l'elemento che nominano è l'altro, quello che vale. */
 const DUPLICATES = new Set<Warning['kind']>([
@@ -98,6 +97,7 @@ const sameRequest = (a: ViewRequest | undefined, b: ViewRequest | undefined) =>
     Resizer,
     FilterPanel,
     FolderPicker,
+    FormatChooser,
     GraphView,
     HlmAlert,
     HlmBadge,
@@ -141,8 +141,31 @@ export class App {
   protected readonly filesValue = valueOf(this.files);
   protected readonly tree = computed(() => {
     const files = this.filesValue();
-    return files ? fileTree(files, this.info()?.specRoot ?? '', this.t().views) : [];
+    return files ? fileTree(files, this.t().views, this.i18n.lang()) : [];
   });
+
+  /** I formati del progetto (Requisito 20.3). */
+  protected readonly formats = computed(() => this.info()?.formats);
+  /** I nomi dei formati, per gli avvisi che li nominano. */
+  protected readonly formatNames = computed(() =>
+    Object.fromEntries((this.formats()?.available ?? []).map((f) => [f.id, f.name])),
+  );
+  /** I formati in uso, come si mostrano nell'intestazione. */
+  protected readonly activeFormats = computed(() => {
+    const f = this.formats();
+    return f && !f.choose ? choiceName(activeChoice(f), f) : '';
+  });
+  /** Il progetto usa più formati: nodi e dettaglio mostrano tipo del formato e formato (ADR-012 D2). */
+  protected readonly multiFormat = computed(() => {
+    const f = this.formats();
+    return !!f && new Set(Object.values(activeChoice(f))).size > 1;
+  });
+  /** La scelta dei formati aperta dal comando dell'intestazione o da un avviso. */
+  protected readonly choosingFormats = signal(false);
+  /** Si mostra la scelta dei formati al posto del progetto: richiesta dall'utente, o necessaria (riconoscimento ambiguo). */
+  protected readonly showChooser = computed(
+    () => !!this.formats()?.choose || (this.choosingFormats() && !!this.formats()),
+  );
 
   protected readonly place = this.nav.place;
   /** La voce dell'elenco dei file del luogo attuale. */
@@ -171,7 +194,8 @@ export class App {
   private readonly viewRequest = computed<ViewRequest | undefined>(
     () => {
       const p = this.place();
-      if (!p || p.mode !== 'graph' || !p.view || !this.info()?.folder) return undefined;
+      if (!p || p.mode !== 'graph' || !p.view || !this.info()?.folder || this.formats()?.choose)
+        return undefined;
       const overview = p.view === 'all' ? overviewParams(p.overview ?? ALL_OVERVIEW) : {};
       const filters = filterParams(this.filters.state());
       return { url: '/api/view', params: { id: p.view, ...overview, ...filters } };
@@ -233,13 +257,23 @@ export class App {
     { label: this.t().modes.document, value: 'document' },
   ]);
 
-  protected readonly overviewOptions = computed(() =>
-    (['requirements', 'adrs', 'plans'] as const).map((key) => ({
-      key,
-      label: this.t().overview[key],
-    })),
-  );
-  protected readonly allOverview = ALL_OVERVIEW;
+  /**
+   * Le opzioni della vista d'insieme (ADR-015 D4): una per vista di raccolta dei formati attivi, con il suo nome; ognuna
+   * esclude i ruoli dei suoi elementi, tranne le decisioni, che seguono il loro contenitore.
+   */
+  protected readonly overviewOptions = computed(() => {
+    const files = this.filesValue();
+    const without = this.place()?.overview?.without ?? [];
+    return Object.entries(files?.collections ?? {}).map(([key, c]) => {
+      const roles = c!.roles.filter((r) => r !== 'decisione');
+      return {
+        key,
+        roles,
+        label: c!.label[this.i18n.lang()],
+        checked: !roles.every((r) => without.includes(r)),
+      };
+    });
+  });
 
   private readonly graph = viewChild(GraphView);
   private readonly diagramEditor = viewChild(DiagramEditor);
@@ -459,6 +493,11 @@ export class App {
    * del documento in cui si trova.
    */
   protected async openWarning(w: Warning): Promise<void> {
+    // Gli avvisi sui formati permettono di sceglierli di nuovo (Requisito 20.3).
+    if (w.kind === 'formato-diverso' || w.kind === 'impostazioni-non-valide') {
+      this.choosingFormats.set(true);
+      return;
+    }
     if (w.element && !DUPLICATES.has(w.kind)) {
       if (await this.goToElement(w.element, 'graph')) return;
     }
@@ -504,7 +543,7 @@ export class App {
     if (!p || p.mode === mode) return;
     const focus =
       mode === 'document'
-        ? (this.selected() ?? (p.view && !COLLECTIONS.has(p.view) ? p.view : undefined))
+        ? (this.selected() ?? (p.view && !this.isCollection(p.view) ? p.view : undefined))
         : this.documentView()?.currentElement();
     if (focus) {
       void this.goToElement(focus, mode).then((ok) => {
@@ -523,9 +562,28 @@ export class App {
     this.open(next);
   }
 
-  protected setOverview(key: keyof OverviewOptions, value: boolean): void {
+  /** Le viste di raccolta: le altre viste hanno l'identificatore dell'elemento principale del loro documento. */
+  private isCollection(view: ViewId): boolean {
+    return view === 'all' || !!this.filesValue()?.collections[view];
+  }
+
+  /** Mostra o esclude dalla vista d'insieme gli elementi dei ruoli di una vista di raccolta. */
+  protected setOverview(roles: ElementRole[], shown: boolean): void {
     const p = this.place();
-    if (p) this.nav.replace({ ...p, overview: { ...(p.overview ?? ALL_OVERVIEW), [key]: value } });
+    if (!p) return;
+    const before = (p.overview ?? ALL_OVERVIEW).without;
+    const without: OverviewOptions['without'] = shown
+      ? before.filter((r) => !roles.includes(r))
+      : [...before, ...roles.filter((r) => !before.includes(r))];
+    this.nav.replace({ ...p, overview: { without } });
+  }
+
+  /** I formati scelti sono salvati: il progetto riletto si mostra dalla vista iniziale. */
+  protected formatsChosen(info: ProjectInfo): void {
+    this.choosingFormats.set(false);
+    this.project.set(info);
+    this.nav.clear();
+    this.files.reload();
   }
 
   protected setTheme(choice: unknown): void {
@@ -580,7 +638,8 @@ export function parentFolder(folder: string): string | undefined {
   return parent === '' || /^[A-Za-z]:$/.test(parent) ? trimmed.slice(0, i + 1) : parent;
 }
 
-/** La vista iniziale di un progetto: quella dei requisiti, o la prima vista di raccolta. */
+/** La vista iniziale di un progetto: la prima vista di raccolta con requisiti, o la prima vista. */
 function homeView(files: FilesResponse): string | undefined {
-  return files.views.includes('requirements') ? 'requirements' : files.views[0];
+  const requirements = files.views.find((v) => files.collections[v]?.roles.includes('requisito'));
+  return requirements ?? files.views[0];
 }

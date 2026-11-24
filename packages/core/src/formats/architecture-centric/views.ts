@@ -1,20 +1,25 @@
-import type { ElementRole, ViewId, ViewOptions } from '@visualspec/protocol';
+import type { ViewId } from '@visualspec/protocol';
 import type { DocumentContent, Element, FileClaim, ResolvedProject } from '../../model/types';
-import type { FileView, ViewCatalog } from '../adapter';
+import type { Collection, FileView, ViewCatalog } from '../adapter';
 import { reqId } from './ids';
 import { ac, type AcClaim, type AcKind } from './types';
 
 /**
- * Le viste che riuniscono gli elementi di tutti i file, nell'ordine in cima all'elenco dei file (Requisito 4):
- * d'insieme, dei requisiti, delle decisioni e dei piani.
+ * Le viste che riuniscono gli elementi di tutti i file, nell'ordine in cima all'elenco dei file, dopo la vista
+ * d'insieme (Requisito 4): dei requisiti, delle decisioni e dei piani, con il tipo di elemento che riuniscono.
  */
-const COLLECTION_VIEWS: readonly ViewId[] = ['all', 'requirements', 'decisions', 'plans'];
-
-/** Il tipo di elemento riunito da una vista di raccolta, e il suo ruolo. */
-const COLLECTED: Record<string, { kind: AcKind; role: ElementRole }> = {
-  requirements: { kind: 'requirement', role: 'requisito' },
-  decisions: { kind: 'adr', role: 'registro' },
-  plans: { kind: 'plan', role: 'cambiamento' },
+const COLLECTED: Record<string, { kind: AcKind } & Collection> = {
+  requirements: {
+    kind: 'requirement',
+    label: { it: 'Requisiti', en: 'Requirements' },
+    roles: ['requisito'],
+  },
+  decisions: {
+    kind: 'adr',
+    label: { it: 'Decisioni', en: 'Decisions' },
+    roles: ['registro', 'decisione'],
+  },
+  plans: { kind: 'plan', label: { it: 'Piani', en: 'Plans' }, roles: ['cambiamento'] },
 };
 
 /** Le viste del formato (model.md, sezione 5). */
@@ -45,10 +50,9 @@ export function views(project: ResolvedProject): ViewCatalog {
     }
   };
 
-  const collections = COLLECTION_VIEWS.filter((v) => {
-    const c = COLLECTED[v];
-    return !c || els.some((e) => e.kind === c.kind);
-  });
+  const collections = Object.keys(COLLECTED).filter((v) =>
+    els.some((e) => e.kind === COLLECTED[v]!.kind),
+  );
   const ids: ViewId[] = [...collections];
   for (const f of project.content.files) {
     const view = requirementFileView(f.path);
@@ -57,7 +61,7 @@ export function views(project: ResolvedProject): ViewCatalog {
   for (const e of els) if (e.kind === 'adr' || e.kind === 'plan') ids.push(e.id);
 
   /** Gli elementi che hanno un nodo interno nella vista; `undefined` se la vista non esiste. */
-  const internal = (id: ViewId, options: ViewOptions): Set<string> | undefined => {
+  const internal = (id: ViewId): Set<string> | undefined => {
     const set = (pred: (e: (typeof els)[number]) => boolean) =>
       new Set(els.filter(pred).map((e) => e.id));
     const collected = COLLECTED[id]?.kind;
@@ -65,15 +69,6 @@ export function views(project: ResolvedProject): ViewCatalog {
       if (!els.some((e) => e.kind === collected)) return undefined;
       // La vista delle decisioni contiene ogni ADR con le sue decisioni, come la vista di un ADR (Requisito 4.1).
       return set((e) => e.kind === collected || (collected === 'adr' && e.kind === 'decision'));
-    }
-    if (id === 'all') {
-      const { requirements = true, adrs = true, plans = true } = options;
-      return set(
-        (e) =>
-          (e.kind === 'requirement' && requirements) ||
-          ((e.kind === 'adr' || e.kind === 'decision') && adrs) ||
-          (e.kind === 'plan' && plans),
-      );
     }
     const e = project.elements.get(id);
     if (!e) return undefined;
@@ -126,7 +121,9 @@ export function views(project: ResolvedProject): ViewCatalog {
 
   return {
     ids,
-    collections: new Map(collections.map((v) => [v, COLLECTED[v]?.role])),
+    collections: new Map(
+      collections.map((v) => [v, { label: COLLECTED[v]!.label, roles: COLLECTED[v]!.roles }]),
+    ),
     internal,
     viewOf,
     file,

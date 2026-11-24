@@ -3,6 +3,7 @@ import {
   DestroyRef,
   ElementRef,
   afterRenderEffect,
+  computed,
   inject,
   input,
   output,
@@ -191,6 +192,8 @@ export class GraphView {
    * usare, anche se è la stessa vista già disegnata. Il guscio la fa crescere prima di richiedere la vista.
    */
   readonly layoutRevision = input(0);
+  /** Il progetto usa più formati: i nodi mostrano il tipo del formato (ADR-012 D2). */
+  readonly formatTypes = input(false);
   private shownLayoutRevision = 0;
 
   readonly selected = output<string | null>();
@@ -215,7 +218,14 @@ export class GraphView {
   protected readonly routes: readonly LinkRoute[] = ['straight', 'orthogonal'];
   private readonly store = inject(LayoutStore);
   protected readonly t = inject(I18n).t;
+  private readonly lang = inject(I18n).lang;
   private readonly colors = inject(Theme).colors;
+  /** I testi della notazione, con il tipo del formato dei nodi se il progetto usa più formati (ADR-012 D2). */
+  private readonly notation = computed<NotationText>(() =>
+    this.formatTypes()
+      ? { ...this.t().notation, formatType: (f) => f.label[this.lang()] }
+      : this.t().notation,
+  );
 
   private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
   private readonly engine = inject(LAYOUT_ENGINE);
@@ -229,7 +239,7 @@ export class GraphView {
     afterRenderEffect(() => {
       const view = this.view();
       const place = this.place();
-      const text = this.t().notation;
+      const text = this.notation();
       const colors = this.colors();
       const diagram = this.create();
       if (view === this.shown && text === this.shownText && colors === this.shownColors) {
@@ -373,7 +383,7 @@ export class GraphView {
     // La disposizione cambia: si inquadra la vista intera, o l'elemento selezionato.
     const focus = diagram.selection();
     diagram
-      .show(view, focus ? { focus } : {}, this.t().notation, this.colors())
+      .show(view, focus ? { focus } : {}, this.notation(), this.colors())
       .catch((e: unknown) => {
         console.error('Layout della vista non riuscito', e);
         if (this.shown === view) this.layoutError.set(true);

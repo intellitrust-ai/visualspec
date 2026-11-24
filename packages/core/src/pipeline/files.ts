@@ -1,6 +1,6 @@
 import type { FileElement, FileEntry, FilesResponse, Warning } from '@visualspec/protocol';
 import { CITATION_KIND, RELATION_ROLES, type Element, type ResolvedProject } from '../model/types';
-import { catalogOf } from './views';
+import { catalogOf, OVERVIEW } from './views';
 
 /**
  * L'elenco dei file a sinistra (Requisito 4): tutti i documenti markdown e i file di diagramma della cartella delle
@@ -46,15 +46,31 @@ export function fileList(
     files.push(file);
   }
   const collections: FilesResponse['collections'] = {};
-  for (const [v, role] of catalog.collections) if (role) collections[v] = role;
+  for (const [v, c] of catalog.collections)
+    collections[v] = { label: c.label, roles: [...c.roles] };
   return {
-    views: [...catalog.collections.keys()],
+    views: [OVERVIEW, ...catalog.collections.keys()],
     collections,
+    roots: roots(project),
     files,
     warnings: [...(warningsOf.get('') ?? []), ...layout.warnings],
     relationTypes: relationTypes(project),
     layoutOrphans: layout.orphans,
   };
+}
+
+/**
+ * Le radici dell'elenco (ADR-012 D3): la cartella delle specifiche e quelle dei formati attivi, senza ripetere una
+ * cartella che sta dentro un'altra.
+ */
+function roots(project: ResolvedProject): string[] {
+  const all = [project.content.specRoot, ...project.content.formats.map((f) => f.root)];
+  const out: string[] = [];
+  for (const r of all) {
+    const inside = (o: string) => o === '' || r === o || r.startsWith(`${o}/`);
+    if (!out.some(inside)) out.push(r);
+  }
+  return out.includes('') ? [''] : out;
 }
 
 /**

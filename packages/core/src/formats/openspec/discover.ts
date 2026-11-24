@@ -1,4 +1,9 @@
+import type { Certainty, FormatCategory } from '@visualspec/protocol';
+import type { DetectInput } from '../adapter';
 import type { ChangeFolder, OsClaim, OsType } from './types';
+
+/** La cartella del formato, relativa al progetto (ADR-014 D1). */
+export const ROOT = 'openspec';
 
 const ARCHIVED = /^(\d{4}-\d{2}-\d{2})-(.+)$/;
 
@@ -10,23 +15,35 @@ const CHANGE_FILES: ReadonlyMap<string, OsType> = new Map([
 ]);
 
 /**
- * I file del formato (ADR-014 D1), dal percorso relativo alla cartella delle specifiche: le spec delle capability in
- * `openspec/specs/`, e proposta, design, compiti e delta delle change in `openspec/changes/`, in corso o archiviate.
- * Gli altri file sotto `openspec/` sono documenti markdown qualsiasi.
+ * Il riconoscimento (ADR-014 D1): certo per le specifiche se `openspec/` contiene `specs/` o `changes/`, una cartella
+ * che nessun altro formato noto usa.
  */
-export function claim(relative: string): Omit<OsClaim, 'path'> | undefined {
-  const parts = relative.split('/');
-  if (parts[0] !== 'openspec' || !relative.toLowerCase().endsWith('.md')) return undefined;
+export function detect(input: DetectInput): Partial<Record<FormatCategory, Certainty>> {
+  const found = input.paths.some((p) => p.startsWith('specs/') || p.startsWith('changes/'));
+  return found ? { specifiche: 'certo' } : {};
+}
 
-  if (parts[1] === 'specs') {
-    const capability = parts.slice(2, -1).join('/');
+/**
+ * I file del formato (ADR-014 D1), dal percorso relativo a `openspec/`: le spec delle capability in `specs/`, e
+ * proposta, design, compiti e delta delle change in `changes/`, in corso o archiviate. Gli altri file sotto
+ * `openspec/` sono documenti markdown qualsiasi. Il formato serve solo le specifiche.
+ */
+export function claim(
+  relative: string,
+  categories: ReadonlySet<FormatCategory>,
+): Omit<OsClaim, 'path' | 'format'> | undefined {
+  const parts = relative.split('/');
+  if (!categories.has('specifiche') || !relative.toLowerCase().endsWith('.md')) return undefined;
+
+  if (parts[0] === 'specs') {
+    const capability = parts.slice(1, -1).join('/');
     if (!capability || parts[parts.length - 1] !== 'spec.md') return undefined;
     return { kind: 'document', type: 'capability', role: 'gruppo', capability };
   }
-  if (parts[1] !== 'changes') return undefined;
-  const archived = parts[2] === 'archive';
-  const folder = archived ? parts[3] : parts[2];
-  const inner = parts.slice(archived ? 4 : 3);
+  if (parts[0] !== 'changes') return undefined;
+  const archived = parts[1] === 'archive';
+  const folder = archived ? parts[2] : parts[1];
+  const inner = parts.slice(archived ? 3 : 2);
   if (!folder || !inner.length) return undefined;
   const dated = archived ? ARCHIVED.exec(folder) : null;
   const change: ChangeFolder = {

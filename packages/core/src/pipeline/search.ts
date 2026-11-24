@@ -1,7 +1,7 @@
 import type { SearchResult } from '@visualspec/protocol';
 import type { Element } from '../model/types';
 import type { ResolvedProject } from '../model/types';
-import { adapterOf } from './adapters';
+import { adaptersOf } from './adapters';
 import { viewOf } from './views';
 
 const fold = (s: string) =>
@@ -17,7 +17,7 @@ export function search(project: ResolvedProject, query: string, limit = 100): Se
   const q = fold(query).trim();
   if (!q) return [];
   const words = q.split(' ');
-  const ids = new Set(adapterOf(project).identifiers(query));
+  const ids = new Set(adaptersOf(project).flatMap((a) => a.identifiers(query)));
   const hits: { rank: number; result: SearchResult }[] = [];
 
   for (const e of project.elements.values()) {

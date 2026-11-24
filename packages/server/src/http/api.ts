@@ -17,6 +17,7 @@ import {
 import type {
   DiagramWrite,
   ErrorResponse,
+  FormatChoiceRequest,
   HealthResponse,
   LayoutDirection,
   LayoutResponse,
@@ -112,6 +113,27 @@ export async function handleApi(
       await setProject(state, project, tabOf(req));
       return sendJson(res, 200, projectInfo(project));
     }
+    case 'PUT /api/formats': {
+      const body = await readJson<FormatChoiceRequest>(req).catch((e: Error) => e);
+      const project = state.project;
+      if (!project) return fail(res, 409, 'Nessun progetto aperto');
+      if (body instanceof Error) return fail(res, 400, body.message);
+      const formats: unknown = body?.formats;
+      if (typeof formats !== 'object' || formats === null || Array.isArray(formats))
+        return fail(res, 400, 'Indicare i formati');
+      try {
+        await project.chooseFormats(formats as FormatChoiceRequest['formats']);
+      } catch (e) {
+        if (e instanceof ProjectError) return fail(res, 400, e.message);
+        const code = (e as NodeJS.ErrnoException).code;
+        if (code) return fail(res, 500, code);
+        throw e;
+      }
+      // Le schede rileggono il progetto con i formati nuovi; questa compresa, che lo fa con la risposta.
+      const source = tabOf(req);
+      state.live?.events.send({ type: 'apertura', ...(source ? { source } : {}) });
+      return sendJson(res, 200, projectInfo(project));
+    }
     case 'DELETE /api/project':
       state.openRequest = (state.openRequest ?? 0) + 1;
       await setProject(state, undefined, tabOf(req));
@@ -129,6 +151,7 @@ export async function handleApi(
       }
   }
 
+  if (url.pathname === '/api/formats') return fail(res, 405, 'Metodo non ammesso');
   if (LAYOUT_ROUTES.includes(url.pathname)) return handleLayout(req, res, url, state);
   if (url.pathname === '/api/diagram') return handleDiagram(req, res, url, state);
 
@@ -145,7 +168,11 @@ export async function handleApi(
         res,
         200,
         fileList(resolved, {
-          warnings: [...project.watchWarnings, ...project.layout.warnings],
+          warnings: [
+            ...project.watchWarnings,
+            ...project.formatWarnings,
+            ...project.layout.warnings,
+          ],
           orphans: project.layoutOrphans,
         }),
       );
@@ -339,6 +366,7 @@ function projectInfo(project: Project | undefined): ProjectInfo {
     name: project.name,
     ...(project.subfolder ? { subfolder: project.subfolder } : {}),
     specRoot: project.resolved.content.specRoot,
+    formats: project.formats,
   };
 }
 

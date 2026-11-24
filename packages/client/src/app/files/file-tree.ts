@@ -1,5 +1,5 @@
 import type { FileElement, FileEntry, FilesResponse, Status, ViewId } from '@visualspec/protocol';
-import { MESSAGES } from '../i18n';
+import { MESSAGES, type Lang } from '../i18n';
 import { ALL_OVERVIEW, type Place } from '../navigation';
 import { ROLE_CATEGORY, type Category } from './category-icon';
 
@@ -39,7 +39,7 @@ export interface FileNode {
 /** La categoria di una vista di raccolta: dal ruolo dei suoi elementi; la vista d'insieme ha la sua. */
 function viewCategory(files: FilesResponse, view: ViewId): Category | undefined {
   if (view === 'all') return 'overview';
-  const role = files.collections[view];
+  const role = files.collections[view]?.roles[0];
   return role ? ROLE_CATEGORY[role] : undefined;
 }
 
@@ -57,24 +57,33 @@ export const LAST_VIEW_CLASS = 'vs-last-view';
 
 const byName = (a: string, b: string) => a.localeCompare(b, 'it', { numeric: true });
 
+/** Il prefisso da togliere ai percorsi: la sola radice dell'elenco, se è una; con più radici restano tutte. */
+export function rootPrefix(files: Pick<FilesResponse, 'roots'>): string {
+  const only = files.roots.length === 1 ? files.roots[0]! : '';
+  return only ? `${only}/` : '';
+}
+
 /**
- * L'albero dei file: in cima le viste di raccolta (d'insieme, requisiti, decisioni, piani), poi i file della cartella delle specifiche
- * organizzati per cartelle, con gli ADR di `decisions.md` sotto il file (Requisito 4). L'etichetta di ogni voce è il
- * testo su cui agisce il filtro. `viewNames` sono i nomi delle viste nella lingua dell'interfaccia (Requisito 18).
+ * L'albero dei file: in cima le viste di raccolta (la vista d'insieme, poi quelle dei formati attivi, con il nome che
+ * il formato dà loro), poi i file organizzati per cartelle, con gli ADR di `decisions.md` sotto il file (Requisito 4).
+ * Con una sola radice (la cartella delle specifiche) i percorsi sono relativi a essa; con più radici ciascuna è una
+ * cartella in cima (ADR-012 D3). L'etichetta di ogni voce è il testo su cui agisce il filtro. `viewNames` sono i nomi
+ * delle viste dell'applicazione nella lingua dell'interfaccia (Requisito 18), `lang` la lingua dei nomi dei formati.
  */
 export function fileTree(
   files: FilesResponse,
-  specRoot = '',
   viewNames: Record<string, string> = MESSAGES.it.views,
+  lang: Lang = 'it',
 ): FileNode[] {
+  const nameOf = (v: ViewId) => files.collections[v]?.label[lang] ?? viewNames[v] ?? v;
   const top: FileNode[] = files.views.map((v, i) => ({
     key: `view:${v}`,
-    label: viewNames[v] ?? v,
+    label: nameOf(v),
     leaf: true,
     ...(i === files.views.length - 1 ? { styleClass: LAST_VIEW_CLASS } : {}),
     data: {
       kind: 'view',
-      name: viewNames[v] ?? v,
+      name: nameOf(v),
       ...withCategory(viewCategory(files, v)),
       warnings: 0,
       place: {
@@ -85,7 +94,7 @@ export function fileTree(
     },
   }));
 
-  const prefix = specRoot ? `${specRoot}/` : '';
+  const prefix = rootPrefix(files);
   const root: FileNode[] = [];
   const folders = new Map<string, FileNode>();
   const folderOf = (dir: string): FileNode[] => {

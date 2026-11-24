@@ -6,6 +6,8 @@
 import type {
   ElementRole,
   FileKind,
+  FormatCategory,
+  FormatId,
   FormatType,
   Priority,
   Progress,
@@ -25,6 +27,8 @@ export interface FileClaim {
   /** Percorso relativo alla cartella del progetto, con `/`. */
   path: string;
   kind: FileKind;
+  /** Il formato che lo rivendica; assente per un documento markdown qualsiasi, un diagramma o il layout. */
+  format?: FormatId;
   /** Il ruolo degli elementi del file, se è un documento di elementi: ne decide l'icona (ADR-012 D2). */
   role?: ElementRole;
 }
@@ -47,6 +51,11 @@ export interface RawReference {
   path?: string;
   /** La relazione, per un riferimento che non è in un attributo né una citazione (ADR-014 D5). */
   relation?: RelationKind;
+  /**
+   * Un link a un file che il formato del documento non riconosce: `target` è il percorso del file, relativo al
+   * progetto, con l'ancora dopo `#`. La risoluzione lo affida al formato che rivendica il file (ADR-012 D5).
+   */
+  byPath?: boolean;
 }
 
 export interface Attribute {
@@ -120,6 +129,11 @@ export interface DocumentContent {
 export interface ProjectContent {
   /** Cartella delle specifiche, relativa al progetto: `spec` oppure `''` (format.md, sezione 1). */
   specRoot: string;
+  /**
+   * I formati attivi, con le categorie che servono, nell'ordine delle categorie (ADR-012 D3), e le cartelle dei loro
+   * documenti relative al progetto.
+   */
+  formats: { id: FormatId; categories: FormatCategory[]; root: string }[];
   files: FileClaim[];
   documents: DocumentContent[];
   /** Elementi del progetto senza duplicati: per ogni identificatore vale il primo trovato (Requisiti 21.3, 21.4, 21.7). */

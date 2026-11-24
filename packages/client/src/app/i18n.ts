@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import type {
+  FormatType,
   Language,
   Priority,
   RelationRole,
@@ -31,6 +32,11 @@ export interface NotationText {
    * scritto (`relationLabel` in `notation.ts`).
    */
   relation: Record<RelationRole, string>;
+  /**
+   * Il tipo del formato di un nodo, mostrato quando il progetto usa più formati (ADR-012 D2); senza, il nodo non lo
+   * mostra.
+   */
+  formatType?: (type: FormatType) => string;
 }
 
 export interface Messages {
@@ -45,8 +51,24 @@ export interface Messages {
   back: string;
   overviewContent: string;
   modes: { graph: string; document: string };
+  /** I nomi delle viste dell'applicazione; quelli delle viste di raccolta li dà il loro formato (ADR-012 D3). */
   views: Record<string, string>;
-  overview: { requirements: string; adrs: string; plans: string };
+  /** I formati dei documenti (Requisito 20.3): quelli in uso, la domanda all'apertura e il comando per cambiarli. */
+  formats: {
+    /** Il pulsante con i formati in uso, che apre la scelta. */
+    button: string;
+    hint: string;
+    title: string;
+    /** Il riconoscimento è ambiguo: si chiede prima di mostrare il progetto. */
+    question: string;
+    /** Il comando per cambiare i formati. */
+    change: string;
+    current: string;
+    choose: string;
+    cancel: string;
+    none: string;
+    failed(reason: string): string;
+  };
   loading: string;
   loadingView: string;
   viewNotFound: string;
@@ -71,6 +93,8 @@ export interface Messages {
     openDocument: string;
     openView: string;
     notFound: string;
+    /** Il formato dell'elemento (ADR-012 D2). */
+    format: string;
     date: string;
     superseded: string;
     parent: string;
@@ -211,13 +235,21 @@ const IT: Messages = {
   back: '← Indietro',
   overviewContent: "Contenuto della vista d'insieme",
   modes: { graph: 'Grafo', document: 'Documento' },
-  views: {
-    all: "Vista d'insieme",
-    requirements: 'Requisiti',
-    decisions: 'Decisioni',
-    plans: 'Piani',
+  views: { all: "Vista d'insieme" },
+  formats: {
+    button: 'Formati',
+    hint: 'I formati dei documenti: scegli per cambiarli',
+    title: 'Formato dei documenti',
+    question:
+      'I documenti del progetto sono riconosciuti da più formati. Scegli quale usare: la scelta si salva in visualspec.settings.',
+    change:
+      'Scegli i formati con cui leggere i documenti: la scelta si salva in visualspec.settings.',
+    current: 'in uso',
+    choose: 'Usa questi formati',
+    cancel: 'Annulla',
+    none: 'Nessun altro formato riconosce i documenti del progetto.',
+    failed: (reason) => `La scelta non si è potuta salvare: ${reason}`,
   },
-  overview: { requirements: 'Requisiti', adrs: 'ADR', plans: 'Piani' },
   loading: 'Caricamento',
   loadingView: 'Caricamento della vista',
   viewNotFound: 'Vista non trovata',
@@ -238,6 +270,7 @@ const IT: Messages = {
     openDocument: 'Apri nel documento',
     openView: 'Apri la sua vista',
     notFound: 'Elemento non trovato',
+    format: 'Formato',
     date: 'Data',
     superseded: 'superato',
     parent: 'Requisito padre',
@@ -313,6 +346,17 @@ const IT: Messages = {
         `${p.key} ha già una voce nel layout della vista ${p.view}: vale la prima`,
       'osservazione-non-riuscita': (p) =>
         `Impossibile osservare la cartella (${p.reason}): le viste non si aggiornano da sole`,
+      'elemento-duplicato': (p) => duplicateIt(p.id, p.first, 'il primo'),
+      'file-di-due-formati': (p) =>
+        `Il file è riconosciuto da ${p.first} e da ${p.second}: vale ${p.first}`,
+      'impostazioni-non-valide': (p) =>
+        p.format
+          ? `visualspec.settings indica un formato che non si può usare qui (${p.format}): i documenti sono riconosciuti da soli`
+          : 'visualspec.settings non è valido: i documenti sono riconosciuti da soli',
+      'formato-diverso': (p) =>
+        p.format
+          ? `I documenti sono riconosciuti da ${p.candidates.join(', ')}, ma resta in uso ${p.format}${p.saved ? ', salvato nelle impostazioni' : ''}: scegli per cambiare`
+          : `I documenti sono riconosciuti da più formati (${p.candidates.join(', ')}): scegli quale usare`,
     },
     reasons: {
       EACCES: 'permesso negato',
@@ -472,13 +516,21 @@ const EN: Messages = {
   back: '← Back',
   overviewContent: 'Overview content',
   modes: { graph: 'Graph', document: 'Document' },
-  views: {
-    all: 'Overview',
-    requirements: 'Requirements',
-    decisions: 'Decisions',
-    plans: 'Plans',
+  views: { all: 'Overview' },
+  formats: {
+    button: 'Formats',
+    hint: 'The document formats: choose to change them',
+    title: 'Document format',
+    question:
+      'The project documents are recognised by more than one format. Choose which one to use: the choice is saved in visualspec.settings.',
+    change:
+      'Choose the formats used to read the documents: the choice is saved in visualspec.settings.',
+    current: 'in use',
+    choose: 'Use these formats',
+    cancel: 'Cancel',
+    none: 'No other format recognises the project documents.',
+    failed: (reason) => `The choice could not be saved: ${reason}`,
   },
-  overview: { requirements: 'Requirements', adrs: 'ADRs', plans: 'Plans' },
   loading: 'Loading',
   loadingView: 'Loading the view',
   viewNotFound: 'View not found',
@@ -499,6 +551,7 @@ const EN: Messages = {
     openDocument: 'Open in the document',
     openView: 'Open its view',
     notFound: 'Element not found',
+    format: 'Format',
     date: 'Date',
     superseded: 'superseded',
     parent: 'Parent requirement',
@@ -573,6 +626,17 @@ const EN: Messages = {
         `${p.key} already has an entry in the layout of view ${p.view}: the first one applies`,
       'osservazione-non-riuscita': (p) =>
         `Unable to watch the folder (${p.reason}): the views do not update by themselves`,
+      'elemento-duplicato': (p) => duplicateEn(p.id, p.first),
+      'file-di-due-formati': (p) =>
+        `The file is recognised by ${p.first} and by ${p.second}: ${p.first} is used`,
+      'impostazioni-non-valide': (p) =>
+        p.format
+          ? `visualspec.settings names a format that cannot be used here (${p.format}): the documents are recognised automatically`
+          : 'visualspec.settings is not valid: the documents are recognised automatically',
+      'formato-diverso': (p) =>
+        p.format
+          ? `The documents are recognised by ${p.candidates.join(', ')}, but ${p.format} stays in use${p.saved ? ', as saved in the settings' : ''}: choose to change`
+          : `The documents are recognised by more than one format (${p.candidates.join(', ')}): choose which one to use`,
     },
     reasons: {
       EACCES: 'permission denied',
@@ -710,10 +774,27 @@ const EN: Messages = {
 export const MESSAGES: Record<Lang, Messages> = { it: IT, en: EN };
 
 /** Il testo di un avviso nella lingua dei testi `t` (Requisiti 14 e 18). */
-export function warningText(w: Warning, t: Messages): string {
+export function warningText(
+  w: Warning,
+  t: Messages,
+  formatNames: Record<string, string> = {},
+): string {
   if (w.kind === 'file-non-leggibile' || w.kind === 'osservazione-non-riuscita') {
     const text = t.warnings.kinds[w.kind] as (p: { reason: string }) => string;
     return text({ reason: t.warnings.reasons[w.params.reason] ?? w.params.reason });
+  }
+  // I formati si nominano con il loro nome, non con l'identificatore.
+  const name = (id: string) => formatNames[id] ?? id;
+  if (w.kind === 'formato-diverso') {
+    const { format, candidates } = w.params;
+    return t.warnings.kinds[w.kind]({
+      ...w.params,
+      ...(format ? { format: name(format) } : {}),
+      candidates: candidates.map(name),
+    });
+  }
+  if (w.kind === 'file-di-due-formati') {
+    return t.warnings.kinds[w.kind]({ first: name(w.params.first), second: name(w.params.second) });
   }
   const text = t.warnings.kinds[w.kind] as (p: Warning['params']) => string;
   return text(w.params);

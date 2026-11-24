@@ -1,8 +1,24 @@
 import type { FormatAdapter } from '../formats/adapter';
+import {
+  detectFormats,
+  specRootOf,
+  underRoot,
+  type ActiveFormat,
+  type Detection,
+  type DetectOptions,
+} from '../formats/compose';
 import { DEFAULT_ADAPTER } from '../formats/index';
-import { parseDocument } from '../kit/parse';
-import type { DocumentContent, FileClaim, ProjectContent, Warning } from '../model/types';
-import { bindAdapter } from './adapters';
+import { splitFileLink } from '../kit/links';
+import { parseDocument, type Parsed } from '../kit/parse';
+import type {
+  DocumentContent,
+  Element,
+  FileClaim,
+  ProjectContent,
+  RawReference,
+  Warning,
+} from '../model/types';
+import { bindAdapters } from './adapters';
 
 export interface ProjectFile {
   /** Percorso relativo alla cartella del progetto, con `/`. */
@@ -18,31 +34,52 @@ export interface ProjectFile {
   unreadable?: string;
 }
 
+/** Gli adattatori attivi: un adattatore da solo serve tutte le sue categorie. */
+const toActive = (formats: FormatAdapter | readonly ActiveFormat[]): readonly ActiveFormat[] =>
+  'id' in formats ? [{ adapter: formats, categories: [...formats.categories] }] : formats;
+
 /**
- * Riconosce i file del progetto (format.md, sezione 1; Requisito 8.1). Riceve tutti i percorsi del progetto, relativi
- * alla sua cartella e separati da `/`, e restituisce quelli della cartella delle specifiche: i documenti che il formato
- * rivendica, gli altri documenti markdown, i diagrammi e il file di layout. Cartelle e file nascosti e le dipendenze
- * restano fuori.
+ * Riconosce i file del progetto (format.md, sezione 1; Requisito 8.1; ADR-012 D3). Riceve tutti i percorsi del
+ * progetto, relativi alla sua cartella e separati da `/`, e restituisce quelli della cartella delle specifiche e delle
+ * cartelle degli adattatori attivi: i documenti che un formato rivendica, gli altri documenti markdown, i diagrammi e
+ * il file di layout. Cartelle e file nascosti e le dipendenze restano fuori. Un file rivendicato da due formati è del
+ * primo, nell'ordine delle categorie, con un avviso.
  */
 export function discoverFiles(
   paths: string[],
-  adapter: FormatAdapter = DEFAULT_ADAPTER,
-): { specRoot: string; files: FileClaim[] } {
-  const specRoot = paths.some((p) => p.startsWith('spec/')) ? 'spec' : '';
-  const prefix = specRoot ? `${specRoot}/` : '';
+  formats: FormatAdapter | readonly ActiveFormat[] = DEFAULT_ADAPTER,
+): { specRoot: string; files: FileClaim[]; warnings: Warning[] } {
+  const active = toActive(formats);
+  const specRoot = specRootOf(paths);
+  const roots = active.map((f) => ({ ...f, root: f.adapter.root(specRoot) }));
   const files: FileClaim[] = [];
+  const warnings: Warning[] = [];
   for (const path of [...paths].sort()) {
-    if (!path.startsWith(prefix)) continue;
-    const rel = path.slice(prefix.length);
-    const parts = rel.split('/');
-    if (parts.some((p) => p.startsWith('.') || p === 'node_modules')) continue;
-    const lower = rel.toLowerCase();
+    const rel = underRoot(path, specRoot);
+    const own = roots.flatMap((f) => {
+      const r = underRoot(path, f.root);
+      return r === undefined ? [] : [{ ...f, rel: r }];
+    });
+    if (rel === undefined && !own.length) continue;
+    const lower = path.toLowerCase();
     if (lower.endsWith('.mermaid')) files.push({ path, kind: 'diagram' });
-    else if (lower === 'visualspec.layout') files.push({ path, kind: 'layout' });
-    else if (lower.endsWith('.md'))
-      files.push({ path, ...(adapter.claim(rel) ?? { kind: 'markdown' }) });
+    else if (rel?.toLowerCase() === 'visualspec.layout') files.push({ path, kind: 'layout' });
+    else if (lower.endsWith('.md')) {
+      const claims = own.flatMap((f) => {
+        const c = f.adapter.claim(f.rel, new Set(f.categories));
+        return c ? [{ ...c, format: f.adapter.id }] : [];
+      });
+      files.push({ path, ...(claims[0] ?? { kind: 'markdown' }) });
+      if (claims.length > 1) {
+        warnings.push({
+          kind: 'file-di-due-formati',
+          params: { first: claims[0]!.format, second: claims[1]!.format },
+          path,
+        });
+      }
+    }
   }
-  return { specRoot, files };
+  return { specRoot, files, warnings };
 }
 
 /** Il file si legge come documento: un documento del formato o un altro documento markdown. */
@@ -57,10 +94,11 @@ export function readDocument(
   file: FileClaim,
   text: string,
   adapter: FormatAdapter = DEFAULT_ADAPTER,
+  parse: (text: string) => Parsed = parseDocument,
 ): DocumentContent {
   const warnings: Warning[] = [];
   try {
-    const p = parseDocument(text);
+    const p = parse(text);
     if (file.kind !== 'markdown') return { ...adapter.read(file, p, warnings), warnings };
     const title = p.headings.find((h) => h.level === 1)?.text;
     return {
@@ -84,22 +122,65 @@ export function readDocument(
 }
 
 /**
- * Legge il progetto: riconosce i file, legge ogni documento, poi l'adattatore lega i documenti tra loro (duplicati,
- * contenitori, avvisi di assenza).
+ * Legge il progetto: riconosce i file, legge ogni documento con il suo formato, poi ogni adattatore lega i suoi
+ * documenti (duplicati, contenitori, avvisi di assenza). Senza formati indicati si usano quelli riconosciuti (ADR-012
+ * D4), senza impostazioni.
  */
 export function readProject(
   input: ProjectFile[],
-  adapter: FormatAdapter = DEFAULT_ADAPTER,
+  formats?: FormatAdapter | readonly ActiveFormat[],
 ): ProjectContent {
-  const { specRoot, files } = discoverFiles(
-    input.map((f) => f.path),
-    adapter,
+  if (formats) return readWith(input, toActive(formats), parseDocument);
+  return detectAndRead(input).content;
+}
+
+/**
+ * Riconosce i formati del progetto (ADR-012 D4) e lo legge con quelli attivi; con un riconoscimento ambiguo, senza
+ * formati. Il riconoscimento e la lettura analizzano ogni documento una volta sola.
+ */
+export function detectAndRead(
+  input: ProjectFile[],
+  options: DetectOptions = {},
+): { detection: Detection; content: ProjectContent } {
+  const texts = new Map(input.map((f) => [f.path, f.text]));
+  const parsed = new Map<string, Parsed>();
+  const parse = (text: string) => {
+    let p = parsed.get(text);
+    if (!p) parsed.set(text, (p = parseDocument(text)));
+    return p;
+  };
+  const detection = detectFormats(
+    {
+      paths: input.map((f) => f.path),
+      parse: (path) => {
+        const text = texts.get(path);
+        return text === undefined ? undefined : parse(text);
+      },
+    },
+    options,
   );
-  const inputs = new Map(input.map((f) => [f.path, f]));
+  return { detection, content: readWith(input, detection.active, parse) };
+}
+
+function readWith(
+  input: ProjectFile[],
+  active: readonly ActiveFormat[],
+  parse: (text: string) => Parsed,
+): ProjectContent {
+  const texts = new Map(input.map((f) => [f.path, f]));
+  const {
+    specRoot,
+    files,
+    warnings: claimWarnings,
+  } = discoverFiles(
+    input.map((f) => f.path),
+    active,
+  );
+  const byId = new Map(active.map((f) => [f.adapter.id, f.adapter]));
   const documents: DocumentContent[] = [];
   for (const f of files) {
     if (!isDocument(f)) continue;
-    const file = inputs.get(f.path);
+    const file = texts.get(f.path);
     if (file?.unreadable !== undefined) {
       documents.push({
         path: f.path,
@@ -111,15 +192,68 @@ export function readProject(
       });
       continue;
     }
-    const doc = readDocument(f, file?.text ?? '', adapter);
+    const adapter = (f.format !== undefined && byId.get(f.format)) || DEFAULT_ADAPTER;
+    const doc = readDocument(f, file?.text ?? '', adapter, parse);
     if (file?.invalidEncoding) {
       doc.warnings.unshift({ kind: 'codifica-non-valida', params: {}, path: f.path });
     }
     documents.push(doc);
   }
-  const { elements, warnings } = adapter.link(documents);
-  const content: ProjectContent = { specRoot, files, documents, elements, warnings };
-  bindAdapter(content, adapter);
+
+  // Un link per percorso resta un riferimento solo verso il file di un altro formato attivo (ADR-012 D5): gli altri
+  // sono link a documenti, come in un progetto con un solo formato.
+  const formatOf = new Map(files.map((f) => [f.path, f.format]));
+  for (const d of documents) {
+    const own = formatOf.get(d.path);
+    const keep = (r: RawReference) => {
+      if (!r.byPath) return true;
+      const target = formatOf.get(splitFileLink(r.target).path);
+      return target !== undefined && target !== own;
+    };
+    for (const e of d.elements) {
+      e.references = e.references.filter(keep);
+      for (const a of e.attributes) a.references = a.references.filter(keep);
+    }
+  }
+
+  // Ogni formato lega i documenti che ha rivendicato; gli elementi si uniscono nell'ordine delle categorie, e tra due
+  // formati con lo stesso identificatore vale il primo (ADR-012 D3).
+  const elements = new Map<string, Element>();
+  const warnings: Warning[] = [...claimWarnings];
+  for (const { adapter, categories } of active) {
+    const own = documents.filter((d) => formatOf.get(d.path) === adapter.id);
+    const linked = adapter.link(own, new Set(categories));
+    warnings.push(...linked.warnings);
+    for (const [id, e] of linked.elements) {
+      const first = elements.get(id);
+      if (!first) elements.set(id, e);
+      else {
+        warnings.push({
+          kind: 'elemento-duplicato',
+          params: { id, first: { path: first.path, line: first.line } },
+          path: e.path,
+          line: e.line,
+          element: id,
+        });
+      }
+    }
+  }
+  const content: ProjectContent = {
+    specRoot,
+    formats: active.map((f) => ({
+      id: f.adapter.id,
+      categories: [...f.categories],
+      root: f.adapter.root(specRoot),
+    })),
+    files,
+    documents,
+    elements,
+    warnings,
+  };
+  bindAdapters(
+    content,
+    active.map((f) => f.adapter),
+  );
   return content;
 }
 

@@ -14,20 +14,22 @@ describe("luoghi nell'indirizzo", () => {
       { mode: 'graph', view: 'ADR-004', path: 'adr/ADR-004.md', focus: 'ADR-004/D2' },
       { mode: 'document', view: 'requirements', path: 'requirements.md' },
       { mode: 'document', path: 'model.md' },
-      { mode: 'graph', view: 'all', overview: { requirements: true, adrs: false, plans: true } },
+      { mode: 'graph', view: 'all', overview: { without: ['registro'] } },
     ];
     for (const p of places) expect(decodePlace(encodePlace(p))).toEqual(p);
-    expect(encodePlace(places[3]!)).toBe('view=all&adrs=0');
+    expect(encodePlace(places[3]!)).toBe('view=all&without=registro');
     expect(decodePlace('')).toBeUndefined();
   });
 });
 
 describe("opzioni della vista d'insieme", () => {
-  it('diventano parametri solo quelle spente', () => {
+  it('diventano un parametro solo con ruoli esclusi', () => {
     expect(overviewParams(ALL_OVERVIEW)).toEqual({});
-    expect(overviewParams({ requirements: false, adrs: true, plans: false })).toEqual({
-      requirements: '0',
-      plans: '0',
+    expect(overviewParams({ without: ['requisito', 'cambiamento'] })).toEqual({
+      without: 'requisito,cambiamento',
+    });
+    expect(decodePlace('view=all&without=registro,altro')!.overview).toEqual({
+      without: ['registro'],
     });
   });
 });

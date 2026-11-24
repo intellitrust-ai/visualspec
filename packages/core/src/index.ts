@@ -11,3 +11,6 @@ export * from './formats/architecture-centric';
 export * from './pipeline';
 export * from './render';
 export * from './layout';
+export * from './formats/compose';
+export { ADAPTERS } from './formats/index';
+export type { FormatAdapter } from './formats/adapter';

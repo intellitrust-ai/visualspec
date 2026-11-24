@@ -1,8 +1,9 @@
 import type { LineScanner } from '../../kit/inline';
 import { relativeFile } from '../../kit/links';
-import type { DocumentContent, Element } from '../../model/types';
+import type { DocumentContent, Element, ProjectContent } from '../../model/types';
 import type { ReferenceScanner } from '../adapter';
-import { capabilityId, normalizeName } from './ids';
+import { claim, ROOT } from './discover';
+import { capabilityId, changeId, normalizeName } from './ids';
 import type { OsDocument } from './types';
 
 /** Dove è scritto un link: il documento, il suo tipo e la sua capability. */
@@ -52,7 +53,9 @@ export function resolveTarget(anchors: Anchors | undefined, target: string): str
  * nome, poi il nome normalizzato. A parità di ancora vale la forma che viene prima, e tra due requisiti il primo.
  */
 export function anchorIndex(elements: Iterable<Element>): Anchors {
-  const requirements = [...elements].filter((e) => e.role === 'requisito' && e.parent);
+  const requirements = [...elements].filter(
+    (e) => e.role === 'requisito' && e.parent?.startsWith('cap:'),
+  );
   const index = new Map<string, Map<string, string>>();
   const forms = [
     (e: Element) => githubSlug(`Requirement: ${e.header}`),
@@ -96,18 +99,43 @@ export const scannerOf = (where: Where, anchors?: Anchors): LineScanner => ({
     const target = linkTarget(where, href);
     return target === undefined || !anchors ? target : resolveTarget(anchors, target);
   },
+  path: where.path,
 });
 
-/** Le ancore del progetto a cui appartiene un documento, date da `link`. */
-const anchorsOf = new WeakMap<DocumentContent, Anchors>();
+/** Le ancore dei requisiti di un progetto, calcolate una volta per i suoi elementi. */
+const anchorCache = new WeakMap<ReadonlyMap<string, Element>, Anchors>();
 
-/** Ricorda le ancore del progetto per ciascuno dei suoi documenti (`link`). */
-export function setAnchors(documents: readonly DocumentContent[], anchors: Anchors): void {
-  for (const d of documents) anchorsOf.set(d, anchors);
+function anchorsOf(project: ProjectContent): Anchors {
+  let anchors = anchorCache.get(project.elements);
+  if (!anchors)
+    anchorCache.set(project.elements, (anchors = anchorIndex(project.elements.values())));
+  return anchors;
 }
 
-/** Il riconoscimento dei riferimenti in un documento letto: lo stesso in ogni riga. */
-export function documentScanner(document: DocumentContent): ReferenceScanner {
-  const scanner = scannerOf(document as OsDocument, anchorsOf.get(document));
+/** Il riconoscimento dei riferimenti in un documento letto del progetto: lo stesso in ogni riga. */
+export function documentScanner(
+  document: DocumentContent,
+  project: ProjectContent,
+): ReferenceScanner {
+  const scanner = scannerOf(document as OsDocument, anchorsOf(project));
   return { at: () => scanner };
+}
+
+const ALL: ReadonlySet<'specifiche'> = new Set(['specifiche']);
+
+/**
+ * L'elemento indicato da un link scritto in un altro formato (ADR-012 D5; ADR-014 D5): la capability o il requisito
+ * di una spec, come per i link di OpenSpec, oppure la change di un suo file.
+ */
+export function locate(path: string, anchor: string, project: ProjectContent): string | undefined {
+  const spec = SPEC_FILE.exec(path);
+  let id: string | undefined;
+  if (spec) {
+    const capability = capabilityId(spec[1]!);
+    id = anchor ? resolveTarget(anchorsOf(project), `${capability}#${anchor}`) : capability;
+  } else if (path.startsWith(`${ROOT}/`)) {
+    const change = claim(path.slice(ROOT.length + 1), ALL)?.change;
+    if (change) id = changeId(change.name);
+  }
+  return id !== undefined && project.elements.has(id) ? id : undefined;
 }

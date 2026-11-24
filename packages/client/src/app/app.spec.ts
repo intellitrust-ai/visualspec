@@ -13,7 +13,11 @@ const project: ProjectInfo = {
 };
 const files: FilesResponse = {
   views: ['all', 'requirements', 'decisions'],
-  collections: {},
+  collections: {
+    requirements: { label: { it: 'Requisiti', en: 'Requirements' }, roles: ['requisito'] },
+    decisions: { label: { it: 'Decisioni', en: 'Decisions' }, roles: ['registro', 'decisione'] },
+  },
+  roots: ['spec'],
   warnings: [],
   relationTypes: [],
   layoutOrphans: 0,

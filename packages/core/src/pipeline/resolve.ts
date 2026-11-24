@@ -10,7 +10,9 @@ import {
   type UnresolvedReference,
   type Warning,
 } from '../model/types';
-import { adapterOf } from './adapters';
+import type { FormatAdapter } from '../formats/adapter';
+import { splitFileLink } from '../kit/links';
+import { adapterAt, adaptersOf } from './adapters';
 import { allWarnings } from './read';
 
 /**
@@ -18,7 +20,6 @@ import { allWarnings } from './read';
  * ne ricava le relazioni, con il loro tipo. Riparte ogni volta dall'insieme dei documenti letti.
  */
 export function resolveProject(content: ProjectContent): ResolvedProject {
-  const adapter = adapterOf(content);
   const elements = content.elements;
   const children = childrenOf(elements);
   const relations = new Map<string, Relation>();
@@ -33,7 +34,15 @@ export function resolveProject(content: ProjectContent): ResolvedProject {
     r.sources.push(source);
   };
 
-  const resolve = (from: Element, ref: RawReference, kind: RelationKind, attribute?: string) => {
+  const resolve = (
+    from: Element,
+    written: RawReference,
+    kind: RelationKind,
+    adapter: FormatAdapter | undefined,
+    attribute?: string,
+  ) => {
+    const ref = written.byPath ? located(written, adapter) : written;
+    if (!ref) return;
     const path = ref.path ?? from.path;
     const source: RelationSource = {
       path,
@@ -69,14 +78,35 @@ export function resolveProject(content: ProjectContent): ResolvedProject {
     }
   };
 
+  /**
+   * Un link a un file di un altro formato (ADR-012 D5): il formato che rivendica il file dice quale elemento indica.
+   * Un link a un file di nessun altro formato, o che non indica un elemento, non è un riferimento.
+   */
+  const located = (
+    ref: RawReference,
+    adapter: FormatAdapter | undefined,
+  ): RawReference | undefined => {
+    const { path, anchor } = splitFileLink(ref.target);
+    const owner = adapterAt(content, path);
+    const target = owner && owner !== adapter ? owner.locate(path, anchor, content) : undefined;
+    if (target === undefined) return undefined;
+    const resolved: RawReference = { ...ref, target };
+    delete resolved.byPath;
+    return resolved;
+  };
+
   for (const e of elements.values()) {
+    const adapter = adapterAt(content, e.path);
     for (const a of e.attributes) {
-      const { kind, subtrees } = adapter.relation(a.name, e);
+      const { kind, subtrees } = adapter?.relation(a.name, e) ?? {
+        kind: CITATION_KIND,
+        subtrees: false,
+      };
       for (const ref of a.references) {
-        resolve(e, subtrees ? ref : { ...ref, subtree: false }, kind, a.name);
+        resolve(e, subtrees ? ref : { ...ref, subtree: false }, kind, adapter, a.name);
       }
     }
-    for (const ref of e.references) resolve(e, ref, ref.relation ?? CITATION_KIND);
+    for (const ref of e.references) resolve(e, ref, ref.relation ?? CITATION_KIND, adapter);
   }
 
   const list = [...relations.values()];
@@ -90,7 +120,9 @@ export function resolveProject(content: ProjectContent): ResolvedProject {
     incoming,
     unresolved,
     children,
-    superseded: adapter.resolve(content, list).superseded,
+    superseded: new Set(
+      adaptersOf(content).flatMap((a) => [...a.resolve(content, list).superseded]),
+    ),
     warnings: [...allWarnings(content), ...warnings],
   };
 }

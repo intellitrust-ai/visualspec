@@ -1,7 +1,15 @@
 // L'interfaccia di un adattatore di formato (ADR-015 D2, D4): ciò che la pipeline generica chiede a un formato. Ogni
 // metodo è una funzione pura; un adattatore è un oggetto che la implementa, senza ereditarietà.
 
-import type { ElementRole, ViewId, ViewOptions } from '@visualspec/protocol';
+import type {
+  Certainty,
+  ElementRole,
+  FormatCategory,
+  FormatId,
+  LocalizedText,
+  ViewId,
+  ViewOptions,
+} from '@visualspec/protocol';
 import type { LineScanner } from '../kit/inline';
 import type { Parsed } from '../kit/parse';
 import type {
@@ -15,8 +23,20 @@ import type {
   Warning,
 } from '../model/types';
 
-/** Identificatore stabile di un formato. */
-export type FormatId = string;
+export type { Certainty, FormatCategory, FormatId };
+
+/** Le due categorie, nell'ordine in cui rivendicano i file e in cui si compongono (ADR-012 D3). */
+export const CATEGORIES: readonly FormatCategory[] = ['specifiche', 'decisioni-architetturali'];
+
+/**
+ * Ciò che un adattatore guarda per riconoscere il suo formato (ADR-012 D4): i percorsi dei file della sua cartella,
+ * relativi a essa, e la struttura dei pochi file che deve leggere.
+ */
+export interface DetectInput {
+  paths: readonly string[];
+  /** La struttura di un file della sua cartella (percorso relativo a essa); `undefined` se non è un testo letto. */
+  parse(relative: string): Parsed | undefined;
+}
 
 /** Il risultato di `link`: gli elementi del formato senza duplicati, con i legami tra documenti, e gli avvisi. */
 export interface FormatContent {
@@ -53,12 +73,18 @@ export interface FileView {
   view?: ViewId;
 }
 
-/** Le viste del formato (model.md, sezione 5). */
+/** Una vista di raccolta: il suo nome nelle due lingue e i ruoli dei suoi elementi (il primo ne dà l'icona). */
+export interface Collection {
+  label: LocalizedText;
+  roles: readonly ElementRole[];
+}
+
+/** Le viste del formato (model.md, sezione 5). La vista d'insieme è della pipeline. */
 export interface ViewCatalog {
   /** Tutte le viste, nell'ordine dell'elenco dei file: prima quelle di raccolta. */
   ids: readonly ViewId[];
-  /** Le viste di raccolta in cima all'elenco, con il ruolo dei loro elementi; la vista d'insieme non ne ha. */
-  collections: ReadonlyMap<ViewId, ElementRole | undefined>;
+  /** Le viste di raccolta in cima all'elenco, nell'ordine, con il loro nome e i ruoli dei loro elementi. */
+  collections: ReadonlyMap<ViewId, Collection>;
   /** Gli elementi che hanno un nodo interno nella vista; `undefined` se la vista non esiste. */
   internal(id: ViewId, options: ViewOptions): ReadonlySet<string> | undefined;
   /** La vista del documento che contiene un elemento: quella che si apre dal suo nodo esterno (Requisito 4). */
@@ -69,20 +95,42 @@ export interface ViewCatalog {
 
 export interface FormatAdapter {
   id: FormatId;
+  /** Il nome da mostrare, uguale nelle due lingue. */
+  name: string;
+  /** Le categorie che sa servire (ADR-012 D3). */
+  categories: readonly FormatCategory[];
+  /** La cartella dei suoi documenti, relativa al progetto, data la cartella delle specifiche (`''` è il progetto). */
+  root(specRoot: string): string;
+  /** Quanto è certo, per ciascuna categoria, che il progetto contenga documenti nel suo formato (ADR-012 D4). */
+  detect(input: DetectInput): Partial<Record<FormatCategory, Certainty>>;
   /**
-   * Il file è suo? `relative` è il percorso relativo alla cartella delle specifiche. Restituisce il tipo di documento
-   * e i dati che servono a leggerlo; `undefined` se il file è un documento markdown qualsiasi.
+   * Il file è suo, per le categorie in cui è attivo? `relative` è il percorso relativo alla sua cartella. Restituisce
+   * il tipo di documento e i dati che servono a leggerlo; `undefined` se il file è un documento markdown qualsiasi.
    */
-  claim(relative: string): Omit<FileClaim, 'path'> | undefined;
+  claim(
+    relative: string,
+    categories: ReadonlySet<FormatCategory>,
+  ): Omit<FileClaim, 'path' | 'format'> | undefined;
   /**
    * Legge un documento: pura, produce elementi e riferimenti grezzi (ADR-006 D3). Gli avvisi li aggiunge a `warnings`,
    * che è della pipeline: se la lettura si interrompe per un errore imprevisto, quelli già trovati restano.
    */
   read(file: FileClaim, parsed: Parsed, warnings: Warning[]): Omit<DocumentContent, 'warnings'>;
-  /** Controlli e legami tra documenti: duplicati, contenitori, avvisi di assenza. */
-  link(documents: readonly DocumentContent[]): FormatContent;
-  /** Come si riconoscono i riferimenti in un documento letto (ADR-006 D1). */
-  references(document: DocumentContent): ReferenceScanner;
+  /**
+   * Controlli e legami tra i documenti che ha rivendicato, per le categorie in cui è attivo: duplicati, contenitori,
+   * avvisi di assenza.
+   */
+  link(
+    documents: readonly DocumentContent[],
+    categories: ReadonlySet<FormatCategory>,
+  ): FormatContent;
+  /** Come si riconoscono i riferimenti in un documento letto del progetto (ADR-006 D1). */
+  references(document: DocumentContent, project: ProjectContent): ReferenceScanner;
+  /**
+   * L'elemento indicato da un link scritto in un altro formato (ADR-012 D5): il file, relativo al progetto, e
+   * l'ancora (vuota se non c'è); `undefined` se il link non indica un elemento.
+   */
+  locate(path: string, anchor: string, project: ProjectContent): string | undefined;
   /** Gli identificatori di elementi in un testo cercato, anche scritti in forma libera (`adr 4`). */
   identifiers(text: string): string[];
   /** La relazione scritta nell'attributo `attribute` dell'elemento `element`. */

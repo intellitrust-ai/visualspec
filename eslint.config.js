@@ -125,7 +125,13 @@ export default tseslint.config(
     ],
     rules: {
       'no-restricted-imports': coreImports({
-        group: ['**/formats/*', '**/formats/*/**', '!**/formats/adapter', '!**/formats/index'],
+        group: [
+          '**/formats/*',
+          '**/formats/*/**',
+          '!**/formats/adapter',
+          '!**/formats/compose',
+          '!**/formats/index',
+        ],
         message:
           "La parte generica raggiunge un formato solo attraverso l'interfaccia FormatAdapter (ADR-015 D2, D5).",
       }),

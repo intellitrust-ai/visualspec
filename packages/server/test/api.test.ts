@@ -71,11 +71,16 @@ const post = (path: string, body: unknown, extra: Record<string, string> = {}) =
 
 describe('API in sola lettura (ADR-006 D2)', () => {
   it('GET /api/project: il progetto aperto', async () => {
-    expect(await json<ProjectInfo>('/api/project')).toEqual({
-      folder: root,
-      name: basename(root),
-      specRoot: 'spec',
+    const info = await json<ProjectInfo>('/api/project');
+    expect(info).toMatchObject({ folder: root, name: basename(root), specRoot: 'spec' });
+    expect(info.formats).toMatchObject({
+      choose: false,
+      categories: {
+        specifiche: { format: 'architecture-centric', source: 'riconoscimento' },
+        'decisioni-architetturali': { format: 'architecture-centric', source: 'riconoscimento' },
+      },
     });
+    expect(info.formats!.available.map((f) => f.id)).toEqual(['architecture-centric', 'openspec']);
   });
 
   it('GET /api/files: le viste in cima, i file con titolo e avvisi', async () => {

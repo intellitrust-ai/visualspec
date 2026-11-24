@@ -2207,6 +2207,14 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > il dettaglio di un
       "ADR-004/D6",
     ],
     "diagrams": [],
+    "format": {
+      "categories": [
+        "specifiche",
+        "decisioni-architetturali",
+      ],
+      "id": "architecture-centric",
+      "name": "architecture-centric",
+    },
     "formatType": {
       "id": "adr",
       "label": {
@@ -2836,6 +2844,14 @@ sbagliato.</li>
     "adr": "ADR-004",
     "attributes": [],
     "diagrams": [],
+    "format": {
+      "categories": [
+        "specifiche",
+        "decisioni-architetturali",
+      ],
+      "id": "architecture-centric",
+      "name": "architecture-centric",
+    },
     "formatType": {
       "id": "decisione",
       "label": {
@@ -3137,6 +3153,14 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
     ],
     "date": "2026-11-07",
     "diagrams": [],
+    "format": {
+      "categories": [
+        "specifiche",
+        "decisioni-architetturali",
+      ],
+      "id": "architecture-centric",
+      "name": "architecture-centric",
+    },
     "formatType": {
       "id": "piano",
       "label": {
@@ -5432,6 +5456,14 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       "Req-4.4",
     ],
     "diagrams": [],
+    "format": {
+      "categories": [
+        "specifiche",
+        "decisioni-architetturali",
+      ],
+      "id": "architecture-centric",
+      "name": "architecture-centric",
+    },
     "formatType": {
       "id": "requisito",
       "label": {
@@ -6084,6 +6116,14 @@ se è così grande che intera non si leggerebbe, si centra sull'elemento.</li>
       },
     ],
     "diagrams": [],
+    "format": {
+      "categories": [
+        "specifiche",
+        "decisioni-architetturali",
+      ],
+      "id": "architecture-centric",
+      "name": "architecture-centric",
+    },
     "formatType": {
       "id": "requisito",
       "label": {
@@ -6491,9 +6531,34 @@ vista grafica, e viceversa.</li>
 exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file non cambia 1`] = `
 {
   "collections": {
-    "decisions": "registro",
-    "plans": "cambiamento",
-    "requirements": "requisito",
+    "decisions": {
+      "label": {
+        "en": "Decisions",
+        "it": "Decisioni",
+      },
+      "roles": [
+        "registro",
+        "decisione",
+      ],
+    },
+    "plans": {
+      "label": {
+        "en": "Plans",
+        "it": "Piani",
+      },
+      "roles": [
+        "cambiamento",
+      ],
+    },
+    "requirements": {
+      "label": {
+        "en": "Requirements",
+        "it": "Requisiti",
+      },
+      "roles": [
+        "requisito",
+      ],
+    },
   },
   "files": [
     {
@@ -7172,6 +7237,9 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
       "role": "deriva-da",
       "type": "deriva-da",
     },
+  ],
+  "roots": [
+    "spec",
   ],
   "views": [
     "all",
