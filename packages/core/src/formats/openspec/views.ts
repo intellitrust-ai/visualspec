@@ -1,6 +1,7 @@
 import type { ElementRole, ViewId, ViewOptions } from '@visualspec/protocol';
 import type { DocumentContent, Element, FileClaim, ResolvedProject } from '../../model/types';
 import type { FileView, ViewCatalog } from '../adapter';
+import { folderKey } from './discover';
 import { changeId } from './ids';
 import { os, type OsClaim } from './types';
 
@@ -62,7 +63,8 @@ export function views(project: ResolvedProject): ViewCatalog {
       return winning(main) ? { element: main!, view: main!.id } : {};
     }
     const change = project.elements.get(changeId(c.change!.name));
-    const same = change && os(change).change?.folder === c.change!.folder;
+    const own = change && os(change).change;
+    const same = !!own && folderKey(own) === folderKey(c.change!);
     return same ? { view: change.id } : {};
   };
 

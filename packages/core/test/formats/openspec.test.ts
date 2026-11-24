@@ -97,6 +97,21 @@ describe('il formato OpenSpec', () => {
     expect(el('change:rename-session').date).toBe('2026-10-01');
   });
 
+  it('conta anche le caselle senza testo, e non dà avanzamento a un tasks.md senza caselle', () => {
+    const extra = [
+      ...files,
+      { path: 'openspec/changes/no-boxes/tasks.md', text: '# Tasks\n\nTo be planned.\n' },
+      {
+        path: 'openspec/changes/bare-boxes/tasks.md',
+        text: '- [x]\n  - Write the migration\n- [ ]\n- [ ] Write the docs\n',
+      },
+    ];
+    const p = resolveProject(readProject(extra, openspec));
+    const state = (id: string) => [p.elements.get(id)!.status, p.elements.get(id)!.progress];
+    expect(state('change:no-boxes')).toEqual(['proposto', undefined]);
+    expect(state('change:bare-boxes')).toEqual(['in corso', { done: 1, total: 3 }]);
+  });
+
   it('mette i requisiti aggiunti da una change in corso nella loro capability, anche nuova (Req. 22.2)', () => {
     expect(project.children.get('cap:auth/user-auth')).toContain(
       'cap:auth/user-auth#two-factor-login',
@@ -174,6 +189,84 @@ describe('il formato OpenSpec', () => {
       header: 'fix-typo',
       status: 'proposto',
     });
+  });
+
+  it('riconduce un MODIFIED o un REMOVED con il nome nuovo di una rinomina al requisito di adesso (ADR-014 D5)', () => {
+    const extra = [
+      ...files,
+      {
+        // Il MODIFIED prima del RENAMED: l'ordine delle sezioni non conta.
+        path: 'openspec/changes/rename-expiry/specs/auth/user-auth/spec.md',
+        text: [
+          '## MODIFIED Requirements',
+          '',
+          '### Requirement: Session timeout',
+          'The system SHALL end a session after 15 minutes without activity.',
+          '',
+          '## RENAMED Requirements',
+          '- FROM: `### Requirement: Session expiry`',
+          '- TO: `### Requirement: Session timeout`',
+          '',
+        ].join('\n'),
+      },
+    ];
+    const p = resolveProject(readProject(extra, openspec));
+    expect(
+      p.relations.filter((r) => r.from === 'change:rename-expiry').map((r) => `${r.type} ${r.to}`),
+    ).toEqual([
+      'modifica cap:auth/user-auth#session-expiry',
+      'rinomina cap:auth/user-auth#session-expiry',
+    ]);
+    expect(p.unresolved).toEqual([]);
+  });
+
+  it('riconduce le ancore dei link ai requisiti, o alla capability (ADR-014 D5)', () => {
+    const profiles = 'openspec/specs/profiles/spec.md';
+    const extra = [
+      ...files,
+      {
+        path: profiles,
+        text: [
+          '# Profiles',
+          '',
+          '## Purpose',
+          'Profiles of the users who [sign in](../auth/user-auth/spec.md#scenario-valid-credentials).',
+          '',
+          '## Requirements',
+          '',
+          "### Requirement: User's profile",
+          'Each user SHALL have a profile, [tracked](#requirement-tracking) as said in the [purpose](#purpose).',
+          '',
+          '### Requirement: Requirement tracking',
+          'Changes to a [profile](#requirement-users-profile) SHALL be tracked.',
+          '',
+          '### Requirement: Audit',
+          'See [login](../auth/user-auth/spec.md#requirement-user-login),',
+          '[by name](../auth/user-auth/spec.md#user-login) and [as written](../auth/user-auth/spec.md#User%20login).',
+          '',
+        ].join('\n'),
+      },
+    ];
+    const p = resolveProject(readProject(extra, openspec));
+    expect(
+      p.relations
+        .filter((r) => r.type === 'citazione' && r.from.startsWith('cap:profiles'))
+        .map((r) => `${r.from} > ${r.to}`),
+    ).toEqual([
+      // Un'ancora che non è un requisito (uno scenario, lo scopo) indica la capability.
+      'cap:profiles > cap:auth/user-auth',
+      // L'ancora che GitHub dà al titolo, senza punteggiatura; `requirement-` non si toglie dal nome.
+      'cap:profiles#user-s-profile > cap:profiles#requirement-tracking',
+      'cap:profiles#user-s-profile > cap:profiles',
+      'cap:profiles#requirement-tracking > cap:profiles#user-s-profile',
+      'cap:profiles#audit > cap:auth/user-auth#user-login',
+    ]);
+    expect(p.unresolved).toEqual([]);
+    // Il rendering riconosce le stesse destinazioni.
+    const html = renderDocument(p, profiles, extra.find((f) => f.path === profiles)!.text!)!.html;
+    expect(html).toContain('data-ref="cap:profiles#requirement-tracking"');
+    expect(html).toContain('data-ref="cap:profiles#user-s-profile"');
+    expect(html).not.toContain('vs-unresolved');
   });
 
   it('tiene il primo di due requisiti con lo stesso nome, e la change in corso su quella archiviata', () => {
@@ -260,6 +353,13 @@ describe('il formato OpenSpec', () => {
       undefined,
       'change:add-2fa',
     ]);
+    // Un archivio senza data con il nome di una change in corso è un duplicato scartato: i suoi file non aprono la
+    // change in corso.
+    const archived = 'openspec/changes/archive/add-2fa/tasks.md';
+    const p = resolveProject(
+      readProject([...files, { path: archived, text: '- [x] Old\n' }], openspec),
+    );
+    expect(fileList(p).files.find((f) => f.path === archived)!.view).toBeUndefined();
     // Prima il tipo con il nome del suo ruolo, poi gli altri per nome (come nel formato architecture-centric).
     expect(list.relationTypes.map((r) => r.type)).toEqual([
       'modifica',
@@ -274,6 +374,19 @@ describe('il formato OpenSpec', () => {
       'cap:auth/user-auth#user-login',
       'id',
     ]);
+    // Il nome esatto viene prima di un nome che lo contiene, anche se quello è letto prima.
+    const accounts = [
+      ...files,
+      {
+        path: 'openspec/specs/accounts/spec.md',
+        text: '# Accounts\n\n### Requirement: User login lockout\nThe system SHALL lock.\n',
+      },
+    ];
+    expect(
+      search(resolveProject(readProject(accounts, openspec)), 'User Login')
+        .slice(0, 2)
+        .map((r) => r.id),
+    ).toEqual(['cap:auth/user-auth#user-login', 'cap:accounts#user-login-lockout']);
     const d = elementDetail(
       project,
       'change:add-2fa',

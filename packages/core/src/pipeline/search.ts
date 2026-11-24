@@ -10,7 +10,7 @@ const fold = (s: string) =>
 /**
  * Ricerca testuale su identificatore, titolo e testo di tutti gli elementi (Requisito 11). Un elemento è trovato se
  * contiene tutte le parole cercate, senza distinguere maiuscole, minuscole e accenti. Vengono prima gli elementi
- * indicati da un identificatore scritto nella ricerca (`adr 4`, `requisito 1.2`), poi quelli trovati nel titolo, poi
+ * indicati da un identificatore scritto nella ricerca (`adr 4`, `requisito 1.2`) o con l'intestazione cercata, poi quelli trovati nel titolo, poi
  * quelli trovati nel testo; a parità, nell'ordine di lettura.
  */
 export function search(project: ResolvedProject, query: string, limit = 100): SearchResult[] {
@@ -36,7 +36,8 @@ export function search(project: ResolvedProject, query: string, limit = 100): Se
     const id = fold(e.header === e.id ? e.id : `${e.id} ${e.header}`);
     const t = fold(title(e));
     if (ids.has(e.id) || words.every((w) => id.includes(w))) {
-      hits.push({ rank: ids.has(e.id) || fold(e.id) === q ? 0 : 1, result: result('id') });
+      const exact = ids.has(e.id) || fold(e.id) === q || fold(e.header) === q;
+      hits.push({ rank: exact ? 0 : 1, result: result('id') });
     } else if (words.every((w) => t.includes(w) || id.includes(w))) {
       hits.push({ rank: 2, result: result('title') });
     } else {

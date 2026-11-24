@@ -4,7 +4,7 @@ import { endOf, linesText, type Heading, type Parsed } from '../../kit/parse';
 import { checkboxes } from '../../kit/tasks';
 import { plainText } from '../../kit/text';
 import type { FormatType } from '@visualspec/protocol';
-import type { DocumentContent, Warning } from '../../model/types';
+import type { DocumentContent, RawReference, Warning } from '../../model/types';
 import { capabilityId, changeId, decisionId, requirementId } from './ids';
 import { scannerOf } from './references';
 import type { Delta, Operation, OsClaim, OsDocument, OsElement } from './types';
@@ -67,6 +67,12 @@ export function read(
   return doc;
 }
 
+/**
+ * Le citazioni di un elemento, come sono scritte: `link` ne ricava i riferimenti, con le ancore ricondotte ai requisiti
+ * del progetto (ADR-014 D5).
+ */
+const cited = (references: RawReference[]) => ({ references, citations: references });
+
 /** Una capability, con lo scopo come testo, e i suoi requisiti. */
 function readCapability(file: OsClaim, p: Parsed, h1: Heading | undefined): OsElement[] {
   const capability = file.capability!;
@@ -88,7 +94,7 @@ function readCapability(file: OsClaim, p: Parsed, h1: Heading | undefined): OsEl
     lineEnd: p.lineCount,
     text: purpose ? linesText(p, purpose.line + 1, purpose.end) : '',
     attributes: [],
-    references: citations(p, start, p.lineCount, scan, skip),
+    ...cited(citations(p, start, p.lineCount, scan, skip)),
   };
   return [cap, ...requirements];
 }
@@ -121,7 +127,7 @@ function requirementsIn(
       lineEnd: end,
       text: linesText(p, h.line + 1, end),
       attributes: [],
-      references: citations(p, h.line, end, scan),
+      ...cited(citations(p, h.line, end, scan)),
       status,
       parent: capabilityId(capability),
     });
@@ -145,8 +151,7 @@ export function readProposal(file: OsClaim, p: Parsed, h1: Heading | undefined):
     lineEnd: p.lineCount,
     text: linesText(p, h1 ? h1.line + 1 : 0, p.lineCount),
     attributes: [],
-    references,
-    citations: references,
+    ...cited(references),
     change,
     ...(change.archived ? { status: 'implementato' as const } : {}),
     ...(change.date ? { date: change.date } : {}),
@@ -190,7 +195,7 @@ function readDesign(file: OsClaim, p: Parsed): OsElement[] {
     lineEnd: end,
     text: linesText(p, textStart, end),
     attributes: [],
-    references: citations(p, at, end, scan),
+    ...cited(citations(p, at, end, scan)),
     parent: changeId(change.name),
     change,
   });
@@ -237,22 +242,29 @@ function summary(inline: Token | undefined): string | undefined {
 function readDelta(file: OsClaim, p: Parsed): { deltas: Delta[]; elements: OsElement[] } {
   if (file.change!.archived) return { deltas: [], elements: [] };
   const capability = file.capability!;
-  const deltas: Delta[] = [];
-  const elements: OsElement[] = [];
-  p.headings.forEach((h, i) => {
+  const sections = p.headings.flatMap((h, i) => {
     const m = h.level === 2 ? OPERATION.exec(h.text) : null;
-    if (!m) return;
-    const operation = m[1]!.toUpperCase() as Operation;
-    const end = endOf(p, p.headings, i);
-    if (operation === 'RENAMED') {
-      deltas.push(...renames(p, capability, h.line, end));
-      return;
-    }
-    for (const r of requirementsIn(file, p, h.line, end, 'proposto')) {
-      deltas.push({ operation, target: r.id, line: r.line });
+    if (!m) return [];
+    return [
+      { operation: m[1]!.toUpperCase() as Operation, line: h.line, end: endOf(p, p.headings, i) },
+    ];
+  });
+  // Le rinomine prima delle altre operazioni, ovunque siano scritte: un `MODIFIED` o un `REMOVED` con il nome nuovo
+  // tocca il requisito con il nome di adesso (ADR-014 D5).
+  const deltas = sections
+    .filter((s) => s.operation === 'RENAMED')
+    .flatMap((s) => renames(p, capability, s.line, s.end));
+  const renamed = new Map(deltas.map((d) => [d.target, d.from!]));
+  const elements: OsElement[] = [];
+  for (const { operation, line, end } of sections) {
+    if (operation === 'RENAMED') continue;
+    for (const r of requirementsIn(file, p, line, end, 'proposto')) {
+      const target = operation === 'ADDED' ? r.id : (renamed.get(r.id) ?? r.id);
+      deltas.push({ operation, target, line: r.line });
       if (operation === 'ADDED') elements.push(r);
     }
-  });
+  }
+  deltas.sort((a, b) => a.line - b.line);
   return { deltas, elements };
 }
 

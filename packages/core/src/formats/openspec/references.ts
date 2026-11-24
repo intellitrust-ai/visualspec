@@ -1,6 +1,6 @@
 import type { LineScanner } from '../../kit/inline';
 import { relativeFile } from '../../kit/links';
-import type { DocumentContent } from '../../model/types';
+import type { DocumentContent, Element } from '../../model/types';
 import type { ReferenceScanner } from '../adapter';
 import { capabilityId, normalizeName } from './ids';
 import type { OsDocument } from './types';
@@ -8,16 +8,19 @@ import type { OsDocument } from './types';
 /** Dove è scritto un link: il documento, il suo tipo e la sua capability. */
 type Where = Pick<OsDocument, 'path' | 'type' | 'capability'>;
 
+/** Le ancore dei requisiti di ogni capability: per l'identificatore della capability, ancora → requisito. */
+export type Anchors = ReadonlyMap<string, ReadonlyMap<string, string>>;
+
 const SPEC_FILE = /(?:^|\/)openspec\/specs\/(.+)\/spec\.md$/;
 
 /**
- * La destinazione di un link (ADR-014 D5): la capability se il link punta alla sua `spec.md`, il requisito se
- * l'ancora è il suo nome normalizzato. L'ancora che GitHub dà al titolo (`#requirement-user-login`) vale come il nome.
- * `from` è il documento in cui è scritto il link; un'ancora da sola indica un requisito della stessa capability.
+ * La destinazione di un link così come è scritta (ADR-014 D5): la capability se il link punta alla sua `spec.md`, con
+ * l'ancora com'è (`cap:<path>#<ancora>`), che `resolveTarget` riconduce a un requisito o alla capability. `from` è il
+ * documento in cui è scritto il link; un'ancora da sola indica la stessa capability.
  */
 export function linkTarget(from: Where, href: string): string | undefined {
   const hash = href.indexOf('#');
-  const anchor = hash < 0 ? '' : decoded(href.slice(hash + 1));
+  const anchor = hash < 0 ? '' : decoded(href.slice(hash + 1)).trim();
   let capability: string | undefined;
   if (href.startsWith('#')) {
     if (from.type !== 'capability') return undefined;
@@ -28,9 +31,52 @@ export function linkTarget(from: Where, href: string): string | undefined {
   }
   if (capability === undefined) return undefined;
   const id = capabilityId(capability);
-  const name = normalizeName(anchor).replace(/^requirement-/, '');
-  return name ? `${id}#${name}` : id;
+  return anchor ? `${id}#${anchor}` : id;
 }
+
+/**
+ * Il requisito indicato dall'ancora di una destinazione scritta (ADR-014 D5), se c'è; altrimenti la capability. Le
+ * altre destinazioni restano come sono.
+ */
+export function resolveTarget(anchors: Anchors | undefined, target: string): string {
+  const hash = target.indexOf('#');
+  if (hash < 0) return target;
+  const capability = target.slice(0, hash);
+  const anchor = target.slice(hash + 1);
+  const known = anchors?.get(capability);
+  return known?.get(anchor.toLowerCase()) ?? known?.get(normalizeName(anchor)) ?? capability;
+}
+
+/**
+ * Le ancore dei requisiti: quella che GitHub dà al titolo (`### Requirement: <nome>`), poi quella che darebbe al solo
+ * nome, poi il nome normalizzato. A parità di ancora vale la forma che viene prima, e tra due requisiti il primo.
+ */
+export function anchorIndex(elements: Iterable<Element>): Anchors {
+  const requirements = [...elements].filter((e) => e.role === 'requisito' && e.parent);
+  const index = new Map<string, Map<string, string>>();
+  const forms = [
+    (e: Element) => githubSlug(`Requirement: ${e.header}`),
+    (e: Element) => githubSlug(e.header),
+    (e: Element) => normalizeName(e.header),
+  ];
+  for (const form of forms) {
+    for (const e of requirements) {
+      const anchors = index.get(e.parent!) ?? new Map<string, string>();
+      index.set(e.parent!, anchors);
+      const key = form(e);
+      if (key && !anchors.has(key)) anchors.set(key, e.id);
+    }
+  }
+  return index;
+}
+
+/** L'ancora che GitHub dà a un titolo: in minuscolo, senza punteggiatura, con ogni spazio sostituito da `-`. */
+const githubSlug = (title: string) =>
+  title
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, '')
+    .replace(/ /g, '-');
 
 function decoded(s: string): string {
   try {
@@ -40,14 +86,28 @@ function decoded(s: string): string {
   }
 }
 
-/** OpenSpec non ha identificatori da scrivere nel testo: i riferimenti sono solo link (ADR-014 D5). */
-export const scannerOf = (where: Where): LineScanner => ({
+/**
+ * OpenSpec non ha identificatori da scrivere nel testo: i riferimenti sono solo link (ADR-014 D5). Senza `anchors`
+ * (nella lettura di un documento, che non vede gli altri) le destinazioni restano come sono scritte.
+ */
+export const scannerOf = (where: Where, anchors?: Anchors): LineScanner => ({
   identifiers: () => [],
-  link: (href) => linkTarget(where, href),
+  link: (href) => {
+    const target = linkTarget(where, href);
+    return target === undefined || !anchors ? target : resolveTarget(anchors, target);
+  },
 });
+
+/** Le ancore del progetto a cui appartiene un documento, date da `link`. */
+const anchorsOf = new WeakMap<DocumentContent, Anchors>();
+
+/** Ricorda le ancore del progetto per ciascuno dei suoi documenti (`link`). */
+export function setAnchors(documents: readonly DocumentContent[], anchors: Anchors): void {
+  for (const d of documents) anchorsOf.set(d, anchors);
+}
 
 /** Il riconoscimento dei riferimenti in un documento letto: lo stesso in ogni riga. */
 export function documentScanner(document: DocumentContent): ReferenceScanner {
-  const scanner = scannerOf(document as OsDocument);
+  const scanner = scannerOf(document as OsDocument, anchorsOf.get(document));
   return { at: () => scanner };
 }

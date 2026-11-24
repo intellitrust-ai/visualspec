@@ -60,8 +60,8 @@ export interface OsDocument extends DocumentContent {
 export interface OsElement extends Element {
   change?: ChangeFolder;
   /**
-   * Le citazioni scritte nel testo dell'elemento: `references` vi aggiunge i legami delle delta (`link`), e si
-   * ricalcola a ogni lettura del progetto.
+   * Le citazioni scritte nel testo dell'elemento, con le ancore com'erano scritte: `references` ne ricava i requisiti
+   * indicati e vi aggiunge i legami delle delta (`link`), e si ricalcola a ogni lettura del progetto.
    */
   citations?: RawReference[];
 }

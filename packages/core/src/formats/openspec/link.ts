@@ -3,7 +3,8 @@ import type { FormatContent } from '../adapter';
 import { folderKey } from './discover';
 import { capabilityId, changeId } from './ids';
 import { FORMAT_TYPES } from './read';
-import type { Operation, OsDocument, OsElement } from './types';
+import { anchorIndex, resolveTarget, setAnchors } from './references';
+import { os, type Operation, type OsDocument, type OsElement } from './types';
 
 /** Le relazioni delle delta (ADR-014 D5), di ruolo `modifica`. */
 export const DELTA_RELATIONS: Record<Operation, RelationKind> = {
@@ -19,7 +20,7 @@ const rank = (d: OsDocument) => (d.type === 'capability' ? 0 : d.change?.archive
 /**
  * I legami tra i documenti del formato: toglie i duplicati (vale il primo), riunisce proposta, design, compiti e delta
  * di ogni change, ne ricava avanzamento e stato (ADR-014 D6) e trasforma le delta in riferimenti della change
- * (ADR-014 D5). Una rinomina punta al requisito con il nome di adesso, che diventerà il nome nuovo con
+ * (ADR-014 D5), e riconduce le ancore dei link ai requisiti del progetto. Una rinomina punta al requisito con il nome di adesso, che diventerà il nome nuovo con
  * l'archiviazione; un requisito che non esiste è un riferimento non risolto (Requisito 9.3). Le change archiviate non
  * hanno delta (ADR-014 D4). Gli elementi letti si aggiornano qui, e ogni campo che dipende da altri documenti si
  * ricalcola da capo.
@@ -64,9 +65,17 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
     }
   }
 
+  // I link scritti con un'ancora indicano un requisito del progetto, o la sua capability (ADR-014 D5): anche nel
+  // rendering, che ritrova le ancore dal documento.
+  const anchors = anchorIndex(elements.values());
+  setAnchors(documents, anchors);
+  const cited = (e: Element) =>
+    (os(e).citations ?? []).map((r) => ({ ...r, target: resolveTarget(anchors, r.target) }));
+  for (const e of elements.values()) e.references = cited(e);
+
   for (const { change, docs: list } of changes) {
     const archived = change.change?.archived ?? false;
-    const references: RawReference[] = [...(change.citations ?? [])];
+    const references: RawReference[] = change.references;
     for (const d of list) {
       for (const x of d.deltas ?? []) {
         references.push({
@@ -79,9 +88,9 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
         });
       }
     }
-    change.references = references;
+    // Un `tasks.md` senza caselle non dà un avanzamento.
     const progress = list.find((d) => d.type === 'tasks')?.progress;
-    if (progress) change.progress = progress;
+    if (progress && progress.total > 0) change.progress = progress;
     else delete change.progress;
     change.status = archived ? 'implementato' : progress?.done ? 'in corso' : 'proposto';
   }

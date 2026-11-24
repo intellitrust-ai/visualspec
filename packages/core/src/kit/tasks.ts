@@ -4,7 +4,7 @@
 import type { Progress } from '../model/types';
 import type { Parsed } from './parse';
 
-const CHECKBOX = /^\[([ xX])\]\s/;
+const CHECKBOX = /^\[([ xX])\](?:\s|$)/;
 
 /** Le caselle delle voci di elenco del documento, a qualunque livello: quante sono e quante sono spuntate. */
 export function checkboxes(p: Parsed): Progress {
