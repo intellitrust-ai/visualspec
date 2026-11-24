@@ -229,6 +229,33 @@ Verifica: prove del nucleo per ogni regola e ogni avviso; prove end-to-end su un
 esempio (apertura, viste, layout dopo un'archiviazione); lettura del progetto OpenSpec reale indicato dal
 PO, in sola lettura, con `OPENSPEC_DOCS` (senza errori interni, con ogni vista, documento e dettaglio).
 
+Fatto: l'interfaccia di ADR-015 D4 non ha avuto metodi nuovi, ma il modello ha tre campi generici, ora in ADR-015 D4:
+il nome di una relazione nelle due lingue (`names`, per le operazioni delle delta), il modo di mostrare la
+destinazione di un riferimento non risolto (`label`, il nome scritto al posto dell'identificatore sintetico) e i testi
+proposti da un cambiamento (`proposals`), che il pannello di dettaglio mostra accanto al testo corrente leggendo il
+file della delta. Le forme delle decisioni (titoli `Dn`, elenco numerato, testo libero) sono nel kit
+(`kit/decisions.ts`), usate dagli ADR e dal design di una change; i titoli senza numero restano la forma propria di
+OpenSpec. Gli avvisi del Requisito 22.6 riusano quelli del formato architecture-centric dove esistono (requisito e
+decisione duplicati, elenco non continuo, riferimento non risolto) e ne aggiungono quattro (`cambiamento-duplicato`,
+`rinomina-incompleta`, `requisito-fuori-da-operazione`, `scenario-livello-errato`), con l'intestazione al posto
+dell'identificatore sintetico. Precisazioni scritte prima del codice: in Req-22 e ADR-014 D2 i titoli dei modelli di
+OpenSpec, lo scopo di una capability nuova e l'intestazione `Dn` delle decisioni numerate dall'autore; in ADR-007 D1
+la direzione predefinita del layout per ruolo dei nodi interni, non per identificatore della vista (le change da
+sinistra a destra, le capability dall'alto in basso); in Req-4 l'inquadratura iniziale di una vista così grande che
+intera i nodi si vedrebbero appena: senza un elemento selezionato si adatta a un lato e parte dall'alto, e così la
+vista di una change del progetto reale (70 nodi in colonna) si apre leggibile. Restavano dalla tappa 4: il pannello
+di dettaglio mostra le intestazioni (una decisione con il suo contenitore, `ADR-004/D2`, `add-2fa/D1`, come prima
+nel formato architecture-centric) e nomina il contenitore con il suo tipo del formato; il testo d'esempio della
+ricerca non nomina più requisiti, ADR e piani; tra i file di una vista l'elenco sceglie quello del suo elemento (la
+proposta di una change, non una delta). Nei risultati attesi di `spec/` sono cambiati, per il codice, solo `related`
+nel dettaglio e l'intestazione delle decisioni nel dettaglio e nella ricerca. Prove: `core/test/formats/openspec.test.ts`
+(progetto di esempio con i titoli dei modelli, uno scopo in una delta e decisioni `### D1 — …`), le prove del client
+per notazione, dettaglio, elenco dei file, direzione e avvisi, ed `e2e/openspec.spec.ts` (apertura, vista di una
+change, testo proposto, archiviazione senza riscrivere il layout, una change con sessanta requisiti). Il progetto
+OpenSpec reale si legge senza avvisi (4 change, 38 decisioni numerate dall'autore, 4 capability nuove con il loro
+scopo, 50 requisiti). Misure sulla macchina di sviluppo, da confrontare con la tappa 0: lettura e risoluzione
+22–24 ms e 1,1 ms, tutte le viste 8–9 ms, aggiornamento 22 ms, primo disegno 1375 ms, 59,5 fotogrammi/s.
+
 ## Tappa 6 - Chiusura · S
 
 - Requisiti realizzati a 🟢 implementato; ADR-012, ADR-013, ADR-014 e ADR-015 accettati; questioni aperte chiuse o

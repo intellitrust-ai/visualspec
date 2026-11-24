@@ -27,18 +27,24 @@ per OpenSpec i Requisiti 1 (requisiti), 9 (riferimenti) e 17 (cambiamenti).
 - **Priorità:** media
 - **Stato:** 🟡 proposto
 
-Ogni capability è un elemento che contiene i suoi requisiti; ogni requisito è un elemento, e i suoi scenari fanno
-parte del suo testo (si vedono nel pannello di dettaglio e nella vista documento, non come nodi). Ogni cambiamento, in
-corso o archiviato, è un elemento con il titolo e il testo della sua proposta; le decisioni del suo design sono
-elementi contenuti nel cambiamento. Un cambiamento mostra il suo avanzamento come numero di compiti completati su
-quelli di `tasks.md`.
+Ogni capability è un elemento che contiene i suoi requisiti, con lo scopo (`## Purpose`) come testo; ogni requisito
+è un elemento, e i suoi scenari fanno parte del suo testo (si vedono nel pannello di dettaglio e nella vista
+documento, non come nodi). Ogni cambiamento, in corso o archiviato, è un elemento con il titolo e il testo della sua
+proposta; le decisioni del suo design sono elementi contenuti nel cambiamento, e il nodo del cambiamento ne indica il
+numero. Un cambiamento mostra il suo avanzamento come numero di compiti completati su quelli di `tasks.md`.
+
+I titoli che i modelli di OpenSpec scrivono in cima ai documenti (`# Proposal`, `# Design`, `# Tasks`,
+`# Spec Delta`) non sono titoli: un cambiamento ha come titolo quello della sua proposta solo se ne ha uno proprio
+(`# Proposal: Autenticazione a due fattori`). Una capability che esiste solo nelle delta di un cambiamento in corso
+ha come testo lo scopo scritto nella delta.
 
 OpenSpec non ha identificatori da citare, quindi nei nodi (Requisito 3.1) l'intestazione è un nome breve e il titolo
 non si ripete:
 - per una capability, il percorso della capability (`auth/user-auth`);
 - per un requisito, il suo nome (`User login`), che è anche il modo in cui OpenSpec lo identifica;
 - per un cambiamento, il nome della sua cartella (`add-2fa`), seguito dal titolo della proposta se ne ha uno;
-- per una decisione di design, il titolo, o l'inizio del testo se non ha titolo.
+- per una decisione di design, il numero che le dà l'autore, se il titolo lo scrive (`### D1 — Motore embedded` ha
+  intestazione `D1` e titolo `Motore embedded`), altrimenti il titolo, o l'inizio del testo se non ha titolo.
 
 Gli identificatori sintetici con cui l'applicazione distingue questi elementi non si mostrano nei nodi.
 
@@ -98,7 +104,10 @@ esistono più finché l'utente non la elimina (Requisito 5.1).
 
 Vengono segnalati come avviso (Requisito 14), con il file e la riga:
 - due requisiti con lo stesso nome nella stessa capability (vale il primo);
-- un cambiamento presente sia in corso sia in archivio (vale quello in corso);
+- un cambiamento presente due volte, in corso e in archivio o in due archivi (vale quello in corso, poi il primo
+  archivio in ordine di data);
+- due decisioni di design con lo stesso numero, e un elenco numerato di decisioni che non riprende la numerazione,
+  come per le decisioni di un ADR (Requisito 2.2);
 - una delta di un cambiamento in corso che modifica, rimuove o rinomina un requisito che non esiste (come un
   riferimento non risolto, Requisito 9.3);
 - una rinomina senza nome di origine o di destinazione;

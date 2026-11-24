@@ -70,10 +70,23 @@ nessun altro formato noto usa.
 
 - Gli scenari non sono nodi: in una capability media sarebbero più dei requisiti e renderebbero il grafo illeggibile.
 - Una change senza `proposal.md` è comunque un elemento, senza titolo né testo. Una capability che esiste solo nelle
-  delta di una change in corso è un elemento, con i requisiti che la change le aggiunge.
-- Le decisioni di `design.md` si leggono con le forme delle decisioni del kit comune (format.md, sezione 4.4)
-  applicate alla sezione `## Decisions`, con in più una forma: titoli `### <titolo>` senza `Dn`, numerati nell'ordine
-  del documento. Una change senza `design.md` non ha decisioni.
+  delta di una change in corso è un elemento, con i requisiti che la change le aggiunge e, come testo, lo scopo
+  (`## Purpose`) scritto nella prima delta che lo ha.
+- I titoli di livello 1 dei modelli di OpenSpec (`# Proposal`, `# Design`, `# Tasks`, `# Spec Delta`) non sono
+  titoli del documento. Il titolo di una change è quello della sua proposta senza il prefisso `Proposal:` o
+  `Change:`, se ne resta uno.
+- Le decisioni di `design.md` sono quelle della sezione `## Decisions`, nelle forme delle decisioni del kit comune
+  (format.md, sezione 4.4), che il formato architecture-centric usa per le decisioni di un ADR:
+  - titoli `### Dn - <titolo>` (con i separatori di format.md, sezione 2.3): il numero è quello dell'autore,
+    l'intestazione è `Dn` e il titolo è quello senza il prefisso, come per la decisione di un ADR;
+  - titoli `### <titolo>` senza `Dn`, la forma più comune in OpenSpec: numerati nell'ordine del documento, con il
+    titolo come intestazione. Basta un titolo senza `Dn` perché la sezione si legga tutta in questa forma: mescolare
+    i numeri dell'autore e quelli della posizione darebbe due decisioni con lo stesso identificatore;
+  - le voci di un elenco numerato, oppure il testo libero della sezione, come una sola decisione; senza titolo,
+    l'intestazione è l'inizio del testo.
+
+  Due decisioni con lo stesso numero, e un elenco che non riprende la numerazione, danno gli stessi avvisi che in un
+  ADR (Requisito 22.6). Una change senza `design.md` non ha decisioni, e il suo nodo indica quante ne ha.
 - L'avanzamento di una change è il numero di caselle spuntate (`[x]`) su quelle di `tasks.md` (ADR-012 D2).
 
 ### D3. Identificatori sintetici, stabili rispetto all'archiviazione
@@ -159,6 +172,11 @@ sta per cambiare.
 La vista di una change è quella che il formato architecture-centric non ha: mostra l'impatto di una modifica prima di
 archiviarla.
 
+Il layout automatico (ADR-007 D1) dispone le viste delle capability dall'alto in basso, come quelle dei requisiti, e le
+viste delle change da sinistra a destra, come quella di un ADR, perché la direzione segue i ruoli dei nodi: una change ha spesso decine di decisioni e requisiti
+toccati, tutti allo stesso livello, che da sinistra a destra stanno in colonna e si leggono scorrendo, invece di
+formare una riga molto più larga dello schermo.
+
 ### D8. Cosa resta fuori
 
 Gli schemi personalizzati di `config.yaml` e gli store esterni: si legge lo schema predefinito
@@ -166,11 +184,15 @@ Gli schemi personalizzati di `config.yaml` e gli store esterni: si legge lo sche
 
 ## Conseguenze
 
-- Il formato, per come l'applicazione lo legge, si descrive in `format-openspec.md`, che cita la documentazione di
-  OpenSpec senza ripeterla.
+- Il formato, per come l'applicazione lo legge, si descrive in [format-openspec.md](../format-openspec.md), che
+  cita la documentazione di OpenSpec senza ripeterla.
 - I casi di prova sono un progetto OpenSpec di esempio nei test di `core`, con specifiche, change in corso e
   change archiviate.
-- I nuovi avvisi del Requisito 22.6 hanno ciascuno il loro `kind` nel protocollo e le voci nei due dizionari.
+- Gli avvisi del Requisito 22.6 hanno ciascuno un `kind` nel protocollo e le voci nei due dizionari: quelli che
+  esistono già per il formato architecture-centric (requisito e decisione duplicati, elenco non continuo, riferimento
+  non risolto) si riusano, con l'intestazione dell'elemento al posto del suo identificatore sintetico (ADR-015 D4);
+  gli altri (change duplicata, rinomina incompleta, requisito fuori da un'operazione, scenario di livello sbagliato)
+  sono nuovi.
 
 ## Questioni aperte
 

@@ -187,11 +187,14 @@ Le parti del testo (es. le tappe) non sono elementi.
 documento e, nella sua capability, quelli aggiunti da cambiamenti in corso; il suo testo è lo scopo (`## Purpose`).
 
 **Decisione di design** (OpenSpec, ruolo decisione): una decisione della sezione `## Decisions` del `design.md` di un
-cambiamento, che la contiene (`change:<nome>/Dn`).
+cambiamento, che la contiene (`change:<nome>/Dn`). È scritta nelle forme delle decisioni di un ADR (format.md,
+sezione 4.4), oppure come titolo senza numero, numerato nell'ordine del documento.
 
 **Requisito di OpenSpec** (ruolo requisito): un `### Requirement:` di una capability, riconosciuto dal nome. Ha uno
 **stato** ricavato dalla posizione: implementato se è nella specifica, proposto se è aggiunto da un cambiamento in
-corso (Requisito 22.3). Gli **scenari** fanno parte del suo testo e non sono elementi.
+corso (Requisito 22.3). Gli **scenari** fanno parte del suo testo e non sono elementi. Un requisito modificato da un
+cambiamento in corso ha anche un **testo proposto**, quello scritto nella delta, che si legge accanto al testo
+corrente (Requisito 22.2).
 
 **Change** (OpenSpec, ruolo cambiamento): un cambiamento in corso o archiviato, con il titolo e il testo della sua
 proposta, uno **stato** ricavato (proposto, in corso, implementato) e un **avanzamento**: i compiti completati su

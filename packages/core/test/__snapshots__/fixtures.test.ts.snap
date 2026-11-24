@@ -189,7 +189,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "Req-4",
     ],
     "id": "Req-4.1",
-    "line": 43,
+    "line": 46,
     "parent": "Req-4",
     "status": "implementato",
     "title": "La vista di un registro di decisioni mostra le sue decisioni",
@@ -205,7 +205,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "Req-4.1",
     ],
     "id": "Req-4.2",
-    "line": 58,
+    "line": 61,
     "parent": "Req-4",
     "status": "implementato",
     "title": "Le viste dei requisiti mostrano i requisiti e la loro gerarchia",
@@ -220,7 +220,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "Req-9.1",
     ],
     "id": "Req-4.3",
-    "line": 73,
+    "line": 76,
     "parent": "Req-4",
     "status": "implementato",
     "title": "La vista documento mostra un file markdown con i suoi diagrammi",
@@ -236,7 +236,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "Req-4",
     ],
     "id": "Req-4.4",
-    "line": 86,
+    "line": 89,
     "parent": "Req-4",
     "status": "implementato",
     "title": "La vista di un piano mostra ciò che il piano realizza",
@@ -763,7 +763,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "citations": [],
     "id": "Req-22.2",
-    "line": 47,
+    "line": 53,
     "parent": "Req-22",
     "status": "proposto",
     "title": "Le delta collegano i cambiamenti ai requisiti",
@@ -775,7 +775,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "citations": [],
     "id": "Req-22.3",
-    "line": 60,
+    "line": 66,
     "parent": "Req-22",
     "status": "proposto",
     "title": "Lo stato si ricava dalla posizione dei documenti",
@@ -789,7 +789,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "Req-3",
     ],
     "id": "Req-22.4",
-    "line": 71,
+    "line": 77,
     "parent": "Req-22",
     "status": "proposto",
     "title": "Le viste mostrano capability e impatto dei cambiamenti",
@@ -803,7 +803,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "Req-5.1",
     ],
     "id": "Req-22.5",
-    "line": 84,
+    "line": 90,
     "parent": "Req-22",
     "status": "proposto",
     "title": "Il layout sopravvive all'archiviazione",
@@ -815,10 +815,11 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "citations": [
       "Req-14",
+      "Req-2.2",
       "Req-9.3",
     ],
     "id": "Req-22.6",
-    "line": 95,
+    "line": 101,
     "parent": "Req-22",
     "status": "proposto",
     "title": "Le anomalie del formato sono segnalate",
@@ -1293,6 +1294,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "attributes": [],
     "citations": [
       "ADR-006/D2",
+      "ADR-012/D2",
       "ADR-007/D2",
       "ADR-001/D2",
     ],
@@ -1831,6 +1833,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "Req-22",
       "ADR-012",
       "Req-22.6",
+      "ADR-015/D4",
       "ADR-012/D2",
     ],
     "id": "ADR-014",
@@ -1852,6 +1855,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
   {
     "attributes": [],
     "citations": [
+      "Req-22.6",
       "ADR-012/D2",
     ],
     "id": "ADR-014/D2",
@@ -1870,7 +1874,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "Req-22.6",
     ],
     "id": "ADR-014/D3",
-    "line": 79,
+    "line": 92,
     "parent": "ADR-014",
     "title": "Identificatori sintetici, stabili rispetto all'archiviazione",
   },
@@ -1883,7 +1887,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "Req-22.5",
     ],
     "id": "ADR-014/D4",
-    "line": 103,
+    "line": 116,
     "parent": "ADR-014",
     "title": "Le delta delle change archiviate non si leggono",
   },
@@ -1896,7 +1900,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-012/D5",
     ],
     "id": "ADR-014/D5",
-    "line": 115,
+    "line": 128,
     "parent": "ADR-014",
     "title": "Relazioni dalle delta",
   },
@@ -1904,15 +1908,17 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "attributes": [],
     "citations": [],
     "id": "ADR-014/D6",
-    "line": 136,
+    "line": 149,
     "parent": "ADR-014",
     "title": "Stato ricavato",
   },
   {
     "attributes": [],
-    "citations": [],
+    "citations": [
+      "ADR-007/D1",
+    ],
     "id": "ADR-014/D7",
-    "line": 150,
+    "line": 163,
     "parent": "ADR-014",
     "title": "Viste",
   },
@@ -1920,7 +1926,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "attributes": [],
     "citations": [],
     "id": "ADR-014/D8",
-    "line": 162,
+    "line": 180,
     "parent": "ADR-014",
     "title": "Cosa resta fuori",
   },
@@ -1997,7 +2003,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-010/D2",
     ],
     "id": "ADR-015/D5",
-    "line": 198,
+    "line": 207,
     "parent": "ADR-015",
     "title": "Confini tra le cartelle, controllati in automatico",
   },
@@ -2005,7 +2011,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "attributes": [],
     "citations": [],
     "id": "ADR-015/D6",
-    "line": 211,
+    "line": 220,
     "parent": "ADR-015",
     "title": "Prove",
   },
@@ -2146,6 +2152,13 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "ADR-015/D4",
       "ADR-014/D5",
       "ADR-015/D4",
+      "ADR-015/D4",
+      "ADR-015/D4",
+      "Req-22.6",
+      "Req-22",
+      "ADR-014/D2",
+      "ADR-007/D1",
+      "Req-4",
       "ADR-012",
       "ADR-013",
       "ADR-014",
@@ -3491,7 +3504,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
           },
           {
-            "line": 238,
+            "line": 265,
             "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
           },
         ],
@@ -5507,7 +5520,10 @@ mostrate come un solo collegamento verso il nodo di <code>Req-N</code>, con il n
 <li>Selezionando un nodo esterno si apre la vista grafica del suo documento, con l'elemento selezionato. La vista si
 presenta come aprendola dall'elenco dei file: con l'inquadratura in cui l'utente l'ha lasciata (<a href="#" class="vs-ref" data-ref="Req-5">Requisito 5</a>), e se
 l'elemento resta fuori scorre quanto basta a mostrarlo. Se l'utente non l'ha mai spostata, si presenta intera; solo
-se è così grande che intera non si leggerebbe, si centra sull'elemento.</li>
+se è così grande che intera non si leggerebbe, si centra sull'elemento. Senza un elemento selezionato, una vista
+così grande che intera i nodi si vedrebbero appena si adatta alla sua larghezza o alla sua altezza, se così si
+legge, e parte dall'angolo in alto a sinistra: una lunga colonna di nodi (ad esempio i requisiti toccati da un
+cambiamento) si legge scorrendo.</li>
 <li>È sempre possibile tornare alla vista precedente.</li>
 </ul>
 <hr />
@@ -5526,7 +5542,7 @@ se è così grande che intera non si leggerebbe, si centra sull'elemento.</li>
         "role": "citazione",
         "sources": [
           {
-            "line": 50,
+            "line": 53,
             "path": "spec/requirements/REQ-04-viste-dei-documenti.md",
           },
         ],
@@ -5544,7 +5560,7 @@ se è così grande che intera non si leggerebbe, si centra sull'elemento.</li>
         "role": "citazione",
         "sources": [
           {
-            "line": 64,
+            "line": 67,
             "path": "spec/requirements/REQ-04-viste-dei-documenti.md",
           },
         ],
@@ -5562,11 +5578,11 @@ se è così grande che intera non si leggerebbe, si centra sull'elemento.</li>
         "role": "citazione",
         "sources": [
           {
-            "line": 92,
+            "line": 95,
             "path": "spec/requirements/REQ-04-viste-dei-documenti.md",
           },
           {
-            "line": 93,
+            "line": 96,
             "path": "spec/requirements/REQ-04-viste-dei-documenti.md",
           },
         ],
@@ -5883,6 +5899,10 @@ se è così grande che intera non si leggerebbe, si centra sull'elemento.</li>
         "sources": [
           {
             "line": 166,
+            "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
+          },
+          {
+            "line": 244,
             "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
           },
         ],
@@ -6477,7 +6497,7 @@ vista grafica, e viceversa.</li>
         "type": "realizza",
       },
     ],
-    "line": 73,
+    "line": 76,
     "outgoing": [
       {
         "element": {
@@ -6491,7 +6511,7 @@ vista grafica, e viceversa.</li>
         "role": "citazione",
         "sources": [
           {
-            "line": 79,
+            "line": 82,
             "path": "spec/requirements/REQ-04-viste-dei-documenti.md",
           },
         ],
@@ -6509,7 +6529,7 @@ vista grafica, e viceversa.</li>
         "role": "citazione",
         "sources": [
           {
-            "line": 80,
+            "line": 83,
             "path": "spec/requirements/REQ-04-viste-dei-documenti.md",
           },
         ],
@@ -6806,6 +6826,12 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
       "kind": "markdown",
       "path": "spec/decisions/model.md",
       "title": "Struttura dei componenti",
+      "warnings": [],
+    },
+    {
+      "kind": "markdown",
+      "path": "spec/format-openspec.md",
+      "title": "Il formato OpenSpec in VisualSpec",
       "warnings": [],
     },
     {
@@ -9907,6 +9933,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > ogni vista non cam
       "Req-22.4>citazione>Req-3",
       "Req-22.5>citazione>Req-5.1",
       "Req-22.6>citazione>Req-14",
+      "Req-22.6>citazione>Req-2.2",
       "Req-22.6>citazione>Req-9.3",
       "ADR-001>soddisfa>Req-5",
       "ADR-001>soddisfa>Req-5.1",
@@ -9966,6 +9993,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > ogni vista non cam
       "ADR-007>presuppone>ADR-001",
       "ADR-007>presuppone>ADR-003",
       "ADR-007>presuppone>ADR-006",
+      "ADR-007>citazione>ADR-012 [ADR-007/D1 ADR-012/D2]",
       "ADR-008>soddisfa>Req-13",
       "ADR-008>correlato>Req-14",
       "ADR-008>correlato>Req-16",
@@ -10034,10 +10062,11 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > ogni vista non cam
       "ADR-014>correlato>Req-9",
       "ADR-014>presuppone>ADR-001",
       "ADR-014>presuppone>ADR-012",
-      "ADR-014>citazione>Req-22.6 x2 [ADR-014/D3]",
+      "ADR-014>citazione>Req-22.6 x3 [ADR-014/D2 ADR-014/D3]",
+      "ADR-014>citazione>ADR-015 [ADR-015/D4]",
       "ADR-014>citazione>Req-22.1 [ADR-014/D3]",
       "ADR-014>citazione>Req-22.5 x2 [ADR-014/D3 ADR-014/D4]",
-      "ADR-014>citazione>ADR-007 [ADR-014/D4]",
+      "ADR-014>citazione>ADR-007 x2 [ADR-014/D4 ADR-014/D7 ADR-007/D1]",
       "ADR-014>citazione>Req-9.3 [ADR-014/D5]",
       "ADR-015>correlato>Req-20",
       "ADR-015>correlato>Req-21",
@@ -10149,6 +10178,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > ogni vista non cam
       "PLAN-2>realizza>ADR-015",
       "PLAN-2>presuppone>PLAN-1",
       "PLAN-2>citazione>ADR-008",
+      "PLAN-2>citazione>ADR-007 [ADR-007/D1]",
       "PLAN-2>citazione>ADR-009",
     ],
     "nodes": [

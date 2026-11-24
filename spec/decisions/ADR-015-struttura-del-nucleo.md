@@ -188,9 +188,18 @@ elemento appartiene al formato del file in cui è scritto.
 - La pipeline usa i campi generici anche dove il formato architecture-centric non ne ha bisogno: l'avanzamento di un
   elemento (`progress`) va nei nodi e nel dettaglio, e la ricerca trova un elemento anche dalla sua intestazione,
   l'unico nome breve di un formato senza identificatori da scrivere (Requisito 22.1).
-- I metodi entrano nell'interfaccia quando un passo li chiama. Con l'adattatore OpenSpec completo (PLAN-2, tappa 5)
-  arrivano i nomi delle relazioni del formato nelle due lingue (come i tipi del formato) e, negli avvisi,
-  l'intestazione dell'elemento al posto del suo identificatore sintetico, che non si mostra.
+- I metodi entrano nell'interfaccia quando un passo li chiama. L'adattatore OpenSpec completo (PLAN-2, tappa 5) non
+  ha chiesto metodi nuovi, ma campi generici del modello:
+  - il nome di una relazione del formato nelle due lingue (`names`, come l'etichetta del tipo del formato), che va
+    nei collegamenti, nel dettaglio e nel filtro per tipo di relazione; senza, il client usa il nome del ruolo per i
+    tipi noti e il nome scritto per gli altri;
+  - il modo di mostrare la destinazione di un riferimento (`label`), quando l'identificatore è sintetico: lo usano
+    l'avviso e il dettaglio di un riferimento non risolto. Negli avvisi che un adattatore scrive, i parametri nominano
+    l'elemento con la sua intestazione, non con l'identificatore sintetico, che non si mostra;
+  - i testi che un cambiamento propone per un elemento (`proposals`: il cambiamento e il punto del file in cui è
+    scritto il testo), che il pannello di dettaglio mostra accanto al testo corrente. Il dettaglio riceve quindi il
+    modo di leggere il testo di ogni file, non solo quello del documento dell'elemento;
+  - il numero delle decisioni contenute, sul nodo di un registro come su quello di un cambiamento.
 - L'interfaccia può cambiare finché non è pubblica (ADR-012 D1). Un prototipo dell'adattatore OpenSpec (PLAN-2,
   tappa 3), molto diverso dal formato architecture-centric, l'ha verificata, e la composizione dei formati (tappa 4)
   l'ha completata: le differenze che hanno richiesto sono quelle dei punti precedenti.

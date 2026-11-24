@@ -35,7 +35,10 @@ Un progetto può avere molti documenti, anche lunghi: per questo la navigazione 
 - Selezionando un nodo esterno si apre la vista grafica del suo documento, con l'elemento selezionato. La vista si
   presenta come aprendola dall'elenco dei file: con l'inquadratura in cui l'utente l'ha lasciata (Requisito 5), e se
   l'elemento resta fuori scorre quanto basta a mostrarlo. Se l'utente non l'ha mai spostata, si presenta intera; solo
-  se è così grande che intera non si leggerebbe, si centra sull'elemento.
+  se è così grande che intera non si leggerebbe, si centra sull'elemento. Senza un elemento selezionato, una vista
+  così grande che intera i nodi si vedrebbero appena si adatta alla sua larghezza o alla sua altezza, se così si
+  legge, e parte dall'angolo in alto a sinistra: una lunga colonna di nodi (ad esempio i requisiti toccati da un
+  cambiamento) si legge scorrendo.
 - È sempre possibile tornare alla vista precedente.
 
 ---
