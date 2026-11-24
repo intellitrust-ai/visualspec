@@ -137,10 +137,14 @@ Oltre alla vista d'insieme, in cima all'elenco dei file:
 | Capability | ogni capability con i suoi requisiti |
 | una capability | la capability, i suoi requisiti e, come nodi esterni, le change che li toccano |
 | Change | ogni change con le sue decisioni; le archiviate si escludono con il filtro per stato |
-| una change | la change, le sue decisioni e, come nodi esterni, i requisiti che tocca, con l'operazione sul collegamento |
+| una change | la change, le sue decisioni e, come nodi esterni, le capability che tocca, con l'operazione e il numero dei requisiti sul collegamento |
+| una delta | la change, la capability e i requisiti che la delta tocca, con l'operazione sul collegamento |
 
-La vista di una change mostra l'impatto di una modifica prima di archiviarla. Le viste delle capability si dispongono
-dall'alto in basso, quelle delle change da sinistra a destra.
+La vista di una change mostra l'impatto di una modifica prima di archiviarla. Nelle viste delle change un requisito
+toccato è rappresentato dalla sua capability; i requisiti si vedono nella vista di ciascuna delta, che si apre dal
+file della delta (`changes/<change>/specs/<capability>/spec.md`) o dal nodo della capability nella vista della change.
+Le delta di una change archiviata non hanno una vista: il loro file apre quella della change. Le viste delle
+capability si dispongono dall'alto in basso, quelle delle change e delle delta da sinistra a destra.
 
 ## 8. Avvisi
 

@@ -169,13 +169,24 @@ sta per cambiare.
 | tutte le capability | `capabilities` | capability e requisiti, con il contenimento |
 | una capability | `cap:<percorso>` | la capability, i suoi requisiti e, come nodi esterni, le change che li toccano |
 | tutte le change | `changes` | le change con le decisioni; le archiviate si possono escludere con un filtro |
-| una change | `change:<nome>` | la change, le sue decisioni e, come nodi esterni, i requisiti che tocca, con l'operazione sul collegamento |
+| una change | `change:<nome>` | la change, le sue decisioni e, come nodi esterni, le capability che tocca, con l'operazione e il numero dei requisiti sul collegamento |
+| una delta | `change:<nome>/specs/<percorso>` | la change, la capability della delta e i requisiti che la delta tocca, con l'operazione sul collegamento |
 
 La vista di una change è quella che il formato architecture-centric non ha: mostra l'impatto di una modifica prima di
-archiviarla.
+archiviarla. Nelle viste `changes` e `change:<nome>` un requisito esterno è rappresentato dalla sua capability, come
+una decisione esterna dal suo registro: i collegamenti dello stesso tipo verso i requisiti di una capability diventano
+uno solo, con il loro numero. Una change reale tocca spesso decine di requisiti in poche capability (nel progetto di
+prova del PO 50 requisiti in 4 capability): un nodo per requisito faceva della vista una colonna di 70 nodi, mentre i
+requisiti si leggono nella vista di ciascuna delta, che il file della delta apre come un documento a sé, al modo di un
+ADR distinto. Dal nodo di una capability nella vista di una change si apre la vista della delta di quella change;
+nella vista `changes`, dove la capability può essere toccata da più change, si apre la vista della capability. Nella
+vista di una delta la change è un nodo interno, come l'ADR nella vista di un ADR, perché la delta è un file della
+change; per questo la vista si dispone da sinistra a destra, come quella della change (ADR-007 D1), e anche una delta
+con decine di requisiti si legge in colonna. Le delta delle change archiviate non si leggono (D5), quindi non hanno
+una vista: il loro file apre la vista della change.
 
 Il layout automatico (ADR-007 D1) dispone le viste delle capability dall'alto in basso, come quelle dei requisiti, e le
-viste delle change da sinistra a destra, come quella di un ADR, perché la direzione segue i ruoli dei nodi: una change ha spesso decine di decisioni e requisiti
+viste delle change e delle delta da sinistra a destra, come quella di un ADR, perché la direzione segue i ruoli dei nodi: una change ha spesso decine di decisioni e requisiti
 toccati, tutti allo stesso livello, che da sinistra a destra stanno in colonna e si leggono scorrendo, invece di
 formare una riga molto più larga dello schermo.
 

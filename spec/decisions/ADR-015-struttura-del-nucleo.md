@@ -151,8 +151,8 @@ interface FormatAdapter {
   resolve(content: ProjectContent, relations: readonly Relation[]): FormatResolution;
   /**
    * Le viste del formato: identificatori nell'ordine dell'elenco, viste di raccolta con i ruoli dei loro elementi e
-   * il loro nome nelle due lingue, elementi interni di una vista, vista che contiene un elemento, e come ogni file
-   * compare nell'elenco dei file.
+   * il loro nome nelle due lingue, elementi interni di una vista, vista che contiene un elemento, il nodo che
+   * rappresenta un elemento esterno quando non è il suo, e come ogni file compare nell'elenco dei file.
    */
   views(project: ResolvedProject): ViewCatalog;
 }
@@ -173,7 +173,11 @@ elemento appartiene al formato del file in cui è scritto.
   regole generiche, per ruolo: la vista d'insieme comprende gli elementi di tutti gli adattatori attivi, tranne i
   ruoli che l'utente esclude, e una decisione segue il suo contenitore. Le opzioni della vista d'insieme sono quindi
   ruoli, e il client le propone con le viste di raccolta dei formati attivi, con il loro nome. Quali elementi
-  contiene ogni altra vista lo dice l'adattatore.
+  contiene ogni altra vista lo dice l'adattatore, e anche, se serve, da quale nodo è rappresentato un elemento
+  esterno, e quale vista quel nodo apre (`represent` del catalogo): in OpenSpec, nelle viste delle change, un
+  requisito esterno è rappresentato dalla sua capability, che apre la vista della delta (ADR-014 D7). Il nodo che
+  rappresenta altri elementi è sempre esterno, e i collegamenti dello stesso tipo verso di esso si uniscono con il
+  loro numero, come per le decisioni.
 - Un riferimento grezzo è un link, un identificatore nel testo, oppure un **legame strutturale**: un legame che il
   formato ricava dalla posizione dei documenti, come una delta di OpenSpec (ADR-014 D5). Un riferimento può portare la
   sua relazione (tipo, nome e ruolo), quando non nasce da un attributo né è una citazione, e il file in cui è scritto,

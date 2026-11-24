@@ -444,8 +444,10 @@ Queste sono le viste del formato architecture-centric. Ogni adattatore dichiara 
 - `cap:<percorso>` per la **vista di una capability**: la capability, i suoi requisiti e, come nodi esterni, i
   cambiamenti che li toccano;
 - `changes` per la **vista dei cambiamenti**: ogni cambiamento con le sue decisioni;
-- `change:<nome>` per la **vista di un cambiamento**: il cambiamento, le sue decisioni e, come nodi esterni, i
-  requisiti che tocca.
+- `change:<nome>` per la **vista di un cambiamento**: il cambiamento, le sue decisioni e, come nodi esterni, le
+  capability che tocca;
+- `change:<nome>/specs/<percorso>` per la **vista di una delta** di un cambiamento in corso: il cambiamento, la
+  capability e i requisiti che la delta tocca.
 
 La vista d'insieme `all` comprende gli elementi di tutti gli adattatori attivi, scelti per ruolo. Le viste sono
 quindi di tre tipi: la vista d'insieme; le **viste di raccolta**, che riuniscono gli elementi di un ruolo di tutti i
@@ -459,11 +461,13 @@ vista di questo tipo: mostra il testo del file e non ha nodi né layout.
 documento, un elemento di un altro documento in relazione (in uscita o in ingresso) con un elemento della vista, e
 porta alla vista del suo documento. Una decisione esterna non ha un nodo proprio: la rappresenta il nodo del suo
 contenitore (l'ADR, o il cambiamento per una decisione di design), che è sempre un unico nodo anche quando la
-relazione riguarda una sua decisione.
+relazione riguarda una sua decisione. Allo stesso modo un adattatore può far rappresentare un elemento esterno dal
+nodo di un altro: nelle viste dei cambiamenti di OpenSpec un requisito esterno è rappresentato dalla sua capability,
+il cui nodo, nella vista di un cambiamento, porta alla vista della delta.
 
 **Collegamento**: la rappresentazione in una vista di una o più relazioni, oppure di un contenimento. Ogni relazione
 è proiettata sui nodi che rappresentano la sua origine e la sua destinazione, oppure, se un estremo è una decisione
-senza nodo nella vista, sul nodo del suo contenitore. Le relazioni dello stesso tipo proiettate sugli stessi due nodi
+senza nodo nella vista, sul nodo del suo contenitore, o sul nodo che l'adattatore sceglie per un elemento esterno. Le relazioni dello stesso tipo proiettate sugli stessi due nodi
 formano un solo collegamento, che ne indica il numero; se riguardano decisioni senza nodo, ne indica gli
 identificatori. Le relazioni nate da uno stesso riferimento `Req-N.*` verso requisiti esterni sono proiettate sul nodo
 di `Req-N`, e il collegamento indica il numero dei discendenti. Un contenimento è un collegamento quando l'elemento e

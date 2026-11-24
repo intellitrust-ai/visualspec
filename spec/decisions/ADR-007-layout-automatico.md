@@ -48,7 +48,7 @@ Impostazioni di ELK (algoritmo `layered`, percorsi ortogonali):
   - vista d'insieme, e viste i cui nodi interni sono requisiti e gruppi (tutti i requisiti, un file di requisito, le
     capability di OpenSpec): dall'alto in basso, così la gerarchia scende;
   - viste con nodi interni di registri o di cambiamenti (un ADR e le decisioni, un piano e i piani, le change di
-    OpenSpec): da sinistra a destra, con il registro o il cambiamento a sinistra, le decisioni al centro e i nodi
+    OpenSpec e le loro delta): da sinistra a destra, con il registro o il cambiamento a sinistra, le decisioni al centro e i nodi
     esterni a destra;
 - l'utente può scegliere per ogni vista un'altra direzione (D2), salvata nel file (ADR-001 D2);
 - dall'alto in basso e da sinistra a destra, i nodi esterni stanno dopo gli elementi del documento, qualunque sia il
