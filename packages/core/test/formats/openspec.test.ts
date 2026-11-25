@@ -367,6 +367,57 @@ describe('il formato OpenSpec', () => {
     expect(projectView(project, 'cap:billing#invoice-generation')).toBeUndefined();
   });
 
+  it('rappresenta i requisiti con la capability qualunque sia l’ordine delle relazioni (ADR-014 D7)', () => {
+    const proposal = 'openspec/changes/add-2fa/proposal.md';
+    const changed = files.map((f) =>
+      f.path === proposal
+        ? // Una citazione della capability stessa, che si legge prima delle relazioni della delta.
+          { ...f, text: f.text!.replace('spec.md#user-login', 'spec.md') }
+        : f.path === USER_AUTH
+          ? // Un requisito che la delta tocca cita un requisito della stessa capability che la delta non tocca.
+            {
+              ...f,
+              text: f.text!.replace(
+                'email address and a password.',
+                'email address and a password, until the [expiry](#session-expiry).',
+              ),
+            }
+          : f,
+    );
+    const p = resolveProject(readProject(changed, openspec));
+    const change = projectView(p, 'change:add-2fa')!;
+    expect(change.nodes.find((n) => n.id === 'cap:auth/user-auth')!.view).toBe(
+      'change:add-2fa/specs/auth/user-auth',
+    );
+    // Nella vista della delta la capability è interna: il requisito non toccato ha il suo nodo esterno.
+    const deltaView = projectView(p, 'change:add-2fa/specs/auth/user-auth', { citations: true })!;
+    expect(deltaView.nodes.filter((n) => n.external).map((n) => n.id)).toContain(
+      'cap:auth/user-auth#session-expiry',
+    );
+    expect(deltaView.links.map((l) => l.key)).toContain(
+      'cap:auth/user-auth#user-login>citazione>cap:auth/user-auth#session-expiry',
+    );
+    expect(deltaView.links.map((l) => l.key)).not.toContain(
+      'cap:auth/user-auth#user-login>citazione>cap:auth/user-auth',
+    );
+  });
+
+  it('esclude dai filtri la capability solo se lo sono tutti i requisiti che rappresenta (Req. 11)', () => {
+    const external = (options: Parameters<typeof projectView>[2]) =>
+      projectView(project, 'change:add-2fa', options)!
+        .nodes.filter((n) => n.external)
+        .map((n) => [n.id, !!n.filteredOut]);
+    // I requisiti di OpenSpec non hanno priorità.
+    expect(external({ priorities: ['alta'] })).toEqual([
+      ['cap:auth/user-auth', true],
+      ['cap:notifications', true],
+    ]);
+    expect(external({ priorities: ['nessuna'] })).toEqual([
+      ['cap:auth/user-auth', false],
+      ['cap:notifications', false],
+    ]);
+  });
+
   it('elenca i file con le viste di raccolta e la vista della change o della capability', () => {
     const list = fileList(project);
     expect(list.views).toEqual(['all', 'capabilities', 'changes']);

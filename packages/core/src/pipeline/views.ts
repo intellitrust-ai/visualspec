@@ -143,6 +143,7 @@ export function projectView(
   // Il nodo che rappresenta un elemento nella vista, e la decisione che il nodo del suo registro rappresenta: una
   // decisione senza nodo proprio (esterna, o nella vista d'insieme) è rappresentata dal suo registro, un altro
   // elemento esterno dal nodo che l'adattatore sceglie, se ne sceglie uno (ADR-015 D4), con la vista che quel nodo apre.
+  // Un nodo interno non rappresenta altri elementi: il collegamento andrebbe verso il loro contenitore, che è nella vista.
   const nodeFor = (eid: string): { node: string; decision?: string; view?: ViewId } | undefined => {
     const e = elements.get(eid)!;
     if (internal.has(eid) && !(overview && isDecision(e))) return { node: eid };
@@ -152,18 +153,25 @@ export function projectView(
     }
     if (overview) return undefined;
     const rep = catalog.represent(id, e);
-    return rep && elements.has(rep.node) ? rep : { node: eid };
+    return rep && elements.has(rep.node) && !internal.has(rep.node) ? rep : { node: eid };
   };
 
   const nodes = new Map<string, ViewNode>();
-  const addNode = (eid: string, external: boolean, view?: ViewId) => {
-    if (nodes.has(eid)) return;
-    const n = node(project, catalog, elements.get(eid)!, external);
-    if (view && external) n.view = view;
-    nodes.set(eid, n);
+  // Gli elementi di cui ogni nodo esterno tiene il posto: il suo, le decisioni del registro, quelli che rappresenta.
+  const standsFor = new Map<string, Set<string>>();
+  // La vista scelta dall'adattatore vale anche se il nodo è già entrato per una relazione con l'elemento stesso.
+  const addNode = (eid: string, external: boolean, view: ViewId | undefined, element: string) => {
+    let n = nodes.get(eid);
+    if (!n) {
+      n = node(project, catalog, elements.get(eid)!, external);
+      nodes.set(eid, n);
+      standsFor.set(eid, new Set());
+    }
+    if (view && n.external) n.view = view;
+    standsFor.get(eid)!.add(element);
   };
   for (const eid of internal) {
-    if (!(overview && isDecision(elements.get(eid)!))) addNode(eid, false);
+    if (!(overview && isDecision(elements.get(eid)!))) addNode(eid, false, undefined, eid);
   }
 
   const links = new Map<string, ViewLink & { relations: Set<Relation>; collapsed: Set<string> }>();
@@ -207,10 +215,11 @@ export function projectView(
     const a = nodeFor(r.from);
     // Un riferimento `Req-N.*` verso requisiti esterni è raccolto sul nodo di `Req-N` (Requisito 4).
     const root = !toInternal && !overview ? subtreeRoot(r) : undefined;
-    const b = root ? nodeFor(root) : nodeFor(r.to);
+    const to = root ?? r.to;
+    const b = nodeFor(to);
     if (!a || !b || a.node === b.node) continue;
-    addNode(a.node, !internal.has(a.node), a.view);
-    addNode(b.node, !internal.has(b.node), b.view);
+    addNode(a.node, !internal.has(a.node), a.view, r.from);
+    addNode(b.node, !internal.has(b.node), b.view, to);
     addLink(a.node, b.node, r, [a.decision, b.decision], root && root !== r.to ? r.to : undefined);
   }
 
@@ -245,8 +254,13 @@ export function projectView(
   // I nodi esterni rimasti senza collegamenti escono dalla vista (model.md, sezione 5).
   const linked = new Set(result.flatMap((l) => [l.from, l.to]));
   const finalNodes = [...nodes.values()].filter((n) => !n.external || linked.has(n.id));
+  // Un nodo esterno è escluso dai filtri sugli elementi solo se lo sono tutti gli elementi di cui tiene il posto: la
+  // capability che rappresenta i requisiti toccati da una change resta se almeno uno di loro passa il filtro.
   for (const n of finalNodes) {
-    if (!passesElementFilters(elements.get(n.id)!, options, elements)) n.filteredOut = true;
+    const held = n.external ? standsFor.get(n.id)! : [n.id];
+    if (![...held].some((h) => passesElementFilters(elements.get(h)!, options, elements))) {
+      n.filteredOut = true;
+    }
   }
 
   return { id, nodes: sortNodes(finalNodes, elements), links: [...containments, ...result] };

@@ -97,8 +97,9 @@ export interface ViewCatalog {
   viewOf(e: Element): ViewId;
   /**
    * Il nodo che rappresenta un elemento esterno nella vista, quando non è il suo, e la vista che quel nodo apre se non
-   * è quella del suo elemento (model.md, sezione 5); `undefined` se l'elemento ha il suo nodo. Le decisioni seguono il
-   * loro contenitore senza chiederlo all'adattatore.
+   * è quella del suo elemento (model.md, sezione 5); `undefined` se l'elemento ha il suo nodo. Un nodo interno alla
+   * vista non rappresenta altri elementi: la pipeline lo ignora. Le decisioni seguono il loro contenitore senza
+   * chiederlo all'adattatore.
    */
   represent?(view: ViewId, e: Element): Representative | undefined;
   /** Come un documento compare nell'elenco dei file. */
