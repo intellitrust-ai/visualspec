@@ -369,6 +369,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "citations": [
       "Req-4",
+      "Req-4",
     ],
     "id": "Req-10",
     "line": 1,
@@ -5730,7 +5731,11 @@ cambiamento) si legge scorrendo.</li>
         "role": "citazione",
         "sources": [
           {
-            "line": 15,
+            "line": 12,
+            "path": "spec/requirements/REQ-10-consultazione-e-navigazione.md",
+          },
+          {
+            "line": 18,
             "path": "spec/requirements/REQ-10-consultazione-e-navigazione.md",
           },
         ],
