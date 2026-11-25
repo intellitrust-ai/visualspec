@@ -2,7 +2,7 @@ import type { LineScanner } from '../../kit/inline';
 import { relativeFile } from '../../kit/links';
 import type { DocumentContent, Element, ProjectContent } from '../../model/types';
 import type { ReferenceScanner } from '../adapter';
-import { claim, ROOT } from './discover';
+import { claim, insideRoot, rootOfPath } from './discover';
 import { capabilityId, changeId, normalizeName } from './ids';
 import type { OsDocument } from './types';
 
@@ -12,7 +12,8 @@ type Where = Pick<OsDocument, 'path' | 'type' | 'capability'>;
 /** Le ancore dei requisiti di ogni capability: per l'identificatore della capability, ancora → requisito. */
 export type Anchors = ReadonlyMap<string, ReadonlyMap<string, string>>;
 
-const SPEC_FILE = /(?:^|\/)openspec\/specs\/(.+)\/spec\.md$/;
+/** Una spec di capability, dal percorso relativo alla cartella del formato. */
+const SPEC_FILE = /^specs\/(.+)\/spec\.md$/;
 
 /**
  * La destinazione di un link così come è scritta (ADR-014 D5): la capability se il link punta alla sua `spec.md`, con
@@ -28,7 +29,8 @@ export function linkTarget(from: Where, href: string): string | undefined {
     capability = from.capability;
   } else {
     const file = relativeFile(from.path, href);
-    capability = file === undefined ? undefined : SPEC_FILE.exec(file)?.[1];
+    const inside = file === undefined ? undefined : insideRoot(file, rootOfPath(from.path));
+    capability = inside === undefined ? undefined : SPEC_FILE.exec(inside)?.[1];
   }
   if (capability === undefined) return undefined;
   const id = capabilityId(capability);
@@ -128,13 +130,16 @@ const ALL: ReadonlySet<'specifiche'> = new Set(['specifiche']);
  * di una spec, come per i link di OpenSpec, oppure la change di un suo file.
  */
 export function locate(path: string, anchor: string, project: ProjectContent): string | undefined {
-  const spec = SPEC_FILE.exec(path);
+  const root = project.formats.find((f) => f.id === 'openspec')?.root ?? rootOfPath(path);
+  const inside = insideRoot(path, root);
+  if (inside === undefined) return undefined;
+  const spec = SPEC_FILE.exec(inside);
   let id: string | undefined;
   if (spec) {
     const capability = capabilityId(spec[1]!);
     id = anchor ? resolveTarget(anchorsOf(project), `${capability}#${anchor}`) : capability;
-  } else if (path.startsWith(`${ROOT}/`)) {
-    const change = claim(path.slice(ROOT.length + 1), ALL)?.change;
+  } else {
+    const change = claim(inside, ALL)?.change;
     if (change) id = changeId(change.name);
   }
   return id !== undefined && project.elements.has(id) ? id : undefined;

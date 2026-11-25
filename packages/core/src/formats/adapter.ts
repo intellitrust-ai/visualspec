@@ -33,6 +33,9 @@ export const CATEGORIES: readonly FormatCategory[] = ['specifiche', 'decisioni-a
  * relativi a essa, e la struttura dei pochi file che deve leggere.
  */
 export interface DetectInput {
+  /** La cartella del formato (`root`), relativa al progetto: `''` se i documenti stanno nel progetto stesso. */
+  root: string;
+  /** I percorsi dei file della cartella del formato, relativi a essa. */
   paths: readonly string[];
   /** La struttura di un file della sua cartella (percorso relativo a essa); `undefined` se non è un testo letto. */
   parse(relative: string): Parsed | undefined;
@@ -112,8 +115,11 @@ export interface FormatAdapter {
   name: string;
   /** Le categorie che sa servire (ADR-012 D3). */
   categories: readonly FormatCategory[];
-  /** La cartella dei suoi documenti, relativa al progetto, data la cartella delle specifiche (`''` è il progetto). */
-  root(specRoot: string): string;
+  /**
+   * La cartella dei suoi documenti, relativa al progetto (`''` è il progetto), data la cartella delle specifiche e le
+   * cartelle che il progetto ha in cima (`has`).
+   */
+  root(specRoot: string, has: (folder: string) => boolean): string;
   /** Quanto è certo, per ciascuna categoria, che il progetto contenga documenti nel suo formato (ADR-012 D4). */
   detect(input: DetectInput): Partial<Record<FormatCategory, Certainty>>;
   /**

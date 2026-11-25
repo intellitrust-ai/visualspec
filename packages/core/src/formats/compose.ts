@@ -23,6 +23,12 @@ export interface ActiveFormat {
 export const specRootOf = (paths: readonly string[]): string =>
   paths.some((p) => p.startsWith('spec/')) ? 'spec' : '';
 
+/** Le cartelle in cima al progetto, viste dai percorsi dei suoi file: il `has` di `FormatAdapter.root`. */
+export const topFolders =
+  (paths: readonly string[]) =>
+  (folder: string): boolean =>
+    paths.some((p) => p.startsWith(`${folder}/`));
+
 /** Il percorso relativo alla cartella `root` (`''` è il progetto), o `undefined` se il file non vi sta. */
 export function underRoot(path: string, root: string): string | undefined {
   const rel = root ? (path.startsWith(`${root}/`) ? path.slice(root.length + 1) : undefined) : path;
@@ -43,7 +49,7 @@ export function listingRoots(
   const specRoot = folders.includes('spec') ? 'spec' : '';
   const roots = [specRoot];
   for (const a of adapters) {
-    const root = a.root(specRoot);
+    const root = a.root(specRoot, (f) => folders.includes(f));
     const top = root.split('/')[0]!;
     if (roots.some((r) => r === '' || root === r || root.startsWith(`${r}/`))) continue;
     if (folders.includes(top)) roots.push(root);
@@ -56,7 +62,10 @@ export function listingRoots(
  * L'osservazione della cartella del progetto scende solo in queste (ADR-008).
  */
 export const rootFolders = (adapters: readonly FormatAdapter[] = ADAPTERS): string[] => [
-  ...new Set(['spec', ...adapters.map((a) => a.root('spec').split('/')[0]!).filter(Boolean)]),
+  ...new Set([
+    'spec',
+    ...adapters.map((a) => a.root('spec', () => true).split('/')[0]!).filter(Boolean),
+  ]),
 ];
 
 // ---------- Il file delle impostazioni (ADR-012 D4)
@@ -165,8 +174,9 @@ export function detectFormats(files: DetectFiles, options: DetectOptions = {}): 
   const warnings: Warning[] = [];
 
   const evidence = new Map<string, Partial<Record<FormatCategory, Certainty>>>();
+  const has = topFolders(files.paths);
   for (const a of adapters) {
-    const root = a.root(specRoot);
+    const root = a.root(specRoot, has);
     const own = new Map<string, string>();
     for (const p of files.paths) {
       const rel = underRoot(p, root);
@@ -174,7 +184,7 @@ export function detectFormats(files: DetectFiles, options: DetectOptions = {}): 
     }
     const parse = (rel: string) => (own.has(rel) ? files.parse(own.get(rel)!) : undefined);
     try {
-      evidence.set(a.id, a.detect({ paths: [...own.keys()], parse }));
+      evidence.set(a.id, a.detect({ root, paths: [...own.keys()], parse }));
     } catch {
       // Un riconoscimento che non riesce non riconosce niente: il progetto si apre lo stesso (Requisito 14).
       evidence.set(a.id, {});

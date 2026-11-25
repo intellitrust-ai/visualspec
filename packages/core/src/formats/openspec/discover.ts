@@ -2,8 +2,23 @@ import type { Certainty, FormatCategory } from '@visualspec/protocol';
 import type { DetectInput } from '../adapter';
 import type { ChangeFolder, OsClaim, OsType } from './types';
 
-/** La cartella del formato, relativa al progetto (ADR-014 D1). */
+/** La cartella del formato in cima al progetto (ADR-014 D1). */
 export const ROOT = 'openspec';
+
+/**
+ * La cartella del formato (ADR-014 D1): `openspec/` se il progetto ce l'ha, o se ha una cartella delle specifiche;
+ * altrimenti il progetto stesso, aperto dalla cartella `openspec/`, come il formato architecture-centric si apre dalla
+ * cartella delle specifiche.
+ */
+export const root = (specRoot: string, has: (folder: string) => boolean): string =>
+  has(ROOT) || specRoot ? ROOT : '';
+
+/** La cartella del formato per il percorso di uno dei suoi file, relativo al progetto: la regola di `root`. */
+export const rootOfPath = (path: string): string => (path.startsWith(`${ROOT}/`) ? ROOT : '');
+
+/** Il percorso relativo alla cartella del formato, se ci sta. */
+export const insideRoot = (path: string, root: string): string | undefined =>
+  !root ? path : path.startsWith(`${root}/`) ? path.slice(root.length + 1) : undefined;
 
 const ARCHIVED = /^(\d{4}-\d{2}-\d{2})-(.+)$/;
 
@@ -16,12 +31,17 @@ const CHANGE_FILES: ReadonlyMap<string, OsType> = new Map([
 
 /**
  * Il riconoscimento (ADR-014 D1): certo per le specifiche se `openspec/` contiene `specs/` o `changes/`, una cartella
- * che nessun altro formato noto usa.
+ * che nessun altro formato noto usa. Aperto dalla cartella `openspec/`, il nome della cartella non c'è: serve un
+ * documento del formato, una spec di capability o un file di una change.
  */
 export function detect(input: DetectInput): Partial<Record<FormatCategory, Certainty>> {
-  const found = input.paths.some((p) => p.startsWith('specs/') || p.startsWith('changes/'));
+  const found = input.root
+    ? input.paths.some((p) => p.startsWith('specs/') || p.startsWith('changes/'))
+    : input.paths.some((p) => claim(p, SPECIFICHE) !== undefined);
   return found ? { specifiche: 'certo' } : {};
 }
+
+const SPECIFICHE: ReadonlySet<FormatCategory> = new Set(['specifiche']);
 
 /**
  * I file del formato (ADR-014 D1), dal percorso relativo a `openspec/`: le spec delle capability in `specs/`, e

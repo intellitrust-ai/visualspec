@@ -2,6 +2,7 @@ import type { FormatAdapter } from '../formats/adapter';
 import {
   detectFormats,
   specRootOf,
+  topFolders,
   underRoot,
   type ActiveFormat,
   type Detection,
@@ -51,7 +52,8 @@ export function discoverFiles(
   specRoot = specRootOf(paths),
 ): { specRoot: string; files: FileClaim[]; warnings: Warning[] } {
   const active = toActive(formats);
-  const roots = active.map((f) => ({ ...f, root: f.adapter.root(specRoot) }));
+  const has = topFolders(paths);
+  const roots = active.map((f) => ({ ...f, root: f.adapter.root(specRoot, has) }));
   const files: FileClaim[] = [];
   const warnings: Warning[] = [];
   for (const path of [...paths].sort()) {
@@ -247,7 +249,7 @@ function readWith(
     formats: active.map((f) => ({
       id: f.adapter.id,
       categories: [...f.categories],
-      root: f.adapter.root(specRoot),
+      root: f.adapter.root(specRoot, topFolders(input.map((i) => i.path))),
     })),
     files,
     documents,

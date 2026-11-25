@@ -2,7 +2,7 @@
 
 import { CITATION_KIND } from '../../model/types';
 import type { FormatAdapter } from '../adapter';
-import { claim, detect, ROOT } from './discover';
+import { claim, detect, root } from './discover';
 import { link } from './link';
 import { read } from './read';
 import { documentScanner, locate } from './references';
@@ -13,7 +13,7 @@ export const openspec: FormatAdapter = {
   id: 'openspec',
   name: 'OpenSpec',
   categories: ['specifiche'],
-  root: () => ROOT,
+  root,
   detect,
   claim,
   read: (file, parsed, warnings) => read(file as OsClaim, parsed, warnings),

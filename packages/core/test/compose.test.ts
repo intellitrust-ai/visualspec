@@ -200,6 +200,8 @@ describe('le cartelle e il file delle impostazioni', () => {
     });
     expect(listingRoots(['openspec', 'src'])).toEqual({ specRoot: '', roots: [''] });
     expect(listingRoots(['spec'])).toEqual({ specRoot: 'spec', roots: ['spec'] });
+    // Aperto dalla cartella `openspec/`: i documenti stanno nel progetto stesso.
+    expect(listingRoots(['specs', 'changes'])).toEqual({ specRoot: '', roots: [''] });
   });
 
   it('legge e scrive visualspec.settings in modo deterministico', () => {
@@ -386,5 +388,38 @@ describe('un progetto con due formati (ADR-012 D3, D5)', () => {
       ['elemento-duplicato', 'altro/decisions/ADR-001-y.md', 'ADR-001'],
       ['elemento-duplicato', 'altro/decisions/ADR-001-y.md', 'ADR-001/D1'],
     ]);
+  });
+});
+
+describe('un progetto OpenSpec aperto dalla sua cartella openspec/ (ADR-014 D1)', () => {
+  const full = projectFiles(new URL('./formats/openspec', import.meta.url).pathname);
+  const inner = full
+    .filter((f) => f.path.startsWith('openspec/'))
+    .map((f) => ({ ...f, path: f.path.slice('openspec/'.length) }));
+
+  it('si riconosce senza la cartella, e si legge come dal progetto', () => {
+    expect(formatsOf(detect(inner))).toEqual({ specifiche: 'openspec' });
+    const outer = resolveProject(readProject(full));
+    const p = resolveProject(readProject(inner));
+    expect(p.content.formats.find((f) => f.id === 'openspec')!.root).toBe('');
+    expect([...p.elements.keys()]).toEqual([...outer.elements.keys()]);
+    const rel = (r: { from: string; type: string; to: string }) => `${r.from} ${r.type} ${r.to}`;
+    expect(p.relations.map(rel)).toEqual(outer.relations.map(rel));
+    expect(p.unresolved).toEqual(outer.unresolved);
+    expect(p.warnings.map((w) => w.kind)).toEqual(outer.warnings.map((w) => w.kind));
+    expect(viewIds(p)).toEqual(viewIds(outer));
+  });
+
+  it('dal progetto stesso, serve un documento del formato, non basta una cartella changes/ o specs/', () => {
+    expect(formatsOf(detect([md('changes/2026.md'), md('specs/notes.md')]))).toEqual({
+      specifiche: 'architecture-centric',
+      'decisioni-architetturali': 'architecture-centric',
+    });
+    expect(formatsOf(detect([md('changes/x/proposal.md')])).specifiche).toBe('openspec');
+    // Con una cartella delle specifiche i documenti di OpenSpec stanno in `openspec/`.
+    expect(formatsOf(detect([md('spec/changes/x/proposal.md')]))).toEqual({
+      specifiche: 'architecture-centric',
+      'decisioni-architetturali': 'architecture-centric',
+    });
   });
 });
