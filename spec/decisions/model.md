@@ -505,8 +505,9 @@ rivendica `requirements.md`, `requirements/REQ-N-*.md` e `plans/PLAN-N-*.md`; pe
 ADR (`registro`), decisioni (`decisione`) e piani (`cambiamento`); l'intestazione è l'identificatore. Le viste sono
 `requirements`, `decisions`, `plans`, quella di ogni file di requisito (`Req-N`), di ogni ADR e di ogni piano.
 
-**OpenSpec** (ADR-014). Serve solo le specifiche e rivendica i file sotto `openspec/`. Le capability sono gruppi
-(`cap:<percorso>`) che contengono i loro requisiti (`cap:<percorso>#<nome>`); gli scenari sono testo del requisito.
+**OpenSpec** (ADR-014). Serve solo le specifiche e rivendica i file sotto `openspec/`, o del progetto stesso se lo si
+apre da quella cartella. Le capability sono gruppi (`cap:<percorso>`) che contengono i loro requisiti
+(`cap:<percorso>#<nome>`); gli scenari sono testo del requisito.
 Le change (`change:<nome>`, lo stesso in corso e in archivio) sono cambiamenti che contengono le decisioni del loro
 `design.md` e mostrano l'avanzamento di `tasks.md`; le sezioni delta delle change in corso diventano relazioni di ruolo `modifica`
 (`aggiunge`, `modifica`, `rimuove`, `rinomina`). Lo stato si ricava da dove stanno i file. Le viste sono

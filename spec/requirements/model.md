@@ -80,7 +80,8 @@ elementi letti dagli adattatori attivi, e i documenti sono quelli che essi riven
 markdown e i diagrammi. Le categorie servono a comporre gli adattatori e non compaiono nell'interfaccia, che mostra le
 collezioni e i tipi di ciascun formato.
 
-I documenti di OpenSpec (Requisito 22) stanno nella cartella `openspec/`: un **documento di specifica**
+I documenti di OpenSpec (Requisito 22) stanno nella cartella `openspec/`, o nel progetto stesso se lo si apre da
+quella cartella: un **documento di specifica**
 (`specs/<capability>/spec.md`), con una capability e i suoi requisiti; i documenti di un **cambiamento** in corso o
 archiviato (`proposal.md`, `design.md`, `tasks.md`); i **documenti delta** (`specs/<capability>/spec.md` dentro un
 cambiamento), con i requisiti che il cambiamento aggiunge, modifica, rimuove o rinomina.

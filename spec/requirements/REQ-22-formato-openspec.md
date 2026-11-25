@@ -18,7 +18,8 @@ OpenSpec non ha identificatori (un requisito si riconosce dal nome), non ha rife
 scrive lo stato negli attributi. L'applicazione legge questo formato per la categoria delle specifiche
 (Requisito 20.2): le decisioni del design di un cambiamento ne fanno parte, e le decisioni architetturali di un
 progetto OpenSpec possono essere scritte in un altro formato. Il riconoscimento
-(Requisito 20.3) avviene dalla cartella `openspec/` con `specs/` o `changes/`. I figli di questo requisito precisano
+(Requisito 20.3) avviene dalla cartella `openspec/` con `specs/` o `changes/`, oppure, se si apre direttamente la
+cartella `openspec/`, dai documenti del formato che contiene. I figli di questo requisito precisano
 per OpenSpec i Requisiti 1 (requisiti), 9 (riferimenti) e 17 (cambiamenti).
 
 ---

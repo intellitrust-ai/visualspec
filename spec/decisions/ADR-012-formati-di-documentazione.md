@@ -191,7 +191,8 @@ Ogni elemento ha un **ruolo**, da un insieme chiuso definito nel protocollo, e u
 - Ogni formato ha regole abbastanza rigorose da avere segni distintivi: un formato non si allarga per leggere i
   documenti di un altro.
 - Ogni adattatore ha la sua cartella: la cartella delle specifiche per il formato architecture-centric (format.md,
-  sezione 1), `openspec/` per OpenSpec. Il server elenca e osserva le cartelle di tutti gli adattatori, anche di quelli
+  sezione 1), `openspec/` per OpenSpec; ciascuna può essere il progetto stesso, quando si apre direttamente la cartella
+  del formato (ADR-014 D1). Il server elenca e osserva le cartelle di tutti gli adattatori, anche di quelli
   non attivi, perché il riconoscimento le guarda tutte; l'elenco dei file mostra solo quelle degli adattatori attivi.
 - Il riconoscimento si ripete quando cambia l'elenco dei file (ADR-008). Una categoria vuota che riceve una sola
   candidata la attiva; una candidata nuova in una categoria che ha già un adattatore non lo sostituisce, ma produce un

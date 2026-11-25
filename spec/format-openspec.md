@@ -8,6 +8,8 @@ segnala. Per il formato architecture-centric vale [format.md](./format.md).
 ## 1. Cartelle e file
 
 VisualSpec riconosce OpenSpec dalla cartella `openspec/` in cima al progetto, quando contiene `specs/` o `changes/`.
+Si può anche aprire direttamente la cartella `openspec/`: un progetto senza `openspec/` né `spec/` che contiene una
+spec di capability o un file di una change si legge come OpenSpec, con i percorsi qui sotto senza `openspec/`.
 OpenSpec serve la categoria delle specifiche: le decisioni architetturali del progetto, se ci sono, possono essere
 scritte in un altro formato, ad esempio come ADR architecture-centric in `spec/decisions/` (Requisito 20).
 

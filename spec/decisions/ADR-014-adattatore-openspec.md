@@ -58,6 +58,14 @@ parte della change, e un progetto OpenSpec può avere le decisioni architettural
 il riconoscimento è certo (ADR-012 D4) se `openspec/` contiene `specs/` o `changes/`: la cartella è un segno che
 nessun altro formato noto usa.
 
+Come il formato architecture-centric si apre anche dalla cartella delle specifiche (format.md, sezione 1), OpenSpec si
+apre anche dalla cartella `openspec/`: se il progetto non ha né `openspec/` né `spec/`, la cartella del formato è il
+progetto stesso. Senza il nome della cartella il segno è più debole, perché `specs/` e `changes/` sono nomi comuni: il
+riconoscimento è certo solo se il progetto contiene un documento del formato, una spec di capability
+(`specs/<capability>/spec.md`) o un file di una change (`changes/<change>/proposal.md`, `design.md`, `tasks.md` o una
+delta). Con `spec/` e senza `openspec/` la cartella del formato resta `openspec/`, che non c'è: i documenti di
+OpenSpec non si cercano dentro la cartella delle specifiche.
+
 ### D2. Elementi e ruoli
 
 | OpenSpec | Ruolo | Tipo del formato (it / en) | Contenuto da |
