@@ -187,4 +187,3 @@
 %% Req-3 edge Req-3>contenimento>Req-3.1 {"route":"orthogonal","points":[[270,136],[711,136]],"from":"bottom 0.67","to":"top"}
 %% Req-3 edge Req-3>contenimento>Req-3.2 {"route":"orthogonal","points":[[310,126],[981,126]],"from":"bottom 0.83","to":"top"}
 %% Req-5 view {"direction":"up"}
-%% requirements view {"zoom":0.41,"origin":[1764,-304]}

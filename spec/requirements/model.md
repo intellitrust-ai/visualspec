@@ -462,8 +462,9 @@ documento, un elemento di un altro documento in relazione (in uscita o in ingres
 porta alla vista del suo documento. Una decisione esterna non ha un nodo proprio: la rappresenta il nodo del suo
 contenitore (l'ADR, o il cambiamento per una decisione di design), che è sempre un unico nodo anche quando la
 relazione riguarda una sua decisione. Allo stesso modo un adattatore può far rappresentare un elemento esterno dal
-nodo di un altro: nelle viste dei cambiamenti di OpenSpec un requisito esterno è rappresentato dalla sua capability,
-il cui nodo, nella vista di un cambiamento, porta alla vista della delta.
+nodo di un altro, purché esterno alla vista: nelle viste dei cambiamenti di OpenSpec un requisito esterno è
+rappresentato dalla sua capability, il cui nodo, nella vista di un cambiamento, porta alla vista della delta. Un nodo
+che rappresenta più elementi è escluso da un filtro sugli elementi (Requisito 11) solo se lo sono tutti.
 
 **Collegamento**: la rappresentazione in una vista di una o più relazioni, oppure di un contenimento. Ogni relazione
 è proiettata sui nodi che rappresentano la sua origine e la sua destinazione, oppure, se un estremo è una decisione

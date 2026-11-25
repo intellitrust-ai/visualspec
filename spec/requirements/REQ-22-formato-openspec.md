@@ -87,10 +87,11 @@ Oltre alla vista d'insieme (Requisito 3), l'elenco dei file offre:
 - la vista di ogni delta di un cambiamento in corso, come un documento a sé del cambiamento: il cambiamento, la
   capability e i requisiti che la delta aggiunge, modifica, rimuove o rinomina.
 
-Nelle viste dei cambiamenti un requisito toccato non ha un nodo proprio: lo rappresenta la sua capability, con un
-collegamento per operazione che indica quanti requisiti tocca, come un ADR esterno rappresenta le sue decisioni. Così
-anche un cambiamento che tocca decine di requisiti si legge. Dal nodo della capability, nella vista di un cambiamento,
-si apre la vista della delta; il file di una delta apre la stessa vista.
+Nelle viste dei cambiamenti e delle loro delta un requisito esterno non ha un nodo proprio: lo rappresenta la sua
+capability, se non è già nella vista, con un collegamento per operazione che indica quanti requisiti tocca, come un
+ADR esterno rappresenta le sue decisioni. Così anche un cambiamento che tocca decine di requisiti si legge. Dal nodo
+della capability, nella vista di un cambiamento, si apre la vista della delta; il file di una delta apre la stessa
+vista.
 
 ---
 

@@ -173,9 +173,11 @@ sta per cambiare.
 | una delta | `change:<nome>/specs/<percorso>` | la change, la capability della delta e i requisiti che la delta tocca, con l'operazione sul collegamento |
 
 La vista di una change è quella che il formato architecture-centric non ha: mostra l'impatto di una modifica prima di
-archiviarla. Nelle viste `changes` e `change:<nome>` un requisito esterno è rappresentato dalla sua capability, come
-una decisione esterna dal suo registro: i collegamenti dello stesso tipo verso i requisiti di una capability diventano
-uno solo, con il loro numero. Una change reale tocca spesso decine di requisiti in poche capability (nel progetto di
+archiviarla. Nelle viste `changes`, `change:<nome>` e delle delta un requisito esterno è rappresentato dalla sua
+capability, come una decisione esterna dal suo registro, salvo che la capability sia interna alla vista (un requisito
+che la delta non tocca ha allora un nodo esterno suo, non un collegamento verso il proprio contenitore): i collegamenti dello stesso tipo verso i requisiti di una capability diventano
+uno solo, con il loro numero, e la capability è esclusa da un filtro sugli elementi solo se lo sono tutti i requisiti
+che rappresenta. Una change reale tocca spesso decine di requisiti in poche capability (nel progetto di
 prova del PO 50 requisiti in 4 capability): un nodo per requisito faceva della vista una colonna di 70 nodi, mentre i
 requisiti si leggono nella vista di ciascuna delta, che il file della delta apre come un documento a sé, al modo di un
 ADR distinto. Dal nodo di una capability nella vista di una change si apre la vista della delta di quella change;
