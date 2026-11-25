@@ -114,6 +114,55 @@ test.describe('su spec/', () => {
     expect(Math.abs(after.y - before.y)).toBeLessThan(1);
   });
 
+  test('un nodo che il pannello coprirebbe resta visibile, anche dopo Indietro', async ({
+    page,
+  }) => {
+    // Il nodo più a destra della vista: il pannello, che si apre a destra, lo coprirebbe.
+    const id = await page.evaluate(() => {
+      const nodes = [
+        ...document.querySelectorAll('[data-testid=graph] [data-role]:not([data-external])'),
+      ];
+      const right = (e: Element) => e.getBoundingClientRect().right;
+      const canvas = document.querySelector('[data-testid=graph]')!.getBoundingClientRect();
+      return nodes
+        .filter((e) => right(e) <= canvas.right)
+        .sort((a, b) => right(b) - right(a))[0]!
+        .getAttribute('model-id')!;
+    });
+    const target = node(page, id);
+    await target.click();
+    await expect(detail(page)).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`focus=${encodeURIComponent(id)}`));
+    const panel = (await detail(page).boundingBox())!;
+    await expect
+      .poll(async () => (await target.boundingBox())!.x + (await target.boundingBox())!.width)
+      .toBeLessThanOrEqual(panel.x);
+
+    // Un altro nodo visibile, poi Indietro.
+    const other = await page.evaluate(
+      ({ id, limit }) => {
+        const canvas = document.querySelector('[data-testid=graph]')!.getBoundingClientRect();
+        return [
+          ...document.querySelectorAll('[data-testid=graph] [data-role]:not([data-external])'),
+        ]
+          .find((e) => {
+            const b = e.getBoundingClientRect();
+            return e.getAttribute('model-id') !== id && b.left > canvas.left && b.right < limit;
+          })!
+          .getAttribute('model-id')!;
+      },
+      { id, limit: panel.x },
+    );
+    await node(page, other).click();
+    await expect(page).toHaveURL(new RegExp(`focus=${encodeURIComponent(other)}`));
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`focus=${encodeURIComponent(id)}`));
+    await expect(target).toHaveClass(/vs-selected/);
+    expect(
+      (await target.boundingBox())!.x + (await target.boundingBox())!.width,
+    ).toBeLessThanOrEqual(panel.x);
+  });
+
   test('il pannello di dettaglio si allarga con la maniglia, e la larghezza resta', async ({
     page,
   }) => {

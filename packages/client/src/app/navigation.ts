@@ -146,23 +146,32 @@ export class Navigation {
     inject(DestroyRef).onDestroy(() => this.window.removeEventListener('popstate', onPop));
   }
 
-  /** Va in un altro luogo, ricordando l'inquadratura di quello che si lascia. */
-  go(place: Place, leaving?: Viewport): void {
+  /**
+   * Va in un altro luogo, ricordando l'inquadratura di quello che si lascia. Con `arriving` il luogo nuovo parte da
+   * quell'inquadratura (es. selezionando un nodo della stessa vista, che non deve muoversi).
+   */
+  go(place: Place, leaving?: Viewport, arriving?: Viewport): void {
     const current = this.place();
     if (current && encodePlace(current) === encodePlace(place)) return;
     const state = this.state();
     if (current) this.history.replaceState({ ...state, viewport: leaving }, '');
     const depth = current ? state.depth + 1 : state.depth;
-    this.history.pushState({ depth } satisfies HistoryState, '', this.url(place));
+    const next: HistoryState = { depth, ...(arriving ? { viewport: arriving } : {}) };
+    this.history.pushState(next, '', this.url(place));
     this.shownDepth = depth;
-    this.viewport.set(undefined);
+    this.viewport.set(arriving);
     this.canGoBack.set(depth > 0);
     this.place.set(place);
   }
 
-  /** Cambia il luogo attuale senza una nuova voce nella cronologia (es. le opzioni della vista d'insieme). */
-  replace(place: Place): void {
-    this.history.replaceState(this.state(), '', this.url(place));
+  /**
+   * Cambia il luogo attuale senza una nuova voce nella cronologia (es. le opzioni della vista d'insieme). Con
+   * `viewport` cambia anche l'inquadratura della voce, così il luogo cambiato non riporta la vista a quella di prima.
+   */
+  replace(place: Place, viewport?: Viewport): void {
+    const state = this.state();
+    this.history.replaceState(viewport ? { ...state, viewport } : state, '', this.url(place));
+    if (viewport) this.viewport.set(viewport);
     this.place.set(place);
   }
 

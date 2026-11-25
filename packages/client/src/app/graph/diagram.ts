@@ -52,8 +52,11 @@ import {
  * modifiche del layout, raccolte e inviate poco dopo la fine di un'azione dell'utente.
  */
 export interface DiagramEvents {
-  /** Un nodo del documento è stato selezionato, oppure la selezione è stata tolta (`null`). */
-  select(id: string | null): void;
+  /**
+   * Un nodo del documento è stato selezionato, oppure la selezione è stata tolta (`null`). `user` dice che l'ha fatto
+   * l'utente con un clic, non il programma (es. aprendo la vista su un elemento).
+   */
+  select(id: string | null, user?: boolean): void;
   /** È stato scelto un nodo esterno: si apre la vista del suo documento (Requisito 4). */
   open(node: ViewNode): void;
   /** Modifiche del layout da salvare (Requisito 5; ADR-007 D2 e D3). */
@@ -187,7 +190,7 @@ export class Diagram {
     });
     this.paper.on('blank:pointerclick', () => {
       this.chooseLink(null);
-      this.choose(null);
+      this.choose(null, true);
     });
     this.paper.on('link:pointerclick', (v: dia.LinkView) => this.chooseLink(String(v.model.id)));
     // Gli strumenti del collegamento cambiano snodi ed estremi con `ui`: le modifiche del codice non hanno `ui`.
@@ -700,13 +703,13 @@ export class Diagram {
     const node = this.nodes.get(id);
     if (!node) return;
     if (node.external) this.events.open(node);
-    else this.choose(id);
+    else this.choose(id, true);
   }
 
-  private choose(id: string | null): void {
+  private choose(id: string | null, user = false): void {
     if (id === this.selected) return;
     this.highlight(id);
-    this.events.select(this.selected);
+    this.events.select(this.selected, user);
   }
 
   /**

@@ -56,6 +56,28 @@ describe('Navigation', () => {
     expect(nav.canGoBack()).toBe(false);
   });
 
+  it("una voce nuova può partire da un'inquadratura, e `replace` può cambiarla", async () => {
+    const nav = TestBed.inject(Navigation);
+    const here = { scale: 1, tx: 5, ty: 6 };
+    nav.replace({ mode: 'graph', view: 'ADR-004' });
+    nav.go({ mode: 'graph', view: 'ADR-004', focus: 'ADR-004/D2' }, here, here);
+    expect(location.search).toBe('?view=ADR-004&focus=ADR-004%2FD2');
+    expect(nav.viewport()).toEqual(here);
+    expect(history.state).toEqual({ depth: 1, viewport: here });
+
+    const moved = { scale: 2, tx: 0, ty: 0 };
+    nav.replace({ mode: 'graph', view: 'ADR-004' }, moved);
+    expect(location.search).toBe('?view=ADR-004');
+    expect(nav.viewport()).toEqual(moved);
+    expect(history.state).toEqual({ depth: 1, viewport: moved });
+
+    const popped = new Promise((r) => addEventListener('popstate', r, { once: true }));
+    nav.back();
+    await popped;
+    expect(nav.place()).toEqual({ mode: 'graph', view: 'ADR-004' });
+    expect(nav.viewport()).toEqual(here);
+  });
+
   it('non aggiunge una voce se il luogo non cambia', () => {
     const nav = TestBed.inject(Navigation);
     nav.go({ mode: 'graph', view: 'requirements' });

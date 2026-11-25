@@ -529,10 +529,28 @@ export class App {
     return true;
   }
 
+  /**
+   * L'utente ha selezionato un nodo della vista grafica (Requisito 10): il nodo entra nel luogo, con una voce nuova
+   * della cronologia che parte dall'inquadratura attuale, così la vista non si muove e Indietro torna alla selezione
+   * di prima. Togliere la selezione cambia solo l'indirizzo.
+   */
+  protected choose(id: string | null): void {
+    const p = this.place();
+    if (!p || p.mode !== 'graph') return;
+    const next: Place = { ...p };
+    delete next.focus;
+    delete next.line;
+    if (id) next.focus = id;
+    const viewport = this.graph()?.currentViewport();
+    if (id) this.nav.go(next, viewport, viewport);
+    else this.nav.replace(next, viewport);
+  }
+
   /** Chiudendo il pannello di dettaglio si toglie la selezione, anche se la vista grafica non ne ha una. */
   protected closeDetail(): void {
     this.selected.set(null);
     this.graph()?.select(null);
+    this.choose(null);
   }
 
   /**

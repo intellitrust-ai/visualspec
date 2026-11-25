@@ -197,6 +197,8 @@ export class GraphView {
   private shownLayoutRevision = 0;
 
   readonly selected = output<string | null>();
+  /** L'utente ha selezionato un nodo con un clic, o ha tolto la selezione: il guscio lo porta nella cronologia. */
+  readonly chosen = output<string | null>();
   readonly openNode = output<ViewNode>();
   /** Il layout è cambiato per un comando (ripristino, voci orfane): l'elenco dei file va riletto. */
   readonly layoutChanged = output<void>();
@@ -293,7 +295,10 @@ export class GraphView {
       this.canvas().nativeElement,
       this.engine,
       {
-        select: (id) => this.selected.emit(id),
+        select: (id, user) => {
+          this.selected.emit(id);
+          if (user) this.chosen.emit(id);
+        },
         open: (n) => this.openNode.emit(n),
         layout: (change) => this.save(change),
         mode: (mode) => this.mode.set(mode),

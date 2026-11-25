@@ -231,6 +231,7 @@
                     [place]="graphPlace()"
                     [matches]="search.ids()"
                     (selected)="selected.set($event)"
+                    (chosen)="choose($event)"
                     (openNode)="openExternal($event)"
                     [orphans]="filesValue()?.layoutOrphans ?? 0"
                     [layoutRevision]="layoutRevision()"

@@ -149,6 +149,47 @@ test("sulla stessa vista, un luogo senza elemento toglie la selezione e Indietro
   expect(await transform(page)).toBe(zoomed);
 });
 
+test('i nodi selezionati sono nella cronologia: Indietro torna alla selezione di prima, con la sua inquadratura', async ({
+  page,
+}) => {
+  await page.goto('/?view=ADR-004');
+  await ready(page, 'ADR-004');
+  const detail = page.getByTestId('detail');
+
+  await node(page, 'ADR-004/D1').click();
+  await expect(page).toHaveURL(/focus=ADR-004%2FD1/);
+  await expect(detail).toContainText('ADR-004/D1');
+  const first = await transform(page);
+
+  await node(page, 'ADR-004/D2').click();
+  await expect(page).toHaveURL(/focus=ADR-004%2FD2/);
+  await expect(detail).toContainText('ADR-004/D2');
+  await page.getByRole('button', { name: 'Adatta' }).click();
+
+  // Indietro: D1 di nuovo selezionata, con la stessa inquadratura, senza rifare il layout.
+  await page.goBack();
+  await expect(page).toHaveURL(/focus=ADR-004%2FD1/);
+  await expect(node(page, 'ADR-004/D1')).toHaveClass(/vs-selected/);
+  await expect(node(page, 'ADR-004/D2')).not.toHaveClass(/vs-selected/);
+  await expect(detail).toContainText('ADR-004/D1');
+  expect(await transform(page)).toBe(first);
+
+  // Indietro ancora: nessuna selezione. Avanti torna a D1.
+  await page.getByRole('button', { name: '← Indietro' }).click();
+  await expect(page).not.toHaveURL(/focus=/);
+  await expect(detail).toHaveCount(0);
+  await page.goForward();
+  await expect(node(page, 'ADR-004/D1')).toHaveClass(/vs-selected/);
+
+  // Togliere la selezione cambia l'indirizzo, ma non è un passo a cui si torna.
+  await detail.getByRole('button', { name: 'Chiudi' }).click();
+  await expect(page).not.toHaveURL(/focus=/);
+  await page.goBack();
+  await expect(page).not.toHaveURL(/focus=/);
+  await expect(page).toHaveURL(/view=ADR-004/);
+  await expect(detail).toHaveCount(0);
+});
+
 test('una vista che non esiste non lascia disegnata la vista precedente', async ({ page }) => {
   await page.goto('/?view=ADR-004');
   await ready(page, 'ADR-004');
