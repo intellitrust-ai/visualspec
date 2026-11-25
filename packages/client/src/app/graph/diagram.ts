@@ -501,8 +501,11 @@ export class Diagram {
   private place(options: ShowOptions, drawn: boolean): void {
     const focus = options.focus && this.nodes.has(options.focus) ? options.focus : null;
     this.framing = undefined;
-    if (options.viewport) this.setViewport(options.viewport);
-    else if (drawn) this.present(focus);
+    if (options.viewport) {
+      this.setViewport(options.viewport);
+      // L'inquadratura ricordata può essere di prima che il pannello di dettaglio si aprisse: il nodo resta visibile.
+      if (focus) this.reveal(focus);
+    } else if (drawn) this.present(focus);
     else if (focus) this.center(focus);
     this.highlight(focus);
     // Il guscio deve sapere che cosa è selezionato, anche quando la selezione non viene da un clic.

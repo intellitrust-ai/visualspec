@@ -163,6 +163,38 @@ test.describe('su spec/', () => {
     ).toBeLessThanOrEqual(panel.x);
   });
 
+  test("tornando a un nodo con un'inquadratura in cui il pannello lo coprirebbe, la vista scorre", async ({
+    page,
+  }) => {
+    // Il nodo più a destra della vista, che il pannello aperto coprirebbe.
+    const id = await page.evaluate(() => {
+      const canvas = document.querySelector('[data-testid=graph]')!.getBoundingClientRect();
+      const right = (e: Element) => e.getBoundingClientRect().right;
+      return [...document.querySelectorAll('[data-testid=graph] [data-role]:not([data-external])')]
+        .filter((e) => right(e) <= canvas.right)
+        .sort((a, b) => right(b) - right(a))[0]!
+        .getAttribute('model-id')!;
+    });
+    await node(page, 'Req-1').click();
+    const panel = (await detail(page).boundingBox())!;
+    const target = node(page, id);
+    const right = async () => (await target.boundingBox())!.x + (await target.boundingBox())!.width;
+    expect(await right()).toBeGreaterThan(panel.x);
+
+    // Una voce della cronologia con il nodo e l'inquadratura di adesso, come la ritroverebbero Indietro o Avanti.
+    await page.evaluate((id) => {
+      const state = history.state as { depth: number; viewport?: unknown };
+      history.pushState(
+        { depth: state.depth + 1, viewport: state.viewport },
+        '',
+        `?view=requirements&focus=${encodeURIComponent(id)}`,
+      );
+      dispatchEvent(new PopStateEvent('popstate'));
+    }, id);
+    await expect(target).toHaveClass(/vs-selected/);
+    expect(await right()).toBeLessThanOrEqual(panel.x);
+  });
+
   test('il pannello di dettaglio si allarga con la maniglia, e la larghezza resta', async ({
     page,
   }) => {

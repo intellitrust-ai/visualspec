@@ -52,6 +52,7 @@ import { Live, onNotice } from './live/live';
 import type { ShowOptions } from './graph/diagram';
 import {
   ALL_OVERVIEW,
+  encodePlace,
   Navigation,
   overviewParams,
   type OverviewOptions,
@@ -83,6 +84,10 @@ interface ViewRequest {
 
 const sameRequest = (a: ViewRequest | undefined, b: ViewRequest | undefined) =>
   a === b || (!!a && !!b && JSON.stringify(a) === JSON.stringify(b));
+
+/** Lo stesso luogo, a parte l'elemento selezionato: selezionare un nodo non porta altrove. */
+const sameSpot = (a: Place | undefined, b: Place | undefined) =>
+  a === b || (!!a && !!b && encodePlace({ ...a, focus: '' }) === encodePlace({ ...b, focus: '' }));
 
 /**
  * Il guscio dell'applicazione (Requisito 4): ricerca e avvisi in alto, elenco dei file a sinistra, vista scelta al
@@ -246,11 +251,19 @@ export class App {
   protected readonly viewError = computed(() => (this.viewResource.error() ? true : false));
 
   /**
+   * La vista grafica del luogo. È un `computed` perché notifica solo quando la vista cambia: `linkedSignal` ricalcola
+   * a ogni notifica della sorgente, e selezionare un nodo cambia il luogo ma non la vista.
+   */
+  private readonly graphViewId = computed(() =>
+    this.place()?.mode === 'graph' ? this.place()?.view : undefined,
+  );
+
+  /**
    * L'elemento selezionato nella vista grafica, di cui si mostra il dettaglio (Requisito 10). Si azzera cambiando
    * vista: la vista nuova, una volta disegnata, comunica la sua selezione.
    */
   protected readonly selected = linkedSignal<ViewId | undefined, string | null>({
-    source: () => (this.place()?.mode === 'graph' ? this.place()?.view : undefined),
+    source: this.graphViewId,
     computation: () => null,
   });
 
@@ -293,6 +306,10 @@ export class App {
   private noticePlace: Place | undefined;
 
   constructor() {
+    // Indietro / Avanti ricordano l'inquadratura della vista grafica che lasciano, se è quella del luogo (mentre
+    // arriva un'altra vista, quella disegnata è ancora la vecchia).
+    this.nav.snapshot = () =>
+      this.view()?.id === this.place()?.view ? this.graph()?.currentViewport() : undefined;
     // Il nome del progetto nel titolo della scheda, per distinguere più progetti aperti in più schede.
     effect(() => {
       const name = this.info()?.name;
@@ -348,7 +365,13 @@ export class App {
       const place = this.place();
       const path = place?.path;
       if (!files || !path || files.files.some((f) => f.path === path)) return;
-      if (place !== untracked(() => this.noticePlace)) return;
+      if (
+        !sameSpot(
+          place,
+          untracked(() => this.noticePlace),
+        )
+      )
+        return;
       untracked(() => {
         this.removed.set({ kind: 'document', name: path });
         this.goHome(files);
@@ -361,7 +384,13 @@ export class App {
       const view = place?.view;
       const files = this.filesValue();
       if (!(error instanceof HttpErrorResponse) || error.status !== 404 || !view || !files) return;
-      if (place !== untracked(() => this.noticePlace)) return;
+      if (
+        !sameSpot(
+          place,
+          untracked(() => this.noticePlace),
+        )
+      )
+        return;
       // Se manca la vista iniziale stessa resta il messaggio di errore: tornarci non servirebbe.
       if (view === homeView(files)) return;
       untracked(() => {
@@ -537,12 +566,16 @@ export class App {
   protected choose(id: string | null): void {
     const p = this.place();
     if (!p || p.mode !== 'graph') return;
+    // Mentre arriva un'altra vista, il clic è su un nodo della vista vecchia ancora disegnata: non è del luogo.
+    if (this.view()?.id !== p.view) return;
     const next: Place = { ...p };
     delete next.focus;
     delete next.line;
     if (id) next.focus = id;
     const viewport = this.graph()?.currentViewport();
     if (id) this.nav.go(next, viewport, viewport);
+    // Si era partiti da lì: ci si torna, invece di lasciare due voci uguali una dopo l'altra.
+    else if (this.nav.cameFrom(next)) this.nav.retreat(viewport);
     else this.nav.replace(next, viewport);
   }
 

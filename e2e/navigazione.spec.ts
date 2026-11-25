@@ -165,6 +165,7 @@ test('i nodi selezionati sono nella cronologia: Indietro torna alla selezione di
   await expect(page).toHaveURL(/focus=ADR-004%2FD2/);
   await expect(detail).toContainText('ADR-004/D2');
   await page.getByRole('button', { name: 'Adatta' }).click();
+  const fitted = await transform(page);
 
   // Indietro: D1 di nuovo selezionata, con la stessa inquadratura, senza rifare il layout.
   await page.goBack();
@@ -174,20 +175,49 @@ test('i nodi selezionati sono nella cronologia: Indietro torna alla selezione di
   await expect(detail).toContainText('ADR-004/D1');
   expect(await transform(page)).toBe(first);
 
-  // Indietro ancora: nessuna selezione. Avanti torna a D1.
-  await page.getByRole('button', { name: '← Indietro' }).click();
-  await expect(page).not.toHaveURL(/focus=/);
-  await expect(detail).toHaveCount(0);
+  // Avanti: D2 come la si è lasciata, cioè adattata, non come quando la si è selezionata.
   await page.goForward();
-  await expect(node(page, 'ADR-004/D1')).toHaveClass(/vs-selected/);
+  await expect(node(page, 'ADR-004/D2')).toHaveClass(/vs-selected/);
+  expect(await transform(page)).toBe(fitted);
 
-  // Togliere la selezione cambia l'indirizzo, ma non è un passo a cui si torna.
+  // Togliere la selezione cambia l'indirizzo senza una voce nuova e senza spostare la vista.
   await detail.getByRole('button', { name: 'Chiudi' }).click();
   await expect(page).not.toHaveURL(/focus=/);
+  await expect(detail).toHaveCount(0);
+  expect(await transform(page)).toBe(fitted);
   await page.goBack();
+  await expect(page).toHaveURL(/focus=ADR-004%2FD1/);
+  await expect(node(page, 'ADR-004/D1')).toHaveClass(/vs-selected/);
+
+  // D1 era stata selezionata partendo dalla vista senza selezione: togliendola si torna a quella voce, invece di
+  // lasciarne due uguali, e Indietro esce dalla vista.
+  await detail.getByRole('button', { name: 'Chiudi' }).click();
   await expect(page).not.toHaveURL(/focus=/);
   await expect(page).toHaveURL(/view=ADR-004/);
   await expect(detail).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/view=requirements/);
+});
+
+test('un clic sulla vista vecchia, mentre arriva quella nuova, non entra nella cronologia', async ({
+  page,
+}) => {
+  await ready(page, 'requirements');
+  let held!: () => void;
+  const requested = new Promise<void>((r) => (held = r));
+  await page.route(/\/api\/view\?.*id=ADR-004/, async (route) => {
+    held();
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await entry(page, /^ADR-004 /).click();
+  await requested;
+  await node(page, 'Req-1').click();
+  await ready(page, 'ADR-004');
+  await expect(page).not.toHaveURL(/focus=/);
+  await page.getByRole('button', { name: '← Indietro' }).click();
+  await ready(page, 'requirements');
+  await expect(page).not.toHaveURL(/focus=/);
 });
 
 test('una vista che non esiste non lascia disegnata la vista precedente', async ({ page }) => {

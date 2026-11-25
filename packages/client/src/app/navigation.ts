@@ -93,6 +93,8 @@ interface HistoryState {
   /** Quante viste ci sono prima di questa nella sessione: se è 0, non c'è una vista precedente. */
   depth: number;
   viewport?: Viewport;
+  /** Il luogo della voce precedente, codificato, se questa voce è nata da `go`. */
+  from?: string;
 }
 
 /**
@@ -114,16 +116,34 @@ export class Navigation {
    * ADR-004 D2). Se risponde `false` si torna alla voce della cronologia lasciata: il luogo non cambia.
    */
   leaveGuard: (() => Promise<boolean>) | undefined;
+  /**
+   * L'inquadratura del luogo mostrato, se ce n'è una (la vista grafica): Indietro / Avanti la ricordano per la voce che
+   * lasciano, così ci si torna come la si è lasciata.
+   */
+  snapshot: (() => Viewport | undefined) | undefined;
   /** La profondità della voce della cronologia del luogo mostrato. */
   private shownDepth = this.state().depth;
   /** Il prossimo `popstate` è il ritorno alla voce lasciata, chiesto da `leaveGuard`. */
   private restoring = false;
+  /**
+   * Le inquadrature delle voci lasciate con Indietro / Avanti, per profondità: lo stato di una voce si scrive solo
+   * mentre è la voce attuale, perciò lo si scrive arrivandoci. La cronologia è una pila: una voce nuova a una
+   * profondità sostituisce quelle da lì in avanti.
+   */
+  private readonly left = new Map<number, Viewport>();
+  /** L'inquadratura con cui arrivare alla voce di `retreat`. */
+  private arriving: Viewport | undefined;
 
   constructor() {
-    const apply = () => {
+    const apply = (leaving: Viewport | undefined) => {
+      if (leaving) this.left.set(this.shownDepth, leaving);
       const state = this.state();
+      const viewport = this.arriving ?? this.left.get(state.depth) ?? state.viewport;
+      this.arriving = undefined;
+      this.left.delete(state.depth);
+      if (viewport !== state.viewport) this.history.replaceState({ ...state, viewport }, '');
       this.shownDepth = state.depth;
-      this.viewport.set(state.viewport);
+      this.viewport.set(viewport);
       this.canGoBack.set(state.depth > 0);
       this.place.set(decodePlace(this.window.location.search));
     };
@@ -132,12 +152,15 @@ export class Navigation {
         this.restoring = false;
         return;
       }
+      // Il luogo lasciato è ancora quello mostrato: la sua inquadratura si legge adesso.
+      const leaving = this.snapshot?.();
       const guard = this.leaveGuard;
-      if (!guard) return apply();
+      if (!guard) return apply(leaving);
       const from = this.shownDepth;
       void guard().then((ok) => {
         const delta = from - this.state().depth;
-        if (ok || delta === 0) return apply();
+        if (ok || delta === 0) return apply(leaving);
+        this.arriving = undefined;
         this.restoring = true;
         this.history.go(delta);
       });
@@ -156,7 +179,12 @@ export class Navigation {
     const state = this.state();
     if (current) this.history.replaceState({ ...state, viewport: leaving }, '');
     const depth = current ? state.depth + 1 : state.depth;
-    const next: HistoryState = { depth, ...(arriving ? { viewport: arriving } : {}) };
+    for (const d of this.left.keys()) if (d >= depth) this.left.delete(d);
+    const next: HistoryState = {
+      depth,
+      ...(arriving ? { viewport: arriving } : {}),
+      ...(current ? { from: encodePlace(current) } : {}),
+    };
     this.history.pushState(next, '', this.url(place));
     this.shownDepth = depth;
     this.viewport.set(arriving);
@@ -175,6 +203,21 @@ export class Navigation {
     this.place.set(place);
   }
 
+  /** La voce attuale è nata da `go` partendo da `place`: tornando indietro si ritrova `place`. */
+  cameFrom(place: Place): boolean {
+    return this.state().from === encodePlace(place);
+  }
+
+  /**
+   * Torna alla voce precedente portandoci l'inquadratura attuale, invece di lasciare due voci uguali una dopo l'altra
+   * (es. togliendo la selezione, si torna alla voce senza selezione da cui si era partiti).
+   */
+  retreat(viewport?: Viewport): void {
+    if (!this.canGoBack()) return;
+    this.arriving = viewport;
+    this.history.back();
+  }
+
   /** Dimentica il luogo attuale, ad esempio chiudendo il progetto: il prossimo progetto parte dalla sua vista iniziale. */
   clear(): void {
     this.history.replaceState(
@@ -183,6 +226,7 @@ export class Navigation {
       this.window.location.pathname,
     );
     this.shownDepth = 0;
+    this.left.clear();
     this.viewport.set(undefined);
     this.canGoBack.set(false);
     this.place.set(undefined);
@@ -202,6 +246,7 @@ export class Navigation {
     return {
       depth: typeof s?.depth === 'number' ? s.depth : 0,
       ...(s?.viewport ? { viewport: s.viewport } : {}),
+      ...(typeof s?.from === 'string' ? { from: s.from } : {}),
     };
   }
 }
