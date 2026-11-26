@@ -129,24 +129,24 @@ Ogni elemento ha un **ruolo**, da un insieme chiuso definito nel protocollo, e u
 
 | Ruolo | Significato | Esempi di tipi del formato |
 |---|---|---|
-| `gruppo` | raggruppa requisiti, senza esserlo | capability di OpenSpec, feature di Spec Kit |
-| `requisito` | una richiesta sul sistema | requisito architecture-centric, requisito di OpenSpec |
-| `registro` | un registro di decisioni | ADR architecture-centric, ADR di MADR |
-| `decisione` | una singola decisione | decisione di un ADR, decisione di design di un `design.md` |
-| `cambiamento` | una modifica pianificata o realizzata | piano architecture-centric, change di OpenSpec |
+| `group` | raggruppa requisiti, senza esserlo | capability di OpenSpec, feature di Spec Kit |
+| `requirement` | una richiesta sul sistema | requisito architecture-centric, requisito di OpenSpec |
+| `record` | un registro di decisioni | ADR architecture-centric, ADR di MADR |
+| `decision` | una singola decisione | decisione di un ADR, decisione di design di un `design.md` |
+| `change` | una modifica pianificata o realizzata | piano architecture-centric, change di OpenSpec |
 
 - Notazione, colori, forme dei nodi, filtri, icone delle collezioni e regole delle viste dipendono dal ruolo.
 - Il tipo del formato è un identificatore e un'etichetta, che l'adattatore fornisce in italiano e in inglese; il
   compilatore controlla che ci siano entrambe. Il nodo la mostra; il pannello di dettaglio indica anche il formato.
 - Allo stesso modo le relazioni hanno un ruolo chiuso, che sono i tipi noti di format.md (sezione 6.3) più
-  `contenimento`, `citazione` e `modifica` (un cambiamento che modifica un elemento), e un nome aperto. Il colore
+  `containment`, `citation` e `modifies` (un cambiamento che modifica un elemento), e un nome aperto. Il colore
   dipende dal ruolo, l'etichetta dal nome.
 - Lo stato resta l'insieme chiuso di format.md (sezione 2.4): un adattatore vi riconduce gli stati del proprio formato,
   o li ricava.
 - Un ruolo nuovo si aggiunge quando un formato ne ha davvero bisogno, con notazione e testi, come oggi un tipo.
 - Gli avvisi restano tipizzati (`kind` e `params`, Requisito 18): un adattatore che introduce un avviso nuovo aggiunge
   la sua voce al protocollo e ai due dizionari.
-- Un `cambiamento` può avere un avanzamento (compiti completati su quelli previsti), che il nodo mostra come `n/m`.
+- Un `change` può avere un avanzamento (compiti completati su quelli previsti), che il nodo mostra come `n/m`.
 - L'adattatore fornisce per ogni elemento la sua **intestazione** (Requisito 3.1): l'identificatore, il titolo, un
   nome breve o una loro combinazione, secondo il formato. L'identificatore resta la chiave dell'elemento nel modello
   e nel layout anche quando non si mostra.
@@ -155,8 +155,8 @@ Ogni elemento ha un **ruolo**, da un insieme chiuso definito nel protocollo, e u
 
 - Ogni adattatore **rivendica** i file che riconosce. Il progetto è l'unione degli elementi letti dagli adattatori
   attivi.
-- Le categorie sono due (Requisito 20.2): **specifiche** (ruoli `gruppo`, `requisito`, `cambiamento`, e le decisioni
-  che fanno parte di un cambiamento, le decisioni di design) e **decisioni architetturali** (ruolo `registro` e le
+- Le categorie sono due (Requisito 20.2): **specifiche** (ruoli `group`, `requirement`, `change`, e le decisioni
+  che fanno parte di un cambiamento, le decisioni di design) e **decisioni architetturali** (ruolo `record` e le
   sue decisioni). Ogni categoria ha al più un
   adattatore; uno stesso adattatore può servirle entrambe.
 - Un adattatore attivo solo per una categoria non rivendica i file dell'altra.
@@ -210,7 +210,7 @@ Ogni elemento ha un **ruolo**, da un insieme chiuso definito nel protocollo, e u
 **File delle impostazioni.**
 - Si chiama `visualspec.settings` e sta accanto al file di layout (ADR-001), nella cartella delle specifiche. È JSON,
   con l'adattatore scelto per ciascuna categoria:
-  `{ "formati": { "specifiche": "openspec", "decisioni-architetturali": "architecture-centric" } }`. Una categoria
+  `{ "formats": { "specifications": "openspec", "architecture-decisions": "architecture-centric" } }`. Una categoria
   assente si riconosce come sopra.
 - L'applicazione lo scrive solo per una scelta dell'utente (Requisito 12), per intero e in modo deterministico.
   L'utente può scriverlo a mano.
@@ -252,7 +252,7 @@ risposta di `/api/project`.
 - [format.md](../format.md) resta il documento del formato architecture-centric. Ogni altro formato, per come
   l'applicazione lo legge, si descrive in un documento a parte (`format-openspec.md`, ...), che cita la documentazione
   del formato senza ripeterla.
-- [model.md](../requirements/model.md) va aggiornato per ruoli, tipi del formato, adattatori e relazione `modifica`.
+- [model.md](../requirements/model.md) va aggiornato per ruoli, tipi del formato, adattatori e relazione `modifies`.
 - I casi di prova dei formati diversi da quello architecture-centric stanno nei test di `core`, non in `spec/`, che
   resta in quel formato.
 - Il Requisito 12 comprende il file delle impostazioni tra quelli che l'applicazione scrive. Gli avvisi della D4

@@ -52,11 +52,11 @@ da confrontare sulla stessa macchina:
 
 Obiettivo: il modello, il protocollo e il client ragionano per ruolo (ADR-012 D2), con il solo formato
 architecture-centric. Il comportamento visibile non cambia, con una sola eccezione voluta: le relazioni con un nome
-non riconosciuto (es. `Implementa`) hanno il ruolo `correlato` (ADR-013 D2) e si disegnano con il colore e il
+non riconosciuto (es. `Implementa`) hanno il ruolo `related` (ADR-013 D2) e si disegnano con il colore e il
 tratteggio di `Correlato`, invece dello stile proprio che avevano; l'etichetta resta il loro nome, e il filtro per tipo
 di relazione le elenca ancora per nome.
 
-- Protocollo: ruolo chiuso dell'elemento (`gruppo`, `requisito`, `registro`, `decisione`, `cambiamento`), tipo del
+- Protocollo: ruolo chiuso dell'elemento (`group`, `requirement`, `record`, `decision`, `change`), tipo del
   formato con etichetta nelle due lingue, intestazione del nodo (Requisito 3.1), ruolo della relazione; avanzamento
   facoltativo di un cambiamento. `ElementKind` resta finché la tappa 2 non lo rende interno al formato.
 - Nucleo: ogni elemento e relazione riceve ruolo, tipo del formato e intestazione; per il formato architecture-centric
@@ -72,8 +72,8 @@ relazioni hanno ruolo, tipo del formato e intestazione (`core/src/read/roles.ts`
 Il client disegna, colora, filtra e sceglie le icone per ruolo; `ElementKind` e `FileKind` restano nel protocollo ma
 il client non li usa più. Nei risultati attesi di `spec/` sono comparsi solo `role`, `header`, `formatType` e
 `collections`; le prove end-to-end sono passate senza modifiche. I ruoli senza elementi nel formato
-architecture-centric (`gruppo`, e la relazione `modifica`) hanno già notazione, colori e testi. Il filtro per tipo
-mantiene le tre voci di prima (la voce "Piano" sceglie il ruolo `cambiamento`): le voci per ruolo arrivano con la
+architecture-centric (`group`, e la relazione `modifies`) hanno già notazione, colori e testi. Il filtro per tipo
+mantiene le tre voci di prima (la voce "Piano" sceglie il ruolo `change`): le voci per ruolo arrivano con la
 tappa 4.
 
 ## Tappa 2 - Interfaccia, kit e pipeline generica · L

@@ -273,11 +273,11 @@ avviso) valgono anche qui. Questi sono i termini della struttura del nucleo:
   per nome, i link, il testo semplice di una riga. Non sa nulla di nessun formato.
 - **Pipeline** (`pipeline/`): i passi generici, sempre nello stesso ordine: **leggere** i documenti, **risolvere** i
   riferimenti, **proiettare** su una vista; più l'elenco dei file, il dettaglio di un elemento e la ricerca.
-- **Ruolo**: che cosa è un elemento, in un insieme chiuso valido per tutti i formati: `gruppo`, `requisito`,
-  `registro`, `decisione`, `cambiamento`. Anche una relazione ha un ruolo: i tipi noti di format.md (sezione 6.3) più
-  `contenimento`, `citazione` e `modifica`. Il client disegna, colora e filtra per ruolo (ADR-012 D2).
+- **Ruolo**: che cosa è un elemento, in un insieme chiuso valido per tutti i formati: `group`, `requirement`,
+  `record`, `decision`, `change`. Anche una relazione ha un ruolo: i tipi noti di format.md (sezione 6.3) più
+  `containment`, `citation` e `modifies`. Il client disegna, colora e filtra per ruolo (ADR-012 D2).
 - **Tipo del formato**: come il formato chiama un elemento, con l'etichetta in italiano e in inglese. Il ruolo
-  `cambiamento` è un "Piano" nel formato architecture-centric e una "Change" in OpenSpec.
+  `change` è un "Piano" nel formato architecture-centric e una "Change" in OpenSpec.
 - **Intestazione**: il testo in testa al nodo, con cui l'elemento si riconosce e si cita (Requisito 3.1): `Req-4.3`,
   `ADR-004`, `D2` nel formato architecture-centric; il nome breve in OpenSpec.
 - **Contenitore** (`parent`): l'elemento che ne contiene un altro: il padre di un requisito, l'ADR di una decisione,
@@ -494,23 +494,23 @@ indietro con il file o l'elemento.
 
 In uscita dalla pipeline i risultati non hanno più niente del formato: una `Relation` come
 `{ from: 'change:add-2fa', to: 'cap:auth/user-auth#user-login', type: 'modifica', role: 'modifica' }` diventa, nella
-vista della change, il collegamento `change:add-2fa>modifica>cap:auth/user-auth` con il numero dei requisiti, che il
+vista della change, il collegamento `change:add-2fa>modifies>cap:auth/user-auth` con il numero dei requisiti, che il
 client disegna per ruolo.
 
 ### 3.5 I due formati
 
 **Architecture-centric** (ADR-013, [format.md](../format.md)). Serve entrambe le categorie. Per le specifiche
 rivendica `requirements.md`, `requirements/REQ-N-*.md` e `plans/PLAN-N-*.md`; per le decisioni architetturali
-`decisions.md` e i file di `decisions/`, con i sinonimi delle cartelle. I suoi elementi sono requisiti (`requisito`),
-ADR (`registro`), decisioni (`decisione`) e piani (`cambiamento`); l'intestazione è l'identificatore. Le viste sono
+`decisions.md` e i file di `decisions/`, con i sinonimi delle cartelle. I suoi elementi sono requisiti (`requirement`),
+ADR (`record`), decisioni (`decision`) e piani (`change`); l'intestazione è l'identificatore. Le viste sono
 `requirements`, `decisions`, `plans`, quella di ogni file di requisito (`Req-N`), di ogni ADR e di ogni piano.
 
 **OpenSpec** (ADR-014). Serve solo le specifiche e rivendica i file sotto `openspec/`, o del progetto stesso se lo si
 apre da quella cartella. Le capability sono gruppi (`cap:<percorso>`) che contengono i loro requisiti
 (`cap:<percorso>#<nome>`); gli scenari sono testo del requisito.
 Le change (`change:<nome>`, lo stesso in corso e in archivio) sono cambiamenti che contengono le decisioni del loro
-`design.md` e mostrano l'avanzamento di `tasks.md`; le sezioni delta delle change in corso diventano relazioni di ruolo `modifica`
-(`aggiunge`, `modifica`, `rimuove`, `rinomina`). Lo stato si ricava da dove stanno i file. Le viste sono
+`design.md` e mostrano l'avanzamento di `tasks.md`; le sezioni delta delle change in corso diventano relazioni di ruolo `modifies`
+(`adds`, `modifies`, `removes`, `renames`). Lo stato si ricava da dove stanno i file. Le viste sono
 `capabilities`, `changes`, quella di ogni capability, di ogni change e di ogni delta di una change in corso
 (`change:<nome>/specs/<percorso>`); nelle viste delle change un requisito esterno è rappresentato dalla sua
 capability.
@@ -837,22 +837,22 @@ candidate (sezione 3.6).
   "formats": {
     "available": [
       {"id": "architecture-centric", "name": "architecture-centric",
-       "categories": ["specifiche", "decisioni-architetturali"]},
-      {"id": "openspec", "name": "OpenSpec", "categories": ["specifiche"]}
+       "categories": ["specifications", "architecture-decisions"]},
+      {"id": "openspec", "name": "OpenSpec", "categories": ["specifications"]}
     ],
     "categories": {
-      "specifiche": {"candidates": ["architecture-centric"], "format": "architecture-centric",
+      "specifications": {"candidates": ["architecture-centric"], "format": "architecture-centric",
                      "source": "riconoscimento"},
-      "decisioni-architetturali": {"candidates": ["architecture-centric"], "format": "architecture-centric",
+      "architecture-decisions": {"candidates": ["architecture-centric"], "format": "architecture-centric",
                                    "source": "riconoscimento"}
     },
     "choose": false,
-    "choices": [{"specifiche": "architecture-centric", "decisioni-architetturali": "architecture-centric"}]
+    "choices": [{"specifications": "architecture-centric", "architecture-decisions": "architecture-centric"}]
   }
 }
 ```
 
-`PUT /api/formats` con `{"formats": {"specifiche": "openspec"}}`: salva la combinazione scelta in
+`PUT /api/formats` con `{"formats": {"specifications": "openspec"}}`: salva la combinazione scelta in
 `visualspec.settings` e rilegge il progetto con quei formati; risponde come `GET /api/project`. Un formato che non
 serve la categoria indicata è un errore 400. Le altre schede ricevono la notifica `apertura`.
 
@@ -880,16 +880,16 @@ filtri); il numero delle voci orfane del layout.
 {
   "views": ["all", "requirements", "decisions", "plans"],
   "collections": {
-    "requirements": {"label": {"it": "Requisiti", "en": "Requirements"}, "roles": ["requisito"]},
-    "decisions": {"label": {"it": "Decisioni", "en": "Decisions"}, "roles": ["registro", "decisione"]},
-    "plans": {"label": {"it": "Piani", "en": "Plans"}, "roles": ["cambiamento"]}
+    "requirements": {"label": {"it": "Requisiti", "en": "Requirements"}, "roles": ["requirement"]},
+    "decisions": {"label": {"it": "Decisioni", "en": "Decisions"}, "roles": ["record", "decision"]},
+    "plans": {"label": {"it": "Piani", "en": "Plans"}, "roles": ["change"]}
   },
   "roots": [""],
   "files": [
     {
       "path": "decisions/ADR-001-posizionamento-nodi-tramite-annotazioni.md",
       "kind": "adr-file",
-      "role": "registro",
+      "role": "record",
       "warnings": [],
       "title": "Posizionamento dei nodi tramite annotazioni",
       "element": {"id": "ADR-001", "header": "ADR-001", "title": "Posizionamento dei nodi tramite annotazioni",
@@ -900,8 +900,8 @@ filtri); il numero delle voci orfane del layout.
     "…"
   ],
   "warnings": [],
-  "relationTypes": [{"type": "correlato", "label": "Correlato", "role": "correlato"},
-                    {"type": "soddisfa", "label": "Soddisfa", "role": "soddisfa"}, "…"],
+  "relationTypes": [{"type": "related", "label": "Correlato", "role": "related"},
+                    {"type": "satisfies", "label": "Soddisfa", "role": "satisfies"}, "…"],
   "layoutOrphans": 0
 }
 ```
@@ -916,7 +916,7 @@ ogni collegamento il suo ruolo. Le opzioni, facoltative, sono i filtri della vis
 
 - `without`: i ruoli che la vista d'insieme esclude, separati da virgole (`without=registro,cambiamento`);
 - `citations`, `external`, `incoming`: citazioni, nodi esterni e relazioni in ingresso, con `1` o `0`;
-- `kinds` (i ruoli: `gruppo`, `requisito`, `registro`, `decisione`, `cambiamento`), `priorities` (`alta`, `media`, `bassa`, `nessuna`), `statuses`
+- `kinds` (i ruoli: `group`, `requirement`, `record`, `decision`, `change`), `priorities` (`alta`, `media`, `bassa`, `nessuna`), `statuses`
   (`accettato`, `implementato`, `superato`, `nessuno`, …), `relationTypes` e `hiddenRelationTypes`: liste separate
   da virgole.
 
@@ -926,20 +926,20 @@ Una vista automatica non ha `layout`: la dispone il client con ELK. `GET /api/vi
 {
   "id": "Req-10",
   "nodes": [
-    {"id": "Req-10", "role": "requisito",
-     "formatType": {"id": "requisito", "label": {"it": "Requisito", "en": "Requirement"}}, "header": "Req-10",
+    {"id": "Req-10", "role": "requirement",
+     "formatType": {"id": "requirement", "label": {"it": "Requisito", "en": "Requirement"}}, "header": "Req-10",
      "title": "L'utente può consultare il contenuto di un elemento e navigare tra gli elementi collegati",
      "external": false, "view": "Req-10", "status": "implementato", "priority": "alta"},
-    {"id": "ADR-006", "role": "registro", "formatType": {"id": "adr", "label": {"it": "ADR", "en": "ADR"}},
+    {"id": "ADR-006", "role": "record", "formatType": {"id": "adr", "label": {"it": "ADR", "en": "ADR"}},
      "header": "ADR-006", "title": "I documenti sono letti solo nel server, con markdown-it",
      "external": true, "view": "ADR-006", "status": "accettato", "decisions": 5},
     "…"
   ],
   "links": [
-    {"key": "ADR-006>correlato>Req-10", "from": "ADR-006", "to": "Req-10",
-     "type": "correlato", "label": "Correlato", "role": "correlato", "count": 1},
-    {"key": "PLAN-1>realizza>Req-10", "from": "PLAN-1", "to": "Req-10",
-     "type": "realizza", "label": "Realizza", "role": "realizza", "count": 1},
+    {"key": "ADR-006>related>Req-10", "from": "ADR-006", "to": "Req-10",
+     "type": "related", "label": "Correlato", "role": "related", "count": 1},
+    {"key": "PLAN-1>implements>Req-10", "from": "PLAN-1", "to": "Req-10",
+     "type": "implements", "label": "Realizza", "role": "implements", "count": 1},
     "…"
   ]
 }
@@ -956,7 +956,7 @@ Una vista fissata porta il layout salvato in `visualspec.layout` (ADR-001), e, s
   "layout": {
     "nodes": {"ADR-001": {"x": 20, "y": 44}, "ADR-001/D1": {"x": 763, "y": 36}, "…": "…"},
     "links": {
-      "ADR-001>contenimento>ADR-001/D1": {"route": "orthogonal", "points": [[742, 87], [742, 67]]},
+      "ADR-001>containment>ADR-001/D1": {"route": "orthogonal", "points": [[742, 87], [742, 67]]},
       "…": "…"
     }
   }
@@ -970,17 +970,17 @@ contenimento:
 {
   "id": "ADR-006",
   "nodes": [
-    {"id": "ADR-006", "role": "registro", "formatType": {"id": "adr", "label": {"it": "ADR", "en": "ADR"}},
+    {"id": "ADR-006", "role": "record", "formatType": {"id": "adr", "label": {"it": "ADR", "en": "ADR"}},
      "header": "ADR-006", "title": "I documenti sono letti solo nel server, con markdown-it",
      "external": false, "view": "ADR-006", "status": "accettato", "decisions": 5},
-    {"id": "ADR-006/D1", "role": "decisione",
-     "formatType": {"id": "decisione", "label": {"it": "Decisione", "en": "Decision"}}, "header": "D1",
+    {"id": "ADR-006/D1", "role": "decision",
+     "formatType": {"id": "decision", "label": {"it": "Decisione", "en": "Decision"}}, "header": "D1",
      "title": "Il markdown si legge solo nel server, con markdown-it", "external": false, "view": "ADR-006"},
     "…"
   ],
   "links": [
-    {"key": "ADR-006>contenimento>ADR-006/D1", "from": "ADR-006", "to": "ADR-006/D1",
-     "type": "contenimento", "label": "contenimento", "role": "contenimento", "count": 1},
+    {"key": "ADR-006>containment>ADR-006/D1", "from": "ADR-006", "to": "ADR-006/D1",
+     "type": "containment", "label": "containment", "role": "containment", "count": 1},
     "…"
   ],
   "frame": {"zoom": 0.98, "origin": [-78, -170]}
@@ -1020,10 +1020,10 @@ riferimenti non risolti e avvisi. L'identificatore di una decisione contiene la 
 ```json
 {
   "id": "Req-10",
-  "role": "requisito",
-  "formatType": {"id": "requisito", "label": {"it": "Requisito", "en": "Requirement"}},
+  "role": "requirement",
+  "formatType": {"id": "requirement", "label": {"it": "Requisito", "en": "Requirement"}},
   "format": {"id": "architecture-centric", "name": "architecture-centric",
-             "categories": ["specifiche", "decisioni-architetturali"]},
+             "categories": ["specifications", "architecture-decisions"]},
   "header": "Req-10",
   "title": "L'utente può consultare il contenuto di un elemento e navigare tra gli elementi collegati",
   "status": "implementato",
@@ -1036,15 +1036,15 @@ riferimenti non risolti e avvisi. L'identificatore di una decisione contiene la 
   "html": "<p>La proposal indica come problema la difficoltà di leggere documenti lunghi…</p>\n<ul>…(<a href=\"#\" class=\"vs-ref\" data-ref=\"Req-4\">Requisito 4</a>).</li>\n</ul>\n",
   "diagrams": [],
   "outgoing": [
-    {"type": "citazione", "label": "citazione", "role": "citazione",
-     "element": {"id": "Req-4", "role": "requisito", "header": "Req-4",
+    {"type": "citation", "label": "citation", "role": "citation",
+     "element": {"id": "Req-4", "role": "requirement", "header": "Req-4",
                  "title": "Ogni documento del progetto ha una vista dedicata, scelta da un elenco dei file", "view": "Req-4"},
      "sources": [{"path": "requirements/REQ-10-consultazione-e-navigazione.md", "line": 15}]},
     "…"
   ],
   "incoming": [
-    {"type": "citazione", "label": "citazione", "role": "citazione",
-     "element": {"id": "Req-11", "role": "requisito", "header": "Req-11",
+    {"type": "citation", "label": "citation", "role": "citation",
+     "element": {"id": "Req-11", "role": "requirement", "header": "Req-11",
                  "title": "L'utente può cercare e filtrare gli elementi", "view": "Req-11"},
      "sources": [{"path": "requirements/REQ-11-ricerca-e-filtri.md", "line": 18}]},
     "…"
@@ -1063,9 +1063,9 @@ automatico&limit=3`:
 {
   "query": "layout automatico",
   "results": [
-    {"id": "ADR-007", "role": "registro", "header": "ADR-007", "title": "Layout automatico con ELK nel client, e viste fissate alla prima modifica",
+    {"id": "ADR-007", "role": "record", "header": "ADR-007", "title": "Layout automatico con ELK nel client, e viste fissate alla prima modifica",
      "path": "decisions/ADR-007-layout-automatico.md", "view": "ADR-007", "field": "title"},
-    {"id": "Req-5", "role": "requisito", "header": "Req-5",
+    {"id": "Req-5", "role": "requirement", "header": "Req-5",
      "title": "Il posizionamento dei nodi nella vista grafica è deciso dall'utente",
      "path": "requirements/REQ-05-posizionamento-dei-nodi.md", "view": "Req-5", "field": "text",
      "excerpt": "…Il posizionamento dei nodi nella vista grafica all'inizio è automatico, ma l'utente può spostare i nodi a piacere e il s…"},

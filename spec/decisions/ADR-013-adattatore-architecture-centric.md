@@ -30,14 +30,14 @@ decisioni di format.md, sezione 4.4) passano nel kit comune (ADR-012 D1).
 
 | Elemento | Ruolo | Tipo del formato (it / en) |
 |---|---|---|
-| requisito | `requisito` | requisito / requirement |
-| ADR | `registro` | ADR / ADR |
-| decisione | `decisione` | decisione / decision |
-| piano | `cambiamento` | piano / plan |
+| requisito | `requirement` | requisito / requirement |
+| ADR | `record` | ADR / ADR |
+| decisione | `decision` | decisione / decision |
+| piano | `change` | piano / plan |
 
 Le relazioni tipizzate di format.md (sezione 6.3) sono i ruoli di relazione omonimi; i nomi non riconosciuti hanno il
-ruolo `correlato` e mantengono il loro nome come etichetta. La gerarchia dei requisiti e le decisioni di un ADR sono
-`contenimento`, i riferimenti nel testo `citazione`. Il formato non ha elementi con ruolo `gruppo`: un requisito
+ruolo `related` e mantengono il loro nome come etichetta. La gerarchia dei requisiti e le decisioni di un ADR sono
+`containment`, i riferimenti nel testo `citation`. Il formato non ha elementi con ruolo `group`: un requisito
 padre è un requisito.
 
 ### D3. File rivendicati per categoria

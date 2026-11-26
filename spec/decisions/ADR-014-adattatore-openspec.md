@@ -70,11 +70,11 @@ OpenSpec non si cercano dentro la cartella delle specifiche.
 
 | OpenSpec | Ruolo | Tipo del formato (it / en) | Contenuto da |
 |---|---|---|---|
-| capability (`specs/<capability>/spec.md`) | `gruppo` | capability / capability | i suoi requisiti; `## Purpose` è il testo |
-| `### Requirement: <nome>` | `requisito`, contenuto nella capability | requisito / requirement | testo e scenari |
+| capability (`specs/<capability>/spec.md`) | `group` | capability / capability | i suoi requisiti; `## Purpose` è il testo |
+| `### Requirement: <nome>` | `requirement`, contenuto nella capability | requisito / requirement | testo e scenari |
 | `#### Scenario: <nome>` | nessun elemento: fa parte del testo del requisito | | |
-| change (`changes/<change>/` e `changes/archive/AAAA-MM-GG-<change>/`) | `cambiamento` | change / change | `proposal.md` (titolo e testo), avanzamento da `tasks.md` |
-| decisione di `design.md` | `decisione`, contenuta nella change | decisione di design / design decision | sezione `## Decisions` |
+| change (`changes/<change>/` e `changes/archive/AAAA-MM-GG-<change>/`) | `change` | change / change | `proposal.md` (titolo e testo), avanzamento da `tasks.md` |
+| decisione di `design.md` | `decision`, contenuta nella change | decisione di design / design decision | sezione `## Decisions` |
 
 - Gli scenari non sono nodi: in una capability media sarebbero più dei requisiti e renderebbero il grafo illeggibile.
 - Una change senza `proposal.md` è comunque un elemento, senza titolo né testo. Una capability che esiste solo nelle
@@ -137,9 +137,9 @@ il file di layout solo perché una change è stata archiviata (Requisito 22.5).
 
 ### D5. Relazioni dalle delta
 
-Ogni requisito di un file delta di una change in corso crea una relazione di ruolo `modifica` (ADR-012 D2) dalla change al requisito, con il
-nome dell'operazione: `aggiunge` (`ADDED`), `modifica` (`MODIFIED`), `rimuove` (`REMOVED`), `rinomina` (`RENAMED`,
-verso il nome nuovo); in inglese `adds`, `modifies`, `removes`, `renames`.
+Ogni requisito di un file delta di una change in corso crea una relazione di ruolo `modifies` (ADR-012 D2) dalla change al requisito, con il
+tipo dell'operazione: `adds` (`ADDED`), `modifies` (`MODIFIED`), `removes` (`REMOVED`), `renames` (`RENAMED`,
+verso il nome nuovo), che si mostra come Aggiunge, Modifica, Rimuove, Rinomina in italiano e Adds, Modifies, Removes, Renames in inglese.
 - Un requisito `MODIFIED` è un solo nodo, quello della specifica corrente; il pannello di dettaglio mostra il testo
   proposto accanto a quello corrente.
 - Un requisito `ADDED` da una change in corso, che non è ancora nella specifica corrente, è un nodo della sua

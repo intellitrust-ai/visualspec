@@ -379,10 +379,10 @@ Regole:
   requisiti di una capability e le decisioni di design di un cambiamento.
 
 Come gli elementi, le relazioni hanno un **ruolo**, da un insieme chiuso: i tipi noti di format.md (sezione 6.3),
-`citazione`, e **modifica**, il legame tra un cambiamento e un elemento che cambia; i tipi non noti hanno il ruolo
-`correlato`. Il colore del collegamento dipende dal ruolo, l'etichetta dal tipo. In OpenSpec ogni requisito di un
-documento delta produce una relazione di ruolo modifica dal cambiamento al requisito, con il tipo dell'operazione:
-`aggiunge`, `modifica`, `rimuove`, `rinomina` (Requisito 22.2); una delta che riguarda un requisito inesistente è un
+`citation` e `modifies`, il legame tra un cambiamento e un elemento che cambia; i tipi non noti hanno il ruolo
+`related`. Il colore del collegamento dipende dal ruolo, l'etichetta dal tipo. In OpenSpec ogni requisito di un
+documento delta produce una relazione di ruolo `modifies` dal cambiamento al requisito, con il tipo dell'operazione:
+`adds`, `modifies`, `removes`, `renames` (Requisito 22.2); una delta che riguarda un requisito inesistente è un
 riferimento non risolto. Le delta di un cambiamento archiviato sono già applicate alle specifiche e non danno
 relazioni (ADR-014 D4).
 
@@ -476,11 +476,11 @@ di `Req-N`, e il collegamento indica il numero dei discendenti. Un contenimento 
 il suo contenitore hanno entrambi un nodo nella vista: la gerarchia dei requisiti, un ADR con le sue decisioni, una
 capability con i suoi requisiti, un cambiamento con le sue decisioni di design.
 Ogni collegamento ha una **chiave** stabile `origine>tipo>destinazione`, formata con gli identificatori dei due nodi
-e usata dal layout. Nella chiave il tipo è scritto senza spazi: per i tipi noti è il nome italiano normalizzato
-(`correlato`, `presuppone`, `soddisfa`, `realizza`, `deriva-da`, `raffina`, `sostituisce`, `sostituito-da`), qualunque
+e usata dal layout. Nella chiave il tipo è scritto senza spazi: per i tipi noti è il loro identificatore inglese
+(`related`, `depends-on`, `satisfies`, `implements`, `derives-from`, `refines`, `supersedes`, `superseded-by`), qualunque
 sinonimo sia stato usato; per gli altri è il nome dell'attributo in minuscolo, con gli spazi sostituiti da `-`; le
-citazioni sono `citazione` e i contenimenti `contenimento`. Un attributo che si chiama proprio `Citazione` o
-`Contenimento` prende il tipo `attributo-citazione` o `attributo-contenimento`: resta una relazione tipizzata con
+citazioni sono `citation` e i contenimenti `containment`. Un attributo che si chiama proprio `Citation` o
+`Containment` prende il tipo `attribute-citation` o `attribute-containment`: resta una relazione tipizzata con
 l'etichetta scritta, distinta dalle citazioni e dai contenimenti.
 
 Tra due nodi, un collegamento tipizzato nasconde il collegamento di citazione, in qualunque direzione
