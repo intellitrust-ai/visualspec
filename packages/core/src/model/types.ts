@@ -197,6 +197,20 @@ export const RELATION_ROLES: readonly RelationRole[] = [
   'modifies',
 ];
 
+/**
+ * I tipi di relazione che hanno un significato per l'applicazione: i ruoli, le citazioni, i contenimenti e le operazioni
+ * delle delta di OpenSpec (ADR-014 D5). Il nome di un attributo che il formato non riconosce non deve produrne uno,
+ * altrimenti la sua relazione si confonderebbe con quelle di quel tipo (nel filtro, nelle chiavi del layout).
+ */
+export const RESERVED_RELATION_TYPES: ReadonlySet<string> = new Set([
+  ...RELATION_ROLES,
+  'citation',
+  'containment',
+  'adds',
+  'removes',
+  'renames',
+]);
+
 /** Il punto di un documento da cui nasce una relazione (model.md, sezione 4). */
 export interface RelationSource {
   path: string;

@@ -38,6 +38,12 @@ describe('tipi di relazione (format.md, sezione 6.3)', () => {
     ['Priorità', 'priorita', 'Priorità', 'related'],
     ['Citation', 'attribute-citation', 'Citation', 'related'],
     ['containment', 'attribute-containment', 'containment', 'related'],
+    // Un nome scritto con il trattino non è il tipo noto, e non deve diventarlo.
+    ['Superseded-by', 'attribute-superseded-by', 'Superseded-by', 'related'],
+    ['Depends-on', 'attribute-depends-on', 'Depends-on', 'related'],
+    // Né le operazioni delle delta di OpenSpec (ADR-014 D5).
+    ['Adds', 'attribute-adds', 'Adds', 'related'],
+    ['Modifies', 'attribute-modifies', 'Modifies', 'related'],
   ])('%s → %s', (name, type, label, role) => {
     expect(relationType(name)).toEqual({ type, label, role });
   });

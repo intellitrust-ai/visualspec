@@ -11,7 +11,9 @@ import {
 } from '../../src';
 import { openspec } from '../../src/formats/openspec';
 import { normalizeName } from '../../src/formats/openspec/ids';
+import { DELTA_RELATIONS } from '../../src/formats/openspec/link';
 import { FORMAT_TYPES } from '../../src/formats/openspec/read';
+import { RESERVED_RELATION_TYPES } from '../../src/model/types';
 import { projectFiles } from '../helpers';
 
 // L'adattatore OpenSpec (ADR-014; PLAN-2, tappa 3) sul progetto di esempio in `formats/openspec/`: le specifiche
@@ -25,6 +27,11 @@ const el = (id: string) => project.elements.get(id)!;
 const USER_AUTH = 'openspec/specs/auth/user-auth/spec.md';
 
 describe('il formato OpenSpec', () => {
+  it('i tipi delle delta sono riservati: un attributo di un altro formato non li produce (ADR-014 D5)', () => {
+    for (const r of Object.values(DELTA_RELATIONS))
+      expect(RESERVED_RELATION_TYPES.has(r.type)).toBe(true);
+  });
+
   it('rivendica spec, proposte, design, compiti e delta; il resto è markdown', () => {
     const kinds = Object.fromEntries(project.content.files.map((f) => [f.path, f.kind]));
     expect(kinds).toMatchObject({
