@@ -453,7 +453,8 @@ export class App {
     if (!p) return;
     const next: Place = { ...p };
     delete next.edit;
-    this.nav.replace(next);
+    // Al blocco appena modificato, non a un punto di lettura che la voce ricordasse.
+    this.nav.replace(next, null);
   }
 
   /** Il percorso proposto per un diagramma nuovo, relativo alla cartella delle specifiche; `null` senza il modulo. */

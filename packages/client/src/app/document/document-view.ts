@@ -110,6 +110,10 @@ export class DocumentView {
    * di ciò che li precede, perciò ogni disegno lo rimette al suo posto, finché l'utente non scorre il documento.
    */
   private anchor: { target: HTMLElement; at: number } | undefined;
+  /** Dove l'ha portato l'ultima volta `keep`: uno scorrimento verso altro non è nostro, ma dell'utente. */
+  private kept: number | undefined;
+  /** I diagrammi che si stanno disegnando: intanto il browser può scorrere da sé per compensare. */
+  private drawing = 0;
 
   constructor() {
     // Un gesto dell'utente: il documento è suo, non lo si riporta più al blocco raggiunto.
@@ -117,6 +121,18 @@ export class DocumentView {
     for (const type of ['wheel', 'pointerdown', 'keydown', 'touchstart']) {
       this.host.addEventListener(type, release, { passive: true });
     }
+    // Anche uno scorrimento senza quei gesti (es. la ricerca del browser) rende il documento all'utente, ma non
+    // mentre si disegnano i diagrammi: allora può essere il browser che compensa da sé il contenuto cresciuto sopra
+    // (scroll anchoring), e il blocco va ancora rimesso al suo posto.
+    this.host.addEventListener(
+      'scroll',
+      () => {
+        if (this.anchor && !this.drawing && Math.abs(this.host.scrollTop - (this.kept ?? 0)) > 1) {
+          release();
+        }
+      },
+      { passive: true },
+    );
     // I documenti sono cambiati sul disco: si rilegge questo, che può citare gli altri (ADR-008 D4).
     onNotice(inject(Live).documents, () => this.resource.reload());
     afterRenderEffect(() => {
@@ -142,6 +158,9 @@ export class DocumentView {
     const top = this.host.getBoundingClientRect().top;
     let block: HTMLElement | undefined;
     for (const el of this.host.querySelectorAll<HTMLElement>('[data-line]')) {
+      // Un blocco nascosto, ad esempio in una sezione a scomparsa chiusa, non è dove si sta leggendo: secondo il
+      // browser non ha posizione, o ne ha una sotto il titolo della sezione.
+      if (!el.getClientRects().length || el.closest('details:not([open])')) continue;
       if (block && el.getBoundingClientRect().top > top) break;
       block = el;
     }
@@ -184,8 +203,10 @@ export class DocumentView {
       const key = `${dark ? 'dark' : 'light'}\n${code}`;
       if (el.dataset['drawn'] === key) continue;
       el.dataset['drawn'] = key;
+      this.drawing++;
       cachedDrawing(code, dark).then(
         (svg) => {
+          this.drawing--;
           if (el.dataset['drawn'] !== key) return;
           let picture = el.querySelector<HTMLElement>(':scope > .vs-diagram-svg');
           if (!picture) {
@@ -198,6 +219,7 @@ export class DocumentView {
           this.keep();
         },
         () => {
+          this.drawing--;
           el.classList.add('vs-diagram-failed');
           this.keep();
         },
@@ -256,15 +278,13 @@ export class DocumentView {
     }
     if (!target && place.line) target = this.block(place.line);
     if (target) {
-      // Un luogo dentro una sezione a scomparsa chiusa (`<details>`, ADR-006 D6) non si vedrebbe: si aprono quelle
-      // che lo contengono prima di misurarne la posizione.
-      for (let d = target.closest('details'); d; d = d.parentElement?.closest('details') ?? null) {
-        d.open = true;
-      }
+      reveal(target);
       target.classList.add('vs-target');
     }
-    // Il luogo resta segnato, ma tornandoci si riprende a leggere dal punto in cui lo si era lasciato.
+    // Il luogo resta segnato, ma tornandoci si riprende a leggere dal punto in cui lo si era lasciato (anche dentro
+    // una sezione a scomparsa, che dopo un ricaricamento è di nuovo chiusa).
     const block = place.reading && this.block(place.reading.line);
+    if (block) reveal(block);
     if (block) this.anchor = { target: block, at: -place.reading!.offset };
     else if (target) this.anchor = { target, at: 12 };
     else {
@@ -294,6 +314,18 @@ export class DocumentView {
     }
     this.host.scrollTop +=
       anchor.target.getBoundingClientRect().top - this.host.getBoundingClientRect().top - anchor.at;
+    // Riletto: il browser lo limita all'altezza del documento.
+    this.kept = this.host.scrollTop;
+  }
+}
+
+/**
+ * Un blocco dentro una sezione a scomparsa chiusa (`<details>`, ADR-006 D6) non si vedrebbe: si aprono quelle che lo
+ * contengono prima di misurarne la posizione.
+ */
+function reveal(el: HTMLElement): void {
+  for (let d = el.closest('details'); d; d = d.parentElement?.closest('details') ?? null) {
+    d.open = true;
   }
 }
 

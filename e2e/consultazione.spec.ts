@@ -78,11 +78,28 @@ test.describe('su spec/', () => {
     // Ricaricando la pagina i diagrammi si disegnano di nuovo, dopo il testo, e cambiano l'altezza di ciò che precede
     // il punto: si resta comunque lì.
     const diagrams = await page.locator('.vs-diagram').count();
+    // Senza la compensazione del browser (scroll anchoring), che non tutti i browser hanno: lo stile c'è prima che
+    // la pagina si disegni.
+    await page.addInitScript(() =>
+      document.addEventListener('DOMContentLoaded', () => {
+        const style = document.createElement('style');
+        style.textContent = 'app-document-view { overflow-anchor: none; }';
+        document.head.append(style);
+      }),
+    );
     await page.reload();
-    // Senza la compensazione del browser (scroll anchoring), che non tutti i browser hanno.
-    await page.addStyleTag({ content: 'app-document-view { overflow-anchor: none; }' });
     await expect(page.locator('.vs-diagram-svg svg')).toHaveCount(diagrams, { timeout: 15000 });
     await expect.poll(async () => Math.abs((await top()) - before)).toBeLessThan(2);
+
+    // Uno scorrimento senza rotella, clic o tasti (es. la ricerca del browser) è dell'utente: ridisegnando i
+    // diagrammi in un altro tema, il documento non torna al punto di prima.
+    const host = page.locator('app-document-view');
+    await host.evaluate((h) => (h.scrollTop = 0));
+    await page.getByTitle('Tema scuro', { exact: true }).click();
+    await expect(page.locator('.vs-diagram[data-drawn^="dark"].vs-drawn')).toHaveCount(diagrams);
+    await expect(page.locator('.vs-diagram-svg svg')).toHaveCount(diagrams, { timeout: 15000 });
+    await page.waitForTimeout(300);
+    expect(await host.evaluate((h) => h.scrollTop)).toBe(0);
   });
 
   test("dal documento al grafo si arriva sull'elemento che si sta leggendo", async ({ page }) => {
@@ -346,6 +363,54 @@ test.describe('su un progetto con avvisi', () => {
     await list.getByRole('button', { name: /"Note libere" non è il titolo/ }).click();
     await expect(page).toHaveURL(/mode=document.*line=9/);
     await expect(documentView(page).locator('[data-line="9"]')).toHaveClass(/vs-target/);
+  });
+
+  test('tornando a un documento si ritrova il punto anche vicino o dentro una sezione a scomparsa', async ({
+    page,
+  }) => {
+    await page.goto(`${WARNINGS}/?doc=spec%2Flettura.md`);
+    const host = page.locator('app-document-view');
+    const details = documentView(page).locator('details');
+    const away = async () => {
+      await page
+        .getByRole('treeitem', { name: /Requisiti/ })
+        .locator('.entry')
+        .first()
+        .click();
+      await ready(page, 'requirements');
+      await page.goBack();
+      await expect(documentView(page)).toBeVisible();
+    };
+    /** Porta un blocco a `at` pixel dal bordo alto della vista. */
+    const scrollTo = (selector: string, at: number) =>
+      host.evaluate(
+        (h, { selector, at }) => {
+          const el = h.querySelector(selector)!;
+          h.scrollTop += el.getBoundingClientRect().top - h.getBoundingClientRect().top - at;
+        },
+        { selector, at },
+      );
+    const y = async (text: string) => (await documentView(page).getByText(text).boundingBox())!.y;
+
+    // La sezione chiusa appena sotto il bordo alto: il punto non è un paragrafo nascosto nella sezione.
+    await expect(details).toBeVisible();
+    await scrollTo('details', -5);
+    const summary = details.locator('summary');
+    const before = (await summary.boundingBox())!.y;
+    await away();
+    await expect(details).not.toHaveAttribute('open');
+    await expect
+      .poll(async () => Math.abs((await summary.boundingBox())!.y - before))
+      .toBeLessThan(2);
+
+    // Dentro la sezione aperta: tornandoci, la sezione (chiusa nel documento disegnato di nuovo) si riapre.
+    await summary.click();
+    await expect(details).toHaveAttribute('open');
+    await scrollTo('details p:nth-of-type(5)', 30);
+    const inside = await y('Dentro 5:');
+    await away();
+    await expect(details).toHaveAttribute('open');
+    await expect.poll(async () => Math.abs((await y('Dentro 5:')) - inside)).toBeLessThan(2);
   });
 
   test("gli avvisi sono nella lingua dell'interfaccia", async ({ page }) => {

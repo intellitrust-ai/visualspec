@@ -155,7 +155,7 @@ export class Navigation {
 
   constructor() {
     const apply = (leaving: Kept) => {
-      if (leaving.viewport || leaving.reading) this.left.set(this.shownDepth, leaving);
+      if (!empty(leaving)) this.left.set(this.shownDepth, leaving);
       const state = this.state();
       const kept = this.arriving ?? this.left.get(state.depth);
       this.arriving = undefined;
@@ -189,14 +189,16 @@ export class Navigation {
   }
 
   /**
-   * Va in un altro luogo, ricordando come si guardava quello che si lascia (`snapshot`). Con `arriving` il luogo
-   * nuovo parte da lì (es. selezionando un nodo della stessa vista, che non deve muoversi).
+   * Va in un altro luogo, ricordando come si guardava quello che si lascia (`snapshot`; se non lo sa, ad esempio
+   * mentre il luogo carica, resta quanto la voce ricordava già). Con `arriving` il luogo nuovo parte da lì (es.
+   * selezionando un nodo della stessa vista, che non deve muoversi).
    */
   go(place: Place, arriving: Kept = {}): void {
     const current = this.place();
     if (current && encodePlace(current) === encodePlace(place)) return;
     const state = this.state();
-    if (current) this.history.replaceState(withKept(state, this.snapshot?.() ?? {}), '');
+    const leaving = this.snapshot?.() ?? {};
+    if (current && !empty(leaving)) this.history.replaceState(withKept(state, leaving), '');
     const depth = current ? state.depth + 1 : state.depth;
     for (const d of this.left.keys()) if (d >= depth) this.left.delete(d);
     const next: HistoryState = {
@@ -213,12 +215,15 @@ export class Navigation {
 
   /**
    * Cambia il luogo attuale senza una nuova voce nella cronologia (es. le opzioni della vista d'insieme). Con `kept`
-   * cambia anche come lo si guarda, così il luogo cambiato non riporta la vista a com'era prima.
+   * cambia anche come lo si guarda, così il luogo cambiato non riporta la vista a com'era prima; un `kept` vuoto non
+   * cambia niente. Con `null` lo si dimentica: il luogo nuovo si raggiunge come se ci si arrivasse (es. chiudendo
+   * l'editor dei diagrammi si va al blocco appena modificato).
    */
-  replace(place: Place, kept?: Kept): void {
+  replace(place: Place, kept?: Kept | null): void {
     const state = this.state();
-    this.history.replaceState(kept ? withKept(state, kept) : state, '', this.url(place));
-    if (kept) this.kept.set(kept);
+    const next = kept === null ? {} : kept && !empty(kept) ? kept : undefined;
+    this.history.replaceState(next ? withKept(state, next) : state, '', this.url(place));
+    if (next) this.kept.set(next);
     this.place.set(place);
   }
 
@@ -233,7 +238,7 @@ export class Navigation {
    */
   retreat(kept: Kept): void {
     if (!this.canGoBack()) return;
-    this.arriving = kept;
+    this.arriving = empty(kept) ? undefined : kept;
     this.history.back();
   }
 
@@ -270,6 +275,9 @@ export class Navigation {
     };
   }
 }
+
+/** Nessun modo di guardare il luogo: non cancella quello che una voce ricorda. */
+const empty = (k: Kept) => !k.viewport && !k.reading;
 
 const keptOf = (s: HistoryState): Kept => ({
   ...(s.viewport ? { viewport: s.viewport } : {}),

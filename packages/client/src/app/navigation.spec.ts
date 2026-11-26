@@ -141,6 +141,42 @@ describe('Navigation', () => {
     expect(nav.viewport()).toEqual({ scale: 3, tx: 1, ty: 1 });
   });
 
+  it('un modo di guardare vuoto non cancella quello che la voce ricorda', async () => {
+    const nav = TestBed.inject(Navigation);
+    const pop = () => new Promise((r) => addEventListener('popstate', r, { once: true }));
+    const reading = { line: 40, offset: 12 };
+    // Il documento sta ancora caricando: `snapshot` non sa dove si legge.
+    nav.snapshot = () => ({});
+    nav.replace({ mode: 'document', path: 'spec/a.md' }, { reading });
+    nav.go({ mode: 'document', path: 'spec/b.md' });
+    let popped = pop();
+    nav.back();
+    await popped;
+    expect(nav.reading()).toEqual(reading);
+
+    // `replace` e `retreat` con un modo vuoto lasciano quello ricordato.
+    const viewport = { scale: 1, tx: 2, ty: 3 };
+    const view: Place = { mode: 'graph', view: 'ADR-004' };
+    nav.replace(view, { viewport });
+    nav.replace(view, {});
+    expect(nav.viewport()).toEqual(viewport);
+    nav.go({ ...view, focus: 'ADR-004/D1' });
+    popped = pop();
+    nav.retreat({});
+    await popped;
+    expect(nav.place()).toEqual(view);
+    expect(nav.viewport()).toEqual(viewport);
+  });
+
+  it('`replace` con `null` dimentica come si guardava il luogo', () => {
+    const nav = TestBed.inject(Navigation);
+    const place: Place = { mode: 'document', path: 'spec/a.md', diagram: 2 };
+    nav.replace({ ...place, edit: true }, { reading: { line: 4, offset: 0 } });
+    nav.replace(place, null);
+    expect(nav.reading()).toBeUndefined();
+    expect(history.state).toEqual({ depth: 0 });
+  });
+
   it('non aggiunge una voce se il luogo non cambia', () => {
     const nav = TestBed.inject(Navigation);
     nav.go({ mode: 'graph', view: 'requirements' });
