@@ -1,7 +1,7 @@
 import type { MarkdownIt, StateCore, Token } from 'markdown-it';
 
 /**
- * L'HTML ammesso nei documenti (ADR-006 D6; format.md, sezione 2.1): pochi tag tra quelli che ammette GitHub, con
+ * L'HTML ammesso nei documenti (ADR-006 D6; format-archcentric.md, sezione 2.1): pochi tag tra quelli che ammette GitHub, con
  * pochi attributi dai valori controllati. Gli altri tag restano testo. Il riconoscimento usa la grammatica dei tag di
  * CommonMark, la stessa di markdown-it.
  */

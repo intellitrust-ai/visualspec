@@ -27,7 +27,7 @@ export function resolveProject(content: ProjectContent): ResolvedProject {
   const warnings: Warning[] = [];
 
   const add = (from: Element, to: string, kind: RelationKind, source: RelationSource) => {
-    if (to === from.id) return; // un elemento che cita se stesso non crea un riferimento (format.md, sezione 6.2)
+    if (to === from.id) return; // un elemento che cita se stesso non crea un riferimento (format-archcentric.md, sezione 6.2)
     const key = `${from.id}>${kind.type}>${to}`;
     let r = relations.get(key);
     if (!r) relations.set(key, (r = { from: from.id, to, ...kind, sources: [] }));

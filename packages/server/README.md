@@ -72,7 +72,7 @@ A plan says what it implements in its header:
 ```
 
 The full format is described in
-[`spec/format.md`](https://github.com/intellitrust-ai/visualspec/blob/main/spec/format.md) (in Italian). VisualSpec's
+[`spec/format-archcentric.md`](https://github.com/intellitrust-ai/visualspec/blob/main/spec/format-archcentric.md) (in Italian). VisualSpec's
 own specification, in the same repository, is written in that format.
 
 ### OpenSpec

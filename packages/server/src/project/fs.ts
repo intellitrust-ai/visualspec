@@ -8,9 +8,9 @@ import { listingRoots, type ProjectFile } from '@visualspec/core';
  * dentro il progetto.
  */
 
-/** File che il nucleo riconosce (format.md, sezione 1; ADR-012 D4): solo questi si elencano. */
+/** File che il nucleo riconosce (format-archcentric.md, sezione 1; ADR-012 D4): solo questi si elencano. */
 export const RELEVANT = /\.(md|mermaid)$|^visualspec\.(layout|settings)$/i;
-/** Cartelle saltate: nascoste e dipendenze (format.md, sezione 1). */
+/** Cartelle saltate: nascoste e dipendenze (format-archcentric.md, sezione 1). */
 export const skipDir = (name: string) => name.startsWith('.') || name === 'node_modules';
 
 /** `child` è `root` o sta dentro `root`. */
@@ -46,7 +46,7 @@ export async function projectRoots(folder: string): Promise<{ specRoot: string; 
 /**
  * I file del progetto, in ordine di percorso. Si percorrono solo le cartelle dei formati (`projectRoots`). Un file o
  * una cartella raggiunti tramite un collegamento simbolico hanno il percorso del collegamento, così restano dove
- * l'autore li ha messi (format.md, sezione 1).
+ * l'autore li ha messi (format-archcentric.md, sezione 1).
  */
 export async function listFiles(folder: string): Promise<ListedFile[]> {
   return (await listProject(folder)).files;
@@ -54,7 +54,7 @@ export async function listFiles(folder: string): Promise<ListedFile[]> {
 
 /**
  * I file del progetto (`listFiles`) e la sua cartella delle specifiche: `spec` se la cartella esiste, anche senza
- * documenti (format.md, sezione 1). Il nucleo la riceve così com'è, perché dai soli percorsi non si vede.
+ * documenti (format-archcentric.md, sezione 1). Il nucleo la riceve così com'è, perché dai soli percorsi non si vede.
  */
 export async function listProject(
   folder: string,

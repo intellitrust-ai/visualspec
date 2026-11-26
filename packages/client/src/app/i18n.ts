@@ -107,7 +107,7 @@ export interface Messages {
     outgoing: string;
     incoming: string;
     none: string;
-    /** Una relazione nata da un riferimento `Req-N.*` (format.md, sezione 6.3). */
+    /** Una relazione nata da un riferimento `Req-N.*` (format-archcentric.md, sezione 6.3). */
     subtree(id: string): string;
     unresolved: string;
     /** Il testo che un cambiamento propone per l'elemento (Requisito 22.2), seguito dal cambiamento. */

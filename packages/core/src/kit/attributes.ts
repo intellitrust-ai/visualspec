@@ -1,4 +1,4 @@
-// Il kit di lettura: il blocco di attributi di un elemento e le citazioni nel suo testo (format.md, sezioni 2.2 e
+// Il kit di lettura: il blocco di attributi di un elemento e le citazioni nel suo testo (format-archcentric.md, sezioni 2.2 e
 // 6.2). Quali testi sono riferimenti lo decide il formato, con il suo `LineScanner`.
 
 import { readTag } from '../html';
@@ -15,7 +15,7 @@ export interface AttributeBlock {
 }
 
 /**
- * Il blocco di attributi subito dopo il titolo che apre l'elemento (format.md, sezione 2.2). Ogni attributo è una voce
+ * Il blocco di attributi subito dopo il titolo che apre l'elemento (format-archcentric.md, sezione 2.2). Ogni attributo è una voce
  * `- **Nome:** valore`; le righe rientrate di almeno due spazi lo continuano. Il blocco finisce alla prima riga che non
  * è né un attributo né una continuazione.
  */
@@ -32,7 +32,7 @@ export function attributeBlock(p: Parsed, heading: Heading, scan: LineScanner): 
     const [start, end] = t.map;
     const m = ATTRIBUTE.exec(p.lines[start] ?? '');
     if (!m) break;
-    // Solo `**Nome:** valore` (format.md, sezione 2.2): `**Nome**: testo` è un elenco con etichette, non un attributo.
+    // Solo `**Nome:** valore` (format-archcentric.md, sezione 2.2): `**Nome**: testo` è un elenco con etichette, non un attributo.
     if (!m[1]!.trim().endsWith(':')) break;
     const name = m[1]!.trim().slice(0, -1).trim();
     let value = m[2]!;

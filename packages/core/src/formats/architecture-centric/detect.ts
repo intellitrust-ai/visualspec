@@ -51,7 +51,7 @@ export function detect(input: DetectInput): Partial<Record<FormatCategory, Certa
   };
 }
 
-/** Il blocco di attributi subito dopo il titolo di livello 1 (format.md, sezione 4.2). */
+/** Il blocco di attributi subito dopo il titolo di livello 1 (format-archcentric.md, sezione 4.2). */
 function hasAttributes(p: Parsed): boolean {
   const h1 = p.headings.find((h) => h.level === 1);
   return !!h1 && attributeBlock(p, h1, NO_REFERENCES).attributes.length > 0;

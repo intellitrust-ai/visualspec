@@ -1,4 +1,4 @@
-// Tipi di relazione con significato definito e i loro sinonimi (format.md, sezione 6.3).
+// Tipi di relazione con significato definito e i loro sinonimi (format-archcentric.md, sezione 6.3).
 
 import type { RelationRole } from '@visualspec/protocol';
 import { RESERVED_RELATION_TYPES, type RelationKind } from '../../model/types';
@@ -18,7 +18,7 @@ const KNOWN: [type: RelationRole, label: string, names: string[]][] = [
   ],
 ];
 
-/** I tipi noti, nell'ordine di format.md, sezione 6.3. */
+/** I tipi noti, nell'ordine di format-archcentric.md, sezione 6.3. */
 export const KNOWN_TYPES: readonly string[] = KNOWN.map(([type]) => type);
 
 export const CITATION = 'citation';

@@ -55,11 +55,11 @@ export interface CreateDiagramRequest {
 
 // ---------- Elementi e viste (model.md, sezioni 3 e 5; ADR-006 D2)
 
-/** Stato riconosciuto di un requisito, di un ADR o di un piano (format.md, sezione 2.4). */
+/** Stato riconosciuto di un requisito, di un ADR o di un piano (format-archcentric.md, sezione 2.4). */
 export type Status =
   'proposto' | 'accettato' | 'in corso' | 'implementato' | 'rifiutato' | 'deprecato' | 'superato';
 
-/** Priorità riconosciuta di un requisito (format.md, sezione 3.3). */
+/** Priorità riconosciuta di un requisito (format-archcentric.md, sezione 3.3). */
 export type Priority = 'alta' | 'media' | 'bassa';
 
 /** Le lingue dell'interfaccia (Requisito 18). */
@@ -81,7 +81,7 @@ export interface FormatType {
 }
 
 /**
- * Ruolo di una relazione, da un insieme chiuso (ADR-012 D2): i tipi noti di format.md, sezione 6.3, più il
+ * Ruolo di una relazione, da un insieme chiuso (ADR-012 D2): i tipi noti di format-archcentric.md, sezione 6.3, più il
  * contenimento, le citazioni e `modifies` (un cambiamento che modifica un elemento). Il colore dipende dal ruolo,
  * l'etichetta dal nome; una relazione con un nome non riconosciuto ha il ruolo `related` (ADR-013 D2).
  */
@@ -372,7 +372,7 @@ export interface FormatChoiceRequest {
   formats: FormatChoice;
 }
 
-/** Come un file è stato riconosciuto (format.md, sezione 1). */
+/** Come un file è stato riconosciuto (format-archcentric.md, sezione 1). */
 export type FileKind =
   | 'requirements' // requirements.md
   | 'requirement-file' // requirements/REQ-N-*.md
@@ -537,7 +537,7 @@ export interface FilesResponse {
   warnings: Warning[];
   /**
    * I tipi di relazione presenti nel progetto, citazioni escluse, per il filtro per tipo di relazione (Requisito 11):
-   * prima i tipi noti nell'ordine di format.md, sezione 6.3, poi gli altri. `type` e `label` come in `ViewLink`.
+   * prima i tipi noti nell'ordine di format-archcentric.md, sezione 6.3, poi gli altri. `type` e `label` come in `ViewLink`.
    */
   relationTypes: { type: string; label: string; names?: LocalizedText; role: RelationRole }[];
   /** Numero delle voci orfane di `visualspec.layout`, che il comando dedicato elimina (ADR-001 D4). */
@@ -554,7 +554,7 @@ export interface ProjectInfo {
   name?: string;
   /** `folder` relativa al repository (es. `spec`), con `/`; assente se coincidono o se non c'è un repository. */
   subfolder?: string;
-  /** Cartella delle specifiche, relativa al progetto: `spec` oppure `''` (format.md, sezione 1). */
+  /** Cartella delle specifiche, relativa al progetto: `spec` oppure `''` (format-archcentric.md, sezione 1). */
   specRoot?: string;
   /** I formati del progetto (Requisito 20.3). */
   formats?: ProjectFormats;
@@ -624,7 +624,7 @@ export interface DetailRelation {
   };
   /** I punti dei documenti in cui la relazione è scritta. */
   sources: { path: string; line: number; attribute?: string }[];
-  /** La relazione nasce da `Req-N.*`: l'identificatore di `Req-N` (format.md, sezione 6.3). */
+  /** La relazione nasce da `Req-N.*`: l'identificatore di `Req-N` (format-archcentric.md, sezione 6.3). */
   subtree?: string;
 }
 

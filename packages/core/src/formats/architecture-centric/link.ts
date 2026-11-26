@@ -7,7 +7,7 @@ import { ac, type RequirementElement } from './types';
 
 /**
  * I legami tra i documenti del formato: toglie i duplicati (vale il primo nell'ordine dei Requisiti 21.3, 21.4 e
- * 21.7), ricava la gerarchia dei requisiti (format.md, sezione 3.4) e segnala l'assenza di requisiti o di ADR, per le
+ * 21.7), ricava la gerarchia dei requisiti (format-archcentric.md, sezione 3.4) e segnala l'assenza di requisiti o di ADR, per le
  * categorie in cui il formato è attivo.
  */
 export function link(

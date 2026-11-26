@@ -10,7 +10,7 @@ export const requirementTitle = (t: string) => numberedTitle(REQ_TITLE, t);
 export const adrTitle = (t: string) => numberedTitle(ADR_TITLE, t);
 export const planTitle = (t: string) => numberedTitle(PLAN_TITLE, t);
 
-/** Tipo di una sezione di ADR dal suo titolo (format.md, sezione 4.3). */
+/** Tipo di una sezione di ADR dal suo titolo (format-archcentric.md, sezione 4.3). */
 export function sectionType(title: string): SectionType {
   const t = title.replace(/^\s*\d+[.)]?\s+/, '').trim();
   if (/^(contesto|context)(?![\p{L}])/iu.test(t)) return 'contesto';
@@ -36,7 +36,7 @@ const STATUS_WORDS: [RegExp, Status][] = [
   [/\b(?:superato|superata|superseded)\b/iu, 'superato'],
 ];
 
-/** Lo stato è la prima parola riconosciuta nel valore (format.md, sezione 2.4). */
+/** Lo stato è la prima parola riconosciuta nel valore (format-archcentric.md, sezione 2.4). */
 export function recognizeStatus(value: string): Status | undefined {
   let best: { at: number; status: Status } | undefined;
   for (const [re, status] of STATUS_WORDS) {

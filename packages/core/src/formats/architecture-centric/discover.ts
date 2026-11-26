@@ -3,7 +3,7 @@ import { parseNumber } from './ids';
 import type { AcClaim } from './types';
 
 /**
- * Nomi delle cartelle dei requisiti, degli ADR e dei piani, in minuscolo (format.md, sezione 1). Il primo è il nome
+ * Nomi delle cartelle dei requisiti, degli ADR e dei piani, in minuscolo (format-archcentric.md, sezione 1). Il primo è il nome
  * principale; l'ordine è anche quello in cui si cercano gli elementi tra due duplicati.
  */
 export const REQUIREMENT_FOLDERS = ['requirements', 'analysis', 'intents'] as const;
@@ -15,7 +15,7 @@ const ADR_FILE = /^(?:adr-)?(\d+)(?=-|$)/i;
 const PLAN_FILE = /^plan-(\d+)(?=-|$)/i;
 
 /**
- * I file del formato (format.md, sezione 1; Requisito 8.1), dal percorso relativo alla cartella delle specifiche:
+ * I file del formato (format-archcentric.md, sezione 1; Requisito 8.1), dal percorso relativo alla cartella delle specifiche:
  * `requirements.md` e `decisions.md` in cima, i file di requisito, di ADR e di piano nelle loro cartelle. Gli altri
  * documenti markdown non sono suoi, e nemmeno quelli di una categoria in cui il formato non è attivo (ADR-013 D3).
  */

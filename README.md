@@ -99,7 +99,7 @@ A plan says what it implements right in its header:
 - **Implements:** Req-11.*, [ADR-6 D2](../adr/ADR-006-reading.md#d2)
 ```
 
-The full format is defined in [`spec/format.md`](spec/format.md) (in Italian). This repository's own `spec/` folder
+The full format is defined in [`spec/format-archcentric.md`](spec/format-archcentric.md) (in Italian). This repository's own `spec/` folder
 is VisualSpec's specification, written in that format: in a clone, `npx visualspec spec` shows it.
 
 ### Other formats: OpenSpec

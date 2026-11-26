@@ -16,7 +16,7 @@ import type { AcSection, AdrElement, DecisionElement } from './types';
 
 type Read = { elements: (AdrElement | DecisionElement)[] };
 
-/** Un file di ADR (format.md, sezioni 4.1-4.4): il numero viene dal nome del file. */
+/** Un file di ADR (format-archcentric.md, sezioni 4.1-4.4): il numero viene dal nome del file. */
 export function readAdrFile(p: Parsed, path: string, number: number, warnings: Warning[]): Read {
   const id = adrId(number);
   const headings = levelOneExtrasAsTwo(p, path, warnings, id);
@@ -53,7 +53,7 @@ export function readAdrFile(p: Parsed, path: string, number: number, warnings: W
 }
 
 /**
- * `decisions.md` (format.md, sezione 4.5): un ADR per titolo di livello 2, che contiene il numero; dentro l'ADR tutti
+ * `decisions.md` (format-archcentric.md, sezione 4.5): un ADR per titolo di livello 2, che contiene il numero; dentro l'ADR tutti
  * i titoli sono abbassati di un livello.
  */
 export function readDecisionsFile(p: Parsed, path: string, warnings: Warning[]) {
@@ -132,7 +132,7 @@ function readAdr(
 
   // Se ci sono decisioni scritte come titoli fuori dagli addendum, le decisioni sono solo i titoli; altrimenti
   // valgono l'elenco numerato o il testo libero della sezione delle decisioni, più i titoli degli addendum
-  // (format.md, sezioni 4.3 e 4.4).
+  // (format-archcentric.md, sezioni 4.3 e 4.4).
   let parts: DecisionPart[];
   if (headingDecisions.some((d) => !d.inAddendum)) {
     parts = headingDecisions;

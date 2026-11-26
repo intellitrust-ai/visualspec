@@ -18,7 +18,7 @@ function refs(text: string, ctx: RefContext = inAdr) {
   );
 }
 
-describe('identificatori nel testo (format.md, sezione 6.2)', () => {
+describe('identificatori nel testo (format-archcentric.md, sezione 6.2)', () => {
   it('riconosce tutte le forme, senza distinguere maiuscole e minuscole', () => {
     expect(refs('Req-1.2, requisito 3, Requirement 4 e REQ-001.02')).toEqual([
       'Req-1.2',
@@ -74,7 +74,7 @@ describe('identificatori nel testo (format.md, sezione 6.2)', () => {
   });
 });
 
-describe('link (format.md, sezione 6.1)', () => {
+describe('link (format-archcentric.md, sezione 6.1)', () => {
   const ctx: RefContext = { fileKind: 'markdown' };
   it.each([
     ['../requirements.md#req-5', 'Req-5'],
@@ -92,7 +92,7 @@ describe('link (format.md, sezione 6.1)', () => {
     ['../decisions.md#adr-1', 'ADR-001'],
     ['../decisions.md#adr-1-d2', 'ADR-001/D2'],
     ['./PLAN-1-prima-versione.md', 'PLAN-1'],
-    ['./format.md#5-riepilogo', undefined],
+    ['./format-archcentric.md#5-riepilogo', undefined],
     ['mailto:a@b.it', undefined],
   ])('%s → %s', (href, target) => {
     expect(linkTarget(href, ctx)).toBe(target);

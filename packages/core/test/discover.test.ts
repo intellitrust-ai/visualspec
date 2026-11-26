@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { discoverFiles } from '../src';
 import type { AcClaim } from '../src/formats/architecture-centric/types';
 
-describe('discoverFiles (format.md, sezione 1)', () => {
+describe('discoverFiles (format-archcentric.md, sezione 1)', () => {
   it('usa spec/ come cartella delle specifiche e riconosce tutte le forme', () => {
     const { specRoot, files } = discoverFiles([
       'README.md',

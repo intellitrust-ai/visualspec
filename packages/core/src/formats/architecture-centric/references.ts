@@ -5,7 +5,7 @@ import { ac, type AcDocument } from './types';
 import { ADR_FOLDERS, isIn } from './discover';
 import { adrId, decisionId, parseNumber, planId, reqId } from './ids';
 
-/** Dove si trova il testo: serve a risolvere `Dn` e i link con la sola ancora (format.md, sezioni 6.1 e 6.2). */
+/** Dove si trova il testo: serve a risolvere `Dn` e i link con la sola ancora (format-archcentric.md, sezioni 6.1 e 6.2). */
 export interface RefContext {
   /** Tipo del file in cui è scritto il riferimento. */
   fileKind:
@@ -16,7 +16,7 @@ export interface RefContext {
   path?: string;
 }
 
-// Forme degli identificatori nel testo (format.md, sezione 6.2), in un'unica espressione che si legge da sinistra.
+// Forme degli identificatori nel testo (format-archcentric.md, sezione 6.2), in un'unica espressione che si legge da sinistra.
 const ID_RE =
   /\b(?:ADR[-\s](\d+)(?:\s*\/\s*|\s+)D(\d+)(?!\d)|ADR[-\s](\d+)(?!\d)|(?:Req-|Requisito\s+|Requirement\s+)(\d+(?:\.\d+)*)(\.\*)?|(?:PLAN-|Piano\s+|Plan\s+)(\d+)(?!\d)|D(\d+)(?!\d))/giu;
 
@@ -33,7 +33,7 @@ function scanText(text: string, lineOf: (i: number) => number, ctx: RefContext):
   }));
 }
 
-/** Gli identificatori di un testo semplice (format.md, sezione 6.2), con posizione e lunghezza. */
+/** Gli identificatori di un testo semplice (format-archcentric.md, sezione 6.2), con posizione e lunghezza. */
 export function identifierMatches(text: string, ctx: RefContext): IdentifierMatch[] {
   const out: IdentifierMatch[] = [];
   // Gli indirizzi diventano spazi della stessa lunghezza, così le posizioni (e le righe) restano quelle del testo.
@@ -54,7 +54,7 @@ const REQ_ANCHOR = /^req-(\d+(?:\.\d+)*)$/;
 const ADR_ANCHOR = /^adr-(\d+)(?:-d(\d+))?$/;
 const D_ANCHOR = /^d(\d+)$/;
 
-/** Destinazione di un link (format.md, sezione 6.1); `undefined` se non indica un elemento. */
+/** Destinazione di un link (format-archcentric.md, sezione 6.1); `undefined` se non indica un elemento. */
 export function linkTarget(href: string, ctx: RefContext): string | undefined {
   if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//')) return undefined; // http:, mailto:, ...
   const hash = href.indexOf('#');
@@ -124,12 +124,12 @@ function anchorInSameFile(anchor: string, ctx: RefContext): string | undefined {
   return undefined;
 }
 
-/** Identificatori scritti in un testo semplice, normalizzati (format.md, sezione 6.2); `Dn` da solo è escluso. */
+/** Identificatori scritti in un testo semplice, normalizzati (format-archcentric.md, sezione 6.2); `Dn` da solo è escluso. */
 export function identifiersIn(text: string): string[] {
   return scanText(text, () => 0, { fileKind: 'markdown' }).map((r) => r.target);
 }
 
-/** Il riconoscimento dei riferimenti del formato in un punto di un documento (format.md, sezioni 6.1 e 6.2). */
+/** Il riconoscimento dei riferimenti del formato in un punto di un documento (format-archcentric.md, sezioni 6.1 e 6.2). */
 export const scannerOf = (ctx: RefContext): LineScanner => ({
   identifiers: (text) => identifierMatches(text, ctx),
   link: (href) => linkTarget(href, ctx),
@@ -150,7 +150,7 @@ export function locate(path: string, anchor: string, project: ProjectContent): s
 
 /**
  * Il riconoscimento dei riferimenti in un documento letto, riga per riga (da 0): `Dn` indica una decisione dell'ADR
- * che contiene il testo, che in `decisions.md` dipende dalla riga (format.md, sezione 6.2).
+ * che contiene il testo, che in `decisions.md` dipende dalla riga (format-archcentric.md, sezione 6.2).
  */
 export function documentScanner(document: DocumentContent): ReferenceScanner {
   const { path, kind } = document;

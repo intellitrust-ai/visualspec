@@ -41,7 +41,7 @@ describe('readProject', () => {
     ]);
   });
 
-  it('tra le cartelle con altri nomi cerca prima in quella principale (format.md, sezione 1)', () => {
+  it('tra le cartelle con altri nomi cerca prima in quella principale (format-archcentric.md, sezione 1)', () => {
     const p = readProject([
       { path: 'spec/intents/REQ-1-c.md', text: '# Requisito 1 - Da intents/\n' },
       { path: 'spec/analysis/REQ-1-b.md', text: '# Requisito 1 - Da analysis/\n' },
@@ -75,7 +75,7 @@ describe('readProject', () => {
     expect(p.elements.get('ADR-001/D1')!.line).toBe(5);
   });
 
-  it('ricava la gerarchia anche tra file diversi (format.md, sezione 3.4)', () => {
+  it('ricava la gerarchia anche tra file diversi (format-archcentric.md, sezione 3.4)', () => {
     const p = readProject([
       { path: 'spec/requirements.md', text: '## Requisito 1 - A\n\n## Requisito 1.2.3 - B\n' },
       { path: 'spec/requirements/REQ-1.2-c.md', text: '# C\n' },

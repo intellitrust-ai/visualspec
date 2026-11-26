@@ -19,7 +19,7 @@ const LEADING_MARKERS = /^[\s\p{Extended_Pictographic}️‍]+/u;
 const SEPARATOR = /^[^\p{L}\p{N}]*?[-–—.:]/u;
 
 /**
- * Il titolo che segue il numero in un titolo di elemento: toglie emoji e marcatori, il separatore (format.md,
+ * Il titolo che segue il numero in un titolo di elemento: toglie emoji e marcatori, il separatore (format-archcentric.md,
  * sezione 2.3) e un eventuale punto finale.
  */
 export function titleAfterNumber(rest: string): string {

@@ -155,7 +155,7 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
   });
 
   it('risolve le relazioni con il ruolo che dà l’adattatore', () => {
-    // Il link di Biglietto a se stesso non crea una relazione (format.md, sezione 6.2).
+    // Il link di Biglietto a se stesso non crea una relazione (format-archcentric.md, sezione 6.2).
     expect(project.relations.map((r) => `${r.from}>${r.type}>${r.to} ${r.role}`)).toEqual([
       'n:partenza>depends-on>n:biglietto depends-on',
       'n:partenza>citation>n:arrivo citation',

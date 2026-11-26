@@ -2307,7 +2307,7 @@ non ancora inviate.</li>
 codice; <code>pan=drag</code> cambia solo un gesto e senza di esso l'editor funziona allo stesso modo.</p>
 <h3>D3. Il server legge e scrive i diagrammi</h3>
 <p>I diagrammi sono i file <code>*.mermaid</code> della cartella delle specifiche e delle sue sottocartelle, e i blocchi
-<code>\`\`\`mermaid</code> dei documenti markdown delle stesse cartelle (<a href="../format.md" data-path="spec/format.md">format.md</a>, sezioni 1 e 2.1).</p>
+<code>\`\`\`mermaid</code> dei documenti markdown delle stesse cartelle (<a href="../format-archcentric.md" data-path="spec/format-archcentric.md">format-archcentric.md</a>, sezioni 1 e 2.1).</p>
 <ul>
 <li>Il server elenca i file, li legge e li invia al client. Un blocco è identificato dal documento e dal suo numero
 d'ordine nel documento.</li>
@@ -2962,7 +2962,7 @@ sbagliato.</li>
     },
     "header": "D3",
     "html": "<p>I diagrammi sono i file <code>*.mermaid</code> della cartella delle specifiche e delle sue sottocartelle, e i blocchi
-<code>\`\`\`mermaid</code> dei documenti markdown delle stesse cartelle (<a href="../format.md" data-path="spec/format.md">format.md</a>, sezioni 1 e 2.1).</p>
+<code>\`\`\`mermaid</code> dei documenti markdown delle stesse cartelle (<a href="../format-archcentric.md" data-path="spec/format-archcentric.md">format-archcentric.md</a>, sezioni 1 e 2.1).</p>
 <ul>
 <li>Il server elenca i file, li legge e li invia al client. Un blocco è identificato dal documento e dal suo numero
 d'ordine nel documento.</li>
@@ -3327,24 +3327,24 @@ supporto di più formati non fa parte di questo piano.</p>
 ESLint con i confini tra pacchetti, Vitest, Playwright, CI e pubblicazione (<a href="#" class="vs-ref" data-ref="ADR-010">ADR-010</a>).</p>
 <h2>Tappa 1 - Lettura dei documenti (nucleo) · L ✅</h2>
 <p>Fatta: <code>packages/core/src/read/</code>, con i test in <code>packages/core/test/</code>.</p>
-<p>Obiettivo: dal testo dei file al <strong>documento letto</strong>, con avvisi, secondo <a href="./format.md">format.md</a>. Solo <code>core</code>.</p>
+<p>Obiettivo: dal testo dei file al <strong>documento letto</strong>, con avvisi, secondo <a href="./format-archcentric.md">format-archcentric.md</a>. Solo <code>core</code>.</p>
 <ul>
 <li>Scoperta dei file: dato l'elenco dei percorsi, trovare la cartella delle specifiche e riconoscere requisiti
 (<code>requirements.md</code>, <code>requirements/REQ-*.md</code>), ADR (<code>decisions.md</code>, <code>decisions/</code>, <code>adr/</code>), altri markdown e file di
-diagramma (format.md, sezione 1; <a href="#" class="vs-ref" data-ref="Req-8.1">Requisito 8.1</a>). Funzione pura: l'elenco lo fornirà il server.</li>
-<li>Regole comuni: blocchi di attributi con righe di continuazione, separatori, valori di stato (format.md, sezione 2).</li>
+diagramma (format-archcentric.md, sezione 1; <a href="#" class="vs-ref" data-ref="Req-8.1">Requisito 8.1</a>). Funzione pura: l'elenco lo fornirà il server.</li>
+<li>Regole comuni: blocchi di attributi con righe di continuazione, separatori, valori di stato (format-archcentric.md, sezione 2).</li>
 <li>Requisiti, nel file unico e in un file per requisito: titoli, identificatori con i numeri normalizzati, gerarchia
 per prefisso anche tra file diversi, attributi; avvisi per duplicati tra forme e titoli non riconosciuti
-(format.md, sezione 3; Requisiti 1.1, 1.2, 1.3).</li>
+(format-archcentric.md, sezione 3; Requisiti 1.1, 1.2, 1.3).</li>
 <li>ADR, in un file per ADR e in <code>decisions.md</code> con i titoli abbassati di un livello: numero, attributi, sezioni con i
-sinonimi, i quattro formati di decisione, addendum che continuano la numerazione (format.md, sezione 4; Requisiti
+sinonimi, i quattro formati di decisione, addendum che continuano la numerazione (format-archcentric.md, sezione 4; Requisiti
 2.1, 2.2, 2.3).</li>
-<li>Piani della cartella <code>plans/</code>: numero, intestazione con <code>Realizza</code> e gli altri attributi (format.md, sezione 7;
+<li>Piani della cartella <code>plans/</code>: numero, intestazione con <code>Realizza</code> e gli altri attributi (format-archcentric.md, sezione 7;
 <a href="#" class="vs-ref" data-ref="Req-17">Requisito 17</a>).</li>
 <li>Riferimenti tramite link anche verso i file di requisito, verso <code>decisions.md</code> con le sue ancore e verso i piani
-(format.md, sezione 6.1).</li>
+(format-archcentric.md, sezione 6.1).</li>
 <li>Riferimenti grezzi: link (solo la destinazione), identificatori nel testo con le regole su <code>Dn</code>, attributi di
-relazione (format.md, sezione 6), cercati solo nei token di testo e nei link (<a href="#" class="vs-ref" data-ref="ADR-006/D1">ADR-006 D1</a>).</li>
+relazione (format-archcentric.md, sezione 6), cercati solo nei token di testo e nei link (<a href="#" class="vs-ref" data-ref="ADR-006/D1">ADR-006 D1</a>).</li>
 <li>Avvisi con file e riga, lettura che non lancia mai eccezioni (<a href="#" class="vs-ref" data-ref="Req-14">Requisito 14</a>; <a href="#" class="vs-ref" data-ref="ADR-006/D3">ADR-006 D3</a>).</li>
 </ul>
 <p>Verifica:</p>
@@ -3550,7 +3550,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
 <tr>
 <td>Documenti reali che il formato non prevede</td>
 <td>Tappa 1</td>
-<td>Prova con gli ADR di SAFE; le differenze si discutono e finiscono in format.md</td>
+<td>Prova con gli ADR di SAFE; le differenze si discutono e finiscono in format-archcentric.md</td>
 </tr>
 <tr>
 <td>Dipendenze in rapida evoluzione (Angular, Spartan UI, Tailwind, TypeScript 7)</td>
@@ -5621,7 +5621,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
 <ul>
 <li>Una volta scelta la cartella, a sinistra c'è sempre l'elenco dei file del progetto riconosciuti, organizzato per
 cartelle come nel progetto: i documenti riconosciuti dai formati del progetto (<a href="#" class="vs-ref" data-ref="Req-20">Requisito 20</a>; per il formato
-architecture-centric, <a href="../format.md" data-path="spec/format.md">format.md</a>, sezione 1), gli altri documenti markdown e i file di diagramma.</li>
+architecture-centric, <a href="../format-archcentric.md" data-path="spec/format-archcentric.md">format-archcentric.md</a>, sezione 1), gli altri documenti markdown e i file di diagramma.</li>
 <li>In cima all'elenco, separate dai file, ci sono le viste che riuniscono gli elementi di tutti i file: per prima la
 vista d'insieme (<a href="#" class="vs-ref" data-ref="Req-3">Requisito 3</a>), poi quelle dei formati del progetto. Per il formato architecture-centric sono, in
 quest'ordine, la vista dei requisiti (<a href="#" class="vs-ref" data-ref="Req-4.2">Requisito 4.2</a>), la vista delle decisioni (<a href="#" class="vs-ref" data-ref="Req-4.1">Requisito 4.1</a>) e la vista dei piani
@@ -6338,7 +6338,7 @@ disegnano e cambiano l'altezza della pagina.</li>
     "header": "Req-4.3",
     "html": "<p>La vista documento mostra il file markdown reso come testo formattato, nell'ordine del file.</p>
 <ul>
-<li>I diagrammi (<a href="../format.md" data-path="spec/format.md">format.md</a>, sezione 2.1) sono disegnati al loro posto. Ciascuno ha un comando per
+<li>I diagrammi (<a href="../format-archcentric.md" data-path="spec/format-archcentric.md">format-archcentric.md</a>, sezione 2.1) sono disegnati al loro posto. Ciascuno ha un comando per
 modificarlo nell'editor dei diagrammi (<a href="#" class="vs-ref" data-ref="Req-15">Requisito 15</a>).</li>
 <li>I riferimenti riconosciuti (<a href="#" class="vs-ref" data-ref="Req-9.1">Requisito 9.1</a>), sia link sia identificatori nel testo, portano all'elemento citato.</li>
 <li>Nei documenti che contengono elementi, da un elemento della vista documento si passa allo stesso elemento nella
@@ -7026,14 +7026,14 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
     },
     {
       "kind": "markdown",
-      "path": "spec/format-openspec.md",
-      "title": "Il formato OpenSpec in VisualSpec",
+      "path": "spec/format-archcentric.md",
+      "title": "Il formato architecture-centric",
       "warnings": [],
     },
     {
       "kind": "markdown",
-      "path": "spec/format.md",
-      "title": "Formato dei documenti",
+      "path": "spec/format-openspec.md",
+      "title": "Il formato OpenSpec in VisualSpec",
       "warnings": [],
     },
     {
@@ -8074,7 +8074,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "view": "Req-2",
     },
     {
-      "excerpt": "…rogetto: i documenti riconosciuti dai formati del progetto (Requisito 20; per il formato architecture-centric, [format.m…",
+      "excerpt": "…rogetto: i documenti riconosciuti dai formati del progetto (Requisito 20; per il formato architecture-centric, [format-a…",
       "field": "text",
       "header": "Req-4",
       "id": "Req-4",

@@ -46,7 +46,7 @@ export function renderElement(
     start = Math.max(heading.line, ...block.lines) + 1;
   }
   const lines = p.lines.slice(start, e.lineEnd);
-  // Una decisione scritta come voce di un elenco numerato (format.md, sezione 4.4): il suo testo è il contenuto della
+  // Una decisione scritta come voce di un elenco numerato (format-archcentric.md, sezione 4.4): il suo testo è il contenuto della
   // voce, senza il numero, che il titolo dell'elemento già indica.
   if (!heading && e.role === 'decision') unwrapListItem(lines);
   const diagramOffset = p.tokens.filter((t) => isDiagramFence(t) && t.map![0] < start).length;

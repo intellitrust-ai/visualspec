@@ -1,4 +1,4 @@
-// Gli elementi e i file del formato architecture-centric (format.md): il modello generico con i campi propri del
+// Gli elementi e i file del formato architecture-centric (format-archcentric.md): il modello generico con i campi propri del
 // formato, che solo l'adattatore usa (ADR-015 D4).
 
 import type { DocumentContent, Element, FileClaim, Section } from '../../model/types';

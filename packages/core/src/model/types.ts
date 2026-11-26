@@ -42,7 +42,7 @@ export interface RawReference {
   form: 'link' | 'text' | 'structure';
   /** Identificatore della destinazione, come lo dà il formato: `Req-1.2`, `ADR-001`, `ADR-001/D2`, `PLAN-1`. */
   target: string;
-  /** L'elemento e tutti quelli che contiene, a qualunque profondità (`Req-N.*`, format.md, sezione 6.3). */
+  /** L'elemento e tutti quelli che contiene, a qualunque profondità (`Req-N.*`, format-archcentric.md, sezione 6.3). */
   subtree: boolean;
   line: number;
   /**
@@ -75,7 +75,7 @@ export interface Attribute {
 
 export type { Warning, WarningKind } from '@visualspec/protocol';
 
-/** Una sezione con nome di un elemento, come quelle di un ADR (format.md, sezione 4.3). */
+/** Una sezione con nome di un elemento, come quelle di un ADR (format-archcentric.md, sezione 4.3). */
 export interface Section {
   /** Il tipo della sezione nel suo formato (es. `contesto`, `decisioni`). */
   type: string;
@@ -108,7 +108,7 @@ export interface Element {
   /** Testo markdown dell'elemento, senza il titolo (per un ADR comprende le sue decisioni). */
   text: string;
   attributes: Attribute[];
-  /** Riferimenti scritti nel testo dell'elemento: citazioni (format.md, sezione 6.2). */
+  /** Riferimenti scritti nel testo dell'elemento: citazioni (format-archcentric.md, sezione 6.2). */
   references: RawReference[];
   status?: Status;
   priority?: Priority;
@@ -145,7 +145,7 @@ export interface DocumentContent {
 
 /** Il contenuto del progetto: i documenti e i loro elementi, senza duplicati. */
 export interface ProjectContent {
-  /** Cartella delle specifiche, relativa al progetto: `spec` oppure `''` (format.md, sezione 1). */
+  /** Cartella delle specifiche, relativa al progetto: `spec` oppure `''` (format-archcentric.md, sezione 1). */
   specRoot: string;
   /**
    * I formati attivi, con le categorie che servono, nell'ordine delle categorie (ADR-012 D3), e le cartelle dei loro
@@ -184,7 +184,7 @@ export const CONTAINMENT_KIND: RelationKind = {
   role: 'containment',
 };
 
-/** I ruoli delle relazioni tipizzate, nell'ordine in cui si elencano (format.md, sezione 6.3). */
+/** I ruoli delle relazioni tipizzate, nell'ordine in cui si elencano (format-archcentric.md, sezione 6.3). */
 export const RELATION_ROLES: readonly RelationRole[] = [
   'related',
   'depends-on',
@@ -218,7 +218,7 @@ export interface RelationSource {
   form: RawReference['form'];
   /** Nome dell'attributo di relazione, così come è scritto; assente per le citazioni. */
   attribute?: string;
-  /** Per le relazioni nate da `Req-N.*`: l'identificatore di `Req-N` (format.md, sezione 6.3). */
+  /** Per le relazioni nate da `Req-N.*`: l'identificatore di `Req-N` (format-archcentric.md, sezione 6.3). */
   subtree?: string;
 }
 

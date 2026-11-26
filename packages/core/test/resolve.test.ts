@@ -23,7 +23,7 @@ Cita Req-1 due volte: Req-1. Cita anche se stesso: Req-2.
 `,
 };
 
-describe('tipi di relazione (format.md, sezione 6.3)', () => {
+describe('tipi di relazione (format-archcentric.md, sezione 6.3)', () => {
   // Il ruolo è il tipo noto omonimo; un nome non riconosciuto ha il ruolo `related` (ADR-013 D2).
   it.each([
     ['Correlato', 'related', 'Correlato', 'related'],

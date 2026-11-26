@@ -21,7 +21,7 @@ export interface WatchOptions {
 /**
  * Osserva le cartelle dei documenti del progetto con chokidar (ADR-008 D1; ADR-012 D4): se c'è `spec/`, quella e le
  * cartelle dei formati (`openspec/`), anche se compaiono dopo; altrimenti tutta la cartella del progetto. Salta le
- * cartelle nascoste e `node_modules` come la lettura (format.md, sezione 1). Restituisce la funzione che smette di
+ * cartelle nascoste e `node_modules` come la lettura (format-archcentric.md, sezione 1). Restituisce la funzione che smette di
  * osservare.
  */
 export async function watchProject(

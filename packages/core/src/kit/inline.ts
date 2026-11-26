@@ -11,7 +11,7 @@ export interface IdentifierMatch {
   index: number;
   length: number;
   target: string;
-  /** Il riferimento comprende l'elemento e quelli che contiene (`Req-N.*`, format.md, sezione 6.3). */
+  /** Il riferimento comprende l'elemento e quelli che contiene (`Req-N.*`, format-archcentric.md, sezione 6.3). */
   subtree: boolean;
 }
 
@@ -50,7 +50,7 @@ function contribution(c: Token): string | undefined {
   // Un `<br>` separa le parole come un a capo; gli altri tag HTML ammessi sono formattazione (ADR-006 D6).
   if (c.type === 'html_inline') return isLineBreakTag(c.content) ? ' ' : '';
   // In `Req-1.*, Req-2.*` markdown-it legge i due `*` come enfasi: il carattere torna nel testo, così il
-  // sottoalbero si riconosce come è scritto (format.md, sezione 6.3).
+  // sottoalbero si riconosce come è scritto (format-archcentric.md, sezione 6.3).
   if ((c.type === 'em_open' || c.type === 'em_close') && c.markup === '*') return '*';
   if (
     c.type === 'code_inline' ||
@@ -66,7 +66,7 @@ function contribution(c: Token): string | undefined {
 /**
  * I tratti di testo e i link di un token inline. È l'unica lettura del testo inline: la usano sia la lettura dei
  * riferimenti sia il rendering HTML, così il documento mostra come riferimento ciò che la lettura ha registrato
- * (ADR-006 D1). Il testo dei link non è interpretato (format.md, sezione 6.1).
+ * (ADR-006 D1). Il testo dei link non è interpretato (format-archcentric.md, sezione 6.1).
  */
 export function inlineRuns(inline: Token): {
   runs: TextRun[];
@@ -114,7 +114,7 @@ export function inlineRuns(inline: Token): {
 
 /**
  * Riferimenti in un token inline: link (solo la destinazione) e identificatori nei testi. Il codice inline e il testo
- * dei link non sono interpretati (format.md, sezioni 2.1 e 6.1).
+ * dei link non sono interpretati (format-archcentric.md, sezioni 2.1 e 6.1).
  */
 export function inlineReferences(inline: Token, scan: LineScanner): RawReference[] {
   const children = inline.children ?? [];

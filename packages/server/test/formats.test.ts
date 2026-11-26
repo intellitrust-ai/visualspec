@@ -104,7 +104,7 @@ describe('i formati del progetto (ADR-012 D4)', () => {
     expect([p.choosing, ids(p)]).toEqual([false, ['Req-1', 'ADR-001', 'ADR-001/D1']]);
   });
 
-  it('una cartella spec/ senza documenti è la cartella delle specifiche (format.md, sezione 1)', async () => {
+  it('una cartella spec/ senza documenti è la cartella delle specifiche (format-archcentric.md, sezione 1)', async () => {
     const root = tempFolder({ 'spec/helper_spec.rb': '', 'openspec/specs/auth/spec.md': SPEC });
     const p = await Project.open(root);
     expect(p.resolved.content.specRoot).toBe('spec');

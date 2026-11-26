@@ -28,7 +28,7 @@ function render(body: string) {
   };
 }
 
-describe('HTML nei documenti (ADR-006 D6; format.md, sezione 2.1)', () => {
+describe('HTML nei documenti (ADR-006 D6; format-archcentric.md, sezione 2.1)', () => {
   it('i tag ammessi passano, riscritti; gli altri restano testo', () => {
     const { html } = render(
       'Uno<br>due<BR/>tre, H<sub>2</sub>O, <B>forte</B>, <ins>sotto</ins>, <span>no</span>, <kbd>Ctrl</kbd>.',

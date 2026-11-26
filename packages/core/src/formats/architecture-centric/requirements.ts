@@ -7,7 +7,7 @@ import { requirementTitle } from './text';
 import type { Warning } from '../../model/types';
 import type { RequirementElement } from './types';
 
-/** `requirements.md`: un titolo di livello 1, un preambolo e un requisito per titolo di livello 2 (format.md, 3.1). */
+/** `requirements.md`: un titolo di livello 1, un preambolo e un requisito per titolo di livello 2 (format-archcentric.md, 3.1). */
 export function readRequirementsFile(p: Parsed, path: string, warnings: Warning[]) {
   const title = p.headings.find((h) => h.level === 1)?.text;
   const elements: RequirementElement[] = [];
@@ -21,7 +21,7 @@ export function readRequirementsFile(p: Parsed, path: string, warnings: Warning[
 
 /**
  * `requirements/REQ-N-*.md`: il requisito principale con il titolo di livello 1, poi i suoi figli con i titoli di
- * livello 2 (format.md, sezione 3.6).
+ * livello 2 (format-archcentric.md, sezione 3.6).
  */
 export function readRequirementFile(
   p: Parsed,

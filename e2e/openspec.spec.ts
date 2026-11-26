@@ -20,7 +20,7 @@ const URL = `http://127.0.0.1:${PORT}`;
 
 let server: ChildProcess | undefined;
 let folder: string;
-/** Senza `spec/` la cartella delle specifiche è il progetto, e il layout sta lì (format.md, sezione 1). */
+/** Senza `spec/` la cartella delle specifiche è il progetto, e il layout sta lì (format-archcentric.md, sezione 1). */
 const layoutFile = () => join(folder, 'visualspec.layout');
 const layout = () => (existsSync(layoutFile()) ? readFileSync(layoutFile(), 'utf8') : '');
 

@@ -40,7 +40,7 @@ const toActive = (formats: FormatAdapter | readonly ActiveFormat[]): readonly Ac
   'id' in formats ? [{ adapter: formats, categories: [...formats.categories] }] : formats;
 
 /**
- * Riconosce i file del progetto (format.md, sezione 1; Requisito 8.1; ADR-012 D3). Riceve tutti i percorsi del
+ * Riconosce i file del progetto (format-archcentric.md, sezione 1; Requisito 8.1; ADR-012 D3). Riceve tutti i percorsi del
  * progetto, relativi alla sua cartella e separati da `/`, e restituisce quelli della cartella delle specifiche e delle
  * cartelle degli adattatori attivi: i documenti che un formato rivendica, gli altri documenti markdown, i diagrammi e
  * il file di layout. Cartelle e file nascosti e le dipendenze restano fuori. Un file rivendicato da due formati è del
@@ -126,7 +126,7 @@ export function readDocument(
 /**
  * Legge il progetto: riconosce i file, legge ogni documento con il suo formato, poi ogni adattatore lega i suoi
  * documenti (duplicati, contenitori, avvisi di assenza). Senza formati indicati si usano quelli riconosciuti (ADR-012
- * D4), senza impostazioni. `specRoot` è la cartella delle specifiche, se chi elenca i file la conosce (format.md,
+ * D4), senza impostazioni. `specRoot` è la cartella delle specifiche, se chi elenca i file la conosce (format-archcentric.md,
  * sezione 1); senza, si ricava dai percorsi.
  */
 export function readProject(

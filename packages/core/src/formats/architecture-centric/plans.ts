@@ -6,7 +6,7 @@ import { planTitle } from './text';
 import type { Warning } from '../../model/types';
 import type { PlanElement } from './types';
 
-/** Un file di piano (format.md, sezione 7): titolo, intestazione con gli attributi, testo libero. */
+/** Un file di piano (format-archcentric.md, sezione 7): titolo, intestazione con gli attributi, testo libero. */
 export function readPlanFile(p: Parsed, path: string, number: number, warnings: Warning[]) {
   const id = planId(number);
   const h1 = p.headings.find((h) => h.level === 1);

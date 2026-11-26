@@ -1,4 +1,4 @@
-// Il kit di lettura: le forme delle decisioni (format.md, sezione 4.4), comuni ai formati che hanno decisioni scritte
+// Il kit di lettura: le forme delle decisioni (format-archcentric.md, sezione 4.4), comuni ai formati che hanno decisioni scritte
 // in una sezione (gli ADR del formato architecture-centric, il design di una change di OpenSpec).
 
 import type { Token } from 'markdown-it';
@@ -28,7 +28,7 @@ export interface SectionLines {
 
 const DECISION_TITLE = /^D(\d+)(?!\d)(.*)$/iu;
 
-/** Il numero e il titolo di un titolo di decisione `Dn - Titolo` (format.md, sezione 4.4). */
+/** Il numero e il titolo di un titolo di decisione `Dn - Titolo` (format-archcentric.md, sezione 4.4). */
 export const decisionTitle = (t: string) => numberedTitle(DECISION_TITLE, t);
 
 /** La decisione aperta da un titolo, fino alla riga `end`. */
@@ -51,7 +51,7 @@ export const headingDecision = (
  * Le decisioni nel corpo di una sezione: le voci degli elenchi numerati, oppure il testo libero come una sola
  * decisione. Un elenco interrotto (ad esempio da un blocco di codice) continua solo se riprende la numerazione; uno
  * che non la riprende non contiene decisioni, e `gap` riceve il numero dopo cui si interrompe e la riga (da 1) del
- * nuovo elenco (format.md, sezione 4.4). Le voci hanno il numero scritto (`written`, come in un ADR), oppure quello
+ * nuovo elenco (format-archcentric.md, sezione 4.4). Le voci hanno il numero scritto (`written`, come in un ADR), oppure quello
  * con cui si mostrano, contate dalla prima (`shown`: `1.` su ogni voce dà 1, 2, 3; ADR-014 D2).
  */
 export function bodyDecisions(

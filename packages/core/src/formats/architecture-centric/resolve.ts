@@ -6,7 +6,7 @@ import { isDateAttr, isPriorityAttr, isStatusAttr } from './text';
 import { ac } from './types';
 
 /**
- * La relazione scritta in un attributo (format.md, sezione 6.3). Stato, priorità e data non sono attributi di
+ * La relazione scritta in un attributo (format-archcentric.md, sezione 6.3). Stato, priorità e data non sono attributi di
  * relazione: i riferimenti dello stato di un elemento superato sono relazioni `Sostituito da`, tutti gli altri sono
  * citazioni, e in questi attributi `Req-N.*` indica solo `Req-N`. Gli altri attributi sono attributi di relazione.
  */
@@ -23,7 +23,7 @@ export function attributeRelation(attribute: string, e: Element): AttributeRelat
 
 /**
  * Un ADR è superato se il suo stato è `superato`, se è la destinazione di `Sostituisce` o se è l'origine di
- * `Sostituito da` (model.md, sezione 3; format.md, sezione 6.3).
+ * `Sostituito da` (model.md, sezione 3; format-archcentric.md, sezione 6.3).
  */
 export function resolve(content: ProjectContent, relations: readonly Relation[]): FormatResolution {
   const { elements } = content;

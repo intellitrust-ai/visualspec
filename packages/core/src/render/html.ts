@@ -108,7 +108,7 @@ export function renderInline(text: string, scan: LineScanner, options: RenderOpt
 
 /**
  * Marca i riferimenti di un token inline: i link che indicano un elemento e gli identificatori nei testi fuori dai
- * link (format.md, sezioni 6.1 e 6.2). I tratti di testo sono quelli della lettura (`inlineRuns`), così ciò che si
+ * link (format-archcentric.md, sezioni 6.1 e 6.2). I tratti di testo sono quelli della lettura (`inlineRuns`), così ciò che si
  * marca è ciò che la lettura ha registrato: `ADR-004` a fine riga seguito da `D3`, o `ADR-004 **D3**`, è un unico
  * riferimento. Un riferimento che attraversa la formattazione o un a capo diventa più link con la stessa destinazione.
  */

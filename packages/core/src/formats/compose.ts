@@ -19,7 +19,7 @@ export interface ActiveFormat {
   categories: FormatCategory[];
 }
 
-/** La cartella delle specifiche (format.md, sezione 1): `spec` se il progetto ce l'ha, altrimenti il progetto. */
+/** La cartella delle specifiche (format-archcentric.md, sezione 1): `spec` se il progetto ce l'ha, altrimenti il progetto. */
 export const specRootOf = (paths: readonly string[]): string =>
   paths.some((p) => p.startsWith('spec/')) ? 'spec' : '';
 
@@ -33,7 +33,7 @@ export const topFolders =
 export function underRoot(path: string, root: string): string | undefined {
   const rel = root ? (path.startsWith(`${root}/`) ? path.slice(root.length + 1) : undefined) : path;
   if (rel === undefined) return undefined;
-  // Cartelle e file nascosti e le dipendenze restano fuori (format.md, sezione 1).
+  // Cartelle e file nascosti e le dipendenze restano fuori (format-archcentric.md, sezione 1).
   return rel.split('/').some((p) => p.startsWith('.') || p === 'node_modules') ? undefined : rel;
 }
 
@@ -139,7 +139,7 @@ export interface DetectOptions {
   adapters?: readonly FormatAdapter[];
   /**
    * La cartella delle specifiche, se chi elenca i file la conosce: `spec` se la cartella esiste, anche senza documenti
-   * (format.md, sezione 1). Senza, si ricava dai percorsi (`specRootOf`).
+   * (format-archcentric.md, sezione 1). Senza, si ricava dai percorsi (`specRootOf`).
    */
   specRoot?: string;
 }
