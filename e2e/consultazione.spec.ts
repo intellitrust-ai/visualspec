@@ -52,6 +52,39 @@ test.describe('su spec/', () => {
     await expect(element(page, 'ADR-002/D3')).toHaveClass(/vs-target/);
   });
 
+  test("tornando a un documento dall'editor dei diagrammi si ritrova il punto in cui lo si leggeva", async ({
+    page,
+  }) => {
+    await page.goto('/?doc=requirements%2Fmodel.md');
+    const third = page.locator('.vs-diagram').nth(2);
+    await expect(third.locator('.vs-diagram-svg svg')).toBeVisible({ timeout: 15000 });
+    // Il terzo diagramma un po' sotto il bordo alto, come lo si lascerebbe leggendo.
+    await page.locator('app-document-view').evaluate((host) => {
+      const block = host.querySelectorAll('.vs-diagram')[2]!;
+      host.scrollTop += block.getBoundingClientRect().top - host.getBoundingClientRect().top - 150;
+    });
+    const top = async () => (await third.boundingBox())!.y;
+    const before = await top();
+
+    await third.getByRole('button', { name: 'Modifica' }).click();
+    await expect(page).toHaveURL(/diagram=2&edit=1/);
+    await expect(page.locator('app-diagram-editor iframe')).toBeVisible();
+
+    await page.goBack();
+    await expect(page).not.toHaveURL(/edit=1/);
+    await expect(third.locator('.vs-diagram-svg svg')).toBeVisible({ timeout: 15000 });
+    await expect.poll(async () => Math.abs((await top()) - before)).toBeLessThan(2);
+
+    // Ricaricando la pagina i diagrammi si disegnano di nuovo, dopo il testo, e cambiano l'altezza di ciò che precede
+    // il punto: si resta comunque lì.
+    const diagrams = await page.locator('.vs-diagram').count();
+    await page.reload();
+    // Senza la compensazione del browser (scroll anchoring), che non tutti i browser hanno.
+    await page.addStyleTag({ content: 'app-document-view { overflow-anchor: none; }' });
+    await expect(page.locator('.vs-diagram-svg svg')).toHaveCount(diagrams, { timeout: 15000 });
+    await expect.poll(async () => Math.abs((await top()) - before)).toBeLessThan(2);
+  });
+
   test("dal documento al grafo si arriva sull'elemento che si sta leggendo", async ({ page }) => {
     await page.goto('/?view=ADR-004&mode=document&focus=ADR-004%2FD5');
     await expect(element(page, 'ADR-004/D5')).toBeInViewport();

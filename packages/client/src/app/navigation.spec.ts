@@ -39,12 +39,13 @@ describe('Navigation', () => {
 
   it("va avanti e indietro sulla cronologia del browser, con l'inquadratura della vista lasciata", async () => {
     const nav = TestBed.inject(Navigation);
+    nav.snapshot = () => ({ viewport: { scale: 0.5, tx: 10, ty: 20 } });
     expect(nav.place()).toBeUndefined();
     nav.replace({ mode: 'graph', view: 'requirements' });
     expect(location.search).toBe('?view=requirements');
     expect(nav.canGoBack()).toBe(false);
 
-    nav.go({ mode: 'graph', view: 'ADR-004' }, { scale: 0.5, tx: 10, ty: 20 });
+    nav.go({ mode: 'graph', view: 'ADR-004' });
     expect(location.search).toBe('?view=ADR-004');
     expect(nav.canGoBack()).toBe(true);
 
@@ -56,21 +57,45 @@ describe('Navigation', () => {
     expect(nav.canGoBack()).toBe(false);
   });
 
+  it('tornando a un documento si ritrova il punto in cui lo si leggeva', async () => {
+    const nav = TestBed.inject(Navigation);
+    let reading = { line: 40, offset: 12 };
+    nav.snapshot = () => ({ reading });
+    const pop = () => new Promise((r) => addEventListener('popstate', r, { once: true }));
+    nav.replace({ mode: 'document', path: 'spec/a.md' });
+    nav.go({ mode: 'document', path: 'spec/a.md', diagram: 2, edit: true });
+    expect(nav.reading()).toBeUndefined();
+
+    reading = { line: 7, offset: 0 }; // l'editor non ha un punto di lettura, ma lo si finge diverso
+    let popped = pop();
+    nav.back();
+    await popped;
+    expect(nav.place()).toEqual({ mode: 'document', path: 'spec/a.md' });
+    expect(nav.reading()).toEqual({ line: 40, offset: 12 });
+
+    popped = pop();
+    history.forward();
+    await popped;
+    expect(nav.reading()).toEqual({ line: 7, offset: 0 });
+  });
+
   it("una voce nuova può partire da un'inquadratura, e `replace` può cambiarla", async () => {
     const nav = TestBed.inject(Navigation);
     const here = { scale: 1, tx: 5, ty: 6 };
+    nav.snapshot = () => ({ viewport: here });
     nav.replace({ mode: 'graph', view: 'ADR-004' });
-    nav.go({ mode: 'graph', view: 'ADR-004', focus: 'ADR-004/D2' }, here, here);
+    nav.go({ mode: 'graph', view: 'ADR-004', focus: 'ADR-004/D2' }, { viewport: here });
     expect(location.search).toBe('?view=ADR-004&focus=ADR-004%2FD2');
     expect(nav.viewport()).toEqual(here);
     expect(history.state).toEqual({ depth: 1, viewport: here, from: 'view=ADR-004' });
 
     const moved = { scale: 2, tx: 0, ty: 0 };
-    nav.replace({ mode: 'graph', view: 'ADR-004' }, moved);
+    nav.replace({ mode: 'graph', view: 'ADR-004' }, { viewport: moved });
     expect(location.search).toBe('?view=ADR-004');
     expect(nav.viewport()).toEqual(moved);
     expect(history.state).toEqual({ depth: 1, viewport: moved, from: 'view=ADR-004' });
 
+    nav.snapshot = undefined;
     const popped = new Promise((r) => addEventListener('popstate', r, { once: true }));
     nav.back();
     await popped;
@@ -81,10 +106,10 @@ describe('Navigation', () => {
   it("Indietro e Avanti ricordano l'inquadratura della voce che lasciano", async () => {
     const nav = TestBed.inject(Navigation);
     let shown = { scale: 1, tx: 0, ty: 0 };
-    nav.snapshot = () => shown;
+    nav.snapshot = () => ({ viewport: shown });
     const pop = () => new Promise((r) => addEventListener('popstate', r, { once: true }));
     nav.replace({ mode: 'graph', view: 'ADR-004' });
-    nav.go({ mode: 'graph', view: 'ADR-004', focus: 'ADR-004/D1' }, shown, shown);
+    nav.go({ mode: 'graph', view: 'ADR-004', focus: 'ADR-004/D1' }, { viewport: shown });
 
     shown = { scale: 2, tx: 3, ty: 4 }; // l'utente sposta la vista su D1
     let popped = pop();
@@ -99,19 +124,18 @@ describe('Navigation', () => {
     expect(nav.place()?.focus).toBe('ADR-004/D1');
     expect(nav.viewport()).toEqual({ scale: 2, tx: 3, ty: 4 });
     expect((history.state as { viewport: unknown }).viewport).toEqual({ scale: 2, tx: 3, ty: 4 });
-    nav.snapshot = undefined;
   });
 
   it('togliendo la selezione si torna alla voce da cui si era partiti, con l’inquadratura attuale', async () => {
     const nav = TestBed.inject(Navigation);
     const view: Place = { mode: 'graph', view: 'ADR-004' };
     nav.replace(view);
-    nav.go({ ...view, focus: 'ADR-004/D1' }, { scale: 1, tx: 0, ty: 0 });
+    nav.go({ ...view, focus: 'ADR-004/D1' });
     expect(nav.cameFrom(view)).toBe(true);
     expect(nav.cameFrom({ ...view, focus: 'ADR-004/D2' })).toBe(false);
 
     const popped = new Promise((r) => addEventListener('popstate', r, { once: true }));
-    nav.retreat({ scale: 3, tx: 1, ty: 1 });
+    nav.retreat({ viewport: { scale: 3, tx: 1, ty: 1 } });
     await popped;
     expect(nav.place()).toEqual(view);
     expect(nav.viewport()).toEqual({ scale: 3, tx: 1, ty: 1 });

@@ -184,10 +184,15 @@ export class App {
     return p?.path ?? (p?.view ? documentOf(this.tree(), p.view) : undefined);
   });
   protected readonly isDiagram = computed(() => !!this.documentPath()?.endsWith('.mermaid'));
-  /** Dove portare la vista documento: cambia solo con il luogo, così ogni visita si raggiunge una volta. */
+  /**
+   * Dove portare la vista documento: cambia solo con il luogo, così ogni visita si raggiunge una volta. Tornando a un
+   * documento con Indietro / Avanti, il punto in cui lo si stava leggendo.
+   */
   protected readonly documentPlace = computed<DocumentPlace>(() => {
     const p = this.place();
+    const reading = this.nav.reading();
     return {
+      ...(reading ? { reading } : {}),
       ...(p?.focus ? { focus: p.focus } : {}),
       ...(p?.line ? { line: p.line } : {}),
       ...(p?.diagram !== undefined ? { diagram: p.diagram } : {}),
@@ -306,10 +311,17 @@ export class App {
   private noticePlace: Place | undefined;
 
   constructor() {
-    // Indietro / Avanti ricordano l'inquadratura della vista grafica che lasciano, se è quella del luogo (mentre
-    // arriva un'altra vista, quella disegnata è ancora la vecchia).
-    this.nav.snapshot = () =>
-      this.view()?.id === this.place()?.view ? this.graph()?.currentViewport() : undefined;
+    // Lasciando un luogo se ne ricorda il punto del documento o l'inquadratura della vista grafica, se è quella del
+    // luogo (mentre arriva un'altra vista, quella disegnata è ancora la vecchia).
+    this.nav.snapshot = () => {
+      const p = this.place();
+      if (p?.mode === 'document') {
+        const reading = this.documentView()?.reading();
+        return reading ? { reading } : {};
+      }
+      const viewport = this.view()?.id === p?.view ? this.graph()?.currentViewport() : undefined;
+      return viewport ? { viewport } : {};
+    };
     // Il nome del progetto nel titolo della scheda, per distinguere più progetti aperti in più schede.
     effect(() => {
       const name = this.info()?.name;
@@ -413,7 +425,7 @@ export class App {
 
   protected open(place: Place): void {
     this.removed.set(null);
-    const go = () => this.nav.go(place, this.graph()?.currentViewport());
+    const go = () => this.nav.go(place);
     // Lasciando l'editor dei diagrammi si salva prima il testo che mostra (ADR-004 D2); se non si è potuto salvare si
     // resta nell'editor, che lo dice (una seconda richiesta di uscire le abbandona).
     const editor = this.diagramEditor();
@@ -573,10 +585,11 @@ export class App {
     delete next.line;
     if (id) next.focus = id;
     const viewport = this.graph()?.currentViewport();
-    if (id) this.nav.go(next, viewport, viewport);
+    const kept = viewport ? { viewport } : {};
+    if (id) this.nav.go(next, kept);
     // Si era partiti da lì: ci si torna, invece di lasciare due voci uguali una dopo l'altra.
-    else if (this.nav.cameFrom(next)) this.nav.retreat(viewport);
-    else this.nav.replace(next, viewport);
+    else if (this.nav.cameFrom(next)) this.nav.retreat(kept);
+    else this.nav.replace(next, kept);
   }
 
   /** Chiudendo il pannello di dettaglio si toglie la selezione, anche se la vista grafica non ne ha una. */

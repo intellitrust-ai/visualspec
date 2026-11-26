@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type { DocumentResponse } from '@visualspec/protocol';
+import type { Reading } from '../navigation';
 import { HlmAlert } from '@spartan-ng/helm/alert';
 import { HlmSpinner } from '@spartan-ng/helm/spinner';
 import { RichHtml } from '../content/rich-html';
@@ -24,6 +25,8 @@ export interface DocumentPlace {
   line?: number;
   /** Un blocco di diagramma, da 0. */
   diagram?: number;
+  /** Il punto in cui si stava leggendo, tornando al documento: vale più degli altri. */
+  reading?: Reading;
 }
 
 /** Quanto sotto il bordo della vista deve stare un titolo perché il suo elemento sia quello che si sta leggendo. */
@@ -102,8 +105,18 @@ export class DocumentView {
   private readonly rich = viewChild(RichHtml);
   /** Il luogo già raggiunto e il documento in cui lo si è raggiunto. */
   private applied: { place: DocumentPlace; path: string } | undefined;
+  /**
+   * Il blocco raggiunto e a che distanza dal bordo alto deve stare: i diagrammi si disegnano dopo e cambiano l'altezza
+   * di ciò che li precede, perciò ogni disegno lo rimette al suo posto, finché l'utente non scorre il documento.
+   */
+  private anchor: { target: HTMLElement; at: number } | undefined;
 
   constructor() {
+    // Un gesto dell'utente: il documento è suo, non lo si riporta più al blocco raggiunto.
+    const release = () => (this.anchor = undefined);
+    for (const type of ['wheel', 'pointerdown', 'keydown', 'touchstart']) {
+      this.host.addEventListener(type, release, { passive: true });
+    }
     // I documenti sono cambiati sul disco: si rilegge questo, che può citare gli altri (ADR-008 D4).
     onNotice(inject(Live).documents, () => this.resource.reload());
     afterRenderEffect(() => {
@@ -118,6 +131,25 @@ export class DocumentView {
       this.applied = { place, path: doc.path };
       this.reach(place);
     });
+  }
+
+  /**
+   * Il punto in cui si sta leggendo: il blocco in cima alla vista (l'ultimo che inizia sopra il bordo alto, oppure il
+   * primo) e di quanto lo si è superato.
+   */
+  reading(): Reading | undefined {
+    if (!this.doc()) return undefined;
+    const top = this.host.getBoundingClientRect().top;
+    let block: HTMLElement | undefined;
+    for (const el of this.host.querySelectorAll<HTMLElement>('[data-line]')) {
+      if (block && el.getBoundingClientRect().top > top) break;
+      block = el;
+    }
+    if (!block) return undefined;
+    return {
+      line: Number(block.dataset['line']),
+      offset: Math.round(top - block.getBoundingClientRect().top),
+    };
   }
 
   /** L'elemento che si sta leggendo: l'ultimo il cui titolo è sopra la parte alta della vista, oppure il primo. */
@@ -163,8 +195,12 @@ export class DocumentView {
           }
           picture.innerHTML = svg;
           el.classList.add('vs-drawn');
+          this.keep();
         },
-        () => el.classList.add('vs-diagram-failed'),
+        () => {
+          el.classList.add('vs-diagram-failed');
+          this.keep();
+        },
       );
     }
   }
@@ -200,8 +236,13 @@ export class DocumentView {
     }
   }
 
-  /** Porta in cima l'elemento o la riga del luogo, oppure l'inizio del documento. */
+  /**
+   * Porta al punto in cui si stava leggendo, oppure porta in cima il diagramma, l'elemento o la riga del luogo, oppure
+   * mostra l'inizio del documento.
+   */
   private reach(place: DocumentPlace): void {
+    for (const el of this.host.querySelectorAll('.vs-target')) el.classList.remove('vs-target');
+    this.anchor = undefined;
     let target: HTMLElement | undefined;
     if (place.diagram !== undefined) {
       target =
@@ -213,25 +254,46 @@ export class DocumentView {
         this.host.querySelector<HTMLElement>(`[data-element="${CSS.escape(place.focus)}"]`) ??
         undefined;
     }
-    if (!target && place.line) {
-      for (const el of this.host.querySelectorAll<HTMLElement>('[data-line]')) {
-        if (Number(el.dataset['line']) > place.line) break;
-        target = el;
+    if (!target && place.line) target = this.block(place.line);
+    if (target) {
+      // Un luogo dentro una sezione a scomparsa chiusa (`<details>`, ADR-006 D6) non si vedrebbe: si aprono quelle
+      // che lo contengono prima di misurarne la posizione.
+      for (let d = target.closest('details'); d; d = d.parentElement?.closest('details') ?? null) {
+        d.open = true;
       }
+      target.classList.add('vs-target');
     }
-    for (const el of this.host.querySelectorAll('.vs-target')) el.classList.remove('vs-target');
-    if (!target) {
+    // Il luogo resta segnato, ma tornandoci si riprende a leggere dal punto in cui lo si era lasciato.
+    const block = place.reading && this.block(place.reading.line);
+    if (block) this.anchor = { target: block, at: -place.reading!.offset };
+    else if (target) this.anchor = { target, at: 12 };
+    else {
       this.host.scrollTop = 0;
       return;
     }
-    // Un luogo dentro una sezione a scomparsa chiusa (`<details>`, ADR-006 D6) non si vedrebbe: si aprono quelle
-    // che lo contengono prima di misurarne la posizione.
-    for (let d = target.closest('details'); d; d = d.parentElement?.closest('details') ?? null) {
-      d.open = true;
+    this.keep();
+  }
+
+  /** Il blocco che inizia alla riga, o l'ultimo che inizia prima. */
+  private block(line: number): HTMLElement | undefined {
+    let block: HTMLElement | undefined;
+    for (const el of this.host.querySelectorAll<HTMLElement>('[data-line]')) {
+      if (Number(el.dataset['line']) > line) break;
+      block = el;
     }
-    target.classList.add('vs-target');
+    return block;
+  }
+
+  /** Rimette il blocco raggiunto alla sua distanza dal bordo alto. */
+  private keep(): void {
+    const anchor = this.anchor;
+    if (!anchor) return;
+    if (!anchor.target.isConnected) {
+      this.anchor = undefined;
+      return;
+    }
     this.host.scrollTop +=
-      target.getBoundingClientRect().top - this.host.getBoundingClientRect().top - 12;
+      anchor.target.getBoundingClientRect().top - this.host.getBoundingClientRect().top - anchor.at;
   }
 }
 
