@@ -174,3 +174,58 @@ portano: il server resta l'unico a decidere cos'è un riferimento, il client li 
 
 Il filtro dell'HTML nel server (da fare prima) resta valido anche con l'editor: l'anteprima passa dallo stesso
 percorso, e l'autore vede subito quali tag sono ammessi.
+
+## 5. Riprendere da dove si era rimasti: lo stato personale della consultazione
+
+Oggi un documento riaperto dall'elenco dei file riparte dall'inizio, e una vista grafica riaperta perde il nodo
+selezionato: il punto di lettura e la selezione si ritrovano solo con Indietro / Avanti, perché sono nello stato delle
+voci della cronologia. L'inquadratura delle viste (zoom e origine) è invece in `visualspec.layout` (ADR-001), che è
+condiviso e versionato: cambia a ogni spostamento della vista e sporca le differenze in git. Tema, lingua e
+larghezze dei pannelli sono nel `localStorage`, che è legato alla porta: il server ne sceglie una libera a ogni avvio
+(ADR-002), quindi tra un avvio e l'altro si perdono.
+
+Decisioni del PO (2026-11-26):
+- lo stato personale si salva tramite il server in un file del progetto, `visualspec.state` (nome da confermare),
+  accanto a `visualspec.layout` e `visualspec.settings`;
+- contiene: per ogni documento il punto di lettura, per ogni vista grafica l'inquadratura e l'ultimo nodo
+  selezionato, e le preferenze dell'interfaccia (tema, lingua, larghezze dell'elenco dei file e del pannello di
+  dettaglio);
+- zoom e origine escono da `visualspec.layout`.
+
+Prima i documenti (CLAUDE.md: si cambia prima il documento, poi il codice):
+- [ ] Un nuovo ADR-016, lo stato personale della consultazione: cosa contiene, il file, il formato (JSON tollerante
+  come `visualspec.settings`), chi lo scrive (solo il server, con scritture raggruppate come il layout, ADR-001 D3),
+  più schede aperte sullo stesso progetto (il server unisce per chiave: vince l'ultima scrittura di ogni voce), un
+  limite al numero di voci (le meno recenti si tolgono), le voci di documenti e viste che non esistono più.
+  Decidere se si consiglia di escluderlo da git (README, `visualspec init`?): è personale, ma l'applicazione non
+  tocca `.gitignore`.
+- [ ] ADR-001: l'inquadratura esce dalla riga della vista (`"zoom"`, `"origin"`), togliere la conseguenza "è
+  condivisa con chi apre il progetto"; le righe esistenti si leggono senza avvisi e perdono zoom e origine alla
+  prossima scrittura. Controllare anche ADR-007 (D2, la riga della vista con direzione e inquadratura).
+- [ ] ADR-002: tema, lingua e larghezze non dipendono più dalla porta (ricordarlo dove si parla della porta libera).
+- [ ] Requisiti: Req-4 (riaprendo un documento o una vista dall'elenco dei file si riprende da dove la si era
+  lasciata; una destinazione esplicita, come un riferimento, un risultato di ricerca, un avviso o un elemento del
+  pannello di dettaglio, vale più del punto ricordato), Req-5 (l'inquadratura ricordata non è più nel layout),
+  Req-10 (la selezione ricordata), Req-12 (il file nuovo tra quelli che l'applicazione scrive, e quando: aprire un
+  progetto senza toccare niente non lo scrive), Req-18 e Req-19 (lingua e tema ricordati per il progetto).
+- [ ] `requirements/model.md`: lo stato personale accanto a layout e impostazioni.
+
+Poi il codice:
+- [ ] Core: lettura e scrittura tollerante di `visualspec.state` (come `parseSettings`/`serializeSettings`), con
+  prove; `layout/` non scrive più `zoom`/`origin` e li ignora in lettura.
+- [ ] Server: `Project` legge il file all'apertura, `GET /api/state` e `PUT /api/state` (una o più voci, unite per
+  chiave), scrittura raggruppata e atomica, hash delle proprie scritture per l'aggiornamento automatico (ADR-008);
+  `View.frame` non arriva più dal layout. Prove in `server/test`.
+- [ ] Client:
+  - all'apertura di un documento o di una vista senza destinazione esplicita (elenco dei file, selettore Grafo /
+    Documento) si usano il punto di lettura, l'inquadratura e la selezione ricordati; Indietro / Avanti continuano a
+    usare lo stato delle voci della cronologia;
+  - si salvano lasciando un luogo e, con un ritardo, durante la lettura e i gesti sulla vista (come ora l'inquadratura
+    nel layout), non a ogni evento (ADR-005 D3);
+  - tema, lingua e larghezze: il `localStorage` resta come copia per partire subito senza lampi di tema (lo script
+    in `index.html`), ma il valore del progetto vince quando arriva; senza progetto aperto (scelta della cartella)
+    vale il `localStorage`.
+- [ ] Prove end-to-end su una copia della cartella: riaprire un documento dall'elenco dei file e ritrovare il punto;
+  riaprire un ADR e ritrovare la decisione selezionata e l'inquadratura; riavviare il server su un'altra porta e
+  ritrovare tema, lingua, punto e inquadratura; `visualspec.layout` non cambia spostando la vista.
+- [ ] CLAUDE.md e i due README (il file nuovo).
