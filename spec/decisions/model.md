@@ -434,6 +434,8 @@ classDiagram
   ProjectContent "1" o-- "*" DocumentContent
   ResolvedProject "1" --> "1" ProjectContent
   ResolvedProject "1" o-- "*" Relation
+%% graph:positions {"FormatAdapter":{"x":262,"y":354},"architectureCentric":{"x":192,"y":732},"openspec":{"x":516,"y":732},"Element":{"x":972,"y":201},"Relation":{"x":356,"y":12},"DocumentContent":{"x":696,"y":193},"ProjectContent":{"x":356,"y":201},"ResolvedProject":{"x":12,"y":43}}
+%% graph:waypoints {"architectureCentric>Element":[[465,733],[975,417]],"openspec>Element":[[614,688],[972,427]]}
 ```
 
 ### 3.4 L'interfaccia di un adattatore
@@ -476,13 +478,13 @@ indietro con il file o l'elemento.
 | Scambio | Architecture-centric | OpenSpec |
 |---|---|---|
 | `root(specRoot)`: la cartella dei documenti | `'spec'` | `'openspec'` |
-| `detect`: percorsi e struttura di pochi file → certezza per categoria | `REQ-4-viste.md` → `{ specifiche: 'certo' }`; un `0004-x.md` senza blocco di attributi → `{ 'decisioni-architetturali': 'possibile' }` | `specs/` o `changes/` presenti → `{ specifiche: 'certo' }` |
-| `claim`: percorso relativo → tipo di documento | `decisions/ADR-004-diagrammi.md` → `{ kind: 'adr-file', role: 'registro', number: [4] }` | `changes/add-2fa/specs/auth/user-auth/spec.md` → `{ kind: 'document', type: 'delta', capability: 'auth/user-auth', change: { name: 'add-2fa', archived: false } }` |
-| `read`: struttura del documento → elementi | `{ id: 'ADR-004', role: 'registro', formatType: { id: 'adr' }, header: 'ADR-004' }` e le decisioni `{ id: 'ADR-004/D2', role: 'decisione', parent: 'ADR-004' }` | dalla proposta `{ id: 'change:add-2fa', role: 'cambiamento', formatType: { id: 'change' }, header: 'add-2fa', title: 'Add two-factor authentication' }`; da una delta nessun elemento, solo le operazioni (`ADDED`, `MODIFIED` …) nei campi propri del documento |
+| `detect`: percorsi e struttura di pochi file → certezza per categoria | `REQ-4-viste.md` → `{ specifications: 'certo' }`; un `0004-x.md` senza blocco di attributi → `{ 'architecture-decisions': 'possibile' }` | `specs/` o `changes/` presenti → `{ specifications: 'certo' }` |
+| `claim`: percorso relativo → tipo di documento | `decisions/ADR-004-diagrammi.md` → `{ kind: 'adr-file', role: 'record', number: [4] }` | `changes/add-2fa/specs/auth/user-auth/spec.md` → `{ kind: 'document', type: 'delta', capability: 'auth/user-auth', change: { name: 'add-2fa', archived: false } }` |
+| `read`: struttura del documento → elementi | `{ id: 'ADR-004', role: 'record', formatType: { id: 'adr' }, header: 'ADR-004' }` e le decisioni `{ id: 'ADR-004/D2', role: 'decision', parent: 'ADR-004' }` | dalla proposta `{ id: 'change:add-2fa', role: 'change', formatType: { id: 'change' }, header: 'add-2fa', title: 'Add two-factor authentication' }`; da una delta nessun elemento, solo le operazioni (`ADDED`, `MODIFIED` …) nei campi propri del documento |
 | `read`: riferimenti grezzi | `{ form: 'text', target: 'Req-4.3', subtree: false }` nell'attributo `Soddisfa`; `{ form: 'text', target: 'Req-4.*', subtree: true }` | `{ form: 'link', target: 'cap:auth/user-auth#user-login' }` da un link alla spec con l'ancora |
-| `link`: documenti del formato → elementi legati, avvisi | duplicati (vale il primo), padre di `Req-4.3` = `Req-4`, avviso se mancano i requisiti | stato e avanzamento della change da `tasks.md`; le delta diventano legami strutturali della change: `{ form: 'structure', target: 'cap:auth/user-auth#user-login', path: '…/specs/auth/user-auth/spec.md', relation: { type: 'modifica', role: 'modifica', names: { it: 'Modifica', en: 'Modifies' } }, label: 'User login' }`; nel requisito `proposals: [{ from: 'change:add-2fa', path: '…/spec.md' }]` |
+| `link`: documenti del formato → elementi legati, avvisi | duplicati (vale il primo), padre di `Req-4.3` = `Req-4`, avviso se mancano i requisiti | stato e avanzamento della change da `tasks.md`; le delta diventano legami strutturali della change: `{ form: 'structure', target: 'cap:auth/user-auth#user-login', path: '…/specs/auth/user-auth/spec.md', relation: { type: 'modifies', role: 'modifies', names: { it: 'Modifica', en: 'Modifies' } }, label: 'User login' }`; nel requisito `proposals: [{ from: 'change:add-2fa', path: '…/spec.md' }]` |
 | `references(documento, progetto)`: come si riconoscono i riferimenti riga per riga | `ADR-004 D2` nel testo → `ADR-004/D2`; un link `../decisions/ADR-004-x.md#d2` → `ADR-004/D2` | niente identificatori nel testo; un link `../../specs/auth/user-auth/spec.md#user-login` → `cap:auth/user-auth#user-login` se l'ancora è un requisito, altrimenti la capability |
-| `relation(attributo, elemento)` | `'Soddisfa'` → `{ kind: { type: 'soddisfa', role: 'soddisfa' }, subtrees: true }` | ogni attributo → citazione (OpenSpec non ha attributi) |
+| `relation(attributo, elemento)` | `'Soddisfa'` → `{ kind: { type: 'satisfies', role: 'satisfies' }, subtrees: true }` | ogni attributo → citazione (OpenSpec non ha attributi) |
 | `locate(percorso, ancora)`: un link da un altro formato | `spec/decisions/ADR-004-diagrammi.md`, `d2` → `ADR-004/D2` | `openspec/specs/auth/user-auth/spec.md`, `user-login` → `cap:auth/user-auth#user-login` |
 | `identifiers(testo cercato)` | `'adr 4'` → `['ADR-004']` | `[]`: la ricerca trova gli elementi dall'intestazione |
 | `resolve`: regole proprie sulle relazioni risolte | `ADR-002` con `Sostituito da: ADR-009` → `superseded: { 'ADR-002' }` | `superseded` vuoto |
@@ -493,7 +495,7 @@ indietro con il file o l'elemento.
 | `file(documento, claim)`: come il file compare nell'elenco | `decisions/ADR-004-diagrammi.md` → `{ element: ADR-004, view: 'ADR-004' }`; `decisions.md` → `{ entries: [ADR-001, ADR-002, …] }` | la proposta → `{ element: change:add-2fa, view: 'change:add-2fa' }`; la delta → `{ view: 'change:add-2fa/specs/auth/user-auth' }`; `tasks.md` → `{ view: 'change:add-2fa' }` |
 
 In uscita dalla pipeline i risultati non hanno più niente del formato: una `Relation` come
-`{ from: 'change:add-2fa', to: 'cap:auth/user-auth#user-login', type: 'modifica', role: 'modifica' }` diventa, nella
+`{ from: 'change:add-2fa', to: 'cap:auth/user-auth#user-login', type: 'modifies', role: 'modifies' }` diventa, nella
 vista della change, il collegamento `change:add-2fa>modifies>cap:auth/user-auth` con il numero dei requisiti, che il
 client disegna per ruolo.
 
@@ -502,7 +504,7 @@ client disegna per ruolo.
 **Architecture-centric** (ADR-013, [format.md](../format.md)). Serve entrambe le categorie. Per le specifiche
 rivendica `requirements.md`, `requirements/REQ-N-*.md` e `plans/PLAN-N-*.md`; per le decisioni architetturali
 `decisions.md` e i file di `decisions/`, con i sinonimi delle cartelle. I suoi elementi sono requisiti (`requirement`),
-ADR (`record`), decisioni (`decision`) e piani (`change`); l'intestazione è l'identificatore. Le viste sono
+ADR (`record`) con le loro decisioni (`decision`) e piani (`change`); l'intestazione è l'identificatore. Le viste sono
 `requirements`, `decisions`, `plans`, quella di ogni file di requisito (`Req-N`), di ogni ADR e di ogni piano.
 
 **OpenSpec** (ADR-014). Serve solo le specifiche e rivendica i file sotto `openspec/`, o del progetto stesso se lo si
@@ -543,16 +545,27 @@ altro formato si risolve con l'indice dei percorsi: in un attributo di relazione
 una citazione; le forme testuali degli identificatori valgono solo nei file del formato che le definisce (ADR-012 D5).
 
 ```mermaid
-flowchart TD
-  apertura([Apertura del progetto]) --> impostazioni{"visualspec.settings<br/>indica un adattatore<br/>per la categoria?"}
-  impostazioni -- sì --> attivo[Adattatore attivo]
-  impostazioni -- no --> detect["Ogni adattatore: detect<br/>certo / possibile / niente"]
-  detect --> candidate{"Candidate:<br/>le certe, altrimenti<br/>le possibili"}
-  candidate -- una --> attivo
-  candidate -- nessuna --> vuota[Categoria vuota]
-  candidate -- più di una --> scegliere["Stato 'formato da scegliere':<br/>il client chiede all'utente"]
-  scegliere --> salva[Scelta salvata in visualspec.settings]
+flowchart TB
+  apertura(["Apertura del progetto"])
+  impostazioni{"visualspec.settings<br>indica un adattatore<br>per la categoria?"}
+  attivo["Adattatore attivo"]
+  detect["Ogni adattatore: detect<br>certo / possibile / niente"]
+  candidate{"Candidate:<br>le certe, altrimenti<br>le possibili"}
+  vuota["Categoria vuota"]
+  scegliere["Stato 'formato da scegliere':<br>il client chiede all'utente"]
+  salva["Scelta salvata in visualspec.settings"]
+
+  apertura --> impostazioni
+  impostazioni -->|"sì"| attivo
+  impostazioni -->|"no"| detect
+  detect --> candidate
+  candidate -->|"una"| attivo
+  candidate -->|"nessuna"| vuota
+  candidate -->|"più di una"| scegliere
+  scegliere --> salva
   salva --> attivo
+%% graph:positions {"apertura":{"x":250,"y":12},"impostazioni":{"x":242,"y":136,"w":186,"h":110},"attivo":{"x":52,"y":820},"detect":{"x":255,"y":312},"candidate":{"x":255,"y":420},"vuota":{"x":492,"y":428},"scegliere":{"x":-96,"y":428,"w":172,"h":78},"salva":{"x":-96,"y":600}}
+%% graph:waypoints {"impostazioni>attivo":[[222,191]]}
 ```
 
 ### 3.7 La lettura di un progetto
@@ -914,7 +927,7 @@ una vista che un formato dichiara: `requirements`, `decisions`, `plans` e la vis
 `change:<nome>` in OpenSpec. Ogni nodo porta il ruolo, il tipo del formato con le sue etichette e l'intestazione;
 ogni collegamento il suo ruolo. Le opzioni, facoltative, sono i filtri della vista:
 
-- `without`: i ruoli che la vista d'insieme esclude, separati da virgole (`without=registro,cambiamento`);
+- `without`: i ruoli che la vista d'insieme esclude, separati da virgole (`without=record,change`);
 - `citations`, `external`, `incoming`: citazioni, nodi esterni e relazioni in ingresso, con `1` o `0`;
 - `kinds` (i ruoli: `group`, `requirement`, `record`, `decision`, `change`), `priorities` (`alta`, `media`, `bassa`, `nessuna`), `statuses`
   (`accettato`, `implementato`, `superato`, `nessuno`, …), `relationTypes` e `hiddenRelationTypes`: liste separate
