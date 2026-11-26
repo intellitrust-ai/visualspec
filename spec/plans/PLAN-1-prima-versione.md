@@ -36,24 +36,24 @@ ESLint con i confini tra pacchetti, Vitest, Playwright, CI e pubblicazione (ADR-
 
 Fatta: `packages/core/src/read/`, con i test in `packages/core/test/`.
 
-Obiettivo: dal testo dei file al **documento letto**, con avvisi, secondo [format.md](./format.md). Solo `core`.
+Obiettivo: dal testo dei file al **documento letto**, con avvisi, secondo [format-archcentric.md](./format-archcentric.md). Solo `core`.
 
 - Scoperta dei file: dato l'elenco dei percorsi, trovare la cartella delle specifiche e riconoscere requisiti
   (`requirements.md`, `requirements/REQ-*.md`), ADR (`decisions.md`, `decisions/`, `adr/`), altri markdown e file di
-  diagramma (format.md, sezione 1; Requisito 8.1). Funzione pura: l'elenco lo fornirà il server.
-- Regole comuni: blocchi di attributi con righe di continuazione, separatori, valori di stato (format.md, sezione 2).
+  diagramma (format-archcentric.md, sezione 1; Requisito 8.1). Funzione pura: l'elenco lo fornirà il server.
+- Regole comuni: blocchi di attributi con righe di continuazione, separatori, valori di stato (format-archcentric.md, sezione 2).
 - Requisiti, nel file unico e in un file per requisito: titoli, identificatori con i numeri normalizzati, gerarchia
   per prefisso anche tra file diversi, attributi; avvisi per duplicati tra forme e titoli non riconosciuti
-  (format.md, sezione 3; Requisiti 1.1, 1.2, 1.3).
+  (format-archcentric.md, sezione 3; Requisiti 1.1, 1.2, 1.3).
 - ADR, in un file per ADR e in `decisions.md` con i titoli abbassati di un livello: numero, attributi, sezioni con i
-  sinonimi, i quattro formati di decisione, addendum che continuano la numerazione (format.md, sezione 4; Requisiti
+  sinonimi, i quattro formati di decisione, addendum che continuano la numerazione (format-archcentric.md, sezione 4; Requisiti
   2.1, 2.2, 2.3).
-- Piani della cartella `plans/`: numero, intestazione con `Realizza` e gli altri attributi (format.md, sezione 7;
+- Piani della cartella `plans/`: numero, intestazione con `Realizza` e gli altri attributi (format-archcentric.md, sezione 7;
   Requisito 17).
 - Riferimenti tramite link anche verso i file di requisito, verso `decisions.md` con le sue ancore e verso i piani
-  (format.md, sezione 6.1).
+  (format-archcentric.md, sezione 6.1).
 - Riferimenti grezzi: link (solo la destinazione), identificatori nel testo con le regole su `Dn`, attributi di
-  relazione (format.md, sezione 6), cercati solo nei token di testo e nei link (ADR-006 D1).
+  relazione (format-archcentric.md, sezione 6), cercati solo nei token di testo e nei link (ADR-006 D1).
 - Avvisi con file e riga, lettura che non lancia mai eccezioni (Requisito 14; ADR-006 D3).
 
 Verifica:
@@ -255,7 +255,7 @@ il Requisito 19 non è implementato per intero.
 | Trascinamento lento sul grafo grande | Tappa 4 | Misura appena possibile; regole di ADR-003 D2 e ADR-005 D3; se non bastano, si rivedono gli ADR |
 | Il posizionamento incrementale produce viste disordinate | Tappa 6 | Casi di prova dedicati; ripristino del layout automatico sempre disponibile |
 | Comportamenti di archyne incorporato non previsti (rete, gestione dei file) | Tappa 7 | Prova rapida dell'iframe con il pacchetto, prima del resto della tappa; i difetti trovati si correggono nel fork (ADR-004 D6) |
-| Documenti reali che il formato non prevede | Tappa 1 | Prova con gli ADR di SAFE; le differenze si discutono e finiscono in format.md |
+| Documenti reali che il formato non prevede | Tappa 1 | Prova con gli ADR di SAFE; le differenze si discutono e finiscono in format-archcentric.md |
 | Dipendenze in rapida evoluzione (Angular, Spartan UI, Tailwind, TypeScript 7) | Sempre | Versioni fissate nel `package-lock.json`, aggiornamenti pianificati (ADR-005) |
 
 ## Regole comuni a ogni tappa

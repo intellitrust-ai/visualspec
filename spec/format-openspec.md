@@ -3,7 +3,7 @@
 Questo documento descrive come VisualSpec legge un progetto [OpenSpec](https://github.com/Fission-AI/OpenSpec)
 (Requisito 22; ADR-014). È scritto per chi scrive i documenti: la struttura dei file, le sezioni e i comandi sono
 quelli della documentazione di OpenSpec, che qui non si ripete; si dice solo che cosa VisualSpec ne ricava e che cosa
-segnala. Per il formato architecture-centric vale [format.md](./format.md).
+segnala. Per il formato architecture-centric vale [format-archcentric.md](./format-archcentric.md).
 
 ## 1. Cartelle e file
 
@@ -127,7 +127,7 @@ capability. Un link con la sola ancora, in una spec, si riferisce alla stessa ca
 
 Nei documenti di OpenSpec i link sono citazioni. Gli stessi link scritti in un documento di un altro formato, ad
 esempio in un ADR architecture-centric, sono riferimenti verso OpenSpec, e un attributo di relazione dell'ADR ne fa
-una relazione tipizzata (format.md, sezione 6.1); da un altro formato, anche un link al file di una change (la
+una relazione tipizzata (format-archcentric.md, sezione 6.1); da un altro formato, anche un link al file di una change (la
 proposta, il design, i compiti) è un riferimento, alla change.
 
 ## 7. Viste

@@ -234,7 +234,7 @@ classDiagram
 
 ## 3. Il nucleo: formati e pipeline
 
-Il nucleo legge più formati di documentazione: il formato architecture-centric di [format.md](../format.md) e
+Il nucleo legge più formati di documentazione: il formato architecture-centric di [format-archcentric.md](../format-archcentric.md) e
 OpenSpec, anche insieme nello stesso progetto, uno per le specifiche e uno per le decisioni architetturali (Requisito
 20). Tutta la conoscenza di un formato sta in un solo oggetto, il suo **adattatore**. I passi che leggono, risolvono e
 proiettano il progetto sono **generici**: non sanno che cosa sia un ADR o una capability, e quando serve una regola
@@ -274,7 +274,7 @@ avviso) valgono anche qui. Questi sono i termini della struttura del nucleo:
 - **Pipeline** (`pipeline/`): i passi generici, sempre nello stesso ordine: **leggere** i documenti, **risolvere** i
   riferimenti, **proiettare** su una vista; più l'elenco dei file, il dettaglio di un elemento e la ricerca.
 - **Ruolo**: che cosa è un elemento, in un insieme chiuso valido per tutti i formati: `group`, `requirement`,
-  `record`, `decision`, `change`. Anche una relazione ha un ruolo: i tipi noti di format.md (sezione 6.3) più
+  `record`, `decision`, `change`. Anche una relazione ha un ruolo: i tipi noti di format-archcentric.md (sezione 6.3) più
   `containment`, `citation` e `modifies`. Il client disegna, colora e filtra per ruolo (ADR-012 D2).
 - **Tipo del formato**: come il formato chiama un elemento, con l'etichetta in italiano e in inglese. Il ruolo
   `change` è un "Piano" nel formato architecture-centric e una "Change" in OpenSpec.
@@ -501,10 +501,11 @@ client disegna per ruolo.
 
 ### 3.5 I due formati
 
-**Architecture-centric** (ADR-013, [format.md](../format.md)). Serve entrambe le categorie. Per le specifiche
+**Architecture-centric** (ADR-013, [format-archcentric.md](../format-archcentric.md)). Serve entrambe le categorie. Per le specifiche
 rivendica `requirements.md`, `requirements/REQ-N-*.md` e `plans/PLAN-N-*.md`; per le decisioni architetturali
-`decisions.md` e i file di `decisions/`, con i sinonimi delle cartelle. I suoi elementi sono requisiti (`requirement`),
-ADR (`record`) con le loro decisioni (`decision`) e piani (`change`); l'intestazione è l'identificatore. Le viste sono
+`decisions.md` e i file di `decisions/`, con i sinonimi delle cartelle. I suoi elementi sono requisiti (`requirement`,
+anche quelli che ne contengono altri), ADR (`record`) con le loro decisioni (`decision`) e piani (`change`);
+l'intestazione è l'identificatore. Le viste sono
 `requirements`, `decisions`, `plans`, quella di ogni file di requisito (`Req-N`), di ogni ADR e di ogni piano.
 
 **OpenSpec** (ADR-014). Serve solo le specifiche e rivendica i file sotto `openspec/`, o del progetto stesso se lo si
@@ -516,6 +517,25 @@ Le change (`change:<nome>`, lo stesso in corso e in archivio) sono cambiamenti c
 `capabilities`, `changes`, quella di ogni capability, di ogni change e di ogni delta di una change in corso
 (`change:<nome>/specs/<percorso>`); nelle viste delle change un requisito esterno è rappresentato dalla sua
 capability.
+
+I ruoli nei due formati, con il contenitore di ciascun elemento (il contenimento, sezione 4 del
+[modello concettuale](../requirements/model.md)):
+
+| Ruolo | Architecture-centric | OpenSpec |
+|---|---|---|
+| `group` | nessuno | capability (`cap:<percorso>`) |
+| `requirement` | requisito (`Req-N`, `Req-N.x`), contenuto nel requisito padre | requisito (`cap:<percorso>#<nome>`), contenuto nella capability |
+| `record` | ADR (`ADR-NNN`) | nessuno: OpenSpec non serve le decisioni architetturali |
+| `decision` | decisione (`ADR-NNN/Dn`), contenuta nel suo ADR | decisione di design (`change:<nome>/Dn`), contenuta nella sua change |
+| `change` | piano (`PLAN-N`), senza decisioni contenute | change (`change:<nome>`) |
+
+Nel formato architecture-centric i requisiti non hanno un contenitore di un altro ruolo: un requisito padre (`Req-4`)
+è a sua volta un requisito, con un suo testo, una priorità e uno stato, e si cita e si soddisfa come i suoi figli
+(`Req-4.*` vale per lui e per tutti i discendenti). I file `requirements.md` e `requirements/REQ-N-*.md` sono
+documenti, non elementi: danno solo la vista. In OpenSpec, invece, una capability non è una richiesta sul sistema ma
+ne raccoglie i requisiti sotto uno scopo (`## Purpose`), quindi ha un ruolo suo, `group` (ADR-013 D2, ADR-014 D2).
+Un ADR è nel caso opposto rispetto al requisito padre: contiene le sue decisioni ma non è una decisione, è il
+registro che le raccoglie con titolo, stato e attributi, e per questo ha il ruolo `record`.
 
 ### 3.6 Composizione dei formati
 

@@ -1,7 +1,7 @@
 # Modello concettuale
 
 Questo documento descrive i concetti del dominio di VisualSpec e le loro relazioni, indipendentemente dalle scelte
-tecnologiche. Deriva dai [requisiti](./) e dal [formato dei documenti](../format.md), e verrà aggiornato
+tecnologiche. Deriva dai [requisiti](./) e dal [formato dei documenti](../format-archcentric.md), e verrà aggiornato
 man mano che gli ADR prendono decisioni.
 
 ## 1. Visione d'insieme
@@ -55,7 +55,7 @@ l'utente ha scelto i formati, e gli avvisi correnti.
 È un **documento di un formato**, che un adattatore rivendica e da cui ricava elementi (sotto), oppure un **altro
 documento markdown**, che non contiene elementi ma si consulta nella vista documento (Requisito 4.3).
 
-Nel formato architecture-centric i documenti stanno nella cartella delle specifiche ([format.md](../format.md),
+Nel formato architecture-centric i documenti stanno nella cartella delle specifiche ([format-archcentric.md](../format-archcentric.md),
 sezione 1) e sono di tre tipi:
 - un **documento dei requisiti**: il file unico `requirements.md`, con tutti i requisiti, oppure un file della
   cartella `requirements/`, con un requisito e i suoi figli;
@@ -64,7 +64,7 @@ sezione 1) e sono di tre tipi:
 - un **documento di piano**: un file della cartella `plans/`, con un solo piano.
 
 **Formato**: un modo di scrivere la documentazione, con le sue regole su file, struttura, identificatori e riferimenti
-(Requisito 20). Il formato descritto finora, quello di [format.md](../format.md), è il **formato architecture-centric**
+(Requisito 20). Il formato descritto finora, quello di [format-archcentric.md](../format-archcentric.md), è il **formato architecture-centric**
 (Requisito 21); un altro è **OpenSpec** (Requisito 22). Ogni formato è letto da un **adattatore**, che riconosce se il
 progetto contiene documenti nel suo formato, **rivendica** i file che gli appartengono e ne ricava elementi,
 riferimenti grezzi, regole di risoluzione e viste (ADR-012 D1).
@@ -125,7 +125,7 @@ classDiagram
 ```
 
 **Diagramma**: un diagramma Mermaid del progetto (Requisito 15). È un **file di diagramma** (`.mermaid`) oppure
-un **blocco di diagramma** dentro un documento ([format.md](../format.md), sezione 2.1), identificato dal documento e
+un **blocco di diagramma** dentro un documento ([format-archcentric.md](../format-archcentric.md), sezione 2.1), identificato dal documento e
 dal numero d'ordine del blocco nel documento. L'applicazione non lo interpreta: lo passa così com'è all'editor dei
 diagrammi e ne salva le modifiche (ADR-004). Non contiene elementi e non partecipa alla lettura, alla risoluzione e
 alla proiezione descritte in questo documento: un blocco di diagramma è codice, e modificarlo non cambia gli
@@ -135,7 +135,7 @@ elementi del documento che lo contiene.
 
 **Elemento**: ciò che diventa un nodo. Ha:
 - un **identificatore** stabile, unico nel progetto. Nel formato architecture-centric è ricavato solo da numeri
-  (`Req-1.2`, `ADR-001`, `ADR-001/D2`; format.md, sezione 5); nei formati senza identificatori l'adattatore lo
+  (`Req-1.2`, `ADR-001`, `ADR-001/D2`; format-archcentric.md, sezione 5); nei formati senza identificatori l'adattatore lo
   costruisce dalla struttura, con un prefisso che lo distingue dagli altri formati (in OpenSpec `cap:auth#user-login`,
   `change:add-2fa`; ADR-014 D3);
 - un **ruolo** e un **tipo del formato** (sotto);
@@ -164,12 +164,12 @@ Gli elementi descritti qui sotto sono quelli del formato architecture-centric, s
 
 **Requisito**: un elemento del documento dei requisiti. Ha un **numero** (es. `1.2`), una **priorità** e uno
 **stato** (riconosciuti dagli attributi) e al più un **padre**: il requisito esistente con il prefisso di numero più
-lungo (format.md, sezione 3.4). La relazione padre-figlio è ricavata dai numeri, non da un riferimento.
+lungo (format-archcentric.md, sezione 3.4). La relazione padre-figlio è ricavata dai numeri, non da un riferimento.
 
 **ADR**: l'elemento che corrisponde a un ADR. Ha un **numero** (dal nome del file, oppure dal titolo in
 `decisions.md`), uno **stato** e un
 insieme ordinato di **sezioni**. Un ADR è **superato** se il suo stato è `superato` oppure se è la destinazione di una
-relazione `Sostituisce` o l'origine di una relazione `Superato da` (format.md, sezione 6.3).
+relazione `Sostituisce` o l'origine di una relazione `Superato da` (format-archcentric.md, sezione 6.3).
 
 **Sezione**: una parte di un ADR introdotta da un titolo di livello 2. Ha un **tipo** (contesto, opzioni,
 decisioni, conseguenze, addendum, altra), un titolo e un testo. Le sezioni non sono elementi: non hanno identificatore
@@ -179,7 +179,7 @@ e non diventano nodi, ma vengono mostrate nel dettaglio dell'ADR.
 Appartiene a una sezione (la sezione delle decisioni, un addendum, oppure è essa stessa una sezione `## Dn`).
 Un ADR può non avere decisioni riconoscibili.
 
-**Piano**: l'elemento che corrisponde a un documento di piano (format.md, sezione 7). Ha un **numero** (dal nome del
+**Piano**: l'elemento che corrisponde a un documento di piano (format-archcentric.md, sezione 7). Ha un **numero** (dal nome del
 file, identificatore `PLAN-N`), uno **stato** e un testo libero. Le relazioni della sua intestazione, in particolare
 `Realizza`, lo legano ai requisiti, agli ADR e alle decisioni che realizza; i riferimenti del testo sono sue citazioni.
 Le parti del testo (es. le tappe) non sono elementi.
@@ -188,7 +188,7 @@ Le parti del testo (es. le tappe) non sono elementi.
 documento e, nella sua capability, quelli aggiunti da cambiamenti in corso; il suo testo è lo scopo (`## Purpose`).
 
 **Decisione di design** (OpenSpec, ruolo decisione): una decisione della sezione `## Decisions` del `design.md` di un
-cambiamento, che la contiene (`change:<nome>/Dn`). È scritta nelle forme delle decisioni di un ADR (format.md,
+cambiamento, che la contiene (`change:<nome>/Dn`). È scritta nelle forme delle decisioni di un ADR (format-archcentric.md,
 sezione 4.4), oppure come titolo senza numero, numerato nell'ordine del documento.
 
 **Requisito di OpenSpec** (ruolo requisito): un `### Requirement:` di una capability, riconosciuto dal nome. Ha uno
@@ -350,7 +350,7 @@ classDiagram
 ## 4. Riferimenti e relazioni
 
 **Riferimento**: un punto del testo o di un attributo di un elemento che cita un altro elemento. Ha:
-- una **forma**: link markdown oppure identificatore nel testo (format.md, sezioni 6.1 e 6.2), oppure un legame dato
+- una **forma**: link markdown oppure identificatore nel testo (format-archcentric.md, sezioni 6.1 e 6.2), oppure un legame dato
   dalla struttura dei documenti, come un requisito in un documento delta di OpenSpec;
 - una **destinazione**: l'identificatore citato, già normalizzato (es. `ADR 1` diventa `ADR-001`; `D2` in un ADR
   diventa `ADR-NNN/D2`);
@@ -359,7 +359,7 @@ classDiagram
 - l'**attributo di relazione** che lo contiene, se c'è.
 
 La destinazione può essere anche un **sottoalbero** di requisiti (`Req-N.*`, solo negli attributi di relazione;
-format.md, sezione 6.3): la risoluzione lo espande in una relazione verso `Req-N` e una verso ogni suo discendente.
+format-archcentric.md, sezione 6.3): la risoluzione lo espande in una relazione verso `Req-N` e una verso ogni suo discendente.
 
 Un riferimento è **risolto** se la destinazione è un elemento esistente, **non risolto** altrimenti
 (Requisito 9.3). Un riferimento di un elemento a se stesso viene scartato.
@@ -378,7 +378,7 @@ Regole:
   rappresentato a parte (Requisito 3.2). Sono contenimenti la gerarchia dei requisiti, le decisioni di un ADR, i
   requisiti di una capability e le decisioni di design di un cambiamento.
 
-Come gli elementi, le relazioni hanno un **ruolo**, da un insieme chiuso: i tipi noti di format.md (sezione 6.3),
+Come gli elementi, le relazioni hanno un **ruolo**, da un insieme chiuso: i tipi noti di format-archcentric.md (sezione 6.3),
 `citation` e `modifies`, il legame tra un cambiamento e un elemento che cambia; i tipi non noti hanno il ruolo
 `related`. Il colore del collegamento dipende dal ruolo, l'etichetta dal tipo. In OpenSpec ogni requisito di un
 documento delta produce una relazione di ruolo `modifies` dal cambiamento al requisito, con il tipo dell'operazione:

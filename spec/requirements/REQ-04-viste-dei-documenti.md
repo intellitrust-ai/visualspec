@@ -5,7 +5,7 @@
 Un progetto può avere molti documenti, anche lunghi: per questo la navigazione è organizzata per file.
 - Una volta scelta la cartella, a sinistra c'è sempre l'elenco dei file del progetto riconosciuti, organizzato per
   cartelle come nel progetto: i documenti riconosciuti dai formati del progetto (Requisito 20; per il formato
-  architecture-centric, [format.md](../format.md), sezione 1), gli altri documenti markdown e i file di diagramma.
+  architecture-centric, [format-archcentric.md](../format-archcentric.md), sezione 1), gli altri documenti markdown e i file di diagramma.
 - In cima all'elenco, separate dai file, ci sono le viste che riuniscono gli elementi di tutti i file: per prima la
   vista d'insieme (Requisito 3), poi quelle dei formati del progetto. Per il formato architecture-centric sono, in
   quest'ordine, la vista dei requisiti (Requisito 4.2), la vista delle decisioni (Requisito 4.1) e la vista dei piani
@@ -80,7 +80,7 @@ requisiti del file.
 - **Stato:** 🟢 implementato
 
 La vista documento mostra il file markdown reso come testo formattato, nell'ordine del file.
-- I diagrammi ([format.md](../format.md), sezione 2.1) sono disegnati al loro posto. Ciascuno ha un comando per
+- I diagrammi ([format-archcentric.md](../format-archcentric.md), sezione 2.1) sono disegnati al loro posto. Ciascuno ha un comando per
   modificarlo nell'editor dei diagrammi (Requisito 15).
 - I riferimenti riconosciuti (Requisito 9.1), sia link sia identificatori nel testo, portano all'elemento citato.
 - Nei documenti che contengono elementi, da un elemento della vista documento si passa allo stesso elemento nella

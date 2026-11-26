@@ -10,14 +10,14 @@
 
 La lettura trasforma i file del progetto in elementi, riferimenti e avvisi; la risoluzione collega i riferimenti agli
 elementi; la proiezione ricava le viste (model.md, sezione 1). Il formato dei documenti è definito in
-[format.md](../format.md).
+[format-archcentric.md](../format-archcentric.md).
 
 Vincoli che riguardano la lettura:
 - **il markdown serve a due scopi**: costruire il modello (elementi, riferimenti, blocchi di diagramma) e mostrare i
   documenti nella vista documento, con i diagrammi al loro posto e i riferimenti cliccabili (Requisito 4.3). I due usi
   devono essere d'accordo su cosa è un blocco, quale numero ha e dove sono i riferimenti, anche perché il server
   riscrive i blocchi per numero (ADR-004 D3);
-- **il codice non è interpretato** (format.md, sezione 2.1): ciò che conta come codice deve coincidere con ciò che la
+- **il codice non è interpretato** (format-archcentric.md, sezione 2.1): ciò che conta come codice deve coincidere con ciò che la
   vista documento mostra come codice, compresi i casi meno ovvi (blocchi delimitati da `~~~`, blocchi dentro un
   elenco, codice inline con più apici inversi);
 - **la lettura è tollerante** e ogni anomalia diventa un avviso con file e riga (Requisito 14);
@@ -124,7 +124,7 @@ quando i documenti cambiano. Il nucleo non dipende dal file system: i test gli p
 ### D6. L'HTML dei documenti: pochi tag, ricostruiti dal server
 
 Un documento può usare un insieme ristretto dei tag HTML che ammette GitHub, quelli utili a impaginare il testo e le
-tabelle (format.md, sezione 2.1): `br`, `b`, `strong`, `i`, `em`, `sub`, `sup`, `ins`, `del`, `s`; `details` e
+tabelle (format-archcentric.md, sezione 2.1): `br`, `b`, `strong`, `i`, `em`, `sub`, `sup`, `ins`, `del`, `s`; `details` e
 `summary`; `table`, `caption`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td`; `ul`, `ol`, `li`. Gli attributi ammessi
 sono `open` su `details`, `colspan`, `rowspan` e `align` su `th` e `td`, `start` su `ol`, con valori controllati
 (numeri, allineamenti noti). Il riferimento per la scelta dei tag è l'elenco della libreria html-pipeline, che GitHub
@@ -160,7 +160,7 @@ non sono mai ammessi: nell'HTML che arriva al client sono solo quelli prodotti d
 - L'HTML dei documenti arriva dal server, che ammette dall'autore solo i tag di D6, ricostruiti: il client lo
   inserisce dopo averlo ripulito, come previsto da ADR-005, come seconda protezione.
 - Il testo dentro un blocco HTML non è markdown (CommonMark): i riferimenti scritti lì non compaiono nel modello né
-  nel grafo. È lo stesso comportamento di GitHub; format.md, sezione 2.1, spiega come lasciare markdown dentro un tag
+  nel grafo. È lo stesso comportamento di GitHub; format-archcentric.md, sezione 2.1, spiega come lasciare markdown dentro un tag
   con le righe vuote.
 - Ammettere altri tag (immagini, link HTML) è una nuova decisione: per le immagini servono le regole sugli indirizzi
   esterni e un modo per servire i file della cartella.

@@ -1,4 +1,4 @@
-# Formato dei documenti
+# Il formato architecture-centric
 
 Questo documento definisce il **formato architecture-centric**: il formato dei requisiti, degli ADR e dei piani nato
 con VisualSpec, che mette al centro le decisioni architetturali e il loro legame con i requisiti (Requisito 21).

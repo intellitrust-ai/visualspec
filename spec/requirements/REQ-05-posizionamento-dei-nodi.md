@@ -18,7 +18,7 @@ non è riuscito.
 - **Priorità:** alta
 - **Stato:** 🟢 implementato
 
-- Il layout è associato agli identificatori degli elementi ([format.md](../format.md), sezione 5), non ai titoli: cambiare il
+- Il layout è associato agli identificatori degli elementi ([format-archcentric.md](../format-archcentric.md), sezione 5), non ai titoli: cambiare il
   titolo o il testo di un elemento non ne cambia la posizione.
 - Gli elementi nuovi vengono posizionati automaticamente senza spostare quelli già posizionati dall'utente.
 - I dati di layout degli elementi che non esistono più vengono conservati, così un elemento rimosso temporaneamente

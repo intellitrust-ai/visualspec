@@ -11,7 +11,7 @@ L'applicazione alla partenza chiede all'utente di selezionare una cartella, che 
 - **Stato:** 🟢 implementato
 
 Nella cartella del progetto l'applicazione cerca i documenti dei formati che riconosce (Requisito 20.3), in tutte le
-forme e le posizioni che ciascun formato prevede (per il formato architecture-centric, [format.md](../format.md),
+forme e le posizioni che ciascun formato prevede (per il formato architecture-centric, [format-archcentric.md](../format-archcentric.md),
 sezione 1), gli altri documenti markdown e i file di diagramma. Se non trova requisiti o non trova decisioni
 architetturali in nessun formato, lo segnala e mostra comunque gli elementi trovati. L'assenza di cambiamenti (piani,
 change) non è segnalata. L'assenza di altri documenti e di file di diagramma

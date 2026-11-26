@@ -3,7 +3,7 @@
 - **Stato:** 🟢 implementato
 
 I diagrammi del progetto sono diagrammi in sintassi Mermaid, ad esempio UML o SysML: i file di diagramma
-(`.mermaid`) e i blocchi di diagramma dentro qualunque documento markdown ([format.md](../format.md), sezioni 1 e
+(`.mermaid`) e i blocchi di diagramma dentro qualunque documento markdown ([format-archcentric.md](../format-archcentric.md), sezioni 1 e
 2.1). Il modello del progetto è fatto di diagrammi: nasce come modello di analisi dei requisiti ed evolve nel modello
 di design, e può essere un documento markdown con testo e diagrammi (es. `model.md`) oppure un insieme di file di
 diagramma.

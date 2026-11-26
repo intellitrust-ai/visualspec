@@ -9,7 +9,7 @@
 ## Contesto
 
 Il Requisito 20 chiede di leggere progetti scritti in formati di documentazione diversi: oggi il formato
-architecture-centric di [format.md](../format.md) (Requisito 21) e OpenSpec (Requisito 22), in futuro probabilmente
+architecture-centric di [format-archcentric.md](../format-archcentric.md) (Requisito 21) e OpenSpec (Requisito 22), in futuro probabilmente
 altri (Spec Kit, Kiro, MADR, adr-tools, ...). Questi formati hanno quasi tutti gli stessi ingredienti: requisiti, a
 volte raggruppati per area; decisioni, a volte raccolte in un registro (come un ADR); cambiamenti o piani che
 toccano requisiti. Cambiano
@@ -113,7 +113,7 @@ servono solo nei casi davvero misti, o quando l'utente vuole fissare la scelta.
   documento, regole di risoluzione, viste e collezioni. Un adattatore riceve i token di markdown-it e restituisce il
   modello; non usa parti interne del nucleo.
 - Un kit di lettura comune offre agli adattatori i pezzi che si ripetono: titoli e livelli, blocchi di attributi
-  (format.md, sezione 2.2), elenchi di caselle, link, sezioni per nome, normalizzazione dei nomi, avvisi. Con il kit
+  (format-archcentric.md, sezione 2.2), elenchi di caselle, link, sezioni per nome, normalizzazione dei nomi, avvisi. Con il kit
   un adattatore nuovo è piccolo.
 - Gli adattatori stanno in `core`, ognuno con le sue prove e un progetto di esempio, e sono inclusi nel file
   distribuito (ADR-009).
@@ -138,10 +138,10 @@ Ogni elemento ha un **ruolo**, da un insieme chiuso definito nel protocollo, e u
 - Notazione, colori, forme dei nodi, filtri, icone delle collezioni e regole delle viste dipendono dal ruolo.
 - Il tipo del formato è un identificatore e un'etichetta, che l'adattatore fornisce in italiano e in inglese; il
   compilatore controlla che ci siano entrambe. Il nodo la mostra; il pannello di dettaglio indica anche il formato.
-- Allo stesso modo le relazioni hanno un ruolo chiuso, che sono i tipi noti di format.md (sezione 6.3) più
+- Allo stesso modo le relazioni hanno un ruolo chiuso, che sono i tipi noti di format-archcentric.md (sezione 6.3) più
   `containment`, `citation` e `modifies` (un cambiamento che modifica un elemento), e un nome aperto. Il colore
   dipende dal ruolo, l'etichetta dal nome.
-- Lo stato resta l'insieme chiuso di format.md (sezione 2.4): un adattatore vi riconduce gli stati del proprio formato,
+- Lo stato resta l'insieme chiuso di format-archcentric.md (sezione 2.4): un adattatore vi riconduce gli stati del proprio formato,
   o li ricava.
 - Un ruolo nuovo si aggiunge quando un formato ne ha davvero bisogno, con notazione e testi, come oggi un tipo.
 - Gli avvisi restano tipizzati (`kind` e `params`, Requisito 18): un adattatore che introduce un avviso nuovo aggiunge
@@ -190,7 +190,7 @@ Ogni elemento ha un **ruolo**, da un insieme chiuso definito nel protocollo, e u
   progetto senza documenti riconosciuti si apre come prima del Requisito 20.
 - Ogni formato ha regole abbastanza rigorose da avere segni distintivi: un formato non si allarga per leggere i
   documenti di un altro.
-- Ogni adattatore ha la sua cartella: la cartella delle specifiche per il formato architecture-centric (format.md,
+- Ogni adattatore ha la sua cartella: la cartella delle specifiche per il formato architecture-centric (format-archcentric.md,
   sezione 1), `openspec/` per OpenSpec; ciascuna può essere il progetto stesso, quando si apre direttamente la cartella
   del formato (ADR-014 D1). Il server elenca e osserva le cartelle di tutti gli adattatori, anche di quelli
   non attivi, perché il riconoscimento le guarda tutte; l'elenco dei file mostra solo quelle degli adattatori attivi.
@@ -249,7 +249,7 @@ risposta di `/api/project`.
   3. l'adattatore OpenSpec (ADR-014).
   Un adattatore per MADR è un buon candidato successivo: verifica il riconoscimento dal contenuto tra due formati di
   ADR che condividono i nomi dei file.
-- [format.md](../format.md) resta il documento del formato architecture-centric. Ogni altro formato, per come
+- [format-archcentric.md](../format-archcentric.md) resta il documento del formato architecture-centric. Ogni altro formato, per come
   l'applicazione lo legge, si descrive in un documento a parte (`format-openspec.md`, ...), che cita la documentazione
   del formato senza ripeterla.
 - [model.md](../requirements/model.md) va aggiornato per ruoli, tipi del formato, adattatori e relazione `modifies`.

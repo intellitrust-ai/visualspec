@@ -58,7 +58,7 @@ parte della change, e un progetto OpenSpec può avere le decisioni architettural
 il riconoscimento è certo (ADR-012 D4) se `openspec/` contiene `specs/` o `changes/`: la cartella è un segno che
 nessun altro formato noto usa.
 
-Come il formato architecture-centric si apre anche dalla cartella delle specifiche (format.md, sezione 1), OpenSpec si
+Come il formato architecture-centric si apre anche dalla cartella delle specifiche (format-archcentric.md, sezione 1), OpenSpec si
 apre anche dalla cartella `openspec/`: se il progetto non ha né `openspec/` né `spec/`, la cartella del formato è il
 progetto stesso. Senza il nome della cartella il segno è più debole, perché `specs/` e `changes/` sono nomi comuni: il
 riconoscimento è certo solo se il progetto contiene un documento del formato, una spec di capability
@@ -84,8 +84,8 @@ OpenSpec non si cercano dentro la cartella delle specifiche.
   titoli del documento. Il titolo di una change è quello della sua proposta senza il prefisso `Proposal:` o
   `Change:`, se ne resta uno.
 - Le decisioni di `design.md` sono quelle della sezione `## Decisions`, nelle forme delle decisioni del kit comune
-  (format.md, sezione 4.4), che il formato architecture-centric usa per le decisioni di un ADR:
-  - titoli `### Dn - <titolo>` (con i separatori di format.md, sezione 2.3): il numero è quello dell'autore,
+  (format-archcentric.md, sezione 4.4), che il formato architecture-centric usa per le decisioni di un ADR:
+  - titoli `### Dn - <titolo>` (con i separatori di format-archcentric.md, sezione 2.3): il numero è quello dell'autore,
     l'intestazione è `Dn` e il titolo è quello senza il prefisso, come per la decisione di un ADR;
   - titoli `### <titolo>` senza `Dn`, la forma più comune in OpenSpec: numerati nell'ordine del documento, con il
     titolo come intestazione. Basta un titolo senza `Dn` perché la sezione si legga tutta in questa forma: mescolare

@@ -71,7 +71,7 @@ codice; `pan=drag` cambia solo un gesto e senza di esso l'editor funziona allo s
 ### D3. Il server legge e scrive i diagrammi
 
 I diagrammi sono i file `*.mermaid` della cartella delle specifiche e delle sue sottocartelle, e i blocchi
-` ```mermaid ` dei documenti markdown delle stesse cartelle ([format.md](../format.md), sezioni 1 e 2.1).
+` ```mermaid ` dei documenti markdown delle stesse cartelle ([format-archcentric.md](../format-archcentric.md), sezioni 1 e 2.1).
 - Il server elenca i file, li legge e li invia al client. Un blocco è identificato dal documento e dal suo numero
   d'ordine nel documento.
 - Per un nuovo diagramma il client chiede al server di creare il file, con un nome scelto dall'utente dentro le
