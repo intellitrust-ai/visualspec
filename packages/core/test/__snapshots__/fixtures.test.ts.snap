@@ -189,7 +189,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "Req-4",
     ],
     "id": "Req-4.1",
-    "line": 46,
+    "line": 48,
     "parent": "Req-4",
     "status": "implementato",
     "title": "La vista di un registro di decisioni mostra le sue decisioni",
@@ -205,7 +205,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "Req-4.1",
     ],
     "id": "Req-4.2",
-    "line": 61,
+    "line": 63,
     "parent": "Req-4",
     "status": "implementato",
     "title": "Le viste dei requisiti mostrano i requisiti e la loro gerarchia",
@@ -220,7 +220,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "Req-9.1",
     ],
     "id": "Req-4.3",
-    "line": 76,
+    "line": 78,
     "parent": "Req-4",
     "status": "implementato",
     "title": "La vista documento mostra un file markdown con i suoi diagrammi",
@@ -236,7 +236,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
       "Req-4",
     ],
     "id": "Req-4.4",
-    "line": 89,
+    "line": 91,
     "parent": "Req-4",
     "status": "implementato",
     "title": "La vista di un piano mostra ciò che il piano realizza",
@@ -5655,7 +5655,9 @@ se è così grande che intera non si leggerebbe, si centra sull'elemento. Senza 
 così grande che intera i nodi si vedrebbero appena si adatta alla sua larghezza o alla sua altezza, se così si
 legge, e parte dall'angolo in alto a sinistra: una lunga colonna di nodi (ad esempio i requisiti toccati da un
 cambiamento) si legge scorrendo.</li>
-<li>È sempre possibile tornare alla vista precedente.</li>
+<li>È sempre possibile tornare alla vista precedente, come la si era lasciata: una vista grafica con la sua
+inquadratura, un documento nel punto in cui lo si stava leggendo, anche se nel frattempo i suoi diagrammi si
+disegnano e cambiano l'altezza della pagina.</li>
 </ul>
 <hr />
 ",
@@ -5673,7 +5675,7 @@ cambiamento) si legge scorrendo.</li>
         "role": "citazione",
         "sources": [
           {
-            "line": 53,
+            "line": 55,
             "path": "spec/requirements/REQ-04-viste-dei-documenti.md",
           },
         ],
@@ -5691,7 +5693,7 @@ cambiamento) si legge scorrendo.</li>
         "role": "citazione",
         "sources": [
           {
-            "line": 67,
+            "line": 69,
             "path": "spec/requirements/REQ-04-viste-dei-documenti.md",
           },
         ],
@@ -5709,11 +5711,11 @@ cambiamento) si legge scorrendo.</li>
         "role": "citazione",
         "sources": [
           {
-            "line": 95,
+            "line": 97,
             "path": "spec/requirements/REQ-04-viste-dei-documenti.md",
           },
           {
-            "line": 96,
+            "line": 98,
             "path": "spec/requirements/REQ-04-viste-dei-documenti.md",
           },
         ],
@@ -6678,7 +6680,7 @@ vista grafica, e viceversa.</li>
         "type": "realizza",
       },
     ],
-    "line": 76,
+    "line": 78,
     "outgoing": [
       {
         "element": {
@@ -6692,7 +6694,7 @@ vista grafica, e viceversa.</li>
         "role": "citazione",
         "sources": [
           {
-            "line": 82,
+            "line": 84,
             "path": "spec/requirements/REQ-04-viste-dei-documenti.md",
           },
         ],
@@ -6710,7 +6712,7 @@ vista grafica, e viceversa.</li>
         "role": "citazione",
         "sources": [
           {
-            "line": 83,
+            "line": 85,
             "path": "spec/requirements/REQ-04-viste-dei-documenti.md",
           },
         ],

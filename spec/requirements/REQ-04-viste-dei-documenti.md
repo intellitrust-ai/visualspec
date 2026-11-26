@@ -39,7 +39,9 @@ Un progetto può avere molti documenti, anche lunghi: per questo la navigazione 
   così grande che intera i nodi si vedrebbero appena si adatta alla sua larghezza o alla sua altezza, se così si
   legge, e parte dall'angolo in alto a sinistra: una lunga colonna di nodi (ad esempio i requisiti toccati da un
   cambiamento) si legge scorrendo.
-- È sempre possibile tornare alla vista precedente.
+- È sempre possibile tornare alla vista precedente, come la si era lasciata: una vista grafica con la sua
+  inquadratura, un documento nel punto in cui lo si stava leggendo, anche se nel frattempo i suoi diagrammi si
+  disegnano e cambiano l'altezza della pagina.
 
 ---
 
