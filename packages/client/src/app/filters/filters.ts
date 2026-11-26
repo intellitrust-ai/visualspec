@@ -26,12 +26,12 @@ export const KINDS: readonly FilterKind[] = [
 ];
 
 /**
- * Le voci del filtro per tipo (Requisito 11) e i ruoli che ciascuna sceglie: registri e decisioni sono una voce sola.
- * `gruppo` non ha ancora una voce, perché nessun formato letto ha gruppi: resta sempre scelto.
+ * Le voci del filtro per tipo (Requisito 11) e i ruoli che ciascuna sceglie: "requisito" comprende i gruppi di
+ * requisiti (es. le capability di OpenSpec), "decisione" i registri di decisioni.
  */
 export type KindOption = 'requisito' | 'decisione' | 'cambiamento';
 export const KIND_OPTIONS: Record<KindOption, readonly FilterKind[]> = {
-  requisito: ['requisito'],
+  requisito: ['gruppo', 'requisito'],
   decisione: ['registro', 'decisione'],
   cambiamento: ['cambiamento'],
 };

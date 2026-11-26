@@ -183,6 +183,37 @@ test("l'archiviazione di una change non sposta i nodi e non riscrive il layout (
   expect(layout()).toBe(saved);
 });
 
+test('una vista creata sul disco mentre la sua richiesta è in corso si apre, senza tornare alla vista iniziale (ADR-008 D4)', async ({
+  page,
+}) => {
+  await page.goto(`${URL}/?token=${TOKEN}`);
+  await expect(graph(page)).toHaveAttribute('data-view', 'capabilities');
+  // La prima richiesta della vista ha la risposta di prima (404), ma arriva dopo la notifica del cambiamento.
+  let release!: () => void;
+  const released = new Promise<void>((r) => (release = r));
+  let answered!: () => void;
+  const answeredBefore = new Promise<void>((r) => (answered = r));
+  let first = true;
+  await page.route(/\/api\/view\?.*id=change(:|%3A)late/, async (route) => {
+    if (!first) return route.continue();
+    first = false;
+    const response = await route.fetch();
+    expect(response.status()).toBe(404);
+    answered();
+    await released;
+    await route.fulfill({ response });
+  });
+  await page.goto(`${URL}/?view=${encodeURIComponent('change:late')}`);
+  await answeredBefore;
+  write({ 'openspec/changes/late/proposal.md': '# Proposal: Late\n' });
+  // La notifica è arrivata: l'elenco dei file è già quello nuovo.
+  await expect(page.getByRole('treeitem', { name: /Late/ })).toBeVisible();
+  release();
+  await expect(graph(page)).toHaveAttribute('data-view', 'change:late');
+  await expect(graph(page)).toHaveAttribute('data-ready', 'true');
+  await expect(node(page, 'change:late')).toBeVisible();
+});
+
 test('una change con molti requisiti: la capability li raccoglie, la delta si apre leggibile (Requisiti 4, 22.4)', async ({
   page,
 }) => {

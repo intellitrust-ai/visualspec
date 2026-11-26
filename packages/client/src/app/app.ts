@@ -48,7 +48,7 @@ import { GraphView } from './graph/graph-view';
 import { LayoutStore } from './graph/layout-store';
 import { I18n, LANGS, type Lang } from './i18n';
 import { THEMES, Theme, type ThemeChoice } from './theme';
-import { Live, onNotice } from './live/live';
+import { Live, onNotice, reloader } from './live/live';
 import type { ShowOptions } from './graph/diagram';
 import {
   ALL_OVERVIEW,
@@ -146,6 +146,9 @@ export class App {
     this.info()?.folder && !this.info()?.formats?.choose ? '/api/files' : undefined,
   );
   protected readonly filesValue = valueOf(this.files);
+  /** Dopo una notifica (ADR-008 D4) si rileggono progetto, file e vista, anche se una loro richiesta è in corso. */
+  private readonly projectReload = reloader(this.project);
+  private readonly filesReload = reloader(this.files);
   protected readonly tree = computed(() => {
     const files = this.filesValue();
     return files ? fileTree(files, this.t().views, this.i18n.lang()) : [];
@@ -215,6 +218,7 @@ export class App {
     { equal: sameRequest },
   );
   private readonly viewResource = httpResource<View>(() => this.viewRequest());
+  private readonly viewReload = reloader(this.viewResource);
   private readonly viewValue = valueOf(this.viewResource);
   /**
    * L'ultima vista ricevuta: resta disegnata mentre arriva la successiva, ma non se la richiesta fallisce (si vedrebbe
@@ -340,9 +344,9 @@ export class App {
       this.noticePlace = this.place();
       // Il progetto riletto dice i formati (cambiano con i documenti) e, dopo una riconnessione, se è stato aperto un
       // altro progetto (sotto).
-      this.project.reload();
-      this.files.reload();
-      if (this.viewRequest()) this.viewResource.reload();
+      this.projectReload.reload();
+      this.filesReload.reload();
+      if (this.viewRequest()) this.viewReload.reload();
     });
     onNotice(this.live.layout, (change) => {
       this.files.reload(); // il numero delle voci orfane
@@ -377,6 +381,8 @@ export class App {
       const place = this.place();
       const path = place?.path;
       if (!files || !path || files.files.some((f) => f.path === path)) return;
+      // Un elenco arrivato dopo la notifica può essere di prima (vedi sotto per la vista).
+      if (this.filesReload.stale()) return;
       if (
         !sameSpot(
           place,
@@ -396,6 +402,9 @@ export class App {
       const view = place?.view;
       const files = this.filesValue();
       if (!(error instanceof HttpErrorResponse) || error.status !== 404 || !view || !files) return;
+      // Un 404 arrivato dopo la notifica può essere la risposta a una richiesta partita prima, quando la vista non
+      // esisteva ancora (es. appena creata sul disco): decide la risposta alla richiesta nuova.
+      if (this.viewReload.stale()) return;
       if (
         !sameSpot(
           place,

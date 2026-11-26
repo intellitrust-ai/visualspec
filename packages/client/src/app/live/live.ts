@@ -1,6 +1,14 @@
 import { DOCUMENT } from '@angular/common';
 import type { HttpInterceptorFn } from '@angular/common/http';
-import { Injectable, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Injectable,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  type Signal,
+} from '@angular/core';
 import type { EventsPath, ServerEvent, TabHeader, ViewId } from '@visualspec/protocol';
 
 const EVENTS_PATH: EventsPath = '/api/events';
@@ -105,6 +113,39 @@ export function onNotice<T>(source: () => T | null, run: (value: T) => void): vo
     seen = value;
     untracked(() => run(value));
   });
+}
+
+/** Una risorsa da rileggere dopo una notifica (`httpResource`). */
+export interface Reloadable {
+  isLoading: Signal<boolean>;
+  reload(): boolean;
+}
+
+/**
+ * Rilegge una risorsa dopo una notifica. Se una sua richiesta è in corso, `reload()` non fa niente e la risposta in
+ * arrivo può essere di prima del cambiamento (es. un 404 per una vista appena creata): la si rilegge appena arriva.
+ * `stale` è vero finché la risposta della risorsa può essere di prima: chi la giudica (es. "la vista non esiste più")
+ * aspetta. Resta vero finché la richiesta nuova non ha risposto, perché subito dopo `reload()` la risorsa mostra
+ * ancora la risposta vecchia. Va chiamata in un contesto di iniezione.
+ */
+export function reloader(resource: Reloadable): { reload(): void; stale: Signal<boolean> } {
+  /** `waiting`: la richiesta in corso è di prima; `again`: riletta, non ancora partita; `loading`: partita. */
+  const phase = signal<'none' | 'waiting' | 'again' | 'loading'>('none');
+  effect(() => {
+    const p = phase();
+    const loading = resource.isLoading();
+    untracked(() => {
+      if (p === 'waiting' && !loading) phase.set(resource.reload() ? 'again' : 'none');
+      else if (p === 'again' && loading) phase.set('loading');
+      else if (p === 'loading' && !loading) phase.set('none');
+    });
+  });
+  return {
+    reload: () => {
+      if (!resource.reload() && untracked(resource.isLoading)) phase.set('waiting');
+    },
+    stale: computed(() => phase() !== 'none'),
+  };
 }
 
 /** Aggiunge l'identificativo della scheda alle richieste delle API che modificano qualcosa (ADR-008 D3). */
