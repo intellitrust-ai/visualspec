@@ -161,6 +161,34 @@ portano: il server resta l'unico a decidere cos'è un riferimento, il client li 
 - [ ] **Aiuti alla scrittura** (facoltativi): completamento dei riferimenti con gli identificatori (da `/api/search`),
   avvisi sulla riga del testo, modelli per un requisito o un ADR nuovo.
 
+### Con più formati (PLAN-2)
+
+I formati non rendono la modifica più difficile: l'editor modifica il testo, non il modello, quindi gli adattatori
+restano di sola lettura. Dopo il salvataggio il server rilegge il file con il suo adattatore, come per un editor
+esterno.
+
+- **Anteprima.** `readDocument` è pura e lavora un file alla volta, e `references(document, project)` riceve il
+  progetto. `/api/render` sostituisce il documento nel progetto in memoria, risolve di nuovo e produce l'HTML con
+  l'adattatore del file (scelto dal percorso, come `claim`). Così l'anteprima mostra anche i riferimenti che dipendono
+  da altri documenti (ancore OpenSpec, link tra formati) e gli avvisi del documento.
+- **Salvataggio.** Il server scrive già solo i documenti riconosciuti dal nucleo, e questi comprendono le cartelle di
+  tutti gli adattatori attivi (es. `openspec/`).
+- **Riconoscimento del formato.** Una modifica può far cambiare categoria a un file (es. togliere il blocco di
+  attributi da un ADR): vale la regola esistente, una candidata nuova durante l'aggiornamento produce un avviso e non
+  cambia formato da sola (ADR-012 D4).
+
+Gli aiuti facoltativi chiedono invece qualcosa agli adattatori. Si aggiungono come campi o metodi facoltativi di
+`FormatAdapter`, come `represent` (ADR-015 D4):
+
+- [ ] **Modificare un solo elemento:** l'intervallo di righe di ogni elemento, non solo l'inizio. In OpenSpec un
+  requisito è una sezione di una spec, una decisione una sezione di `design.md`. Può essere un campo generico del
+  modello, ricavato dai titoli nel kit.
+- [ ] **Identificatori che cambiano:** in OpenSpec l'identificatore di un requisito nasce dal nome (ADR-014 D3), quindi
+  rinominare il titolo lo cambia più spesso che nel formato architecture-centric. Per proporre di aggiornare i
+  riferimenti serve un metodo dell'adattatore che dica come si scrive un riferimento a un elemento.
+- [ ] **Modelli per un elemento nuovo** (requisito, ADR, change): dipendono dal formato, quindi un altro metodo
+  facoltativo dell'adattatore.
+
 ### Cosa toccherebbe
 
 - [ ] Server: `GET` e `PUT` del testo sorgente di un documento, con il controllo del testo di partenza;
