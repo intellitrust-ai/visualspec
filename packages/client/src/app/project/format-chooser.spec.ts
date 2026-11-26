@@ -56,7 +56,7 @@ describe('la scelta dei formati (Requisito 20.3)', () => {
     const el = fixture.nativeElement as HTMLElement;
     const buttons = () => [...el.querySelectorAll('button')];
     expect(el.textContent).toContain('Scegli quale usare');
-    expect(buttons().map((b) => b.textContent!.trim())).toEqual(['Usa questi formati']);
+    expect(buttons().map((b) => b.textContent!.trim())).toEqual(['Usa questo formato']);
     expect(buttons()[0]!.disabled).toBe(true);
 
     el.querySelectorAll('input')[1]!.dispatchEvent(new Event('change'));
@@ -91,7 +91,7 @@ describe('la scelta dei formati (Requisito 20.3)', () => {
     expect([inputs[0]!.checked, inputs[1]!.checked]).toEqual([false, true]);
     expect(el.textContent).toContain('(in uso)');
     expect([...el.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual([
-      'Usa questi formati',
+      'Usa questo formato',
       'Annulla',
     ]);
   });

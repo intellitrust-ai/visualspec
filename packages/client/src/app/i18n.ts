@@ -57,7 +57,10 @@ export interface Messages {
   views: Record<string, string>;
   /** I formati dei documenti (Requisito 20.3): quelli in uso, la domanda all'apertura e il comando per cambiarli. */
   formats: {
-    /** Il pulsante con i formati in uso, che apre la scelta. */
+    /**
+     * Il pulsante con il formato in uso, che apre la scelta: una combinazione come `OpenSpec + architecture-centric`
+     * conta come un formato solo.
+     */
     button: string;
     hint: string;
     title: string;
@@ -241,15 +244,15 @@ const IT: Messages = {
   modes: { graph: 'Grafo', document: 'Documento' },
   views: { all: "Vista d'insieme" },
   formats: {
-    button: 'Formati',
-    hint: 'I formati dei documenti: scegli per cambiarli',
+    button: 'Formato',
+    hint: 'Il formato dei documenti: scegli per cambiarlo',
     title: 'Formato dei documenti',
     question:
       'I documenti del progetto sono riconosciuti da più formati. Scegli quale usare: la scelta si salva in visualspec.settings.',
     change:
-      'Scegli i formati con cui leggere i documenti: la scelta si salva in visualspec.settings.',
+      'Scegli il formato con cui leggere i documenti: la scelta si salva in visualspec.settings.',
     current: 'in uso',
-    choose: 'Usa questi formati',
+    choose: 'Usa questo formato',
     cancel: 'Annulla',
     none: 'Nessun altro formato riconosce i documenti del progetto.',
     failed: (reason) => `La scelta non si è potuta salvare: ${reason}`,
@@ -533,15 +536,15 @@ const EN: Messages = {
   modes: { graph: 'Graph', document: 'Document' },
   views: { all: 'Overview' },
   formats: {
-    button: 'Formats',
-    hint: 'The document formats: choose to change them',
+    button: 'Format',
+    hint: 'The document format: choose to change it',
     title: 'Document format',
     question:
       'The project documents are recognised by more than one format. Choose which one to use: the choice is saved in visualspec.settings.',
     change:
-      'Choose the formats used to read the documents: the choice is saved in visualspec.settings.',
+      'Choose the format used to read the documents: the choice is saved in visualspec.settings.',
     current: 'in use',
-    choose: 'Use these formats',
+    choose: 'Use this format',
     cancel: 'Cancel',
     none: 'No other format recognises the project documents.',
     failed: (reason) => `The choice could not be saved: ${reason}`,

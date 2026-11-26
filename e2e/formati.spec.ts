@@ -76,7 +76,9 @@ test.describe('un progetto con OpenSpec e ADR architecture-centric', () => {
     await page.goto(`${URL}/?token=${TOKEN}`);
     // La vista iniziale è la prima raccolta con requisiti: le capability di OpenSpec.
     await ready(page, 'capabilities');
-    await expect(page.getByTestId('active-formats')).toHaveText(/OpenSpec \+ architecture-centric/);
+    await expect(page.getByTestId('active-formats')).toHaveText(
+      /Formato: OpenSpec \+ architecture-centric/,
+    );
     for (const name of ["Vista d'insieme", 'Capability', 'Change', 'Decisioni'])
       await expect(entry(page, name)).toBeVisible();
     // Una radice per cartella: spec/ e openspec/.
@@ -148,7 +150,7 @@ test.describe('un progetto ambiguo', () => {
     await expect(tree(page)).toHaveCount(0);
     expect(existsSync(settingsFile())).toBe(false);
     await chooser.getByLabel('OpenSpec + architecture-centric').check();
-    await chooser.getByRole('button', { name: 'Usa questi formati' }).click();
+    await chooser.getByRole('button', { name: 'Usa questo formato' }).click();
     await ready(page, 'capabilities');
     expect(JSON.parse(readFileSync(settingsFile(), 'utf8'))).toEqual({
       formats: { specifications: 'openspec', 'architecture-decisions': 'architecture-centric' },
@@ -163,8 +165,11 @@ test.describe('un progetto ambiguo', () => {
     // Dal comando dell'intestazione si torna al formato architecture-centric.
     await page.getByTestId('active-formats').click();
     await page.getByTestId('formats').getByLabel('architecture-centric', { exact: true }).check();
-    await page.getByRole('button', { name: 'Usa questi formati' }).click();
+    await page.getByRole('button', { name: 'Usa questo formato' }).click();
     await ready(page, 'requirements');
+    await expect(page.getByTestId('active-formats')).toHaveText(
+      /^\s*Formato: architecture-centric\s*$/,
+    );
     expect(JSON.parse(readFileSync(settingsFile(), 'utf8')).formats.specifications).toBe(
       'architecture-centric',
     );
@@ -182,7 +187,7 @@ test.describe('un progetto ambiguo', () => {
     writeFileSync(settingsFile(), '{ "formats": { "architecture-decisions": "openspec" } }');
     await expect(page.getByTestId('formats')).toContainText('Scegli quale usare');
     await page.getByTestId('formats').getByLabel('architecture-centric', { exact: true }).check();
-    await page.getByRole('button', { name: 'Usa questi formati' }).click();
+    await page.getByRole('button', { name: 'Usa questo formato' }).click();
     await ready(page, 'requirements');
 
     // Un file che non è JSON non indica niente: il riconoscimento è di nuovo ambiguo, e si chiede di nuovo.
