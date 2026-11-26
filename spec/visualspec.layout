@@ -1,0 +1,31 @@
+%% visualspec:layout v1
+%% ADR-001 view {"zoom":1.47,"origin":[-67,57]}
+%% ADR-001 node ADR-001 {"x":20,"y":45}
+%% ADR-001 node ADR-001/D1 {"x":430,"y":20}
+%% ADR-001 node ADR-001/D2 {"x":488,"y":112}
+%% ADR-001 node ADR-001/D3 {"x":542,"y":200}
+%% ADR-001 node ADR-001/D4 {"x":607,"y":279}
+%% ADR-001 node ADR-002 {"x":430,"y":652}
+%% ADR-001 node ADR-003 {"x":430,"y":745}
+%% ADR-001 node ADR-007 {"x":430,"y":823}
+%% ADR-001 node ADR-013 {"x":430,"y":916}
+%% ADR-001 node ADR-014 {"x":430,"y":1009}
+%% ADR-001 node PLAN-1 {"x":430,"y":1102}
+%% ADR-001 node Req-5 {"x":430,"y":466}
+%% ADR-001 node Req-5.1 {"x":430,"y":559}
+%% ADR-001 node Req-12 {"x":430,"y":373}
+%% ADR-001 edge ADR-001>containment>ADR-001/D1 {"route":"orthogonal","from":"right 0.07","to":"left"}
+%% ADR-001 edge ADR-001>containment>ADR-001/D2 {"route":"orthogonal","points":[[409,88],[409,143]]}
+%% ADR-001 edge ADR-001>containment>ADR-001/D3 {"route":"orthogonal","points":[[411,88],[411,224]]}
+%% ADR-001 edge ADR-001>containment>ADR-001/D4 {"route":"orthogonal","points":[[409,88],[409,310]]}
+%% ADR-001 edge ADR-001>related>Req-12 {"route":"orthogonal","points":[[380,76],[380,405]],"from":"right 0.36","to":"left 0.51"}
+%% ADR-001 edge ADR-001>satisfies>Req-5 {"route":"orthogonal","points":[[370,82],[370,498]],"from":"right 0.43","to":"left 0.51"}
+%% ADR-001 edge ADR-001>satisfies>Req-5.1 {"route":"orthogonal","points":[[360,88],[360,591]],"from":"right","to":"left 0.51"}
+%% ADR-001 edge ADR-002>depends-on>ADR-001 {"route":"orthogonal","points":[[350,684],[350,94]],"from":"left 0.51","to":"right 0.57"}
+%% ADR-001 edge ADR-003>depends-on>ADR-001 {"route":"orthogonal","points":[[340,769],[340,100]],"from":"left","to":"right 0.64"}
+%% ADR-001 edge ADR-007>depends-on>ADR-001 {"route":"orthogonal","points":[[330,855],[330,106]],"from":"left 0.51","to":"right 0.71"}
+%% ADR-001 edge ADR-013>depends-on>ADR-001 {"route":"orthogonal","points":[[320,948],[320,112]],"from":"left 0.51","to":"right 0.78"}
+%% ADR-001 edge ADR-014>depends-on>ADR-001 {"route":"orthogonal","points":[[310,1041],[310,119]],"from":"left 0.51","to":"right 0.86"}
+%% ADR-001 edge PLAN-1>implements>ADR-001 {"route":"orthogonal","points":[[300,1126],[300,125]],"from":"left","to":"right 0.93"}
+%% ADR-011 view {"zoom":1.62,"origin":[129,128]}
+%% ADR-013 view {"zoom":1.41,"origin":[87,380]}

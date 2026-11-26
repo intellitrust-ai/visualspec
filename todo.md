@@ -130,7 +130,7 @@ portano: il server resta l'unico a decidere cos'è un riferimento, il client li 
 - [ ] **Editor del testo, non WYSIWYG.** Proposta: CodeMirror 6 (MIT) con l'evidenziazione del markdown, affiancato
   all'anteprima. Un WYSIWYG (ProseMirror, TipTap, Milkdown) riscrive il markdown a modo suo (liste, tabelle, a capo,
   blocchi di attributi `- **Stato:** …`) anche dove l'utente non ha toccato nulla: differenze rumorose in git e
-  documenti che possono non rispettare più `format.md`, contro il principio di ADR-004 D3 (ogni byte non modificato
+  documenti che possono non rispettare più `format-archcentric.md`, contro il principio di ADR-004 D3 (ogni byte non modificato
   resta com'è). Il motivo: questi editor non modificano il testo ma un albero del documento; il markdown è letto
   all'apertura e rigenerato al salvataggio, e tutto ciò che l'albero non rappresenta (a capo dentro i paragrafi, `-`
   o `*`, numerazione, escape, allineamento delle tabelle, HTML) va perso o normalizzato.
