@@ -183,7 +183,7 @@ export interface DetailTarget {
         <ul class="relations">
           @for (u of d.unresolved; track $index) {
             <li>
-              <span class="type">{{ u.attribute ?? t().notation.relation['citazione'] }}</span>
+              <span class="type">{{ u.attribute ?? t().notation.relation['citation'] }}</span>
               <span class="unresolved">{{ u.target }}</span>
               <span class="text-muted-foreground text-xs">{{ u.path }}:{{ u.line }}</span>
             </li>
@@ -373,7 +373,7 @@ export class DetailPanel {
    */
   protected containerLabel(d: ElementDetail, id: string, fallback: string): string {
     const r = d.related?.[id];
-    return !r || r.role === 'requisito' || r.role === 'registro'
+    return !r || r.role === 'requirement' || r.role === 'record'
       ? fallback
       : r.formatType.label[this.lang()];
   }

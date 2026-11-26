@@ -21,7 +21,7 @@ export interface Layout {
 export type Direction = LayoutDirection;
 
 /** I ruoli dei nodi interni che dispongono una vista da sinistra a destra: un registro o un cambiamento a sinistra. */
-const SIDEWAYS: ReadonlySet<ElementRole> = new Set(['registro', 'cambiamento']);
+const SIDEWAYS: ReadonlySet<ElementRole> = new Set(['record', 'change']);
 
 /**
  * La direzione predefinita (ADR-007 D1), dai ruoli dei nodi, non dal formato: la vista d'insieme e le viste di
@@ -44,7 +44,7 @@ export const byId = (a: string, b: string) =>
   a.localeCompare(b, 'en', { numeric: true }) || (a < b ? -1 : a > b ? 1 : 0);
 
 /** I collegamenti che contano per il layout: relazioni tipizzate e contenimenti, non le citazioni (ADR-007 D1). */
-export const shapesLayout = (role: RelationRole) => role !== 'citazione';
+export const shapesLayout = (role: RelationRole) => role !== 'citation';
 
 /**
  * Il grafo per ELK. Nodi e collegamenti sono ordinati per identificatore e per chiave, così gli stessi dati danno
@@ -66,9 +66,7 @@ export function elkGraph(
     .sort((a, b) => byId(a.key, b.key))
     .map((l) => {
       const reverse =
-        direction === 'up'
-          ? l.role === 'contenimento'
-          : external.has(l.from) && !external.has(l.to);
+        direction === 'up' ? l.role === 'containment' : external.has(l.from) && !external.has(l.to);
       return { id: l.key, sources: [reverse ? l.to : l.from], targets: [reverse ? l.from : l.to] };
     });
   return {

@@ -10,8 +10,11 @@ import { os, type OsClaim } from './types';
  * ne dà l'icona, e la vista c'è se il progetto ha elementi di quel ruolo.
  */
 const COLLECTED: Record<string, Collection> = {
-  capabilities: { label: { it: 'Capability', en: 'Capabilities' }, roles: ['gruppo', 'requisito'] },
-  changes: { label: { it: 'Change', en: 'Changes' }, roles: ['cambiamento', 'decisione'] },
+  capabilities: {
+    label: { it: 'Capability', en: 'Capabilities' },
+    roles: ['group', 'requirement'],
+  },
+  changes: { label: { it: 'Change', en: 'Changes' }, roles: ['change', 'decision'] },
 };
 
 /** Le viste del formato (ADR-014 D7). */
@@ -22,16 +25,16 @@ export function views(project: ResolvedProject): ViewCatalog {
 
   /** Un requisito e una decisione si aprono nella vista del loro contenitore. */
   const viewOf = (e: Element): ViewId =>
-    (e.role === 'requisito' || e.role === 'decisione') && e.parent ? e.parent : e.id;
+    (e.role === 'requirement' || e.role === 'decision') && e.parent ? e.parent : e.id;
 
   const collections = Object.keys(COLLECTED).filter((v) => has(COLLECTED[v]!.roles.slice(0, 1)));
   const deltas = deltaViews(project);
   const deltasOf = (change: string) => [...deltas.values()].filter((d) => d.change === change);
   const ids: ViewId[] = [
     ...collections,
-    ...els.filter((e) => e.role === 'gruppo').map((e) => e.id),
+    ...els.filter((e) => e.role === 'group').map((e) => e.id),
     ...els
-      .filter((e) => e.role === 'cambiamento')
+      .filter((e) => e.role === 'change')
       .flatMap((e) => [e.id, ...deltasOf(e.id).map((d) => d.id)]),
   ];
 
@@ -41,7 +44,7 @@ export function views(project: ResolvedProject): ViewCatalog {
     const delta = deltas.get(id);
     if (delta) return new Set(delta.internal);
     const e = project.elements.get(id);
-    if (!e || (e.role !== 'gruppo' && e.role !== 'cambiamento')) return undefined;
+    if (!e || (e.role !== 'group' && e.role !== 'change')) return undefined;
     return set((x) => x.id === id || x.parent === id);
   };
 
@@ -50,10 +53,10 @@ export function views(project: ResolvedProject): ViewCatalog {
    * che, per una sola change, apre la vista della sua delta.
    */
   const represent = (view: ViewId, e: Element): Representative | undefined => {
-    if (e.role !== 'requisito' || !e.parent || project.elements.get(e.id) !== e) return undefined;
+    if (e.role !== 'requirement' || !e.parent || project.elements.get(e.id) !== e) return undefined;
     if (view === 'changes') return { node: e.parent };
     const change = deltas.get(view)?.change ?? view;
-    if (project.elements.get(change)?.role !== 'cambiamento') return undefined;
+    if (project.elements.get(change)?.role !== 'change') return undefined;
     const delta = deltasOf(change).find((d) => d.capability === e.parent);
     return { node: e.parent, ...(delta ? { view: delta.id } : {}) };
   };
@@ -108,7 +111,7 @@ interface DeltaView {
 function deltaViews(project: ResolvedProject): Map<ViewId, DeltaView> {
   const touched = new Map<string, string[]>();
   for (const r of project.relations) {
-    if (r.role !== 'modifica') continue;
+    if (r.role !== 'modifies') continue;
     for (const s of r.sources) {
       const list = touched.get(s.path) ?? [];
       if (!list.includes(r.to)) list.push(r.to);

@@ -23,7 +23,7 @@ test('si apre la vista dei requisiti, con la gerarchia e gli ADR come nodi ester
   await expect(page).toHaveURL(/view=requirements/);
   await expect(node(page, 'Req-1')).toBeVisible();
   await expect(node(page, 'Req-1.1')).toBeAttached();
-  await expect(page.locator('[model-id="Req-1>contenimento>Req-1.1"]')).toBeAttached();
+  await expect(page.locator('[model-id="Req-1>containment>Req-1.1"]')).toBeAttached();
   await expect(node(page, 'ADR-001')).toHaveAttribute('data-external', 'true');
 });
 
@@ -65,7 +65,7 @@ test("la vista d'insieme sceglie quali elementi contiene", async ({ page }) => {
   await expect(node(page, 'ADR-004/D1')).toHaveCount(0); // niente decisioni nella vista d'insieme
   // Le opzioni sono le viste di raccolta, con il nome che dà loro il formato (ADR-015 D4).
   await page.getByRole('checkbox', { name: 'Decisioni', exact: true }).click();
-  await expect(page).toHaveURL(/without=registro/);
+  await expect(page).toHaveURL(/without=record/);
   await expect(node(page, 'ADR-004')).toHaveCount(0);
   await expect(node(page, 'Req-1')).toBeAttached();
 });
@@ -351,7 +351,7 @@ test('in cima, separate dai file, le viste di tutti i requisiti, di tutte le dec
   await expect(node(page, 'ADR-001')).not.toHaveAttribute('data-external');
   await expect(node(page, 'ADR-010')).not.toHaveAttribute('data-external');
   await expect(node(page, 'ADR-004/D1')).toBeAttached();
-  await expect(page.locator('[model-id="ADR-004>contenimento>ADR-004/D1"]')).toBeAttached();
+  await expect(page.locator('[model-id="ADR-004>containment>ADR-004/D1"]')).toBeAttached();
   await expect(node(page, 'PLAN-1')).toHaveAttribute('data-external', 'true');
 
   await entry(page, 'Piani').click();

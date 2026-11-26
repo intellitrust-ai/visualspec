@@ -161,7 +161,7 @@ export interface ProjectContent {
 
 /** Tipo, nome da mostrare e ruolo di una relazione (ADR-012 D2). */
 export interface RelationKind {
-  /** Tipo normalizzato, senza spazi (model.md, sezione 5): `correlato`, `deriva-da`, ..., `citazione`. */
+  /** Tipo normalizzato, senza spazi (model.md, sezione 5): `related`, `derives-from`, ..., `citation`. */
   type: string;
   /** Nome da mostrare: il nome del tipo per i tipi noti, il nome scritto per gli altri. */
   label: string;
@@ -172,29 +172,29 @@ export interface RelationKind {
 
 /** Le citazioni: riferimenti nel testo, o in attributi che non sono di relazione. */
 export const CITATION_KIND: RelationKind = {
-  type: 'citazione',
-  label: 'citazione',
-  role: 'citazione',
+  type: 'citation',
+  label: 'citation',
+  role: 'citation',
 };
 
 /** I contenimenti: un elemento e il suo contenitore (`parent`). */
 export const CONTAINMENT_KIND: RelationKind = {
-  type: 'contenimento',
-  label: 'contenimento',
-  role: 'contenimento',
+  type: 'containment',
+  label: 'containment',
+  role: 'containment',
 };
 
 /** I ruoli delle relazioni tipizzate, nell'ordine in cui si elencano (format.md, sezione 6.3). */
 export const RELATION_ROLES: readonly RelationRole[] = [
-  'correlato',
-  'presuppone',
-  'soddisfa',
-  'realizza',
-  'deriva-da',
-  'raffina',
-  'sostituisce',
-  'sostituito-da',
-  'modifica',
+  'related',
+  'depends-on',
+  'satisfies',
+  'implements',
+  'derives-from',
+  'refines',
+  'supersedes',
+  'superseded-by',
+  'modifies',
 ];
 
 /** Il punto di un documento da cui nasce una relazione (model.md, sezione 4). */

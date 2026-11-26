@@ -9,12 +9,12 @@ describe('filtri delle viste (Requisito 11)', () => {
   it("chiede solo i valori scelti, nell'ordine noto", () => {
     const f = {
       ...DEFAULT_FILTERS,
-      kinds: ['cambiamento', 'requisito'] as const,
+      kinds: ['change', 'requirement'] as const,
       statuses: toggle(DEFAULT_FILTERS.statuses, 'nessuno', false),
       external: false,
     };
     expect(filterParams(f)).toEqual({
-      kinds: 'requisito,cambiamento',
+      kinds: 'requirement,change',
       statuses: 'proposto,accettato,in corso,implementato,rifiutato,deprecato,superato',
       external: '0',
     });
@@ -22,20 +22,20 @@ describe('filtri delle viste (Requisito 11)', () => {
   });
 
   it('la voce dei requisiti comprende i gruppi (es. le capability di OpenSpec)', () => {
-    const kinds = KIND_OPTIONS.requisito.reduce(
+    const kinds = KIND_OPTIONS.requirement.reduce(
       (k, r) => toggle(k, r, false),
       DEFAULT_FILTERS.kinds,
     );
     expect(filterParams({ ...DEFAULT_FILTERS, kinds })).toEqual({
-      kinds: 'registro,decisione,cambiamento',
+      kinds: 'record,decision,change',
     });
   });
 
   it('i tipi di relazione nascosti si inviano come tali: un tipo nuovo resta visibile', () => {
-    const hidden = { ...DEFAULT_FILTERS, hiddenTypes: ['realizza', 'verifica'] };
-    expect(filterParams(hidden)).toEqual({ hiddenRelationTypes: 'realizza,verifica' });
+    const hidden = { ...DEFAULT_FILTERS, hiddenTypes: ['implements', 'verifica'] };
+    expect(filterParams(hidden)).toEqual({ hiddenRelationTypes: 'implements,verifica' });
     expect(filterParams({ ...hidden, citations: true })).toEqual({
-      hiddenRelationTypes: 'realizza,verifica',
+      hiddenRelationTypes: 'implements,verifica',
       citations: '1',
     });
   });

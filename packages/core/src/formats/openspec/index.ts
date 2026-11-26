@@ -12,7 +12,7 @@ import { views } from './views';
 export const openspec: FormatAdapter = {
   id: 'openspec',
   name: 'OpenSpec',
-  categories: ['specifiche'],
+  categories: ['specifications'],
   root,
   detect,
   claim,

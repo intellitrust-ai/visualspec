@@ -24,20 +24,20 @@ Cita Req-1 due volte: Req-1. Cita anche se stesso: Req-2.
 };
 
 describe('tipi di relazione (format.md, sezione 6.3)', () => {
-  // Il ruolo è il tipo noto omonimo; un nome non riconosciuto ha il ruolo `correlato` (ADR-013 D2).
+  // Il ruolo è il tipo noto omonimo; un nome non riconosciuto ha il ruolo `related` (ADR-013 D2).
   it.each([
-    ['Correlato', 'correlato', 'Correlato', 'correlato'],
-    ['Related', 'correlato', 'Correlato', 'correlato'],
-    ['Depends on', 'presuppone', 'Presuppone', 'presuppone'],
-    ['Implements', 'realizza', 'Realizza', 'realizza'],
-    ['Derived from', 'deriva-da', 'Deriva da', 'deriva-da'],
-    ['Supera', 'sostituisce', 'Sostituisce', 'sostituisce'],
-    ['Supersede', 'sostituisce', 'Sostituisce', 'sostituisce'],
-    ['Superata da', 'sostituito-da', 'Sostituito da', 'sostituito-da'],
-    ['Superato in parte da', 'superato-in-parte-da', 'Superato in parte da', 'correlato'],
-    ['Priorità', 'priorita', 'Priorità', 'correlato'],
-    ['Citazione', 'attributo-citazione', 'Citazione', 'correlato'],
-    ['contenimento', 'attributo-contenimento', 'contenimento', 'correlato'],
+    ['Correlato', 'related', 'Correlato', 'related'],
+    ['Related', 'related', 'Correlato', 'related'],
+    ['Depends on', 'depends-on', 'Presuppone', 'depends-on'],
+    ['Implements', 'implements', 'Realizza', 'implements'],
+    ['Derived from', 'derives-from', 'Deriva da', 'derives-from'],
+    ['Supera', 'supersedes', 'Sostituisce', 'supersedes'],
+    ['Supersede', 'supersedes', 'Sostituisce', 'supersedes'],
+    ['Superata da', 'superseded-by', 'Sostituito da', 'superseded-by'],
+    ['Superato in parte da', 'superato-in-parte-da', 'Superato in parte da', 'related'],
+    ['Priorità', 'priorita', 'Priorità', 'related'],
+    ['Citation', 'attribute-citation', 'Citation', 'related'],
+    ['containment', 'attribute-containment', 'containment', 'related'],
   ])('%s → %s', (name, type, label, role) => {
     expect(relationType(name)).toEqual({ type, label, role });
   });
@@ -47,11 +47,11 @@ describe('risoluzione (model.md, sezione 4)', () => {
   it('ricava le relazioni tipizzate e le citazioni, unendo i riferimenti uguali e scartando quelli a se stesso', () => {
     const p = resolve([requirements]);
     expect(rels(p)).toEqual([
-      'Req-2>deriva-da>Req-1',
+      'Req-2>derives-from>Req-1',
       'Req-2>implementa-in-parte>Req-1.1',
-      'Req-2>citazione>Req-1',
+      'Req-2>citation>Req-1',
     ]);
-    const citation = p.relations.find((r) => r.type === 'citazione')!;
+    const citation = p.relations.find((r) => r.type === 'citation')!;
     expect(citation.sources.map((s) => s.line)).toEqual([13, 13]);
     expect(p.relations[0]!.sources[0]).toEqual({
       path: 'spec/requirements.md',
@@ -60,7 +60,7 @@ describe('risoluzione (model.md, sezione 4)', () => {
       attribute: 'Deriva da',
     });
     expect(p.outgoing.get('Req-2')).toHaveLength(3);
-    expect(p.incoming.get('Req-1')!.map((r) => r.type)).toEqual(['deriva-da', 'citazione']);
+    expect(p.incoming.get('Req-1')!.map((r) => r.type)).toEqual(['derives-from', 'citation']);
   });
 
   it("l'origine è l'elemento più specifico: la decisione, se il riferimento è nel suo testo", () => {
@@ -72,11 +72,11 @@ describe('risoluzione (model.md, sezione 4)', () => {
       },
     ]);
     expect(rels(p).filter((r) => r.startsWith('ADR'))).toEqual([
-      'ADR-001>soddisfa>Req-1',
-      'ADR-001>citazione>Req-2',
-      'ADR-001/D1>soddisfa>Req-1.1',
-      'ADR-001/D1>citazione>Req-2',
-      'ADR-001/D1>citazione>ADR-001/D2',
+      'ADR-001>satisfies>Req-1',
+      'ADR-001>citation>Req-2',
+      'ADR-001/D1>satisfies>Req-1.1',
+      'ADR-001/D1>citation>Req-2',
+      'ADR-001/D1>citation>ADR-001/D2',
     ]);
   });
 
@@ -162,9 +162,9 @@ describe('risoluzione (model.md, sezione 4)', () => {
       { path: 'spec/adr/ADR-003-c.md', text: '# ADR 3 - C\n' },
     ]);
     expect(rels(p)).toEqual([
-      'ADR-001>sostituito-da>ADR-002',
-      'ADR-002>citazione>ADR-003',
-      'ADR-002>citazione>ADR-001',
+      'ADR-001>superseded-by>ADR-002',
+      'ADR-002>citation>ADR-003',
+      'ADR-002>citation>ADR-001',
     ]);
     expect(p.relations[0]!.label).toBe('Sostituito da');
     expect(p.relations[0]!.sources[0]!.attribute).toBe('Stato');

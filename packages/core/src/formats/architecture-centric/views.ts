@@ -12,14 +12,14 @@ const COLLECTED: Record<string, { kind: AcKind } & Collection> = {
   requirements: {
     kind: 'requirement',
     label: { it: 'Requisiti', en: 'Requirements' },
-    roles: ['requisito'],
+    roles: ['requirement'],
   },
   decisions: {
     kind: 'adr',
     label: { it: 'Decisioni', en: 'Decisions' },
-    roles: ['registro', 'decisione'],
+    roles: ['record', 'decision'],
   },
-  plans: { kind: 'plan', label: { it: 'Piani', en: 'Plans' }, roles: ['cambiamento'] },
+  plans: { kind: 'plan', label: { it: 'Piani', en: 'Plans' }, roles: ['change'] },
 };
 
 /** Le viste del formato (model.md, sezione 5). */

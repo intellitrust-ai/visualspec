@@ -13,7 +13,7 @@ import { views } from './views';
 export const architectureCentric: FormatAdapter = {
   id: 'architecture-centric',
   name: 'architecture-centric',
-  categories: ['specifiche', 'decisioni-architetturali'],
+  categories: ['specifications', 'architecture-decisions'],
   // La cartella delle specifiche (format.md, sezione 1; ADR-013 D3).
   root: (specRoot) => specRoot,
   detect,

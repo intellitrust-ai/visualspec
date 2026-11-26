@@ -81,13 +81,13 @@ export function elementDetail(
   // Il contenitore e gli elementi contenuti: per una decisione il suo registro o il suo cambiamento, per un registro o
   // un cambiamento le sue decisioni.
   const children = project.children.get(id) ?? [];
-  if (e.role === 'decisione') {
+  if (e.role === 'decision') {
     if (e.parent) detail.adr = e.parent;
   } else if (e.parent) detail.parent = e.parent;
-  const isDecision = (c: string) => project.elements.get(c)?.role === 'decisione';
+  const isDecision = (c: string) => project.elements.get(c)?.role === 'decision';
   const decisions = children.filter(isDecision);
   const others = children.filter((c) => !isDecision(c));
-  if (e.role === 'registro' || (e.role === 'cambiamento' && decisions.length)) {
+  if (e.role === 'record' || (e.role === 'change' && decisions.length)) {
     detail.decisions = decisions;
   }
   if (others.length) detail.children = others;

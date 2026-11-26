@@ -14,10 +14,10 @@ describe("luoghi nell'indirizzo", () => {
       { mode: 'graph', view: 'ADR-004', path: 'adr/ADR-004.md', focus: 'ADR-004/D2' },
       { mode: 'document', view: 'requirements', path: 'requirements.md' },
       { mode: 'document', path: 'model.md' },
-      { mode: 'graph', view: 'all', overview: { without: ['registro'] } },
+      { mode: 'graph', view: 'all', overview: { without: ['record'] } },
     ];
     for (const p of places) expect(decodePlace(encodePlace(p))).toEqual(p);
-    expect(encodePlace(places[3]!)).toBe('view=all&without=registro');
+    expect(encodePlace(places[3]!)).toBe('view=all&without=record');
     expect(decodePlace('')).toBeUndefined();
   });
 });
@@ -25,11 +25,11 @@ describe("luoghi nell'indirizzo", () => {
 describe("opzioni della vista d'insieme", () => {
   it('diventano un parametro solo con ruoli esclusi', () => {
     expect(overviewParams(ALL_OVERVIEW)).toEqual({});
-    expect(overviewParams({ without: ['requisito', 'cambiamento'] })).toEqual({
-      without: 'requisito,cambiamento',
+    expect(overviewParams({ without: ['requirement', 'change'] })).toEqual({
+      without: 'requirement,change',
     });
-    expect(decodePlace('view=all&without=registro,altro')!.overview).toEqual({
-      without: ['registro'],
+    expect(decodePlace('view=all&without=record,altro')!.overview).toEqual({
+      without: ['record'],
     });
   });
 });

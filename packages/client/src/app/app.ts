@@ -289,7 +289,7 @@ export class App {
     const files = this.filesValue();
     const without = this.place()?.overview?.without ?? [];
     return Object.entries(files?.collections ?? {}).map(([key, c]) => {
-      const roles = c!.roles.filter((r) => r !== 'decisione');
+      const roles = c!.roles.filter((r) => r !== 'decision');
       return {
         key,
         roles,
@@ -726,6 +726,6 @@ export function parentFolder(folder: string): string | undefined {
 
 /** La vista iniziale di un progetto: la prima vista di raccolta con requisiti, o la prima vista. */
 function homeView(files: FilesResponse): string | undefined {
-  const requirements = files.views.find((v) => files.collections[v]?.roles.includes('requisito'));
+  const requirements = files.views.find((v) => files.collections[v]?.roles.includes('requirement'));
   return requirements ?? files.views[0];
 }

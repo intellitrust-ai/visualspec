@@ -2,13 +2,7 @@ import type { FilterKind, PriorityFilter, StatusFilter, ViewOptions } from '@vis
 
 /** Le opzioni di una vista dai parametri dell'indirizzo, come descritto in `ViewResponse` (`@visualspec/protocol`). */
 
-const KINDS: readonly FilterKind[] = [
-  'gruppo',
-  'requisito',
-  'registro',
-  'decisione',
-  'cambiamento',
-];
+const KINDS: readonly FilterKind[] = ['group', 'requirement', 'record', 'decision', 'change'];
 const PRIORITIES: readonly PriorityFilter[] = ['alta', 'media', 'bassa', 'nessuna'];
 const STATUSES: readonly StatusFilter[] = [
   'proposto',

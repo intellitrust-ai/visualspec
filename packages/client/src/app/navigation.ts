@@ -32,13 +32,7 @@ export interface Place {
 
 export const ALL_OVERVIEW: OverviewOptions = { without: [] };
 
-const ROLES: readonly ElementRole[] = [
-  'gruppo',
-  'requisito',
-  'registro',
-  'decisione',
-  'cambiamento',
-];
+const ROLES: readonly ElementRole[] = ['group', 'requirement', 'record', 'decision', 'change'];
 
 /**
  * Le opzioni della vista d'insieme come parametri: i ruoli esclusi in `without`, separati da virgole, se ce ne sono. È

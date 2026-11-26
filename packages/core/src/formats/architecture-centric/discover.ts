@@ -26,7 +26,7 @@ export function claim(
   const c = claimAny(relative);
   if (!c) return undefined;
   const category: FormatCategory =
-    c.role === 'registro' ? 'decisioni-architetturali' : 'specifiche';
+    c.role === 'record' ? 'architecture-decisions' : 'specifications';
   return categories.has(category) ? c : undefined;
 }
 
@@ -38,17 +38,18 @@ function claimAny(relative: string): Omit<AcClaim, 'path' | 'format'> | undefine
   if (!lower.endsWith('.md')) return undefined;
   const stem = name.slice(0, -3);
 
-  if (dir === '' && lower === 'requirements.md') return { kind: 'requirements', role: 'requisito' };
-  if (dir === '' && lower === 'decisions.md') return { kind: 'decisions', role: 'registro' };
+  if (dir === '' && lower === 'requirements.md')
+    return { kind: 'requirements', role: 'requirement' };
+  if (dir === '' && lower === 'decisions.md') return { kind: 'decisions', role: 'record' };
   let m: RegExpExecArray | null;
   if (isIn(REQUIREMENT_FOLDERS, dir) && (m = REQ_FILE.exec(stem))) {
-    return { kind: 'requirement-file', role: 'requisito', number: parseNumber(m[1]!) };
+    return { kind: 'requirement-file', role: 'requirement', number: parseNumber(m[1]!) };
   }
   if (isIn(ADR_FOLDERS, dir) && (m = ADR_FILE.exec(stem))) {
-    return { kind: 'adr-file', role: 'registro', number: [Number.parseInt(m[1]!, 10)] };
+    return { kind: 'adr-file', role: 'record', number: [Number.parseInt(m[1]!, 10)] };
   }
   if (isIn(PLAN_FOLDERS, dir) && (m = PLAN_FILE.exec(stem))) {
-    return { kind: 'plan-file', role: 'cambiamento', number: [Number.parseInt(m[1]!, 10)] };
+    return { kind: 'plan-file', role: 'change', number: [Number.parseInt(m[1]!, 10)] };
   }
   return undefined;
 }

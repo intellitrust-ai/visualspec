@@ -5,17 +5,17 @@ import type { ElementRole, FormatType } from '@visualspec/protocol';
 import type { AcKind as ElementKind } from './types';
 
 const ROLE: Record<ElementKind, ElementRole> = {
-  requirement: 'requisito',
-  adr: 'registro',
-  decision: 'decisione',
-  plan: 'cambiamento',
+  requirement: 'requirement',
+  adr: 'record',
+  decision: 'decision',
+  plan: 'change',
 };
 
 const FORMAT_TYPE: Record<ElementKind, FormatType> = {
-  requirement: { id: 'requisito', label: { it: 'Requisito', en: 'Requirement' } },
+  requirement: { id: 'requirement', label: { it: 'Requisito', en: 'Requirement' } },
   adr: { id: 'adr', label: { it: 'ADR', en: 'ADR' } },
-  decision: { id: 'decisione', label: { it: 'Decisione', en: 'Decision' } },
-  plan: { id: 'piano', label: { it: 'Piano', en: 'Plan' } },
+  decision: { id: 'decision', label: { it: 'Decisione', en: 'Decision' } },
+  plan: { id: 'plan', label: { it: 'Piano', en: 'Plan' } },
 };
 
 /** I campi di presentazione di un elemento: l'intestazione è l'identificatore, `D2` per una decisione. */

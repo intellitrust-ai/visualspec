@@ -26,7 +26,7 @@ import type {
 export type { Certainty, FormatCategory, FormatId };
 
 /** Le due categorie, nell'ordine in cui rivendicano i file e in cui si compongono (ADR-012 D3). */
-export const CATEGORIES: readonly FormatCategory[] = ['specifiche', 'decisioni-architetturali'];
+export const CATEGORIES: readonly FormatCategory[] = ['specifications', 'architecture-decisions'];
 
 /**
  * Ciò che un adattatore guarda per riconoscere il suo formato (ADR-012 D4): i percorsi dei file della sua cartella,

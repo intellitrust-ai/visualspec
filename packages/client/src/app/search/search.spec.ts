@@ -5,7 +5,7 @@ describe('ricerca (Requisito 11)', () => {
     const m = matchedPlaces([
       {
         id: 'Req-1',
-        role: 'requisito',
+        role: 'requirement',
         header: 'Req-1',
         title: 'A',
         path: 'requirements.md',
@@ -14,7 +14,7 @@ describe('ricerca (Requisito 11)', () => {
       },
       {
         id: 'ADR-004/D2',
-        role: 'decisione',
+        role: 'decision',
         header: 'D2',
         title: 'D',
         path: 'decisions.md',
@@ -23,7 +23,7 @@ describe('ricerca (Requisito 11)', () => {
       },
       {
         id: 'ADR-007',
-        role: 'registro',
+        role: 'record',
         header: 'ADR-007',
         title: 'E',
         path: 'decisions.md',

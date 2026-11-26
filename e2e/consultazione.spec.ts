@@ -306,7 +306,7 @@ test.describe('su spec/', () => {
   }) => {
     await page.goto('/?view=ADR-004');
     await ready(page, 'ADR-004');
-    const citations = page.locator('[data-testid=graph] [data-type="citazione"]');
+    const citations = page.locator('[data-testid=graph] [data-type="citation"]');
     await expect(citations).toHaveCount(0);
     await page.getByRole('button', { name: 'Filtri' }).click();
     await page.getByRole('checkbox', { name: 'Citazioni' }).click();

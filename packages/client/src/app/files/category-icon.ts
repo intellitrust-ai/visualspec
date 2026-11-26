@@ -11,11 +11,11 @@ export type Category =
 
 /** La categoria degli elementi di ciascun ruolo: registri e decisioni hanno la stessa. */
 export const ROLE_CATEGORY: Record<ElementRole, Category> = {
-  gruppo: 'groups',
-  requisito: 'requirements',
-  registro: 'decisions',
-  decisione: 'decisions',
-  cambiamento: 'plans',
+  group: 'groups',
+  requirement: 'requirements',
+  record: 'decisions',
+  decision: 'decisions',
+  change: 'plans',
 };
 
 /** Tracciati su una griglia 24 × 24, disegnati con il contorno. */

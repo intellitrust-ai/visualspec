@@ -56,7 +56,7 @@ export function resolveTarget(anchors: Anchors | undefined, target: string): str
  */
 export function anchorIndex(elements: Iterable<Element>): Anchors {
   const requirements = [...elements].filter(
-    (e) => e.role === 'requisito' && e.parent?.startsWith('cap:'),
+    (e) => e.role === 'requirement' && e.parent?.startsWith('cap:'),
   );
   const index = new Map<string, Map<string, string>>();
   const forms = [
@@ -123,7 +123,7 @@ export function documentScanner(
   return { at: () => scanner };
 }
 
-const ALL: ReadonlySet<'specifiche'> = new Set(['specifiche']);
+const ALL: ReadonlySet<'specifications'> = new Set(['specifications']);
 
 /**
  * L'elemento indicato da un link scritto in un altro formato (ADR-012 D5; ADR-014 D5): la capability o il requisito

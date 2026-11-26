@@ -168,7 +168,7 @@ function adrNode(a: FileElement, path: string, index: number): FileNode {
     data: {
       kind: 'adr',
       name: a.header,
-      category: ROLE_CATEGORY.registro,
+      category: ROLE_CATEGORY.record,
       title: a.title,
       ...(a.status ? { status: a.status } : {}),
       warnings: 0,

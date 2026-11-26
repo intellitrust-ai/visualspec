@@ -6,12 +6,12 @@ import { DetailPanel, type DetailTarget } from './detail-panel';
 
 const detail: ElementDetail = {
   id: 'Req-1',
-  role: 'requisito',
-  formatType: { id: 'requisito', label: { it: 'Requisito', en: 'Requirement' } },
+  role: 'requirement',
+  formatType: { id: 'requirement', label: { it: 'Requisito', en: 'Requirement' } },
   format: {
     id: 'architecture-centric',
     name: 'architecture-centric',
-    categories: ['specifiche', 'decisioni-architetturali'],
+    categories: ['specifications', 'architecture-decisions'],
   },
   header: 'Req-1',
   title: 'Accesso',
@@ -32,12 +32,12 @@ const detail: ElementDetail = {
   diagrams: [],
   outgoing: [
     {
-      type: 'correlato',
-      role: 'correlato',
+      type: 'related',
+      role: 'related',
       label: 'Correlato',
       element: {
         id: 'ADR-001',
-        role: 'registro',
+        role: 'record',
         header: 'ADR-001',
         title: 'Token',
         view: 'ADR-001',
@@ -47,12 +47,12 @@ const detail: ElementDetail = {
   ],
   incoming: [
     {
-      type: 'citazione',
-      role: 'citazione',
-      label: 'citazione',
+      type: 'citation',
+      role: 'citation',
+      label: 'citation',
       element: {
         id: 'ADR-002',
-        role: 'registro',
+        role: 'record',
         header: 'ADR-002',
         title: 'Server',
         view: 'ADR-002',
@@ -136,7 +136,7 @@ describe('pannello di dettaglio di un requisito di OpenSpec (Requisito 22)', () 
     ...detail,
     id: 'cap:auth#user-login',
     formatType: { id: 'requirement', label: { it: 'Requisito', en: 'Requirement' } },
-    format: { id: 'openspec', name: 'OpenSpec', categories: ['specifiche'] },
+    format: { id: 'openspec', name: 'OpenSpec', categories: ['specifications'] },
     header: 'User login',
     title: '',
     priority: undefined,
@@ -148,7 +148,7 @@ describe('pannello di dettaglio di un requisito di OpenSpec (Requisito 22)', () 
     related: {
       'cap:auth': {
         header: 'auth',
-        role: 'gruppo',
+        role: 'group',
         formatType: { id: 'capability', label: { it: 'Capability', en: 'Capability' } },
       },
     },
@@ -157,13 +157,13 @@ describe('pannello di dettaglio di un requisito di OpenSpec (Requisito 22)', () 
     outgoing: [],
     incoming: [
       {
-        type: 'modifica',
-        role: 'modifica',
-        label: 'modifica',
+        type: 'modifies',
+        role: 'modifies',
+        label: 'modifies',
         names: { it: 'Modifica', en: 'Modifies' },
         element: {
           id: 'change:add-2fa',
-          role: 'cambiamento',
+          role: 'change',
           header: 'add-2fa',
           title: 'Add two-factor authentication',
           view: 'change:add-2fa',

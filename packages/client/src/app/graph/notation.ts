@@ -64,7 +64,7 @@ export interface NotationColors {
   external: { fill: string; stroke: string };
   retired: { fill: string; stroke: string };
   /** Il colore di ogni ruolo di relazione; i contenimenti a parte. */
-  relation: Record<Exclude<RelationRole, 'contenimento'>, string>;
+  relation: Record<Exclude<RelationRole, 'containment'>, string>;
   containment: string;
   label: { ink: string; fill: string };
 }
@@ -76,25 +76,25 @@ export const LIGHT_COLORS: NotationColors = {
   secondary: '#5a6270',
   decisionChip: '#8a5a2b',
   role: {
-    gruppo: { fill: '#f6f4fb', stroke: '#6a5aa5' },
-    requisito: { fill: '#f4f8fd', stroke: '#4a6fa5' },
-    registro: { fill: '#fdf7f1', stroke: '#a5694a' },
-    decisione: { fill: '#fffdf9', stroke: '#c49a74' },
-    cambiamento: { fill: '#f3f9f1', stroke: '#4f8a3c' },
+    group: { fill: '#f6f4fb', stroke: '#6a5aa5' },
+    requirement: { fill: '#f4f8fd', stroke: '#4a6fa5' },
+    record: { fill: '#fdf7f1', stroke: '#a5694a' },
+    decision: { fill: '#fffdf9', stroke: '#c49a74' },
+    change: { fill: '#f3f9f1', stroke: '#4f8a3c' },
   },
   external: { fill: '#f3f4f5', stroke: '#c4c8cc' },
   retired: { fill: '#f4f4f4', stroke: '#a9aeb4' },
   relation: {
-    correlato: '#2b6cb0',
-    soddisfa: '#2f8f46',
-    presuppone: '#7b3fa0',
-    realizza: '#0f8b8d',
-    'deriva-da': '#c0602b',
-    raffina: '#8a6d3b',
-    sostituisce: '#555b63',
-    'sostituito-da': '#555b63',
-    citazione: '#a8adb3',
-    modifica: '#b7791f',
+    related: '#2b6cb0',
+    satisfies: '#2f8f46',
+    'depends-on': '#7b3fa0',
+    implements: '#0f8b8d',
+    'derives-from': '#c0602b',
+    refines: '#8a6d3b',
+    supersedes: '#555b63',
+    'superseded-by': '#555b63',
+    citation: '#a8adb3',
+    modifies: '#b7791f',
   },
   containment: '#8a8f96',
   label: { ink: '#3d4450', fill: '#ffffff' },
@@ -107,25 +107,25 @@ export const DARK_COLORS: NotationColors = {
   secondary: '#a3aab5',
   decisionChip: '#a8703c',
   role: {
-    gruppo: { fill: '#211d2e', stroke: '#9a8ad8' },
-    requisito: { fill: '#1a2331', stroke: '#6b9bd8' },
-    registro: { fill: '#2a2019', stroke: '#d08a5e' },
-    decisione: { fill: '#211b16', stroke: '#b88a62' },
-    cambiamento: { fill: '#1b2719', stroke: '#6fb35a' },
+    group: { fill: '#211d2e', stroke: '#9a8ad8' },
+    requirement: { fill: '#1a2331', stroke: '#6b9bd8' },
+    record: { fill: '#2a2019', stroke: '#d08a5e' },
+    decision: { fill: '#211b16', stroke: '#b88a62' },
+    change: { fill: '#1b2719', stroke: '#6fb35a' },
   },
   external: { fill: '#1c1e22', stroke: '#4b5058' },
   retired: { fill: '#1b1c1f', stroke: '#5f646b' },
   relation: {
-    correlato: '#5b9be0',
-    soddisfa: '#4cb465',
-    presuppone: '#a97ccc',
-    realizza: '#2bb3b5',
-    'deriva-da': '#e0844f',
-    raffina: '#b8975a',
-    sostituisce: '#8b9199',
-    'sostituito-da': '#8b9199',
-    citazione: '#5f656c',
-    modifica: '#d69e2e',
+    related: '#5b9be0',
+    satisfies: '#4cb465',
+    'depends-on': '#a97ccc',
+    implements: '#2bb3b5',
+    'derives-from': '#e0844f',
+    refines: '#b8975a',
+    supersedes: '#8b9199',
+    'superseded-by': '#8b9199',
+    citation: '#5f656c',
+    modifies: '#d69e2e',
   },
   containment: '#6b7078',
   label: { ink: '#c9cdd3', fill: '#121317' },
@@ -148,11 +148,11 @@ const PRIORITY_COLOR: Record<string, string> = {
 };
 
 const WIDTH: Record<ElementRole, number> = {
-  gruppo: 260,
-  requisito: 240,
-  registro: 260,
-  decisione: 240,
-  cambiamento: 250,
+  group: 260,
+  requirement: 240,
+  record: 260,
+  decision: 240,
+  change: 250,
 };
 
 /** Elementi che non valgono più: si riconoscono a colpo d'occhio (Requisito 3.1). */
@@ -215,7 +215,7 @@ export function nodeShape(
   const prims: Primitive[] = [];
   let y = PAD + 12;
 
-  if (n.role === 'decisione') {
+  if (n.role === 'decision') {
     // Intestazione della decisione (`D2`) e titolo, o l'inizio del testo se non ha titolo.
     const label = n.header;
     const w = chipWidth(label, measure);
@@ -277,7 +277,7 @@ export function nodeShape(
       });
     }
     if (!ext) {
-      if (n.role === 'requisito' && n.priority) {
+      if (n.role === 'requirement' && n.priority) {
         y += 8;
         const label = text.priority(n.priority);
         prims.push({
@@ -289,7 +289,7 @@ export function nodeShape(
           fill: retired ? GRAY : (PRIORITY_COLOR[n.priority] ?? GRAY),
         });
         y += CHIP_H;
-      } else if (n.role === 'registro' || (n.role === 'cambiamento' && n.decisions)) {
+      } else if (n.role === 'record' || (n.role === 'change' && n.decisions)) {
         y += 8;
         const count = n.decisions ?? 0;
         prims.push({
@@ -328,12 +328,12 @@ export interface LinkStyle {
 
 /** Il tratteggio dei tipi di relazione, uguale nei due temi; i colori sono in `NotationColors.relation`. */
 const DASH: Partial<Record<RelationRole, string>> = {
-  presuppone: '6 3',
-  raffina: '6 3',
-  sostituisce: '8 3 2 3',
-  'sostituito-da': '8 3 2 3',
-  citazione: '2 3',
-  modifica: '4 2',
+  'depends-on': '6 3',
+  refines: '6 3',
+  supersedes: '8 3 2 3',
+  'superseded-by': '8 3 2 3',
+  citation: '2 3',
+  modifies: '4 2',
 };
 
 /** Stile ed etichetta di un collegamento (Requisiti 3, 3.2, 4 e 9.2). */
@@ -342,17 +342,17 @@ export function linkStyle(
   text: NotationText = MESSAGES.it.notation,
   colors: NotationColors = LIGHT_COLORS,
 ): LinkStyle {
-  if (l.role === 'contenimento')
+  if (l.role === 'containment')
     return { color: colors.containment, width: 1.2, arrow: false, label: '' };
   const s = { color: colors.relation[l.role], dash: DASH[l.role] };
-  const parts: string[] = l.role === 'citazione' ? [] : [relationLabel(l, text)];
+  const parts: string[] = l.role === 'citation' ? [] : [relationLabel(l, text)];
   if (l.decisions?.length)
     parts.push(l.decisions.map((d) => d.slice(d.lastIndexOf('/') + 1)).join(', '));
   if (l.descendants) parts.push(text.children(l.descendants));
   if (l.count > 1 && !l.decisions?.length) parts.push(`×${l.count}`);
   return {
     color: s.color,
-    width: l.role === 'citazione' ? 1 : 1.6,
+    width: l.role === 'citation' ? 1 : 1.6,
     ...(s.dash ? { dash: s.dash } : {}),
     arrow: true,
     label: parts.join(' · '),

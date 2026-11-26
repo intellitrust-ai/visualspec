@@ -50,7 +50,7 @@ describe('i formati del progetto (ADR-012 D4)', () => {
     });
     const p = await Project.open(root);
     expect(p.choosing).toBe(false);
-    expect(p.formats.categories.specifiche.format).toBe('openspec');
+    expect(p.formats.categories.specifications.format).toBe('openspec');
     expect(p.resolved.outgoing.get('ADR-001')?.map((r) => r.to)).toEqual(['cap:auth#user-login']);
     expect(fileList(p.resolved).roots).toEqual(['spec', 'openspec']);
     expect(existsSync(join(root, 'spec', 'visualspec.settings'))).toBe(false);
@@ -61,17 +61,17 @@ describe('i formati del progetto (ADR-012 D4)', () => {
     const p = await Project.open(root);
     expect([p.choosing, ids(p)]).toEqual([true, []]);
     expect(p.formats.choices).toEqual([
-      { specifiche: 'architecture-centric', 'decisioni-architetturali': 'architecture-centric' },
-      { specifiche: 'openspec', 'decisioni-architetturali': 'architecture-centric' },
+      { specifications: 'architecture-centric', 'architecture-decisions': 'architecture-centric' },
+      { specifications: 'openspec', 'architecture-decisions': 'architecture-centric' },
     ]);
     await p.chooseFormats({
-      specifiche: 'openspec',
-      'decisioni-architetturali': 'architecture-centric',
+      specifications: 'openspec',
+      'architecture-decisions': 'architecture-centric',
     });
     const file = join(root, 'spec', 'visualspec.settings');
     const text = readFileSync(file, 'utf8');
     expect(JSON.parse(text)).toEqual({
-      formati: { specifiche: 'openspec', 'decisioni-architetturali': 'architecture-centric' },
+      formats: { specifications: 'openspec', 'architecture-decisions': 'architecture-centric' },
     });
     expect([p.choosing, ids(p)]).toEqual([
       false,
@@ -81,7 +81,7 @@ describe('i formati del progetto (ADR-012 D4)', () => {
     expect((await p.refresh(['spec/visualspec.settings'])).formats).toBe(false);
 
     const again = await Project.open(root);
-    expect([again.choosing, again.formats.categories.specifiche]).toEqual([
+    expect([again.choosing, again.formats.categories.specifications]).toEqual([
       false,
       {
         format: 'openspec',
@@ -109,15 +109,15 @@ describe('i formati del progetto (ADR-012 D4)', () => {
     const p = await Project.open(root);
     expect(p.resolved.content.specRoot).toBe('spec');
     expect(p.layout.path).toBe('spec/visualspec.layout');
-    await p.chooseFormats({ specifiche: 'openspec' });
+    await p.chooseFormats({ specifications: 'openspec' });
     expect(existsSync(join(root, 'spec', 'visualspec.settings'))).toBe(true);
     const again = await Project.open(root);
-    expect(again.formats.categories.specifiche.source).toBe('impostazioni');
+    expect(again.formats.categories.specifications.source).toBe('impostazioni');
   });
 
   it('rifiuta un formato che non serve la categoria', async () => {
     const p = await Project.open(ambiguous());
-    await expect(p.chooseFormats({ 'decisioni-architetturali': 'openspec' })).rejects.toThrow(
+    await expect(p.chooseFormats({ 'architecture-decisions': 'openspec' })).rejects.toThrow(
       /Formato non valido/,
     );
   });
@@ -125,11 +125,11 @@ describe('i formati del progetto (ADR-012 D4)', () => {
   it('le impostazioni scritte a mano valgono, anche cambiate a progetto aperto, e quelle non valide si segnalano', async () => {
     const root = ambiguous();
     const file = join(root, 'spec', 'visualspec.settings');
-    writeFileSync(file, '{ "formati": { "specifiche": "architecture-centric" } }');
+    writeFileSync(file, '{ "formats": { "specifications": "architecture-centric" } }');
     const p = await Project.open(root);
     expect([p.choosing, ids(p)]).toEqual([false, ['Req-1', 'ADR-001', 'ADR-001/D1']]);
 
-    writeFileSync(file, '{ "formati": { "specifiche": "openspec" } }');
+    writeFileSync(file, '{ "formats": { "specifications": "openspec" } }');
     const changed = await p.refresh(['spec/visualspec.settings']);
     expect(changed.formats).toBe(true);
     expect(ids(p)).toEqual(['cap:auth', 'cap:auth#user-login', 'ADR-001', 'ADR-001/D1']);
@@ -157,7 +157,7 @@ describe('i formati del progetto (ADR-012 D4)', () => {
     expect(change.formats).toBe(false);
     // Le schede rileggono il progetto, per le candidate e le combinazioni nuove.
     expect(change.formatInfo).toBe(true);
-    expect(p.formats.categories.specifiche.format).toBe('architecture-centric');
+    expect(p.formats.categories.specifications.format).toBe('architecture-centric');
     expect(p.formatWarnings.map((w) => [w.kind, w.params])).toEqual([
       [
         'formato-diverso',
@@ -188,12 +188,12 @@ describe('PUT /api/formats', () => {
     expect((JSON.parse(info.body) as ProjectInfo).formats?.choose).toBe(true);
     const put = (body: unknown) =>
       call(started.port, '/api/formats', { method: 'PUT', headers, body: JSON.stringify(body) });
-    expect((await put({ formats: { specifiche: 'nessuno' } })).status).toBe(400);
+    expect((await put({ formats: { specifications: 'nessuno' } })).status).toBe(400);
     expect((await put({})).status).toBe(400);
-    const res = await put({ formats: { specifiche: 'openspec' } });
+    const res = await put({ formats: { specifications: 'openspec' } });
     expect(res.status).toBe(200);
     const after = JSON.parse(res.body) as ProjectInfo;
-    expect([after.formats?.choose, after.formats?.categories.specifiche.source]).toEqual([
+    expect([after.formats?.choose, after.formats?.categories.specifications.source]).toEqual([
       false,
       'impostazioni',
     ]);

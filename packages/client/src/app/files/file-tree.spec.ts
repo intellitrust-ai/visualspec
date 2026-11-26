@@ -6,8 +6,8 @@ import { allNodes, documentOf, fileTree, filterNodes, nodeForPlace } from './fil
 const files: FilesResponse = {
   views: ['all', 'requirements', 'decisions'],
   collections: {
-    requirements: { label: { it: 'Requisiti', en: 'Requirements' }, roles: ['requisito'] },
-    decisions: { label: { it: 'Decisioni', en: 'Decisions' }, roles: ['registro', 'decisione'] },
+    requirements: { label: { it: 'Requisiti', en: 'Requirements' }, roles: ['requirement'] },
+    decisions: { label: { it: 'Decisioni', en: 'Decisions' }, roles: ['record', 'decision'] },
   },
   roots: [''],
   warnings: [],
@@ -17,7 +17,7 @@ const files: FilesResponse = {
     {
       path: 'requirements.md',
       kind: 'requirements',
-      role: 'requisito',
+      role: 'requirement',
       title: 'Requisiti',
       view: 'requirements',
       warnings: [],
@@ -25,7 +25,7 @@ const files: FilesResponse = {
     {
       path: 'adr/ADR-010-repo.md',
       kind: 'adr-file',
-      role: 'registro',
+      role: 'record',
       title: 'Repository',
       element: {
         id: 'ADR-010',
@@ -41,7 +41,7 @@ const files: FilesResponse = {
     {
       path: 'adr/ADR-002-server.md',
       kind: 'adr-file',
-      role: 'registro',
+      role: 'record',
       title: 'Server',
       element: { id: 'ADR-002', header: 'ADR-002', title: 'Server', view: 'ADR-002', line: 1 },
       view: 'ADR-002',
@@ -57,7 +57,7 @@ const files: FilesResponse = {
     {
       path: 'decisions.md',
       kind: 'decisions',
-      role: 'registro',
+      role: 'record',
       title: 'Decisioni',
       adrs: [{ id: 'ADR-020', header: 'ADR-020', title: 'Venti', view: 'ADR-020', line: 3 }],
       warnings: [],
@@ -236,7 +236,7 @@ describe("l'elenco dei file (Requisito 4)", () => {
       roots: ['spec', 'openspec'],
       files: [
         { path: 'spec/adr/a.md', kind: 'markdown', warnings: [] },
-        { path: 'openspec/specs/auth/spec.md', kind: 'document', role: 'gruppo', warnings: [] },
+        { path: 'openspec/specs/auth/spec.md', kind: 'document', role: 'group', warnings: [] },
       ],
     });
     expect(t.slice(3).map((n) => n.key)).toEqual(['dir:openspec', 'dir:spec']);

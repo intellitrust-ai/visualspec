@@ -14,8 +14,8 @@ const project: ProjectInfo = {
 const files: FilesResponse = {
   views: ['all', 'requirements', 'decisions'],
   collections: {
-    requirements: { label: { it: 'Requisiti', en: 'Requirements' }, roles: ['requisito'] },
-    decisions: { label: { it: 'Decisioni', en: 'Decisions' }, roles: ['registro', 'decisione'] },
+    requirements: { label: { it: 'Requisiti', en: 'Requirements' }, roles: ['requirement'] },
+    decisions: { label: { it: 'Decisioni', en: 'Decisions' }, roles: ['record', 'decision'] },
   },
   roots: ['spec'],
   warnings: [],

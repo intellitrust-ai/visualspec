@@ -38,10 +38,10 @@ export function detect(input: DetectInput): Partial<Record<FormatCategory, Certa
   const found = input.root
     ? input.paths.some((p) => p.startsWith('specs/') || p.startsWith('changes/'))
     : input.paths.some((p) => claim(p, SPECIFICHE) !== undefined);
-  return found ? { specifiche: 'certo' } : {};
+  return found ? { specifications: 'certo' } : {};
 }
 
-const SPECIFICHE: ReadonlySet<FormatCategory> = new Set(['specifiche']);
+const SPECIFICHE: ReadonlySet<FormatCategory> = new Set(['specifications']);
 
 /**
  * I file del formato (ADR-014 D1), dal percorso relativo a `openspec/`: le spec delle capability in `specs/`, e
@@ -53,12 +53,13 @@ export function claim(
   categories: ReadonlySet<FormatCategory>,
 ): Omit<OsClaim, 'path' | 'format'> | undefined {
   const parts = relative.split('/');
-  if (!categories.has('specifiche') || !relative.toLowerCase().endsWith('.md')) return undefined;
+  if (!categories.has('specifications') || !relative.toLowerCase().endsWith('.md'))
+    return undefined;
 
   if (parts[0] === 'specs') {
     const capability = parts.slice(1, -1).join('/');
     if (!capability || parts[parts.length - 1] !== 'spec.md') return undefined;
-    return { kind: 'document', type: 'capability', role: 'gruppo', capability };
+    return { kind: 'document', type: 'capability', role: 'group', capability };
   }
   if (parts[0] !== 'changes') return undefined;
   const archived = parts[1] === 'archive';
@@ -72,7 +73,7 @@ export function claim(
     archived,
     ...(dated ? { date: dated[1]! } : {}),
   };
-  const base = { kind: 'document', role: 'cambiamento', change } as const;
+  const base = { kind: 'document', role: 'change', change } as const;
   if (inner.length === 1) {
     const type = CHANGE_FILES.get(inner[0]!);
     return type ? { ...base, type } : undefined;

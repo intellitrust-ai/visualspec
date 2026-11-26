@@ -12,31 +12,31 @@ import { FORMAT_TYPES } from './read';
 import { anchorIndex, resolveTarget } from './references';
 import { os, type Operation, type OsDocument, type OsElement, type Purpose } from './types';
 
-/** Le relazioni delle delta (ADR-014 D5), di ruolo `modifica`, con il nome nelle due lingue. */
+/** Le relazioni delle delta (ADR-014 D5), di ruolo `modifies`, con il nome nelle due lingue. */
 export const DELTA_RELATIONS: Record<Operation, RelationKind> = {
   ADDED: {
-    type: 'aggiunge',
-    label: 'aggiunge',
+    type: 'adds',
+    label: 'adds',
     names: { it: 'Aggiunge', en: 'Adds' },
-    role: 'modifica',
+    role: 'modifies',
   },
   MODIFIED: {
-    type: 'modifica',
-    label: 'modifica',
+    type: 'modifies',
+    label: 'modifies',
     names: { it: 'Modifica', en: 'Modifies' },
-    role: 'modifica',
+    role: 'modifies',
   },
   REMOVED: {
-    type: 'rimuove',
-    label: 'rimuove',
+    type: 'removes',
+    label: 'removes',
     names: { it: 'Rimuove', en: 'Removes' },
-    role: 'modifica',
+    role: 'modifies',
   },
   RENAMED: {
-    type: 'rinomina',
-    label: 'rinomina',
+    type: 'renames',
+    label: 'renames',
     names: { it: 'Rinomina', en: 'Renames' },
-    role: 'modifica',
+    role: 'modifies',
   },
 };
 
@@ -71,7 +71,7 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
     // Due requisiti con lo stesso nome nella stessa capability (Requisito 22.6). Le capability e le change hanno un
     // solo documento ciascuna, e una change si scarta prima, con tutta la sua cartella. Due change in corso che
     // aggiungono lo stesso requisito lo propongono entrambe: è un solo elemento, senza avviso (ADR-014 D3).
-    if (e.role !== 'requisito') return;
+    if (e.role !== 'requirement') return;
     const by = addedBy.get(e.id);
     if (change && by && by !== change) return;
     warnings.push({
@@ -139,7 +139,7 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
     changes.push({ change, docs: list });
     for (const d of list) {
       for (const e of d.elements) {
-        if (e.role === 'requisito' && !elements.has(e.parent!)) {
+        if (e.role === 'requirement' && !elements.has(e.parent!)) {
           add(newCapability(d, purposeOf(list, e.parent!)));
         }
         add(e, d.type === 'delta' ? d.change!.name : undefined);
@@ -206,7 +206,7 @@ function changeElement(list: OsDocument[]): OsElement {
   const change = d.change!;
   return {
     id: changeId(change.name),
-    role: 'cambiamento',
+    role: 'change',
     formatType: FORMAT_TYPES.change,
     header: change.name,
     title: '',
@@ -238,7 +238,7 @@ function newCapability(d: OsDocument, written?: { doc: OsDocument; purpose: Purp
     : { path: d.path, line: 1, lineStart: 0, lineEnd: 0, text: '' };
   return {
     id: capabilityId(d.capability!),
-    role: 'gruppo',
+    role: 'group',
     formatType: FORMAT_TYPES.capability,
     header: d.capability!,
     title: '',

@@ -151,7 +151,7 @@ test.describe('un progetto ambiguo', () => {
     await chooser.getByRole('button', { name: 'Usa questi formati' }).click();
     await ready(page, 'capabilities');
     expect(JSON.parse(readFileSync(settingsFile(), 'utf8'))).toEqual({
-      formati: { specifiche: 'openspec', 'decisioni-architetturali': 'architecture-centric' },
+      formats: { specifications: 'openspec', 'architecture-decisions': 'architecture-centric' },
     });
 
     await stop();
@@ -165,7 +165,7 @@ test.describe('un progetto ambiguo', () => {
     await page.getByTestId('formats').getByLabel('architecture-centric', { exact: true }).check();
     await page.getByRole('button', { name: 'Usa questi formati' }).click();
     await ready(page, 'requirements');
-    expect(JSON.parse(readFileSync(settingsFile(), 'utf8')).formati.specifiche).toBe(
+    expect(JSON.parse(readFileSync(settingsFile(), 'utf8')).formats.specifications).toBe(
       'architecture-centric',
     );
   });
@@ -174,19 +174,19 @@ test.describe('un progetto ambiguo', () => {
     page,
   }) => {
     await stop();
-    write({ 'spec/visualspec.settings': '{ "formati": { "specifiche": "openspec" } }' });
+    write({ 'spec/visualspec.settings': '{ "formats": { "specifications": "openspec" } }' });
     await start();
     await page.goto(`${URL}/?token=${TOKEN}`);
     await ready(page, 'capabilities');
     // Modificate a progetto aperto, valgono subito: il formato salvato non è più adatto.
-    writeFileSync(settingsFile(), '{ "formati": { "decisioni-architetturali": "openspec" } }');
+    writeFileSync(settingsFile(), '{ "formats": { "architecture-decisions": "openspec" } }');
     await expect(page.getByTestId('formats')).toContainText('Scegli quale usare');
     await page.getByTestId('formats').getByLabel('architecture-centric', { exact: true }).check();
     await page.getByRole('button', { name: 'Usa questi formati' }).click();
     await ready(page, 'requirements');
 
     // Un file che non è JSON non indica niente: il riconoscimento è di nuovo ambiguo, e si chiede di nuovo.
-    writeFileSync(settingsFile(), '{ "formati": { "specifiche": "architecture-centric" } ');
+    writeFileSync(settingsFile(), '{ "formats": { "specifications": "architecture-centric" } ');
     await expect(page.getByTestId('formats')).toContainText('Scegli quale usare');
   });
 });

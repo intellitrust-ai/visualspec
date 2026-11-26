@@ -39,7 +39,7 @@ describe.skipIf(!dir)('progetto OpenSpec reale (OPENSPEC_DOCS)', () => {
       console.log(`  ${w.kind} ${w.path}:${w.line ?? ''} ${JSON.stringify(w.params)}`);
 
     expect(warnings.filter((w) => w.kind === 'errore-interno')).toEqual([]);
-    expect(roles.get('cambiamento') ?? 0).toBeGreaterThan(0);
+    expect(roles.get('change') ?? 0).toBeGreaterThan(0);
     for (const v of viewIds(project)) expect(projectView(project, v), v).toBeDefined();
     for (const f of project.content.files.filter((f) => f.kind === 'document'))
       expect(renderDocument(project, f.path, textOf(f.path)), f.path).toBeDefined();

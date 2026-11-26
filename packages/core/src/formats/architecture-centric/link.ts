@@ -55,10 +55,10 @@ export function link(
   assignParents(elements);
 
   const all = [...elements.values()].map(ac);
-  if (categories.has('specifiche') && !all.some((e) => e.kind === 'requirement')) {
+  if (categories.has('specifications') && !all.some((e) => e.kind === 'requirement')) {
     warnings.push({ kind: 'requisiti-mancanti', params: {}, path: '' });
   }
-  if (categories.has('decisioni-architetturali') && !all.some((e) => e.kind === 'adr')) {
+  if (categories.has('architecture-decisions') && !all.some((e) => e.kind === 'adr')) {
     warnings.push({ kind: 'adr-mancanti', params: {}, path: '' });
   }
   return { elements, warnings };

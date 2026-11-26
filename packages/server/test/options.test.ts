@@ -5,17 +5,19 @@ const parse = (query: string) => viewOptions(new URLSearchParams(query));
 
 describe('opzioni della vista', () => {
   it("legge i ruoli esclusi dalla vista d'insieme, ignorando quelli sconosciuti", () => {
-    expect(parse('without=registro,cambiamento,altro')).toEqual({
-      without: ['registro', 'cambiamento'],
+    expect(parse('without=record,change,altro')).toEqual({
+      without: ['record', 'change'],
     });
     expect(parse('without=')).toEqual({ without: [] });
   });
 
   it('legge i tipi di relazione mostrati e quelli nascosti', () => {
-    expect(parse('relationTypes=correlato,realizza')).toEqual({
-      relationTypes: ['correlato', 'realizza'],
+    expect(parse('relationTypes=related,implements')).toEqual({
+      relationTypes: ['related', 'implements'],
     });
-    expect(parse('hiddenRelationTypes=realizza')).toEqual({ hiddenRelationTypes: ['realizza'] });
+    expect(parse('hiddenRelationTypes=implements')).toEqual({
+      hiddenRelationTypes: ['implements'],
+    });
   });
 
   it('ignora i valori non riconosciuti', () => {

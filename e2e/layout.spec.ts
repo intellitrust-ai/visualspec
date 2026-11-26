@@ -92,8 +92,8 @@ test('una vista resta automatica finché non la si modifica, poi è fissata per 
   // Tutti i nodi e tutti i collegamenti, non solo quello spostato (ADR-007 D2).
   for (const id of ['Req-1', 'Req-1.1', 'Req-1.2', 'Req-2'])
     expect(text).toContain(`%% requirements node ${id} `);
-  expect(text).toContain('%% requirements edge Req-1>contenimento>Req-1.1 ');
-  expect(text).toContain('%% requirements edge Req-2>correlato>Req-1 ');
+  expect(text).toContain('%% requirements edge Req-1>containment>Req-1.1 ');
+  expect(text).toContain('%% requirements edge Req-2>related>Req-1 ');
 });
 
 test('sposta un nodo, riavvia il server e ritrova la posizione', async ({ page }) => {
@@ -148,7 +148,7 @@ test('si modifica il percorso di un collegamento e si torna al layout automatico
   page,
 }) => {
   await open(page);
-  const link = page.locator('[model-id="Req-2>correlato>Req-1"] [joint-selector="wrapper"]');
+  const link = page.locator('[model-id="Req-2>related>Req-1"] [joint-selector="wrapper"]');
   await link.click({ force: true });
   const bar = page.getByRole('group', { name: 'Percorso del collegamento' });
   await expect(bar).toBeVisible();
@@ -159,10 +159,10 @@ test('si modifica il percorso di un collegamento e si torna al layout automatico
   );
   await expect
     .poll(() => existsSync(layoutFile()) && readFileSync(layoutFile(), 'utf8'))
-    .toMatch(/%% requirements edge Req-2>correlato>Req-1 \{"route":"straight"/);
+    .toMatch(/%% requirements edge Req-2>related>Req-1 \{"route":"straight"/);
   // Il percorso diretto perde subito gli snodi (ADR-007 D4).
   expect(readFileSync(layoutFile(), 'utf8')).not.toMatch(
-    /%% requirements edge Req-2>correlato>Req-1 \{"route":"straight","points"/,
+    /%% requirements edge Req-2>related>Req-1 \{"route":"straight","points"/,
   );
   // Spostando un nodo, il collegamento diretto resta diretto (ADR-007 D4).
   await drag(page, 'Req-2', 60, 40);
@@ -171,13 +171,13 @@ test('si modifica il percorso di un collegamento e si torna al layout automatico
     .toMatch(/%% requirements node Req-2 /);
   await page.waitForTimeout(800);
   expect(readFileSync(layoutFile(), 'utf8')).toMatch(
-    /%% requirements edge Req-2>correlato>Req-1 \{"route":"straight"/,
+    /%% requirements edge Req-2>related>Req-1 \{"route":"straight"/,
   );
   await link.click({ force: true });
   await bar.getByRole('button', { name: 'Ortogonale' }).click();
   await expect
     .poll(() => readFileSync(layoutFile(), 'utf8'))
-    .toMatch(/%% requirements edge Req-2>correlato>Req-1 \{"route":"orthogonal"/);
+    .toMatch(/%% requirements edge Req-2>related>Req-1 \{"route":"orthogonal"/);
 
   // Il layout automatico nella direzione predefinita non scrive nulla (ADR-001 D2).
   await page.getByRole('button', { name: 'Layout automatico verso il basso' }).click();

@@ -103,7 +103,7 @@ function readCapability(
   const start = h1?.line ?? 0;
   const cap: OsElement = {
     id: capabilityId(capability),
-    role: 'gruppo',
+    role: 'group',
     formatType: FORMAT_TYPES.capability,
     header: capability,
     title: own?.text ?? '',
@@ -135,7 +135,7 @@ function requirementsIn(
     const end = Math.min(endOf(p, p.headings, i), to);
     out.push({
       id: requirementId(capability, name),
-      role: 'requisito',
+      role: 'requirement',
       formatType: FORMAT_TYPES.requirement,
       // OpenSpec identifica un requisito per nome: il nome è l'intestazione, e il titolo non lo ripete (Req. 22.1).
       header: name,
@@ -191,7 +191,7 @@ export function readProposal(
   const references = citations(p, 0, p.lineCount, scannerOf(file));
   return {
     id: changeId(change.name),
-    role: 'cambiamento',
+    role: 'change',
     formatType: FORMAT_TYPES.change,
     header: change.name,
     title: (own?.text ?? '').replace(PROPOSAL_PREFIX, '').trim(),
@@ -276,7 +276,7 @@ function readDesign(file: OsClaim, p: Parsed, warnings: Warning[]): OsElement[] 
     seen.add(d.number);
     out.push({
       id,
-      role: 'decisione',
+      role: 'decision',
       formatType: FORMAT_TYPES.decision,
       // Il numero dell'autore, come per la decisione di un ADR; altrimenti il titolo, o l'inizio del testo
       // (Requisito 22.1).

@@ -43,7 +43,7 @@ export function placeNew(input: IncrementalInput): Map<string, Point> {
     /** La ricerca dello spazio libero procede lungo l'asse trasversale alla direzione della vista, o lungo la fascia. */
     let alongX = down;
     const parentLink = links.find(
-      (l) => l.role === 'contenimento' && l.to === id && boxes.has(l.from),
+      (l) => l.role === 'containment' && l.to === id && boxes.has(l.from),
     );
     const placedBox = (n: string) => boxes.get(n);
     /** I nodi già posizionati a cui il nodo punta, e quelli che puntano a lui. */
@@ -60,7 +60,7 @@ export function placeNew(input: IncrementalInput): Map<string, Point> {
       // Un figlio va dopo il padre (sotto, anche dal basso verso l'alto), accanto agli altri figli già posizionati.
       const parent = boxes.get(parentLink.from)!;
       const siblings = links
-        .filter((l) => l.role === 'contenimento' && l.from === parentLink.from && l.to !== id)
+        .filter((l) => l.role === 'containment' && l.from === parentLink.from && l.to !== id)
         .map((l) => boxes.get(l.to))
         .filter((b): b is Box => !!b);
       start = down

@@ -35,8 +35,8 @@ export function resolve(content: ProjectContent, relations: readonly Relation[])
   for (const e of elements.values())
     if (isAdr(e.id) && e.status === 'superato') superseded.add(e.id);
   for (const r of relations) {
-    if (r.type === 'sostituisce' && isAdr(r.to)) superseded.add(r.to);
-    if (r.type === 'sostituito-da' && isAdr(r.from)) superseded.add(r.from);
+    if (r.type === 'supersedes' && isAdr(r.to)) superseded.add(r.to);
+    if (r.type === 'superseded-by' && isAdr(r.from)) superseded.add(r.from);
   }
   return { superseded };
 }

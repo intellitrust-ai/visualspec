@@ -76,8 +76,8 @@ describe('API in sola lettura (ADR-006 D2)', () => {
     expect(info.formats).toMatchObject({
       choose: false,
       categories: {
-        specifiche: { format: 'architecture-centric', source: 'riconoscimento' },
-        'decisioni-architetturali': { format: 'architecture-centric', source: 'riconoscimento' },
+        specifications: { format: 'architecture-centric', source: 'riconoscimento' },
+        'architecture-decisions': { format: 'architecture-centric', source: 'riconoscimento' },
       },
     });
     expect(info.formats!.available.map((f) => f.id)).toEqual(['architecture-centric', 'openspec']);
@@ -108,7 +108,7 @@ describe('API in sola lettura (ADR-006 D2)', () => {
       ['Req-1.1', true],
     ]);
     const cited = await json<View>('/api/view?id=ADR-001&citations=1');
-    expect(cited.links.map((l) => l.key)).toContain('ADR-001>soddisfa>Req-1');
+    expect(cited.links.map((l) => l.key)).toContain('ADR-001>satisfies>Req-1');
     await json('/api/view?id=ADR-999', 404);
   });
 
@@ -124,7 +124,7 @@ describe('API in sola lettura (ADR-006 D2)', () => {
 
   it('GET /api/element: il dettaglio, anche di una decisione', async () => {
     const req = await json<ElementDetail>('/api/element?id=Req-1');
-    expect(req.incoming.map((r) => `${r.element.id}>${r.type}`)).toEqual(['ADR-001>soddisfa']);
+    expect(req.incoming.map((r) => `${r.element.id}>${r.type}`)).toEqual(['ADR-001>satisfies']);
     expect(req.unresolved.map((u) => u.target)).toEqual(['Req-7']);
     const d = await json<ElementDetail>(`/api/element?id=${encodeURIComponent('ADR-001/D1')}`);
     expect(d.adr).toBe('ADR-001');

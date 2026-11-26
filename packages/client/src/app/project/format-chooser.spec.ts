@@ -8,9 +8,9 @@ const available: ProjectFormats['available'] = [
   {
     id: 'architecture-centric',
     name: 'architecture-centric',
-    categories: ['specifiche', 'decisioni-architetturali'],
+    categories: ['specifications', 'architecture-decisions'],
   },
-  { id: 'openspec', name: 'OpenSpec', categories: ['specifiche'] },
+  { id: 'openspec', name: 'OpenSpec', categories: ['specifications'] },
 ];
 
 /** Un progetto con OpenSpec e requisiti architecture-centric: il riconoscimento è ambiguo. */
@@ -18,16 +18,16 @@ const ambiguous: ProjectFormats = {
   available,
   choose: true,
   categories: {
-    specifiche: { candidates: ['architecture-centric', 'openspec'] },
-    'decisioni-architetturali': {
+    specifications: { candidates: ['architecture-centric', 'openspec'] },
+    'architecture-decisions': {
       format: 'architecture-centric',
       source: 'riconoscimento',
       candidates: ['architecture-centric'],
     },
   },
   choices: [
-    { specifiche: 'architecture-centric', 'decisioni-architetturali': 'architecture-centric' },
-    { specifiche: 'openspec', 'decisioni-architetturali': 'architecture-centric' },
+    { specifications: 'architecture-centric', 'architecture-decisions': 'architecture-centric' },
+    { specifications: 'openspec', 'architecture-decisions': 'architecture-centric' },
   ],
 };
 
@@ -44,7 +44,7 @@ describe('la scelta dei formati (Requisito 20.3)', () => {
       'architecture-centric',
       'OpenSpec + architecture-centric',
     ]);
-    expect(activeChoice(ambiguous)).toEqual({ 'decisioni-architetturali': 'architecture-centric' });
+    expect(activeChoice(ambiguous)).toEqual({ 'architecture-decisions': 'architecture-centric' });
   });
 
   it('chiede prima di mostrare il progetto, senza annullare, e salva la combinazione scelta', async () => {
@@ -65,7 +65,7 @@ describe('la scelta dei formati (Requisito 20.3)', () => {
     const req = TestBed.inject(HttpTestingController).expectOne('/api/formats');
     expect([req.request.method, req.request.body]).toEqual([
       'PUT',
-      { formats: { specifiche: 'openspec', 'decisioni-architetturali': 'architecture-centric' } },
+      { formats: { specifications: 'openspec', 'architecture-decisions': 'architecture-centric' } },
     ]);
     req.flush({ folder: '/p' });
     expect(chosen).toEqual([{ folder: '/p' }]);
@@ -78,7 +78,7 @@ describe('la scelta dei formati (Requisito 20.3)', () => {
       choose: false,
       categories: {
         ...ambiguous.categories,
-        specifiche: {
+        specifications: {
           format: 'openspec',
           source: 'impostazioni',
           candidates: ['architecture-centric', 'openspec'],
@@ -103,14 +103,14 @@ describe('la scelta dei formati (Requisito 20.3)', () => {
       available,
       choose: false,
       categories: {
-        specifiche: { format: 'architecture-centric', source: 'predefinito', candidates: [] },
-        'decisioni-architetturali': {
+        specifications: { format: 'architecture-centric', source: 'predefinito', candidates: [] },
+        'architecture-decisions': {
           format: 'architecture-centric',
           source: 'riconoscimento',
           candidates: ['architecture-centric'],
         },
       },
-      choices: [{ 'decisioni-architetturali': 'architecture-centric' }],
+      choices: [{ 'architecture-decisions': 'architecture-centric' }],
     } satisfies ProjectFormats);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;

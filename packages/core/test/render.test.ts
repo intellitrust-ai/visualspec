@@ -226,11 +226,11 @@ describe('dettaglio di un elemento (Requisito 10)', () => {
     expect(d.children).toEqual(['Req-1.1']);
     expect(d.view).toBe('requirements');
     expect(d.outgoing.map((r) => `${r.type}>${r.element.id}`)).toEqual([
-      'correlato>ADR-001',
-      'citazione>ADR-001/D2',
-      'citazione>ADR-001/D1',
+      'related>ADR-001',
+      'citation>ADR-001/D2',
+      'citation>ADR-001/D1',
     ]);
-    expect(d.incoming.map((r) => `${r.element.id}>${r.type}`)).toEqual(['ADR-001/D1>citazione']);
+    expect(d.incoming.map((r) => `${r.element.id}>${r.type}`)).toEqual(['ADR-001/D1>citation']);
     expect(d.unresolved).toEqual([
       { target: 'Req-9', path: 'spec/requirements.md', line: 5, attribute: 'Correlato' },
     ]);
@@ -291,9 +291,9 @@ describe('elenco dei file (Requisito 4)', () => {
       ]),
     );
     expect(fileList(p).relationTypes).toEqual([
-      { type: 'correlato', label: 'Correlato', role: 'correlato' },
-      { type: 'deriva-da', label: 'Deriva da', role: 'deriva-da' },
-      { type: 'verifica', label: 'Verifica', role: 'correlato' },
+      { type: 'related', label: 'Correlato', role: 'related' },
+      { type: 'derives-from', label: 'Deriva da', role: 'derives-from' },
+      { type: 'verifica', label: 'Verifica', role: 'related' },
     ]);
   });
 

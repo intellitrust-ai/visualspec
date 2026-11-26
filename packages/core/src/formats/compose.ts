@@ -78,7 +78,7 @@ export const settingsPath = (specRoot: string) =>
 
 /**
  * Le impostazioni lette da `visualspec.settings`: il formato scelto per ciascuna categoria. Un file che non è JSON
- * nella forma `{ "formati": { "<categoria>": "<formato>" } }` produce un avviso e non indica niente; le chiavi
+ * nella forma `{ "formats": { "<categoria>": "<formato>" } }` produce un avviso e non indica niente; le chiavi
  * sconosciute si ignorano.
  */
 export function parseSettings(
@@ -98,13 +98,13 @@ export function parseSettings(
   } catch {
     return invalid;
   }
-  const formati = (data as { formati?: unknown } | null)?.formati;
+  const chosen = (data as { formats?: unknown } | null)?.formats;
   if (typeof data !== 'object' || data === null || Array.isArray(data)) return invalid;
-  if (formati === undefined) return { formats: {}, warnings: [] };
-  if (typeof formati !== 'object' || formati === null || Array.isArray(formati)) return invalid;
+  if (chosen === undefined) return { formats: {}, warnings: [] };
+  if (typeof chosen !== 'object' || chosen === null || Array.isArray(chosen)) return invalid;
   const formats: FormatChoice = {};
   for (const c of CATEGORIES) {
-    const v = (formati as Record<string, unknown>)[c];
+    const v = (chosen as Record<string, unknown>)[c];
     if (v === undefined) continue;
     if (typeof v !== 'string') return invalid;
     formats[c] = v;
@@ -114,9 +114,9 @@ export function parseSettings(
 
 /** Il testo di `visualspec.settings` per una scelta: completo e deterministico, con le categorie nel loro ordine. */
 export function serializeSettings(choice: FormatChoice): string {
-  const formati: FormatChoice = {};
-  for (const c of CATEGORIES) if (choice[c] !== undefined) formati[c] = choice[c];
-  return `${JSON.stringify({ formati }, null, 2)}\n`;
+  const formats: FormatChoice = {};
+  for (const c of CATEGORIES) if (choice[c] !== undefined) formats[c] = choice[c];
+  return `${JSON.stringify({ formats }, null, 2)}\n`;
 }
 
 // ---------- Il riconoscimento (ADR-012 D4)

@@ -61,7 +61,7 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
       view: 'requirements',
       replace: true,
       nodes: { 'Req-1': { x: 0, y: 0 }, 'Req-1.1': { x: 0, y: 100 } },
-      links: { 'Req-1>contenimento>Req-1.1': { route: 'orthogonal', from: 'bottom', to: 'top' } },
+      links: { 'Req-1>containment>Req-1.1': { route: 'orthogonal', from: 'bottom', to: 'top' } },
     });
     expect(fixed.status).toBe(200);
     expect((JSON.parse(fixed.body) as LayoutResponse).layout?.nodes).toEqual({
@@ -81,7 +81,7 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
         '%% Req-9 node Req-9 {"x":0,"y":0}',
         '%% requirements node Req-1 {"x":5,"y":6}',
         '%% requirements node Req-1.1 {"x":0,"y":100}',
-        '%% requirements edge Req-1>contenimento>Req-1.1 {"route":"orthogonal","from":"bottom","to":"top"}',
+        '%% requirements edge Req-1>containment>Req-1.1 {"route":"orthogonal","from":"bottom","to":"top"}',
         'scritta a mano',
         '',
       ].join('\n'),

@@ -72,7 +72,7 @@ export type LocalizedText = Record<Language, string>;
  * Ruolo di un elemento, da un insieme chiuso (ADR-012 D2): notazione, colori, filtri e icone dipendono da questo,
  * non dal formato.
  */
-export type ElementRole = 'gruppo' | 'requisito' | 'registro' | 'decisione' | 'cambiamento';
+export type ElementRole = 'group' | 'requirement' | 'record' | 'decision' | 'change';
 
 /** Tipo di un elemento nel suo formato, aperto: un identificatore e l'etichetta che l'adattatore dà nelle due lingue. */
 export interface FormatType {
@@ -82,21 +82,21 @@ export interface FormatType {
 
 /**
  * Ruolo di una relazione, da un insieme chiuso (ADR-012 D2): i tipi noti di format.md, sezione 6.3, più il
- * contenimento, le citazioni e `modifica` (un cambiamento che modifica un elemento). Il colore dipende dal ruolo,
- * l'etichetta dal nome; una relazione con un nome non riconosciuto ha il ruolo `correlato` (ADR-013 D2).
+ * contenimento, le citazioni e `modifies` (un cambiamento che modifica un elemento). Il colore dipende dal ruolo,
+ * l'etichetta dal nome; una relazione con un nome non riconosciuto ha il ruolo `related` (ADR-013 D2).
  */
 export type RelationRole =
-  | 'correlato'
-  | 'presuppone'
-  | 'soddisfa'
-  | 'realizza'
-  | 'deriva-da'
-  | 'raffina'
-  | 'sostituisce'
-  | 'sostituito-da'
-  | 'contenimento'
-  | 'citazione'
-  | 'modifica';
+  | 'related'
+  | 'depends-on'
+  | 'satisfies'
+  | 'implements'
+  | 'derives-from'
+  | 'refines'
+  | 'supersedes'
+  | 'superseded-by'
+  | 'containment'
+  | 'citation'
+  | 'modifies';
 
 /** Avanzamento di un cambiamento: compiti completati su quelli previsti, mostrato come `n/m` (ADR-012 D2). */
 export interface Progress {
@@ -143,7 +143,7 @@ export interface ViewLink {
   key: string;
   from: string;
   to: string;
-  /** Tipo normalizzato, senza spazi: `correlato`, `deriva-da`, ..., `citazione`, `contenimento` (model.md, sezione 5). */
+  /** Tipo normalizzato, senza spazi: `related`, `derives-from`, ..., `citation`, `containment` (model.md, sezione 5). */
   type: string;
   /** Nome del tipo da mostrare: il nome italiano per i tipi noti, il nome dell'attributo per gli altri. */
   label: string;
@@ -284,7 +284,7 @@ export interface ViewOptions {
 }
 
 /**
- * I tipi di elemento del filtro (Requisito 11), per ruolo. Il client propone `registro` e `decisione` come una voce
+ * I tipi di elemento del filtro (Requisito 11), per ruolo. Il client propone `record` e `decision` come una voce
  * sola.
  */
 export type FilterKind = ElementRole;
@@ -314,7 +314,7 @@ export interface SearchResult {
 // ---------- Formati di documentazione (Requisito 20; ADR-012)
 
 /** Le categorie dei documenti, ciascuna servita da al più un formato (ADR-012 D3). Non si mostrano all'utente. */
-export type FormatCategory = 'specifiche' | 'decisioni-architetturali';
+export type FormatCategory = 'specifications' | 'architecture-decisions';
 
 /** Quanto un formato è certo che il progetto contenga documenti suoi, per una categoria (ADR-012 D4). */
 export type Certainty = 'certo' | 'possibile';
@@ -496,7 +496,7 @@ export interface FileElement {
 /** Una vista di raccolta (Requisito 4): il nome che le dà il suo formato e i ruoli dei suoi elementi. */
 export interface FileCollection {
   label: LocalizedText;
-  /** I ruoli dei suoi elementi: il primo ne dà l'icona; tutti, tranne `decisione`, sono un'opzione della vista d'insieme. */
+  /** I ruoli dei suoi elementi: il primo ne dà l'icona; tutti, tranne `decision`, sono un'opzione della vista d'insieme. */
   roles: ElementRole[];
 }
 
@@ -606,7 +606,7 @@ export interface DocumentResponse {
 
 /** Una relazione nel pannello di dettaglio: l'altro elemento, il tipo e dove è scritta (Requisito 10). */
 export interface DetailRelation {
-  /** Tipo normalizzato (`correlato`, ..., `citazione`) e nome da mostrare, come in `ViewLink`. */
+  /** Tipo normalizzato (`related`, ..., `citation`) e nome da mostrare, come in `ViewLink`. */
   type: string;
   label: string;
   names?: LocalizedText;

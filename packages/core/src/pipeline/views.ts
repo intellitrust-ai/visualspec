@@ -16,11 +16,11 @@ import {
 } from '../model/types';
 import { adapterAt, adaptersOf } from './adapters';
 
-const CITATION = 'citazione';
+const CITATION = 'citation';
 
 /** Una decisione con il suo registro: senza un nodo proprio, il nodo del registro la rappresenta. */
 const isDecision = (e: Element): e is Element & { parent: string } =>
-  e.role === 'decisione' && e.parent !== undefined;
+  e.role === 'decision' && e.parent !== undefined;
 
 /** La vista d'insieme (Requisito 3): è della pipeline, con gli elementi di tutti i formati attivi. */
 export const OVERVIEW: ViewId = 'all';
@@ -79,7 +79,7 @@ function compose(project: ResolvedProject): ProjectCatalog {
     const without = new Set(options.without ?? []);
     const set = new Set<string>();
     for (const e of project.elements.values()) {
-      if (e.role !== 'decisione' && !without.has(e.role)) set.add(e.id);
+      if (e.role !== 'decision' && !without.has(e.role)) set.add(e.id);
     }
     // Una decisione segue il suo contenitore.
     for (const e of project.elements.values()) {
@@ -292,11 +292,11 @@ function node(
   if (e.priority) n.priority = e.priority;
   if (e.progress) n.progress = e.progress;
   // Le decisioni contenute: sempre per un registro, per un cambiamento se ne ha (le decisioni di design di una change).
-  if (e.role === 'registro' || e.role === 'cambiamento') {
+  if (e.role === 'record' || e.role === 'change') {
     const decisions = (project.children.get(e.id) ?? []).filter(
-      (c) => project.elements.get(c)?.role === 'decisione',
+      (c) => project.elements.get(c)?.role === 'decision',
     ).length;
-    if (decisions || e.role === 'registro') n.decisions = decisions;
+    if (decisions || e.role === 'record') n.decisions = decisions;
   }
   if (project.superseded.has(e.id)) n.superseded = true;
   return n;
@@ -339,9 +339,9 @@ function filterLinks(
  */
 function passesElementFilters(e: Element, o: ViewOptions, elements: Map<string, Element>): boolean {
   const owner = isDecision(e) ? elements.get(e.parent) : e;
-  if (!owner || owner.role === 'decisione') return true;
+  if (!owner || owner.role === 'decision') return true;
   if (o.kinds && !o.kinds.includes(owner.role)) return false;
-  if (o.priorities && owner.role === 'requisito') {
+  if (o.priorities && owner.role === 'requirement') {
     if (!o.priorities.includes(owner.priority ?? 'nessuna')) return false;
   }
   if (o.statuses && !o.statuses.includes(owner.status ?? 'nessuno')) return false;
