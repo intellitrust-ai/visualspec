@@ -8,7 +8,7 @@ const available: ProjectFormats['available'] = [
   {
     id: 'architecture-centric',
     name: 'architecture-centric',
-    categories: ['specifications', 'architecture-decisions'],
+    categories: ['specifications', 'adrs'],
   },
   { id: 'openspec', name: 'OpenSpec', categories: ['specifications'] },
 ];
@@ -19,15 +19,15 @@ const ambiguous: ProjectFormats = {
   choose: true,
   categories: {
     specifications: { candidates: ['architecture-centric', 'openspec'] },
-    'architecture-decisions': {
+    adrs: {
       format: 'architecture-centric',
       source: 'riconoscimento',
       candidates: ['architecture-centric'],
     },
   },
   choices: [
-    { specifications: 'architecture-centric', 'architecture-decisions': 'architecture-centric' },
-    { specifications: 'openspec', 'architecture-decisions': 'architecture-centric' },
+    { specifications: 'architecture-centric', adrs: 'architecture-centric' },
+    { specifications: 'openspec', adrs: 'architecture-centric' },
   ],
 };
 
@@ -44,7 +44,7 @@ describe('la scelta dei formati (Requisito 20.3)', () => {
       'architecture-centric',
       'OpenSpec + architecture-centric',
     ]);
-    expect(activeChoice(ambiguous)).toEqual({ 'architecture-decisions': 'architecture-centric' });
+    expect(activeChoice(ambiguous)).toEqual({ adrs: 'architecture-centric' });
   });
 
   it('chiede prima di mostrare il progetto, senza annullare, e salva la combinazione scelta', async () => {
@@ -65,7 +65,7 @@ describe('la scelta dei formati (Requisito 20.3)', () => {
     const req = TestBed.inject(HttpTestingController).expectOne('/api/formats');
     expect([req.request.method, req.request.body]).toEqual([
       'PUT',
-      { formats: { specifications: 'openspec', 'architecture-decisions': 'architecture-centric' } },
+      { formats: { specifications: 'openspec', adrs: 'architecture-centric' } },
     ]);
     req.flush({ folder: '/p' });
     expect(chosen).toEqual([{ folder: '/p' }]);
@@ -104,13 +104,13 @@ describe('la scelta dei formati (Requisito 20.3)', () => {
       choose: false,
       categories: {
         specifications: { format: 'architecture-centric', source: 'predefinito', candidates: [] },
-        'architecture-decisions': {
+        adrs: {
           format: 'architecture-centric',
           source: 'riconoscimento',
           candidates: ['architecture-centric'],
         },
       },
-      choices: [{ 'architecture-decisions': 'architecture-centric' }],
+      choices: [{ adrs: 'architecture-centric' }],
     } satisfies ProjectFormats);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;

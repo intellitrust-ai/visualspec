@@ -314,7 +314,7 @@ export interface SearchResult {
 // ---------- Formati di documentazione (Requisito 20; ADR-012)
 
 /** Le categorie dei documenti, ciascuna servita da al più un formato (ADR-012 D3). Non si mostrano all'utente. */
-export type FormatCategory = 'specifications' | 'architecture-decisions';
+export type FormatCategory = 'specifications' | 'adrs';
 
 /** Quanto un formato è certo che il progetto contenga documenti suoi, per una categoria (ADR-012 D4). */
 export type Certainty = 'certo' | 'possibile';

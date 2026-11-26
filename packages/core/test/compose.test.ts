@@ -46,7 +46,7 @@ describe('il riconoscimento dei formati (ADR-012 D4)', () => {
     );
     expect(formatsOf(d)).toEqual({
       specifications: 'architecture-centric',
-      'architecture-decisions': 'architecture-centric',
+      adrs: 'architecture-centric',
     });
     expect([d.choose, d.warnings, d.categories.specifications.source]).toEqual([
       false,
@@ -59,11 +59,11 @@ describe('il riconoscimento dei formati (ADR-012 D4)', () => {
     const d = detect(projectFiles(new URL('./formats/mixed', import.meta.url).pathname));
     expect(formatsOf(d)).toEqual({
       specifications: 'openspec',
-      'architecture-decisions': 'architecture-centric',
+      adrs: 'architecture-centric',
     });
     expect(d.active.map((a) => [a.adapter.id, a.categories])).toEqual([
       ['openspec', ['specifications']],
-      ['architecture-centric', ['architecture-decisions']],
+      ['architecture-centric', ['adrs']],
     ]);
     expect(d.choose).toBe(false);
   });
@@ -81,14 +81,14 @@ describe('il riconoscimento dei formati (ADR-012 D4)', () => {
       candidates: ['architecture-centric', 'openspec'],
     });
     expect(d.choices).toEqual([
-      { specifications: 'architecture-centric', 'architecture-decisions': 'architecture-centric' },
-      { specifications: 'openspec', 'architecture-decisions': 'architecture-centric' },
+      { specifications: 'architecture-centric', adrs: 'architecture-centric' },
+      { specifications: 'openspec', adrs: 'architecture-centric' },
     ]);
     // La scelta salvata risolve l'ambiguità, senza avvisi.
     const saved = detect(files, { settings: { specifications: 'openspec' } });
     expect([saved.choose, formatsOf(saved), saved.categories.specifications.source]).toEqual([
       false,
-      { specifications: 'openspec', 'architecture-decisions': 'architecture-centric' },
+      { specifications: 'openspec', adrs: 'architecture-centric' },
       'impostazioni',
     ]);
     expect(saved.warnings).toEqual([]);
@@ -96,11 +96,9 @@ describe('il riconoscimento dei formati (ADR-012 D4)', () => {
 
   it('un file NNNN-*.md senza blocco di attributi è solo possibile (ADR-013 D4)', () => {
     const possible = detect([md('decisions/0001-x.md', '# Usare X\n\n## Status\nAccepted\n')]);
-    expect(possible.categories['architecture-decisions'].candidates).toEqual([
-      'architecture-centric',
-    ]);
+    expect(possible.categories['adrs'].candidates).toEqual(['architecture-centric']);
     const certain = detect([md('decisions/0001-x.md', ADR)]);
-    expect(certain.categories['architecture-decisions'].format).toBe('architecture-centric');
+    expect(certain.categories['adrs'].format).toBe('architecture-centric');
     // Un requirements.md senza titoli di requisito non basta.
     expect(detect([md('requirements.md', '# R\n\n## Altro\n')]).categories.specifications).toEqual({
       candidates: [],
@@ -122,18 +120,18 @@ describe('il riconoscimento dei formati (ADR-012 D4)', () => {
     const os = detect([md('openspec/changes/x/proposal.md')]);
     expect(formatsOf(os)).toEqual({
       specifications: 'openspec',
-      'architecture-decisions': undefined,
+      adrs: undefined,
     });
     // Niente di riconosciuto: il primo formato, come prima del Requisito 20.
     expect(formatsOf(detect([md('note.md')]))).toEqual({
       specifications: 'architecture-centric',
-      'architecture-decisions': 'architecture-centric',
+      adrs: 'architecture-centric',
     });
   });
 
   it('le impostazioni non valide producono un avviso e la categoria si riconosce', () => {
     const files = [md('spec/decisions/ADR-001-x.md', ADR)];
-    const d = detect(files, { settings: { 'architecture-decisions': 'openspec' } });
+    const d = detect(files, { settings: { adrs: 'openspec' } });
     expect(d.warnings).toEqual([
       {
         kind: 'impostazioni-non-valide',
@@ -141,7 +139,7 @@ describe('il riconoscimento dei formati (ADR-012 D4)', () => {
         path: 'spec/visualspec.settings',
       },
     ]);
-    expect(d.categories['architecture-decisions'].format).toBe('architecture-centric');
+    expect(d.categories['adrs'].format).toBe('architecture-centric');
     // Un formato salvato diverso da quello che i documenti mostrano resta, con un avviso.
     const other = detect(files.concat(md('spec/requirements/REQ-1-x.md', REQ)), {
       settings: { specifications: 'openspec' },
@@ -175,7 +173,7 @@ describe('il riconoscimento dei formati (ADR-012 D4)', () => {
     );
     expect(formatsOf(grown)).toEqual({
       specifications: 'openspec',
-      'architecture-decisions': 'architecture-centric',
+      adrs: 'architecture-centric',
     });
     expect(grown.warnings).toEqual([]);
   });
@@ -188,9 +186,7 @@ describe('il riconoscimento dei formati (ADR-012 D4)', () => {
     ]);
     expect(d.choose).toBe(true);
     const chosen = detect([md('openspec/specs/a/spec.md'), md('decisions/0001-x.md', '# X\n')], {});
-    expect(chosen.choices).toEqual([
-      { specifications: 'openspec', 'architecture-decisions': 'architecture-centric' },
-    ]);
+    expect(chosen.choices).toEqual([{ specifications: 'openspec', adrs: 'architecture-centric' }]);
   });
 });
 
@@ -207,10 +203,10 @@ describe('le cartelle e il file delle impostazioni', () => {
   });
 
   it('legge e scrive visualspec.settings in modo deterministico', () => {
-    const choice = { 'architecture-decisions': 'architecture-centric', specifications: 'openspec' };
+    const choice = { adrs: 'architecture-centric', specifications: 'openspec' };
     const text = serializeSettings(choice);
     expect(text).toBe(
-      '{\n  "formats": {\n    "specifications": "openspec",\n    "architecture-decisions": "architecture-centric"\n  }\n}\n',
+      '{\n  "formats": {\n    "specifications": "openspec",\n    "adrs": "architecture-centric"\n  }\n}\n',
     );
     expect(parseSettings(text, 'visualspec.settings')).toEqual({ formats: choice, warnings: [] });
     for (const bad of ['{', '[]', '{"formats": 3}', '{"formats": {"specifications": 1}}']) {
@@ -240,7 +236,7 @@ describe('un progetto con due formati (ADR-012 D3, D5)', () => {
     ]);
     expect(content.formats).toEqual([
       { id: 'openspec', categories: ['specifications'], root: 'openspec' },
-      { id: 'architecture-centric', categories: ['architecture-decisions'], root: 'spec' },
+      { id: 'architecture-centric', categories: ['adrs'], root: 'spec' },
     ]);
     // Le decisioni architetturali da sole non segnalano requisiti mancanti.
     expect(project.warnings).toEqual([]);
@@ -348,7 +344,7 @@ describe('un progetto con due formati (ADR-012 D3, D5)', () => {
       mixed,
       activeFormats({
         specifications: 'openspec',
-        'architecture-decisions': 'architecture-centric',
+        adrs: 'architecture-centric',
       }),
     );
     expect(p.files.map((f) => [f.path, f.kind])).toEqual([
@@ -362,13 +358,13 @@ describe('un progetto con due formati (ADR-012 D3, D5)', () => {
     const copy: FormatAdapter = {
       ...architectureCentric,
       id: 'copia',
-      categories: ['architecture-decisions'],
+      categories: ['adrs'],
     };
     const p = readProject(
       [md('decisions/ADR-001-x.md', ADR)],
       [
-        { adapter: architectureCentric, categories: ['specifications', 'architecture-decisions'] },
-        { adapter: copy, categories: ['architecture-decisions'] },
+        { adapter: architectureCentric, categories: ['specifications', 'adrs'] },
+        { adapter: copy, categories: ['adrs'] },
       ],
     );
     expect(p.warnings.map((w) => [w.kind, w.params])).toEqual([
@@ -381,8 +377,8 @@ describe('un progetto con due formati (ADR-012 D3, D5)', () => {
     const q = readProject(
       [md('decisions/ADR-001-x.md', ADR), md('altro/decisions/ADR-001-y.md', ADR)],
       [
-        { adapter: architectureCentric, categories: ['specifications', 'architecture-decisions'] },
-        { adapter: elsewhere, categories: ['architecture-decisions'] },
+        { adapter: architectureCentric, categories: ['specifications', 'adrs'] },
+        { adapter: elsewhere, categories: ['adrs'] },
       ],
     );
     expect(q.warnings.map((w) => [w.kind, w.path, w.element])).toEqual([
@@ -415,13 +411,13 @@ describe('un progetto OpenSpec aperto dalla sua cartella openspec/ (ADR-014 D1)'
   it('dal progetto stesso, serve un documento del formato, non basta una cartella changes/ o specs/', () => {
     expect(formatsOf(detect([md('changes/2026.md'), md('specs/notes.md')]))).toEqual({
       specifications: 'architecture-centric',
-      'architecture-decisions': 'architecture-centric',
+      adrs: 'architecture-centric',
     });
     expect(formatsOf(detect([md('changes/x/proposal.md')])).specifications).toBe('openspec');
     // Con una cartella delle specifiche i documenti di OpenSpec stanno in `openspec/`.
     expect(formatsOf(detect([md('spec/changes/x/proposal.md')]))).toEqual({
       specifications: 'architecture-centric',
-      'architecture-decisions': 'architecture-centric',
+      adrs: 'architecture-centric',
     });
   });
 });

@@ -25,8 +25,7 @@ export function claim(
 ): Omit<AcClaim, 'path' | 'format'> | undefined {
   const c = claimAny(relative);
   if (!c) return undefined;
-  const category: FormatCategory =
-    c.role === 'record' ? 'architecture-decisions' : 'specifications';
+  const category: FormatCategory = c.role === 'record' ? 'adrs' : 'specifications';
   return categories.has(category) ? c : undefined;
 }
 

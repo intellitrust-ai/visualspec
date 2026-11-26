@@ -58,7 +58,7 @@ export function link(
   if (categories.has('specifications') && !all.some((e) => e.kind === 'requirement')) {
     warnings.push({ kind: 'requisiti-mancanti', params: {}, path: '' });
   }
-  if (categories.has('architecture-decisions') && !all.some((e) => e.kind === 'adr')) {
+  if (categories.has('adrs') && !all.some((e) => e.kind === 'adr')) {
     warnings.push({ kind: 'adr-mancanti', params: {}, path: '' });
   }
   return { elements, warnings };

@@ -2243,7 +2243,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > il dettaglio di un
     "format": {
       "categories": [
         "specifications",
-        "architecture-decisions",
+        "adrs",
       ],
       "id": "architecture-centric",
       "name": "architecture-centric",
@@ -2948,7 +2948,7 @@ sbagliato.</li>
     "format": {
       "categories": [
         "specifications",
-        "architecture-decisions",
+        "adrs",
       ],
       "id": "architecture-centric",
       "name": "architecture-centric",
@@ -3270,7 +3270,7 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
     "format": {
       "categories": [
         "specifications",
-        "architecture-decisions",
+        "adrs",
       ],
       "id": "architecture-centric",
       "name": "architecture-centric",
@@ -5604,7 +5604,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
     "format": {
       "categories": [
         "specifications",
-        "architecture-decisions",
+        "adrs",
       ],
       "id": "architecture-centric",
       "name": "architecture-centric",
@@ -6323,7 +6323,7 @@ disegnano e cambiano l'altezza della pagina.</li>
     "format": {
       "categories": [
         "specifications",
-        "architecture-decisions",
+        "adrs",
       ],
       "id": "architecture-centric",
       "name": "architecture-centric",

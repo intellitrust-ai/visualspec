@@ -6,7 +6,7 @@ import type { DetectInput } from '../adapter';
 import { claim } from './discover';
 import { adrTitle, requirementTitle } from './text';
 
-const BOTH: ReadonlySet<FormatCategory> = new Set(['specifications', 'architecture-decisions']);
+const BOTH: ReadonlySet<FormatCategory> = new Set(['specifications', 'adrs']);
 
 /** Nessun riferimento: per riconoscere il blocco di attributi basta la sua forma. */
 const NO_REFERENCES: LineScanner = { identifiers: () => [], link: () => undefined };
@@ -47,7 +47,7 @@ export function detect(input: DetectInput): Partial<Record<FormatCategory, Certa
   }
   return {
     ...(specs ? { specifications: specs } : {}),
-    ...(decisions ? { 'architecture-decisions': decisions } : {}),
+    ...(decisions ? { adrs: decisions } : {}),
   };
 }
 

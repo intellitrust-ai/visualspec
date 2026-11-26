@@ -153,7 +153,7 @@ test.describe('un progetto ambiguo', () => {
     await chooser.getByRole('button', { name: 'Usa questo formato' }).click();
     await ready(page, 'capabilities');
     expect(JSON.parse(readFileSync(settingsFile(), 'utf8'))).toEqual({
-      formats: { specifications: 'openspec', 'architecture-decisions': 'architecture-centric' },
+      formats: { specifications: 'openspec', adrs: 'architecture-centric' },
     });
 
     await stop();
@@ -184,7 +184,7 @@ test.describe('un progetto ambiguo', () => {
     await page.goto(`${URL}/?token=${TOKEN}`);
     await ready(page, 'capabilities');
     // Modificate a progetto aperto, valgono subito: il formato salvato non è più adatto.
-    writeFileSync(settingsFile(), '{ "formats": { "architecture-decisions": "openspec" } }');
+    writeFileSync(settingsFile(), '{ "formats": { "adrs": "openspec" } }');
     await expect(page.getByTestId('formats')).toContainText('Scegli quale usare');
     await page.getByTestId('formats').getByLabel('architecture-centric', { exact: true }).check();
     await page.getByRole('button', { name: 'Usa questo formato' }).click();

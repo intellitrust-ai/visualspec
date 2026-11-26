@@ -11,7 +11,7 @@ const detail: ElementDetail = {
   format: {
     id: 'architecture-centric',
     name: 'architecture-centric',
-    categories: ['specifications', 'architecture-decisions'],
+    categories: ['specifications', 'adrs'],
   },
   header: 'Req-1',
   title: 'Accesso',

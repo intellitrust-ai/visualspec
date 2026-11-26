@@ -77,7 +77,7 @@ describe('API in sola lettura (ADR-006 D2)', () => {
       choose: false,
       categories: {
         specifications: { format: 'architecture-centric', source: 'riconoscimento' },
-        'architecture-decisions': { format: 'architecture-centric', source: 'riconoscimento' },
+        adrs: { format: 'architecture-centric', source: 'riconoscimento' },
       },
     });
     expect(info.formats!.available.map((f) => f.id)).toEqual(['architecture-centric', 'openspec']);

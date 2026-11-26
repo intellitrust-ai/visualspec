@@ -61,17 +61,17 @@ describe('i formati del progetto (ADR-012 D4)', () => {
     const p = await Project.open(root);
     expect([p.choosing, ids(p)]).toEqual([true, []]);
     expect(p.formats.choices).toEqual([
-      { specifications: 'architecture-centric', 'architecture-decisions': 'architecture-centric' },
-      { specifications: 'openspec', 'architecture-decisions': 'architecture-centric' },
+      { specifications: 'architecture-centric', adrs: 'architecture-centric' },
+      { specifications: 'openspec', adrs: 'architecture-centric' },
     ]);
     await p.chooseFormats({
       specifications: 'openspec',
-      'architecture-decisions': 'architecture-centric',
+      adrs: 'architecture-centric',
     });
     const file = join(root, 'spec', 'visualspec.settings');
     const text = readFileSync(file, 'utf8');
     expect(JSON.parse(text)).toEqual({
-      formats: { specifications: 'openspec', 'architecture-decisions': 'architecture-centric' },
+      formats: { specifications: 'openspec', adrs: 'architecture-centric' },
     });
     expect([p.choosing, ids(p)]).toEqual([
       false,
@@ -117,9 +117,7 @@ describe('i formati del progetto (ADR-012 D4)', () => {
 
   it('rifiuta un formato che non serve la categoria', async () => {
     const p = await Project.open(ambiguous());
-    await expect(p.chooseFormats({ 'architecture-decisions': 'openspec' })).rejects.toThrow(
-      /Formato non valido/,
-    );
+    await expect(p.chooseFormats({ adrs: 'openspec' })).rejects.toThrow(/Formato non valido/);
   });
 
   it('le impostazioni scritte a mano valgono, anche cambiate a progetto aperto, e quelle non valide si segnalano', async () => {
