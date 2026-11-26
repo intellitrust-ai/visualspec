@@ -35,8 +35,9 @@ decisioni di format.md, sezione 4.4) passano nel kit comune (ADR-012 D1).
 | decisione | `decision` | decisione / decision |
 | piano | `change` | piano / plan |
 
-Le relazioni tipizzate di format.md (sezione 6.3) sono i ruoli di relazione omonimi; i nomi non riconosciuti hanno il
-ruolo `related` e mantengono il loro nome come etichetta. La gerarchia dei requisiti e le decisioni di un ADR sono
+Ogni tipo noto di format.md (sezione 6.3) ha il ruolo di relazione corrispondente, con un identificatore inglese
+qualunque sinonimo si scriva: `Correlato` e `Related` sono `related`, `Presuppone` e `Depends on` sono `depends-on`, e
+così via; i nomi non riconosciuti hanno il ruolo `related` e mantengono il loro nome come etichetta. La gerarchia dei requisiti e le decisioni di un ADR sono
 `containment`, i riferimenti nel testo `citation`. Il formato non ha elementi con ruolo `group`: un requisito
 padre è un requisito.
 

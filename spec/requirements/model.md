@@ -479,9 +479,10 @@ Ogni collegamento ha una **chiave** stabile `origine>tipo>destinazione`, formata
 e usata dal layout. Nella chiave il tipo è scritto senza spazi: per i tipi noti è il loro identificatore inglese
 (`related`, `depends-on`, `satisfies`, `implements`, `derives-from`, `refines`, `supersedes`, `superseded-by`), qualunque
 sinonimo sia stato usato; per gli altri è il nome dell'attributo in minuscolo, con gli spazi sostituiti da `-`; le
-citazioni sono `citation` e i contenimenti `containment`. Un attributo che si chiama proprio `Citation` o
-`Containment` prende il tipo `attribute-citation` o `attribute-containment`: resta una relazione tipizzata con
-l'etichetta scritta, distinta dalle citazioni e dai contenimenti.
+citazioni sono `citation` e i contenimenti `containment`. Un attributo non riconosciuto il cui nome darebbe uno di
+questi tipi, o un tipo delle delta di OpenSpec (es. `Citation`, oppure `Superseded-by` scritto con il trattino), prende
+il prefisso `attribute-` (`attribute-citation`, `attribute-superseded-by`): resta una relazione tipizzata con
+l'etichetta scritta e il ruolo `related`, distinta dalle relazioni di quel tipo.
 
 Tra due nodi, un collegamento tipizzato nasconde il collegamento di citazione, in qualunque direzione
 (Requisito 9.2). Il confronto è tra i nodi, non tra gli elementi: se D1 di un ADR esterno ha una relazione `Correlato`
