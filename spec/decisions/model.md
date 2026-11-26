@@ -478,7 +478,7 @@ indietro con il file o l'elemento.
 | Scambio | Architecture-centric | OpenSpec |
 |---|---|---|
 | `root(specRoot)`: la cartella dei documenti | `'spec'` | `'openspec'` |
-| `detect`: percorsi e struttura di pochi file → certezza per categoria | `REQ-4-viste.md` → `{ specifications: 'certo' }`; un `0004-x.md` senza blocco di attributi → `{ 'architecture-decisions': 'possibile' }` | `specs/` o `changes/` presenti → `{ specifications: 'certo' }` |
+| `detect`: percorsi e struttura di pochi file → certezza per categoria | `REQ-4-viste.md` → `{ specifications: 'certo' }`; un `0004-x.md` senza blocco di attributi → `{ adrs: 'possibile' }` | `specs/` o `changes/` presenti → `{ specifications: 'certo' }` |
 | `claim`: percorso relativo → tipo di documento | `decisions/ADR-004-diagrammi.md` → `{ kind: 'adr-file', role: 'record', number: [4] }` | `changes/add-2fa/specs/auth/user-auth/spec.md` → `{ kind: 'document', type: 'delta', capability: 'auth/user-auth', change: { name: 'add-2fa', archived: false } }` |
 | `read`: struttura del documento → elementi | `{ id: 'ADR-004', role: 'record', formatType: { id: 'adr' }, header: 'ADR-004' }` e le decisioni `{ id: 'ADR-004/D2', role: 'decision', parent: 'ADR-004' }` | dalla proposta `{ id: 'change:add-2fa', role: 'change', formatType: { id: 'change' }, header: 'add-2fa', title: 'Add two-factor authentication' }`; da una delta nessun elemento, solo le operazioni (`ADDED`, `MODIFIED` …) nei campi propri del documento |
 | `read`: riferimenti grezzi | `{ form: 'text', target: 'Req-4.3', subtree: false }` nell'attributo `Soddisfa`; `{ form: 'text', target: 'Req-4.*', subtree: true }` | `{ form: 'link', target: 'cap:auth/user-auth#user-login' }` da un link alla spec con l'ancora |
@@ -536,6 +536,26 @@ documenti, non elementi: danno solo la vista. In OpenSpec, invece, una capabilit
 ne raccoglie i requisiti sotto uno scopo (`## Purpose`), quindi ha un ruolo suo, `group` (ADR-013 D2, ADR-014 D2).
 Un ADR è nel caso opposto rispetto al requisito padre: contiene le sue decisioni ma non è una decisione, è il
 registro che le raccoglie con titolo, stato e attributi, e per questo ha il ruolo `record`.
+
+Le categorie (ADR-012 D3) sono le chiavi di `visualspec.settings` con cui si sceglie il formato:
+
+| Categoria | Cosa comprende |
+|---|---|
+| `specifications` | requisiti, gruppi (capability), piani e change, e anche le decisioni di design dentro una change di OpenSpec (`design.md`) |
+| `adrs` | gli ADR (`record`) e le loro decisioni |
+
+Gli stessi elementi per formato:
+
+| | Specifiche (`specifications`) | Decisioni architetturali (`adrs`) |
+|---|---|---|
+| Architecture-centric | requisiti, piani | ADR con le loro decisioni |
+| OpenSpec | capability, requisiti, change con le loro decisioni di design | nessuno |
+
+Una change di OpenSpec sta con le specifiche, come un piano: propone modifiche ai requisiti (le delta) e ne segue i
+compiti, non registra una scelta di architettura che resta valida nel tempo. Le decisioni del suo `design.md` hanno
+il ruolo `decision` come quelle di un ADR, ma appartengono alla change, quindi la categoria di una decisione è quella
+del suo contenitore. Così OpenSpec serve solo le specifiche e un progetto può tenere gli ADR in un altro formato
+(ADR-014 D1).
 
 ### 3.6 Composizione dei formati
 
@@ -870,17 +890,17 @@ candidate (sezione 3.6).
   "formats": {
     "available": [
       {"id": "architecture-centric", "name": "architecture-centric",
-       "categories": ["specifications", "architecture-decisions"]},
+       "categories": ["specifications", "adrs"]},
       {"id": "openspec", "name": "OpenSpec", "categories": ["specifications"]}
     ],
     "categories": {
       "specifications": {"candidates": ["architecture-centric"], "format": "architecture-centric",
                      "source": "riconoscimento"},
-      "architecture-decisions": {"candidates": ["architecture-centric"], "format": "architecture-centric",
+      "adrs": {"candidates": ["architecture-centric"], "format": "architecture-centric",
                                    "source": "riconoscimento"}
     },
     "choose": false,
-    "choices": [{"specifications": "architecture-centric", "architecture-decisions": "architecture-centric"}]
+    "choices": [{"specifications": "architecture-centric", "adrs": "architecture-centric"}]
   }
 }
 ```
@@ -1056,7 +1076,7 @@ riferimenti non risolti e avvisi. L'identificatore di una decisione contiene la 
   "role": "requirement",
   "formatType": {"id": "requirement", "label": {"it": "Requisito", "en": "Requirement"}},
   "format": {"id": "architecture-centric", "name": "architecture-centric",
-             "categories": ["specifications", "architecture-decisions"]},
+             "categories": ["specifications", "adrs"]},
   "header": "Req-10",
   "title": "L'utente può consultare il contenuto di un elemento e navigare tra gli elementi collegati",
   "status": "implementato",

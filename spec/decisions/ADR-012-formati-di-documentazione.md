@@ -210,7 +210,7 @@ Ogni elemento ha un **ruolo**, da un insieme chiuso definito nel protocollo, e u
 **File delle impostazioni.**
 - Si chiama `visualspec.settings` e sta accanto al file di layout (ADR-001), nella cartella delle specifiche. È JSON,
   con l'adattatore scelto per ciascuna categoria:
-  `{ "formats": { "specifications": "openspec", "architecture-decisions": "architecture-centric" } }`. Una categoria
+  `{ "formats": { "specifications": "openspec", "adrs": "architecture-centric" } }`. Una categoria
   assente si riconosce come sopra.
 - L'applicazione lo scrive solo per una scelta dell'utente (Requisito 12), per intero e in modo deterministico.
   L'utente può scriverlo a mano.
