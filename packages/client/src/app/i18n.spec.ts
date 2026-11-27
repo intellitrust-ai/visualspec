@@ -123,13 +123,17 @@ describe("avvisi nella lingua dell'interfaccia (Requisiti 14 e 18)", () => {
     expect(warningText(w, MESSAGES.it, names)).toBe(
       'I documenti sono riconosciuti da OpenSpec, ma resta in uso architecture-centric, salvato nelle impostazioni: scegli per cambiare',
     );
-    const empty: Warning = {
+    const kept: Warning = {
       path: '',
       kind: 'formato-diverso',
-      params: { saved: false, candidates: ['architecture-centric', 'openspec'] },
+      params: {
+        format: 'architecture-centric',
+        saved: false,
+        candidates: ['architecture-centric', 'openspec'],
+      },
     };
-    expect(warningText(empty, MESSAGES.en, names)).toBe(
-      'The documents are recognised by more than one format (architecture-centric, OpenSpec): choose which one to use',
+    expect(warningText(kept, MESSAGES.en, names)).toBe(
+      'The documents are recognised by architecture-centric, OpenSpec, but architecture-centric stays in use: choose to change',
     );
     expect(
       warningText(

@@ -17,7 +17,7 @@ const files: FilesResponse = {
     requirements: { label: { it: 'Requisiti', en: 'Requirements' }, roles: ['requirement'] },
     decisions: { label: { it: 'Decisioni', en: 'Decisions' }, roles: ['record', 'decision'] },
   },
-  roots: ['spec'],
+  root: 'spec',
   warnings: [],
   relationTypes: [],
   layoutOrphans: 0,

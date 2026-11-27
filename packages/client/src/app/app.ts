@@ -59,7 +59,7 @@ import {
   type Place,
 } from './navigation';
 import { FolderPicker } from './project/folder-picker';
-import { activeChoice, choiceName, FormatChooser } from './project/format-chooser';
+import { FormatChooser, formatName } from './project/format-chooser';
 import { Search } from './search/search';
 import { SearchBox } from './search/search-box';
 import { WarningList } from './warnings/warning-list';
@@ -74,7 +74,6 @@ const DUPLICATES = new Set<Warning['kind']>([
   'adr-duplicato',
   'piano-duplicato',
   'decisione-duplicata',
-  'elemento-duplicato',
 ]);
 
 interface ViewRequest {
@@ -141,9 +140,9 @@ export class App {
   protected readonly version = valueOf(this.health);
   protected readonly project = httpResource<ProjectInfo>(() => '/api/project');
   protected readonly info = valueOf(this.project);
-  /** L'elenco dei file; non c'è finché il progetto aspetta la scelta dei formati (Requisito 20.3). */
+  /** L'elenco dei file; non c'è finché il progetto aspetta la scelta del formato (Requisito 20.3). */
   protected readonly files = httpResource<FilesResponse>(() =>
-    this.info()?.folder && !this.info()?.formats?.choose ? '/api/files' : undefined,
+    this.info()?.folder && !this.info()?.format?.choose ? '/api/files' : undefined,
   );
   protected readonly filesValue = valueOf(this.files);
   /** Dopo una notifica (ADR-008 D4) si rileggono progetto, file e vista, anche se una loro richiesta è in corso. */
@@ -154,27 +153,22 @@ export class App {
     return files ? fileTree(files, this.t().views, this.i18n.lang()) : [];
   });
 
-  /** I formati del progetto (Requisito 20.3). */
-  protected readonly formats = computed(() => this.info()?.formats);
+  /** Il formato del progetto (Requisito 20.3). */
+  protected readonly format = computed(() => this.info()?.format);
   /** I nomi dei formati, per gli avvisi che li nominano. */
   protected readonly formatNames = computed(() =>
-    Object.fromEntries((this.formats()?.available ?? []).map((f) => [f.id, f.name])),
+    Object.fromEntries((this.format()?.available ?? []).map((f) => [f.id, f.name])),
   );
-  /** I formati in uso, come si mostrano nell'intestazione. */
-  protected readonly activeFormats = computed(() => {
-    const f = this.formats();
-    return f && !f.choose ? choiceName(activeChoice(f), f) : '';
+  /** Il formato in uso, come si mostra nell'intestazione. */
+  protected readonly formatName = computed(() => {
+    const f = this.format();
+    return f && !f.choose && f.id ? formatName(f.id, f) : '';
   });
-  /** Il progetto usa più formati: nodi e dettaglio mostrano tipo del formato e formato (ADR-012 D2). */
-  protected readonly multiFormat = computed(() => {
-    const f = this.formats();
-    return !!f && new Set(Object.values(activeChoice(f))).size > 1;
-  });
-  /** La scelta dei formati aperta dal comando dell'intestazione o da un avviso. */
+  /** La scelta del formato aperta dal comando dell'intestazione o da un avviso. */
   protected readonly choosingFormats = signal(false);
-  /** Si mostra la scelta dei formati al posto del progetto: richiesta dall'utente, o necessaria (riconoscimento ambiguo). */
+  /** Si mostra la scelta del formato al posto del progetto: richiesta dall'utente, o necessaria (riconoscimento ambiguo). */
   protected readonly showChooser = computed(
-    () => !!this.formats()?.choose || (this.choosingFormats() && !!this.formats()),
+    () => !!this.format()?.choose || (this.choosingFormats() && !!this.format()),
   );
 
   protected readonly place = this.nav.place;
@@ -209,7 +203,7 @@ export class App {
   private readonly viewRequest = computed<ViewRequest | undefined>(
     () => {
       const p = this.place();
-      if (!p || p.mode !== 'graph' || !p.view || !this.info()?.folder || this.formats()?.choose)
+      if (!p || p.mode !== 'graph' || !p.view || !this.info()?.folder || this.format()?.choose)
         return undefined;
       const overview = p.view === 'all' ? overviewParams(p.overview ?? ALL_OVERVIEW) : {};
       const filters = filterParams(this.filters.state());
@@ -547,7 +541,7 @@ export class App {
    * del documento in cui si trova.
    */
   protected async openWarning(w: Warning): Promise<void> {
-    // Gli avvisi sui formati permettono di sceglierli di nuovo (Requisito 20.3).
+    // Gli avvisi sul formato permettono di sceglierlo di nuovo (Requisito 20.3).
     if (w.kind === 'formato-diverso' || w.kind === 'impostazioni-non-valide') {
       this.choosingFormats.set(true);
       return;
@@ -655,8 +649,8 @@ export class App {
     this.nav.replace({ ...p, overview: { without } });
   }
 
-  /** I formati scelti sono salvati: il progetto riletto si mostra dalla vista iniziale. */
-  protected formatsChosen(info: ProjectInfo): void {
+  /** Il formato scelto è salvato: il progetto riletto si mostra dalla vista iniziale. */
+  protected formatChosen(info: ProjectInfo): void {
     this.choosingFormats.set(false);
     this.project.set(info);
     this.nav.clear();

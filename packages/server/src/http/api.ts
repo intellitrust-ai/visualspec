@@ -113,16 +113,15 @@ export async function handleApi(
       await setProject(state, project, tabOf(req));
       return sendJson(res, 200, projectInfo(project));
     }
-    case 'PUT /api/formats': {
+    case 'PUT /api/format': {
       const body = await readJson<FormatChoiceRequest>(req).catch((e: Error) => e);
       const project = state.project;
       if (!project) return fail(res, 409, 'Nessun progetto aperto');
       if (body instanceof Error) return fail(res, 400, body.message);
-      const formats: unknown = body?.formats;
-      if (typeof formats !== 'object' || formats === null || Array.isArray(formats))
-        return fail(res, 400, 'Indicare i formati');
+      const format: unknown = body?.format;
+      if (typeof format !== 'string') return fail(res, 400, 'Indicare il formato');
       try {
-        await project.chooseFormats(formats as FormatChoiceRequest['formats']);
+        await project.chooseFormat(format);
       } catch (e) {
         if (e instanceof ProjectError) return fail(res, 400, e.message);
         const code = (e as NodeJS.ErrnoException).code;
@@ -151,7 +150,7 @@ export async function handleApi(
       }
   }
 
-  if (url.pathname === '/api/formats') return fail(res, 405, 'Metodo non ammesso');
+  if (url.pathname === '/api/format') return fail(res, 405, 'Metodo non ammesso');
   if (LAYOUT_ROUTES.includes(url.pathname)) return handleLayout(req, res, url, state);
   if (url.pathname === '/api/diagram') return handleDiagram(req, res, url, state);
 
@@ -367,7 +366,7 @@ function projectInfo(project: Project | undefined): ProjectInfo {
     name: project.name,
     ...(project.subfolder ? { subfolder: project.subfolder } : {}),
     specRoot: project.resolved.content.specRoot,
-    formats: project.formats,
+    format: project.format,
   };
 }
 

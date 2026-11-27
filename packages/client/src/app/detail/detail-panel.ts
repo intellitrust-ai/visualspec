@@ -29,9 +29,6 @@ export interface DetailTarget {
       <span class="text-muted-foreground text-xs">
         @if (detail(); as d) {
           {{ d.formatType.label[lang()] }}
-          @if (showFormat() && d.format.name) {
-            · <span [title]="t().detail.format">{{ d.format.name }}</span>
-          }
         }
       </span>
       <button
@@ -310,8 +307,6 @@ export class DetailPanel {
   readonly element = input.required<string>();
   /** La vista grafica aperta: se l'elemento è di un altro documento, il pannello offre di aprirne la vista. */
   readonly currentView = input<string | undefined>();
-  /** Il progetto usa più formati: il pannello indica anche il formato dell'elemento (ADR-012 D2). */
-  readonly showFormat = input(false);
 
   /** Un elemento nominato nel pannello: relazione, gerarchia o riferimento nel testo. */
   readonly go = output<DetailTarget>();

@@ -146,7 +146,7 @@ describe('aggiornamento dal disco (ADR-008 D1)', () => {
     // I requisiti restano nel formato in uso; il nuovo formato si segnala.
     const files = await get<FilesResponse>('/api/files');
     expect(files.warnings.map((w) => w.kind)).toContain('formato-diverso');
-    expect(files.roots).toEqual(['spec']);
+    expect(files.root).toBe('spec');
     rmSync(join(root, 'openspec'), { recursive: true });
     await tab.next((e) => e.type === 'progetto' && e.revision > before + 1);
     tab.socket.close();

@@ -39,11 +39,8 @@ const label = (it: string) => ({ it, en: it });
 const notes: FormatAdapter = {
   id: 'note',
   name: 'Note',
-  categories: ['specifications'],
   root: (specRoot) => specRoot,
-  detect: (input) =>
-    input.paths.some((p) => p.startsWith('note/')) ? { specifications: 'certo' } : {},
-  locate: () => undefined,
+  detect: (input) => (input.paths.some((p) => p.startsWith('note/')) ? 'certo' : undefined),
   claim: (relative) =>
     /^note\/[a-z]+\.md$/.test(relative) ? { kind: 'requirement-file', role: 'group' } : undefined,
   read(file, p) {
@@ -270,6 +267,6 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
 
   it('non ripiega sul formato predefinito per un contenuto che non viene da readProject', () => {
     const read = readProject(files, notes);
-    expect(() => resolveProject({ ...read })).toThrow(/adattatori/);
+    expect(() => resolveProject({ ...read })).toThrow(/adattatore/);
   });
 });

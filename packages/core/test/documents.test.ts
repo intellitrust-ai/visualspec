@@ -235,12 +235,9 @@ describe('file di ADR (format-archcentric.md, sezioni 4.1-4.4)', () => {
     const d = adr(
       '# T\n- **Correlato:** [ADR-0018](./0018-ciclo-vita.md), [nota](../docs/0019-x.md)\n',
     );
-    // L'altro link resta per percorso: è un riferimento solo se il file è di un altro formato (ADR-012 D5).
+    // L'altro link è un link a un documento, non un riferimento.
     const refs = d.elements[0]!.attributes[0]!.references;
-    expect(refs.map((r) => (r.byPath ? `@${r.target}` : r.target))).toEqual([
-      'ADR-018',
-      '@spec/docs/0019-x.md',
-    ]);
+    expect(refs.map((r) => r.target)).toEqual(['ADR-018']);
   });
 
   it("i riferimenti fuori dalle decisioni appartengono all'ADR", () => {

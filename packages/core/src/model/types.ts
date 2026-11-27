@@ -6,7 +6,6 @@
 import type {
   ElementRole,
   FileKind,
-  FormatCategory,
   FormatId,
   FormatType,
   LocalizedText,
@@ -57,11 +56,6 @@ export interface RawReference {
    * requisito di OpenSpec. Lo usano l'avviso e il dettaglio di un riferimento non risolto.
    */
   label?: string;
-  /**
-   * Un link a un file che il formato del documento non riconosce: `target` è il percorso del file, relativo al
-   * progetto, con l'ancora dopo `#`. La risoluzione lo affida al formato che rivendica il file (ADR-012 D5).
-   */
-  byPath?: boolean;
 }
 
 export interface Attribute {
@@ -148,10 +142,10 @@ export interface ProjectContent {
   /** Cartella delle specifiche, relativa al progetto: `spec` oppure `''` (format-archcentric.md, sezione 1). */
   specRoot: string;
   /**
-   * I formati attivi, con le categorie che servono, nell'ordine delle categorie (ADR-012 D3), e le cartelle dei loro
-   * documenti relative al progetto.
+   * Il formato del progetto e la cartella dei suoi documenti, relativa al progetto (ADR-012 D4); assente se il
+   * progetto aspetta che l'utente scelga il formato.
    */
-  formats: { id: FormatId; categories: FormatCategory[]; root: string }[];
+  format?: { id: FormatId; root: string };
   files: FileClaim[];
   documents: DocumentContent[];
   /** Elementi del progetto senza duplicati: per ogni identificatore vale il primo trovato (Requisiti 21.3, 21.4, 21.7). */

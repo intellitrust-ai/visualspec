@@ -5,21 +5,19 @@ import type { FormatAdapter } from '../adapter';
 import { claim, detect, root } from './discover';
 import { link } from './link';
 import { read } from './read';
-import { documentScanner, locate } from './references';
+import { documentScanner } from './references';
 import type { OsClaim } from './types';
 import { views } from './views';
 
 export const openspec: FormatAdapter = {
   id: 'openspec',
   name: 'OpenSpec',
-  categories: ['specifications'],
   root,
   detect,
   claim,
   read: (file, parsed, warnings) => read(file as OsClaim, parsed, warnings),
   link: (documents) => link(documents),
   references: documentScanner,
-  locate,
   // Niente identificatori da scrivere nel testo (ADR-014 D3): la ricerca trova gli elementi per nome.
   identifiers: () => [],
   // Niente attributi: le relazioni vengono dalle delta (ADR-014 D5).

@@ -1,7 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import type {
-  FormatType,
   Language,
   Priority,
   RelationRole,
@@ -34,11 +33,6 @@ export interface NotationText {
    * dà il formato nelle due lingue, o il nome scritto (`relationLabel` in `notation.ts`).
    */
   relation: Record<RelationRole, string>;
-  /**
-   * Il tipo del formato di un nodo, mostrato quando il progetto usa più formati (ADR-012 D2); senza, il nodo non lo
-   * mostra.
-   */
-  formatType?: (type: FormatType) => string;
 }
 
 export interface Messages {
@@ -55,12 +49,9 @@ export interface Messages {
   modes: { graph: string; document: string };
   /** I nomi delle viste dell'applicazione; quelli delle viste di raccolta li dà il loro formato (ADR-012 D3). */
   views: Record<string, string>;
-  /** I formati dei documenti (Requisito 20.3): quelli in uso, la domanda all'apertura e il comando per cambiarli. */
+  /** Il formato dei documenti (Requisito 20.3): quello in uso, la domanda all'apertura e il comando per cambiarlo. */
   formats: {
-    /**
-     * Il pulsante con il formato in uso, che apre la scelta: una combinazione come `OpenSpec + architecture-centric`
-     * conta come un formato solo.
-     */
+    /** Il pulsante con il formato in uso, che apre la scelta. */
     button: string;
     hint: string;
     title: string;
@@ -98,8 +89,6 @@ export interface Messages {
     openDocument: string;
     openView: string;
     notFound: string;
-    /** Il formato dell'elemento (ADR-012 D2). */
-    format: string;
     date: string;
     superseded: string;
     parent: string;
@@ -277,7 +266,6 @@ const IT: Messages = {
     openDocument: 'Apri nel documento',
     openView: 'Apri la sua vista',
     notFound: 'Elemento non trovato',
-    format: 'Formato',
     date: 'Data',
     superseded: 'superato',
     parent: 'Requisito padre',
@@ -354,17 +342,12 @@ const IT: Messages = {
         `${p.key} ha già una voce nel layout della vista ${p.view}: vale la prima`,
       'osservazione-non-riuscita': (p) =>
         `Impossibile osservare la cartella (${p.reason}): le viste non si aggiornano da sole`,
-      'elemento-duplicato': (p) => duplicateIt(p.id, p.first, 'il primo'),
-      'file-di-due-formati': (p) =>
-        `Il file è riconosciuto da ${p.first} e da ${p.second}: vale ${p.first}`,
       'impostazioni-non-valide': (p) =>
         p.format
           ? `visualspec.settings indica un formato che non si può usare qui (${p.format}): i documenti sono riconosciuti da soli`
           : 'visualspec.settings non è valido: i documenti sono riconosciuti da soli',
       'formato-diverso': (p) =>
-        p.format
-          ? `I documenti sono riconosciuti da ${p.candidates.join(', ')}, ma resta in uso ${p.format}${p.saved ? ', salvato nelle impostazioni' : ''}: scegli per cambiare`
-          : `I documenti sono riconosciuti da più formati (${p.candidates.join(', ')}): scegli quale usare`,
+        `I documenti sono riconosciuti da ${p.candidates.join(', ')}, ma resta in uso ${p.format}${p.saved ? ', salvato nelle impostazioni' : ''}: scegli per cambiare`,
       'cambiamento-duplicato': (p) => `La change ${p.name} c'è già in ${p.first.path}: vale quella`,
       'rinomina-incompleta': (p) =>
         p.missing === 'to'
@@ -569,7 +552,6 @@ const EN: Messages = {
     openDocument: 'Open in the document',
     openView: 'Open its view',
     notFound: 'Element not found',
-    format: 'Format',
     date: 'Date',
     superseded: 'superseded',
     parent: 'Parent requirement',
@@ -645,17 +627,12 @@ const EN: Messages = {
         `${p.key} already has an entry in the layout of view ${p.view}: the first one applies`,
       'osservazione-non-riuscita': (p) =>
         `Unable to watch the folder (${p.reason}): the views do not update by themselves`,
-      'elemento-duplicato': (p) => duplicateEn(p.id, p.first),
-      'file-di-due-formati': (p) =>
-        `The file is recognised by ${p.first} and by ${p.second}: ${p.first} is used`,
       'impostazioni-non-valide': (p) =>
         p.format
           ? `visualspec.settings names a format that cannot be used here (${p.format}): the documents are recognised automatically`
           : 'visualspec.settings is not valid: the documents are recognised automatically',
       'formato-diverso': (p) =>
-        p.format
-          ? `The documents are recognised by ${p.candidates.join(', ')}, but ${p.format} stays in use${p.saved ? ', as saved in the settings' : ''}: choose to change`
-          : `The documents are recognised by more than one format (${p.candidates.join(', ')}): choose which one to use`,
+        `The documents are recognised by ${p.candidates.join(', ')}, but ${p.format} stays in use${p.saved ? ', as saved in the settings' : ''}: choose to change`,
       'cambiamento-duplicato': (p) =>
         `The change ${p.name} already exists in ${p.first.path}: that one applies`,
       'rinomina-incompleta': (p) =>
@@ -819,12 +796,9 @@ export function warningText(
     const { format, candidates } = w.params;
     return t.warnings.kinds[w.kind]({
       ...w.params,
-      ...(format ? { format: name(format) } : {}),
+      format: name(format),
       candidates: candidates.map(name),
     });
-  }
-  if (w.kind === 'file-di-due-formati') {
-    return t.warnings.kinds[w.kind]({ first: name(w.params.first), second: name(w.params.second) });
   }
   const text = t.warnings.kinds[w.kind] as (p: Warning['params']) => string;
   return text(w.params);

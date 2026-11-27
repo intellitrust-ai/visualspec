@@ -51,26 +51,12 @@ export function fileList(
   return {
     views: [OVERVIEW, ...catalog.collections.keys()],
     collections,
-    roots: roots(project),
+    root: project.content.format?.root ?? project.content.specRoot,
     files,
     warnings: [...(warningsOf.get('') ?? []), ...layout.warnings],
     relationTypes: relationTypes(project),
     layoutOrphans: layout.orphans,
   };
-}
-
-/**
- * Le radici dell'elenco (ADR-012 D3): la cartella delle specifiche e quelle dei formati attivi, senza ripetere una
- * cartella che sta dentro un'altra.
- */
-function roots(project: ResolvedProject): string[] {
-  const all = [project.content.specRoot, ...project.content.formats.map((f) => f.root)];
-  const out: string[] = [];
-  for (const r of all) {
-    const inside = (o: string) => o === '' || r === o || r.startsWith(`${o}/`);
-    if (!out.some(inside)) out.push(r);
-  }
-  return out.includes('') ? [''] : out;
 }
 
 /**

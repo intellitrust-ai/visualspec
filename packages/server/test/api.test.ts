@@ -73,14 +73,12 @@ describe('API in sola lettura (ADR-006 D2)', () => {
   it('GET /api/project: il progetto aperto', async () => {
     const info = await json<ProjectInfo>('/api/project');
     expect(info).toMatchObject({ folder: root, name: basename(root), specRoot: 'spec' });
-    expect(info.formats).toMatchObject({
+    expect(info.format).toMatchObject({
       choose: false,
-      categories: {
-        specifications: { format: 'architecture-centric', source: 'riconoscimento' },
-        adrs: { format: 'architecture-centric', source: 'riconoscimento' },
-      },
+      id: 'architecture-centric',
+      source: 'riconoscimento',
     });
-    expect(info.formats!.available.map((f) => f.id)).toEqual(['architecture-centric', 'openspec']);
+    expect(info.format!.available.map((f) => f.id)).toEqual(['architecture-centric', 'openspec']);
   });
 
   it('GET /api/files: le viste in cima, i file con titolo e avvisi', async () => {

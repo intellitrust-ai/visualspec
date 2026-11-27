@@ -192,8 +192,6 @@ export class GraphView {
    * usare, anche se è la stessa vista già disegnata. Il guscio la fa crescere prima di richiedere la vista.
    */
   readonly layoutRevision = input(0);
-  /** Il progetto usa più formati: i nodi mostrano il tipo del formato (ADR-012 D2). */
-  readonly formatTypes = input(false);
   private shownLayoutRevision = 0;
 
   readonly selected = output<string | null>();
@@ -222,12 +220,8 @@ export class GraphView {
   protected readonly t = inject(I18n).t;
   private readonly lang = inject(I18n).lang;
   private readonly colors = inject(Theme).colors;
-  /** I testi della notazione, con il tipo del formato dei nodi se il progetto usa più formati (ADR-012 D2). */
-  private readonly notation = computed<NotationText>(() =>
-    this.formatTypes()
-      ? { ...this.t().notation, formatType: (f) => f.label[this.lang()] }
-      : this.t().notation,
-  );
+  /** I testi della notazione. */
+  private readonly notation = computed<NotationText>(() => this.t().notation);
 
   private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
   private readonly engine = inject(LAYOUT_ENGINE);

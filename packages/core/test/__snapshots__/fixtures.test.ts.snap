@@ -2277,14 +2277,6 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > il dettaglio di un
       "ADR-004/D6",
     ],
     "diagrams": [],
-    "format": {
-      "categories": [
-        "specifications",
-        "adrs",
-      ],
-      "id": "architecture-centric",
-      "name": "architecture-centric",
-    },
     "formatType": {
       "id": "adr",
       "label": {
@@ -2964,14 +2956,6 @@ sbagliato.</li>
     "adr": "ADR-004",
     "attributes": [],
     "diagrams": [],
-    "format": {
-      "categories": [
-        "specifications",
-        "adrs",
-      ],
-      "id": "architecture-centric",
-      "name": "architecture-centric",
-    },
     "formatType": {
       "id": "decision",
       "label": {
@@ -3286,14 +3270,6 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
     ],
     "date": "2026-11-07",
     "diagrams": [],
-    "format": {
-      "categories": [
-        "specifications",
-        "adrs",
-      ],
-      "id": "architecture-centric",
-      "name": "architecture-centric",
-    },
     "formatType": {
       "id": "plan",
       "label": {
@@ -5620,14 +5596,6 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       "Req-4.4",
     ],
     "diagrams": [],
-    "format": {
-      "categories": [
-        "specifications",
-        "adrs",
-      ],
-      "id": "architecture-centric",
-      "name": "architecture-centric",
-    },
     "formatType": {
       "id": "requirement",
       "label": {
@@ -6235,14 +6203,6 @@ disegnano e cambiano l'altezza della pagina.</li>
       },
     ],
     "diagrams": [],
-    "format": {
-      "categories": [
-        "specifications",
-        "adrs",
-      ],
-      "id": "architecture-centric",
-      "name": "architecture-centric",
-    },
     "formatType": {
       "id": "requirement",
       "label": {
@@ -7412,9 +7372,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
       "type": "derives-from",
     },
   ],
-  "roots": [
-    "spec",
-  ],
+  "root": "spec",
   "views": [
     "all",
     "requirements",

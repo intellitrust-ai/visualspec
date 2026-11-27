@@ -32,7 +32,7 @@
       </svg>
       {{ t().changeProject }}
     </button>
-    @if (activeFormats(); as names) {
+    @if (formatName(); as name) {
       <button
         hlmBtn
         variant="outline"
@@ -42,7 +42,7 @@
         [title]="t().formats.hint"
         (click)="choosingFormats.set(true)"
       >
-        {{ t().formats.button }}: {{ names }}
+        {{ t().formats.button }}: {{ name }}
       </button>
     }
   }
@@ -110,10 +110,10 @@
 @if (info(); as info) {
   @if (!info.folder) {
     <app-folder-picker [start]="pickerStart()" (opened)="projectOpened()" />
-  } @else if (showChooser() && info.formats) {
+  } @else if (showChooser() && info.format) {
     <app-format-chooser
-      [formats]="info.formats"
-      (chosen)="formatsChosen($event)"
+      [format]="info.format"
+      (chosen)="formatChosen($event)"
       (cancelled)="choosingFormats.set(false)"
     />
   } @else {
@@ -250,7 +250,6 @@
                     (openNode)="openExternal($event)"
                     [orphans]="filesValue()?.layoutOrphans ?? 0"
                     [layoutRevision]="layoutRevision()"
-                    [formatTypes]="multiFormat()"
                     (layoutChanged)="files.reload()"
                   />
                 }
@@ -275,7 +274,6 @@
                   data-testid="detail"
                   [element]="id"
                   [currentView]="p.view"
-                  [showFormat]="multiFormat()"
                   (go)="relate($event)"
                   (openView)="openViewOf($event)"
                   (openDocument)="openDocumentOf($event)"

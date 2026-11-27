@@ -313,10 +313,7 @@ export interface SearchResult {
 
 // ---------- Formati di documentazione (Requisito 20; ADR-012)
 
-/** Le categorie dei documenti, ciascuna servita da al più un formato (ADR-012 D3). Non si mostrano all'utente. */
-export type FormatCategory = 'specifications' | 'adrs';
-
-/** Quanto un formato è certo che il progetto contenga documenti suoi, per una categoria (ADR-012 D4). */
+/** Quanto un formato è certo che il progetto sia nel suo formato (ADR-012 D4). */
 export type Certainty = 'certo' | 'possibile';
 
 /** Identificatore di un formato (`architecture-centric`, `openspec`), quello di `visualspec.settings`. */
@@ -327,49 +324,39 @@ export interface FormatInfo {
   id: FormatId;
   /** Il nome da mostrare, uguale nelle due lingue. */
   name: string;
-  categories: FormatCategory[];
 }
 
-/** Il formato di una categoria del progetto aperto (ADR-012 D4). */
-export interface CategoryFormat {
-  /** Il formato attivo; assente se la categoria è vuota o aspetta la scelta dell'utente. */
-  format?: FormatId;
+/** Il formato del progetto aperto (Requisito 20.3; ADR-012 D4). */
+export interface ProjectFormat {
+  /** Il formato del progetto; assente se il progetto aspetta la scelta dell'utente (`choose`). */
+  id?: FormatId;
   /**
    * Da dove viene: `impostazioni` (scelto dall'utente, in `visualspec.settings`), `riconoscimento` (l'unica
-   * candidata, o il formato già in uso durante un aggiornamento), `predefinito` (nessuna candidata: lo serve il formato
-   * dell'altra categoria o, se nessuna categoria ne ha, il primo formato; ADR-012 D4).
+   * candidata, o il formato già in uso durante un aggiornamento), `predefinito` (nessuna candidata: il primo formato).
    */
   source?: 'impostazioni' | 'riconoscimento' | 'predefinito';
   /** Le candidate del riconoscimento: i formati certi, oppure, se non ce ne sono, quelli possibili. */
   candidates: FormatId[];
-}
-
-/** Una combinazione di formati, al più uno per categoria: quella attiva, una da proporre o la scelta dell'utente. */
-export type FormatChoice = Partial<Record<FormatCategory, FormatId>>;
-
-/** I formati del progetto aperto (Requisito 20.3). */
-export interface ProjectFormats {
   /** I formati che l'applicazione sa leggere, nell'ordine in cui si propongono. */
   available: FormatInfo[];
-  categories: Record<FormatCategory, CategoryFormat>;
   /**
    * Il riconoscimento è ambiguo e non c'è una scelta salvata: il progetto non è stato letto, e il client chiede
-   * all'utente quale combinazione usare prima di mostrarlo.
+   * all'utente quale formato usare prima di mostrarlo.
    */
   choose: boolean;
   /**
-   * Le combinazioni da proporre: con `choose`, una candidata per categoria; altrimenti, per il comando che cambia i
-   * formati, ogni formato che riconosce qualcosa del progetto. La prima è quella attiva, se c'è.
+   * I formati da proporre: con `choose`, le candidate; altrimenti, per il comando che cambia il formato, quello in uso
+   * e ogni formato che riconosce qualcosa del progetto. Il primo è quello in uso, se c'è.
    */
-  choices: FormatChoice[];
+  choices: FormatId[];
 }
 
 /**
- * Corpo di `PUT /api/formats`: la combinazione di formati scelta dall'utente, che il server salva in
- * `visualspec.settings` e con cui rilegge il progetto. Risponde con `ProjectInfo`.
+ * Corpo di `PUT /api/format`: il formato scelto dall'utente, che il server salva in `visualspec.settings` e con cui
+ * rilegge il progetto. Risponde con `ProjectInfo`.
  */
 export interface FormatChoiceRequest {
-  formats: FormatChoice;
+  format: FormatId;
 }
 
 /** Come un file è stato riconosciuto (format-archcentric.md, sezione 1). */
@@ -437,21 +424,16 @@ export interface WarningParams {
    * il codice dell'errore del sistema (es. `EMFILE`) o il suo messaggio.
    */
   'osservazione-non-riuscita': { reason: string };
-  /** Un elemento con lo stesso identificatore in due formati (ADR-012 D3): vale il primo. */
-  'elemento-duplicato': { id: string; first: FirstDefinition };
-  /** Un file rivendicato da due formati attivi (ADR-012 D3): vale `first`. */
-  'file-di-due-formati': { first: FormatId; second: FormatId };
   /**
-   * `visualspec.settings` non vale: non è JSON nella forma attesa, oppure indica un formato (`format`) sconosciuto o
-   * che non serve quella categoria; la categoria si riconosce come se il file non lo indicasse (ADR-012 D4).
+   * `visualspec.settings` non vale: non è JSON nella forma attesa, oppure indica un formato (`format`) sconosciuto; il
+   * formato si riconosce come se il file non lo indicasse (ADR-012 D4).
    */
   'impostazioni-non-valide': { format?: string };
   /**
    * Il riconoscimento trova formati (`candidates`) diversi da quello in uso (`format`), che resta: salvato nelle
-   * impostazioni (`saved`) o attivo da prima. Senza `format` la categoria è vuota e ha più candidate. L'utente può
-   * scegliere di nuovo (Requisito 20.3).
+   * impostazioni (`saved`) o in uso da prima. L'utente può scegliere di nuovo (Requisito 20.3).
    */
-  'formato-diverso': { format?: FormatId; saved: boolean; candidates: FormatId[] };
+  'formato-diverso': { format: FormatId; saved: boolean; candidates: FormatId[] };
   /**
    * Un cambiamento di OpenSpec (`name`) presente due volte, in corso e in archivio o in due archivi: vale `first`, in
    * corso prima che in archivio (Requisito 22.6).
@@ -521,17 +503,14 @@ export interface FileEntry {
 /** Risposta di `GET /api/files`. */
 export interface FilesResponse {
   /**
-   * Le viste in cima all'elenco, in quest'ordine: `all`, poi le viste di raccolta dei formati attivi che hanno
+   * Le viste in cima all'elenco, in quest'ordine: `all`, poi le viste di raccolta del formato che hanno
    * elementi (per il formato architecture-centric `requirements`, `decisions` e `plans`; Requisito 4).
    */
   views: ViewId[];
   /** Le viste di raccolta in `views`, tranne `all`. */
   collections: Partial<Record<ViewId, FileCollection>>;
-  /**
-   * Le cartelle dei formati attivi e la cartella delle specifiche, relative al progetto (`''` è il progetto stesso):
-   * l'elenco ha una radice per ciascuna, se sono più di una (ADR-012 D3).
-   */
-  roots: string[];
+  /** La cartella del formato, relativa al progetto (`''` è il progetto stesso): la radice dell'elenco (ADR-012 D4). */
+  root: string;
   files: FileEntry[];
   /** Avvisi che riguardano il progetto intero, non un file. */
   warnings: Warning[];
@@ -556,8 +535,8 @@ export interface ProjectInfo {
   subfolder?: string;
   /** Cartella delle specifiche, relativa al progetto: `spec` oppure `''` (format-archcentric.md, sezione 1). */
   specRoot?: string;
-  /** I formati del progetto (Requisito 20.3). */
-  formats?: ProjectFormats;
+  /** Il formato del progetto (Requisito 20.3). */
+  format?: ProjectFormat;
 }
 
 /** Corpo di `POST /api/project`: apre il progetto nella cartella indicata (Requisito 7). */
@@ -642,8 +621,6 @@ export interface ElementDetail {
   id: string;
   role: ElementRole;
   formatType: FormatType;
-  /** Il formato dell'elemento (ADR-012 D2). */
-  format: FormatInfo;
   header: string;
   title: string;
   summary?: string;

@@ -62,17 +62,15 @@ export const LAST_VIEW_CLASS = 'vs-last-view';
 
 const byName = (a: string, b: string) => a.localeCompare(b, 'it', { numeric: true });
 
-/** Il prefisso da togliere ai percorsi: la sola radice dell'elenco, se è una; con più radici restano tutte. */
-export function rootPrefix(files: Pick<FilesResponse, 'roots'>): string {
-  const only = files.roots.length === 1 ? files.roots[0]! : '';
-  return only ? `${only}/` : '';
+/** Il prefisso da togliere ai percorsi: la radice dell'elenco, la cartella del formato (ADR-012 D4). */
+export function rootPrefix(files: Pick<FilesResponse, 'root'>): string {
+  return files.root ? `${files.root}/` : '';
 }
 
 /**
  * L'albero dei file: in cima le viste di raccolta (la vista d'insieme, poi quelle dei formati attivi, con il nome che
  * il formato dà loro), poi i file organizzati per cartelle, con gli ADR di `decisions.md` sotto il file (Requisito 4).
- * Con una sola radice (la cartella delle specifiche) i percorsi sono relativi a essa; con più radici ciascuna è una
- * cartella in cima (ADR-012 D3). L'etichetta di ogni voce è il testo su cui agisce il filtro. `viewNames` sono i nomi
+ * I percorsi sono relativi alla cartella del formato. L'etichetta di ogni voce è il testo su cui agisce il filtro. `viewNames` sono i nomi
  * delle viste dell'applicazione nella lingua dell'interfaccia (Requisito 18), `lang` la lingua dei nomi dei formati.
  */
 export function fileTree(

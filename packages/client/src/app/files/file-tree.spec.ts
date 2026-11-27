@@ -9,7 +9,7 @@ const files: FilesResponse = {
     requirements: { label: { it: 'Requisiti', en: 'Requirements' }, roles: ['requirement'] },
     decisions: { label: { it: 'Decisioni', en: 'Decisions' }, roles: ['record', 'decision'] },
   },
-  roots: [''],
+  root: '',
   warnings: [],
   relationTypes: [],
   layoutOrphans: 0,
@@ -125,7 +125,7 @@ describe("l'elenco dei file (Requisito 4)", () => {
     const t = fileTree({
       views: [],
       collections: {},
-      roots: [''],
+      root: '',
       warnings: [],
       relationTypes: [],
       layoutOrphans: 0,
@@ -155,7 +155,7 @@ describe("l'elenco dei file (Requisito 4)", () => {
     const t = fileTree({
       views: [],
       collections: {},
-      roots: [''],
+      root: '',
       warnings: [],
       relationTypes: [],
       layoutOrphans: 0,
@@ -223,23 +223,10 @@ describe("l'elenco dei file (Requisito 4)", () => {
   it('toglie la cartella delle specifiche dai percorsi', () => {
     const t = fileTree({
       ...files,
-      roots: ['spec'],
+      root: 'spec',
       files: [{ path: 'spec/adr/a.md', kind: 'markdown', warnings: [] }],
     });
     expect(t[3]!.key).toBe('dir:adr');
     expect(t[3]!.label).toBe('adr');
-  });
-
-  it('con più radici, ciascuna è una cartella in cima (ADR-012 D3)', () => {
-    const t = fileTree({
-      ...files,
-      roots: ['spec', 'openspec'],
-      files: [
-        { path: 'spec/adr/a.md', kind: 'markdown', warnings: [] },
-        { path: 'openspec/specs/auth/spec.md', kind: 'document', role: 'group', warnings: [] },
-      ],
-    });
-    expect(t.slice(3).map((n) => n.key)).toEqual(['dir:openspec', 'dir:spec']);
-    expect(t[3]!.children![0]!.key).toBe('dir:openspec/specs');
   });
 });

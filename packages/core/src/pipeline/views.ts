@@ -1,11 +1,5 @@
 import type { View, ViewId, ViewLink, ViewNode, ViewOptions } from '@visualspec/protocol';
-import type {
-  Collection,
-  FileView,
-  FormatAdapter,
-  Representative,
-  ViewCatalog,
-} from '../formats/adapter';
+import type { Collection, FileView, Representative, ViewCatalog } from '../formats/adapter';
 import {
   CONTAINMENT_KIND,
   type DocumentContent,
@@ -14,7 +8,7 @@ import {
   type Relation,
   type ResolvedProject,
 } from '../model/types';
-import { adapterAt, adaptersOf } from './adapters';
+import { adapterOf } from './adapters';
 
 const CITATION = 'citation';
 
@@ -22,10 +16,10 @@ const CITATION = 'citation';
 const isDecision = (e: Element): e is Element & { parent: string } =>
   e.role === 'decision' && e.parent !== undefined;
 
-/** La vista d'insieme (Requisito 3): è della pipeline, con gli elementi di tutti i formati attivi. */
+/** La vista d'insieme (Requisito 3): è della pipeline, con tutti gli elementi del progetto. */
 export const OVERVIEW: ViewId = 'all';
 
-/** Le viste di tutti i formati attivi di un progetto (ADR-012 D3). */
+/** Le viste del formato del progetto (ADR-012 D4). */
 export interface ProjectCatalog {
   /** Tutte le viste, nell'ordine dell'elenco dei file: la vista d'insieme, le viste di raccolta, le altre. */
   ids: readonly ViewId[];
@@ -42,38 +36,24 @@ const catalogs = new WeakMap<ResolvedProject, ProjectCatalog>();
 
 export function catalogOf(project: ResolvedProject): ProjectCatalog {
   let catalog = catalogs.get(project);
-  if (!catalog) catalogs.set(project, (catalog = compose(project)));
+  if (!catalog) catalogs.set(project, (catalog = buildCatalog(project)));
   return catalog;
 }
 
-/**
- * Le viste dei formati attivi riunite: ogni adattatore vede solo i suoi elementi e i suoi file, così le sue viste non
- * comprendono quelli di un altro formato; la vista d'insieme è generica, per ruolo (ADR-015 D4).
- */
-function compose(project: ResolvedProject): ProjectCatalog {
-  const adapters = adaptersOf(project);
-  const ownerOf = (e: Element) => adapterAt(project, e.path);
-  const parts: { adapter: FormatAdapter; catalog: ViewCatalog }[] = adapters.map((adapter) => {
-    const elements = new Map([...project.elements].filter(([, e]) => ownerOf(e) === adapter));
-    const files = project.content.files.filter((f) => f.format === adapter.id);
-    const own: ResolvedProject = {
-      ...project,
-      elements,
-      content: { ...project.content, files, elements },
-    };
-    return { adapter, catalog: adapter.views(own) };
-  });
-  const collections = new Map<ViewId, Collection>();
-  for (const { catalog } of parts) for (const [v, c] of catalog.collections) collections.set(v, c);
-  const ids = [
-    OVERVIEW,
-    ...collections.keys(),
-    ...parts.flatMap(({ catalog }) => catalog.ids.filter((v) => !collections.has(v))),
-  ];
-  const catalogFor = (e: Element) => parts.find((p) => p.adapter === ownerOf(e))?.catalog;
-  // Il catalogo che dichiara una vista, e che quindi decide come vi si rappresentano gli elementi esterni.
-  const declaring = new Map<ViewId, ViewCatalog>();
-  for (const { catalog } of parts) for (const v of catalog.ids) declaring.set(v, catalog);
+/** Un formato senza viste: il progetto che aspetta la scelta del formato. */
+const NO_VIEWS: ViewCatalog = {
+  ids: [],
+  collections: new Map(),
+  internal: () => undefined,
+  viewOf: (e) => e.id,
+  file: () => ({}),
+};
+
+/** Le viste del formato del progetto, con la vista d'insieme, che è generica, per ruolo (ADR-015 D4). */
+function buildCatalog(project: ResolvedProject): ProjectCatalog {
+  const catalog = adapterOf(project)?.views(project) ?? NO_VIEWS;
+  const collections = catalog.collections;
+  const ids = [OVERVIEW, ...collections.keys(), ...catalog.ids.filter((v) => !collections.has(v))];
 
   const overview = (options: ViewOptions): Set<string> => {
     const without = new Set(options.without ?? []);
@@ -91,20 +71,11 @@ function compose(project: ResolvedProject): ProjectCatalog {
   return {
     ids,
     collections,
-    internal: (id, options) => {
-      if (id === OVERVIEW) return overview(options);
-      for (const { catalog } of parts) {
-        const found = catalog.internal(id, options);
-        if (found) return found;
-      }
-      return undefined;
-    },
-    viewOf: (e) => catalogFor(e)?.viewOf(e) ?? e.id,
-    represent: (view, e) => declaring.get(view)?.represent?.(view, e),
-    file: (document, claim) => {
-      const part = parts.find((p) => p.adapter.id === claim.format);
-      return part ? part.catalog.file(document, claim) : {};
-    },
+    internal: (id, options) =>
+      id === OVERVIEW ? overview(options) : catalog.internal(id, options),
+    viewOf: (e) => catalog.viewOf(e),
+    represent: (view, e) => catalog.represent?.(view, e),
+    file: (document, claim) => (claim.format ? catalog.file(document, claim) : {}),
   };
 }
 

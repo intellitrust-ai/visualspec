@@ -82,16 +82,6 @@ describe('notazione dei nodi (Requisito 3.1)', () => {
     expect(texts(change).some((t) => t.includes('decision'))).toBe(false);
   });
 
-  it('mostra il tipo del formato solo se la notazione lo chiede: un progetto con più formati (ADR-012 D2)', () => {
-    const plain = nodeShape(req, measure);
-    const text = { ...MESSAGES.en.notation, formatType: (f: ViewNode['formatType']) => f.label.en };
-    const typed = nodeShape(req, measure, text);
-    const label = (s: typeof plain) => s.prims.filter((p) => p.t === 'text').map((p) => p.text);
-    expect(label(plain)).not.toContain('Requirement');
-    expect(label(typed)).toContain('Requirement');
-    expect(typed.height).toBeGreaterThan(plain.height);
-  });
-
   it('un nodo esterno è attenuato e senza attributi', () => {
     const s = nodeShape({ ...req, external: true }, measure);
     expect(s.body.dash).toBeDefined();

@@ -1,7 +1,6 @@
 import type { DetailRelation, ElementDetail, ProposedText } from '@visualspec/protocol';
 import { renderElement } from '../render/document';
 import type { Relation, ResolvedProject } from '../model/types';
-import { adapterAt } from './adapters';
 import { shownName, viewOf } from './views';
 
 /**
@@ -19,7 +18,6 @@ export function elementDetail(
   const e = project.elements.get(id);
   if (!e) return undefined;
   const { html, diagrams, attributes } = renderElement(project, e, text);
-  const adapter = adapterAt(project, e.path);
 
   const relation = (r: Relation, other: string): DetailRelation => {
     const o = project.elements.get(other)!;
@@ -49,9 +47,6 @@ export function elementDetail(
     id: e.id,
     role: e.role,
     formatType: e.formatType,
-    format: adapter
-      ? { id: adapter.id, name: adapter.name, categories: [...adapter.categories] }
-      : { id: '', name: '', categories: [] },
     header: e.header,
     title: e.title,
     path: e.path,

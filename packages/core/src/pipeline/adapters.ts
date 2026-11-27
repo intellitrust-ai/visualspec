@@ -1,23 +1,18 @@
 import type { FormatAdapter } from '../formats/adapter';
 import type { ProjectContent, ResolvedProject } from '../model/types';
 
-/** Gli adattatori attivi di un progetto letto, e quello di ciascun file rivendicato. */
+/** L'adattatore che ha letto un progetto, e i file che ha rivendicato. */
 interface Bound {
-  adapters: readonly FormatAdapter[];
-  byPath: ReadonlyMap<string, FormatAdapter>;
+  adapter: FormatAdapter | undefined;
+  claimed: ReadonlySet<string>;
 }
 
-/** Gli adattatori che hanno letto ciascun progetto: i passi successivi li ritrovano dal contenuto. */
+/** L'adattatore che ha letto ciascun progetto: i passi successivi lo ritrovano dal contenuto. */
 const bound = new WeakMap<ProjectContent, Bound>();
 
-export function bindAdapters(content: ProjectContent, adapters: readonly FormatAdapter[]): void {
-  const byId = new Map(adapters.map((a) => [a.id, a]));
-  const byPath = new Map<string, FormatAdapter>();
-  for (const f of content.files) {
-    const a = f.format === undefined ? undefined : byId.get(f.format);
-    if (a) byPath.set(f.path, a);
-  }
-  bound.set(content, { adapters, byPath });
+export function bindAdapter(content: ProjectContent, adapter: FormatAdapter | undefined): void {
+  const claimed = new Set(content.files.filter((f) => f.format !== undefined).map((f) => f.path));
+  bound.set(content, { adapter, claimed });
 }
 
 /**
@@ -27,38 +22,36 @@ export function bindAdapters(content: ProjectContent, adapters: readonly FormatA
 function boundOf(project: ProjectContent | ResolvedProject): Bound {
   const content = 'content' in project ? project.content : project;
   const b = bound.get(content);
-  if (!b) throw new Error('Progetto senza adattatori: il contenuto non viene da readProject.');
+  if (!b) throw new Error('Progetto senza adattatore: il contenuto non viene da readProject.');
   return b;
 }
 
-/** Gli adattatori attivi di un progetto letto o risolto, nell'ordine delle categorie. */
-export const adaptersOf = (project: ProjectContent | ResolvedProject): readonly FormatAdapter[] =>
-  boundOf(project).adapters;
+/**
+ * L'adattatore del progetto (ADR-012 D4); `undefined` se il progetto aspetta che l'utente scelga il formato, e non è
+ * stato letto.
+ */
+export const adapterOf = (project: ProjectContent | ResolvedProject): FormatAdapter | undefined =>
+  boundOf(project).adapter;
 
-/** L'adattatore che ha rivendicato un file; `undefined` per un documento markdown qualsiasi o un altro file. */
+/** L'adattatore, se ha rivendicato il file; `undefined` per un documento markdown qualsiasi o un altro file. */
 export const adapterAt = (
   project: ProjectContent | ResolvedProject,
   path: string,
-): FormatAdapter | undefined => boundOf(project).byPath.get(path);
+): FormatAdapter | undefined => {
+  const b = boundOf(project);
+  return b.claimed.has(path) ? b.adapter : undefined;
+};
 
 /**
- * L'adattatore che riconosce i riferimenti in un documento: quello che lo ha rivendicato, oppure, per un documento
- * markdown qualsiasi, quello attivo la cui cartella lo contiene più da vicino (ADR-012 D5: le forme testuali valgono
- * nei file del loro formato).
+ * L'adattatore che riconosce i riferimenti in un documento: quello del progetto, se il documento sta nella cartella
+ * del formato (un documento markdown qualsiasi accanto ai documenti del formato ne usa le forme).
  */
 export function adapterFor(
   project: ProjectContent | ResolvedProject,
   path: string,
 ): FormatAdapter | undefined {
-  const own = adapterAt(project, path);
-  if (own) return own;
   const content = 'content' in project ? project.content : project;
-  let best: { adapter: FormatAdapter; root: string } | undefined;
-  for (const f of content.formats) {
-    const inside = f.root === '' || path.startsWith(`${f.root}/`);
-    if (!inside || (best && best.root.length >= f.root.length)) continue;
-    const adapter = boundOf(project).adapters.find((a) => a.id === f.id);
-    if (adapter) best = { adapter, root: f.root };
-  }
-  return best?.adapter;
+  const root = content.format?.root;
+  if (root === undefined) return undefined;
+  return root === '' || path.startsWith(`${root}/`) ? adapterOf(project) : undefined;
 }

@@ -265,17 +265,6 @@ export function nodeShape(
       prims.push({ t: 'text', x: PAD, y: y + i * LINE, text: l, size: 12, fill: ink }),
     );
     y += Math.max(0, lines.length - 1) * LINE;
-    if (text.formatType) {
-      y += 15;
-      prims.push({
-        t: 'text',
-        x: PAD,
-        y,
-        text: text.formatType(n.formatType),
-        size: 10,
-        fill: ext || retired ? GRAY : colors.secondary,
-      });
-    }
     if (!ext) {
       if (n.role === 'requirement' && n.priority) {
         y += 8;

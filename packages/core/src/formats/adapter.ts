@@ -4,7 +4,6 @@
 import type {
   Certainty,
   ElementRole,
-  FormatCategory,
   FormatId,
   LocalizedText,
   ViewId,
@@ -23,10 +22,7 @@ import type {
   Warning,
 } from '../model/types';
 
-export type { Certainty, FormatCategory, FormatId };
-
-/** Le due categorie, nell'ordine in cui rivendicano i file e in cui si compongono (ADR-012 D3). */
-export const CATEGORIES: readonly FormatCategory[] = ['specifications', 'adrs'];
+export type { Certainty, FormatId };
 
 /**
  * Ciò che un adattatore guarda per riconoscere il suo formato (ADR-012 D4): i percorsi dei file della sua cartella,
@@ -113,43 +109,27 @@ export interface FormatAdapter {
   id: FormatId;
   /** Il nome da mostrare, uguale nelle due lingue. */
   name: string;
-  /** Le categorie che sa servire (ADR-012 D3). */
-  categories: readonly FormatCategory[];
   /**
    * La cartella dei suoi documenti, relativa al progetto (`''` è il progetto), data la cartella delle specifiche e le
    * cartelle che il progetto ha in cima (`has`).
    */
   root(specRoot: string, has: (folder: string) => boolean): string;
-  /** Quanto è certo, per ciascuna categoria, che il progetto contenga documenti nel suo formato (ADR-012 D4). */
-  detect(input: DetectInput): Partial<Record<FormatCategory, Certainty>>;
+  /** Quanto è certo che il progetto sia nel suo formato (ADR-012 D4); `undefined` se non lo è. */
+  detect(input: DetectInput): Certainty | undefined;
   /**
-   * Il file è suo, per le categorie in cui è attivo? `relative` è il percorso relativo alla sua cartella. Restituisce
-   * il tipo di documento e i dati che servono a leggerlo; `undefined` se il file è un documento markdown qualsiasi.
+   * Il file è suo? `relative` è il percorso relativo alla sua cartella. Restituisce il tipo di documento e i dati che
+   * servono a leggerlo; `undefined` se il file è un documento markdown qualsiasi.
    */
-  claim(
-    relative: string,
-    categories: ReadonlySet<FormatCategory>,
-  ): Omit<FileClaim, 'path' | 'format'> | undefined;
+  claim(relative: string): Omit<FileClaim, 'path' | 'format'> | undefined;
   /**
    * Legge un documento: pura, produce elementi e riferimenti grezzi (ADR-006 D3). Gli avvisi li aggiunge a `warnings`,
    * che è della pipeline: se la lettura si interrompe per un errore imprevisto, quelli già trovati restano.
    */
   read(file: FileClaim, parsed: Parsed, warnings: Warning[]): Omit<DocumentContent, 'warnings'>;
-  /**
-   * Controlli e legami tra i documenti che ha rivendicato, per le categorie in cui è attivo: duplicati, contenitori,
-   * avvisi di assenza.
-   */
-  link(
-    documents: readonly DocumentContent[],
-    categories: ReadonlySet<FormatCategory>,
-  ): FormatContent;
+  /** Controlli e legami tra i documenti che ha rivendicato: duplicati, contenitori, avvisi di assenza. */
+  link(documents: readonly DocumentContent[]): FormatContent;
   /** Come si riconoscono i riferimenti in un documento letto del progetto (ADR-006 D1). */
   references(document: DocumentContent, project: ProjectContent): ReferenceScanner;
-  /**
-   * L'elemento indicato da un link scritto in un altro formato (ADR-012 D5): il file, relativo al progetto, e
-   * l'ancora (vuota se non c'è); `undefined` se il link non indica un elemento.
-   */
-  locate(path: string, anchor: string, project: ProjectContent): string | undefined;
   /** Gli identificatori di elementi in un testo cercato, anche scritti in forma libera (`adr 4`). */
   identifiers(text: string): string[];
   /** La relazione scritta nell'attributo `attribute` dell'elemento `element`. */

@@ -8,7 +8,7 @@ import { fileTree } from './file-tree';
 const files: FilesResponse = {
   views: [],
   collections: {},
-  roots: [''],
+  root: '',
   warnings: [],
   relationTypes: [],
   layoutOrphans: 0,

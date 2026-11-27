@@ -35,13 +35,14 @@ describe('il formato OpenSpec', () => {
   it('rivendica spec, proposte, design, compiti e delta; il resto è markdown', () => {
     const kinds = Object.fromEntries(project.content.files.map((f) => [f.path, f.kind]));
     expect(kinds).toMatchObject({
-      'README.md': 'markdown',
       'openspec/project.md': 'markdown',
       [USER_AUTH]: 'document',
       'openspec/changes/add-2fa/tasks.md': 'document',
       'openspec/changes/archive/2026-10-01-rename-session/specs/auth/user-auth/spec.md': 'document',
     });
     expect(kinds).not.toHaveProperty('openspec/config.yaml');
+    // I documenti fuori dalla cartella del formato non si vedono (ADR-012 D4).
+    expect(kinds).not.toHaveProperty('README.md');
   });
 
   it('normalizza i nomi dei requisiti (ADR-014 D3)', () => {
@@ -435,7 +436,7 @@ describe('il formato OpenSpec', () => {
       },
       changes: { label: { it: 'Change', en: 'Changes' }, roles: ['change', 'decision'] },
     });
-    expect(list.roots).toEqual(['']);
+    expect(list.root).toBe('openspec');
     const row = (path: string) => {
       const f = list.files.find((x) => x.path === path)!;
       return [f.role, f.element?.header, f.view];
@@ -660,7 +661,7 @@ describe('il formato OpenSpec', () => {
     });
     const login = content.elements.get('cap:auth/user-auth#user-login')!;
     expect(login.proposals).toHaveLength(1);
-    openspec.link(docs, new Set(['specifications']));
+    openspec.link(docs);
     expect(login.proposals).toBeUndefined();
   });
 
