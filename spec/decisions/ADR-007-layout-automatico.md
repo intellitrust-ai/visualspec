@@ -44,12 +44,14 @@ le posizioni mancanti, in un web worker. Il risultato è deterministico: nodi e 
 per identificatore e per chiave, così gli stessi dati producono lo stesso layout.
 
 Impostazioni di ELK (algoritmo `layered`, percorsi ortogonali):
-- la direzione predefinita dipende dai ruoli degli elementi della vista (ADR-012 D2), non dal formato:
-  - vista d'insieme, e viste i cui nodi interni sono requisiti e gruppi (tutti i requisiti, un file di requisito, le
-    capability di OpenSpec): dall'alto in basso, così la gerarchia scende;
-  - viste con nodi interni di registri o di cambiamenti (un ADR e le decisioni, un piano e i piani, le change di
-    OpenSpec e le loro delta): da sinistra a destra, con il registro o il cambiamento a sinistra, le decisioni al centro e i nodi
-    esterni a destra;
+- la direzione predefinita dipende dalla struttura della vista (ADR-012 D2), non dal formato:
+  - viste in cui un elemento interno contiene altri elementi interni autonomi, cioè una gerarchia (la vista d'insieme
+    con i requisiti, la cartella dei requisiti, un requisito con i figli, una capability di OpenSpec): dall'alto in
+    basso, così la gerarchia scende;
+  - le altre (un ADR e le sue parti, la cartella degli ADR o dei piani, un piano, una change, la delta di una change):
+    da sinistra a destra, con gli elementi interni a sinistra, le parti al centro e i nodi esterni a destra. Un
+    elemento con decine di parti o di collegamenti, tutti allo stesso livello, da sinistra a destra forma una colonna
+    che si legge scorrendo, invece di una riga molto più larga dello schermo;
 - l'utente può scegliere per ogni vista un'altra direzione (D2), salvata nel file (ADR-001 D2);
 - dall'alto in basso e da sinistra a destra, i nodi esterni stanno dopo gli elementi del documento, qualunque sia il
   verso della relazione;

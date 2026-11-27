@@ -1,40 +1,35 @@
-# ADR 012 - I formati di documentazione sono letti da adattatori interni componibili
+# ADR 012 - I formati di documentazione sono letti da adattatori interni, uno per progetto
 
 - **Stato:** ✅ accettato
-- **Data:** 2026-11-21
+- **Data:** 2026-11-27
 - **Soddisfa:** [Req-20](../requirements/REQ-20-formati-di-documentazione.md)
-- **Correlato:** [Req-3](../requirements/REQ-03-vista-d-insieme.md), [Req-4](../requirements/REQ-04-viste-dei-documenti.md), [Req-9](../requirements/REQ-09-riferimenti-incrociati.md), [Req-14](../requirements/REQ-14-documenti-non-conformi.md), [Req-18](../requirements/REQ-18-lingua-dell-interfaccia.md)
+- **Correlato:** [Req-3](../requirements/REQ-03-vista-d-insieme.md), [Req-4](../requirements/REQ-04-viste-dei-documenti.md), [Req-9](../requirements/REQ-09-riferimenti-incrociati.md), [Req-11](../requirements/REQ-11-ricerca-e-filtri.md), [Req-12](../requirements/REQ-12-documenti-non-modificati.md), [Req-14](../requirements/REQ-14-documenti-non-conformi.md), [Req-18](../requirements/REQ-18-lingua-dell-interfaccia.md)
 - **Presuppone:** [ADR-2](./ADR-002-server-locale-e-browser.md), [ADR-6](./ADR-006-lettura-dei-documenti.md), [ADR-9](./ADR-009-distribuzione.md), [ADR-10](./ADR-010-struttura-del-repository.md)
 
 ## Contesto
 
-Il Requisito 20 chiede di leggere progetti scritti in formati di documentazione diversi: oggi il formato
-architecture-centric di [format-archcentric.md](../format-archcentric.md) (Requisito 21) e OpenSpec (Requisito 22), in futuro probabilmente
-altri (Spec Kit, Kiro, MADR, adr-tools, ...). Questi formati hanno quasi tutti gli stessi ingredienti: requisiti, a
-volte raggruppati per area; decisioni, a volte raccolte in un registro (come un ADR); cambiamenti o piani che
-toccano requisiti. Cambiano
-la sintassi, gli identificatori (numeri, nomi, nessuno) e il modo di legare gli elementi (riferimenti, relazioni
-tipizzate, sola struttura delle cartelle). I formati per le specifiche, inoltre, di solito non hanno un registro
-delle decisioni architetturali: le decisioni di design stanno nel design di ogni cambiamento, e chi vuole registrare le
-decisioni architetturali usa un formato a parte (ad esempio gli ADR, con MADR o adr-tools).
+Il Requisito 20 chiede di leggere progetti scritti in formati di documentazione diversi: il formato
+architecture-centric di [format-archcentric.md](../format-archcentric.md) (Requisito 21) e OpenSpec (Requisito 22),
+in futuro probabilmente altri (Spec Kit, Kiro, MADR, adr-tools, ...). Ogni formato è una metodologia, con i suoi
+elementi e i suoi nomi: requisiti, ADR e piani in uno; capability, requisiti e change in un altro. Cambiano la sintassi,
+gli identificatori (numeri, nomi, nessuno) e il modo di legare gli elementi (riferimenti, relazioni tipizzate, sola
+struttura delle cartelle).
 
-Il codice è già diviso in modo che il formato pesi quasi solo sulla lettura. Dipendono dal formato:
-- la scoperta dei file e la lettura degli elementi (`core/src/read/`);
-- la risoluzione: gerarchia per numero, espansione di `Req-N.*`, nomi delle relazioni (`core/src/resolve/`);
-- gli identificatori delle viste e le collezioni (`core/src/project/views.ts`);
-- alcune unioni chiuse del protocollo (`ElementKind`, `FileKind`, i tipi di relazione noti) e, di conseguenza, la
-  notazione, i filtri, le icone di categoria e il dizionario del client.
+Quello che i formati hanno in comune è la **struttura**: cartelle che raccolgono documenti, documenti che definiscono
+elementi, elementi che ne contengono altri, relazioni tra elementi. Un requisito contiene i suoi figli, un ADR le sue
+decisioni, una capability i suoi requisiti, una change le sue decisioni di design; una cartella di ADR raccoglie degli
+ADR, la cartella di una change i documenti della change.
 
-Il resto non dipende dal formato: l'HTML dei documenti (ADR-006 D6), i diagrammi (ADR-004), il file di layout
-(ADR-001), l'aggiornamento automatico (ADR-008), il server, il layout automatico (ADR-007) e il disegno del grafo.
+Chi sceglie una metodologia la usa per intero: chi usa OpenSpec tiene le decisioni nel design di ogni change, o non le
+registra, e non affianca un registro di ADR in un altro formato.
 
-Da decidere: dove sta il codice che legge un formato, come il modello e il protocollo accolgono tipi nuovi senza
-perdere i controlli del compilatore, e come si compongono più formati nello stesso progetto. Le decisioni proprie di
-ciascun formato sono in ADR-013 (architecture-centric) e ADR-014 (OpenSpec).
+Da decidere: dove sta il codice che legge un formato, quanti formati legge un progetto, cosa la presentazione sa di un
+formato, e come si costruiscono le viste senza conoscere i formati. Le decisioni proprie di ciascun formato sono in
+ADR-013 (architecture-centric) e ADR-014 (OpenSpec); la struttura del nucleo in ADR-015.
 
 ## Opzioni considerate
 
-Le opzioni rispondono a quattro domande distinte; per ciascuna è indicata la decisione che la sceglie.
+Le opzioni rispondono a cinque domande distinte; per ciascuna è indicata la decisione che la sceglie.
 
 ### Come si legge un formato diverso da quello architecture-centric
 
@@ -56,31 +51,54 @@ all'avvio. Si potrebbe aggiungere un formato senza toccare l'applicazione, ma:
 codice dell'applicazione, con le loro prove, e sono inclusi nel file distribuito. Se l'interfaccia è progettata come se
 fosse pubblica, aprirla a pacchetti esterni resta un passo piccolo.
 
-### Come il modello accoglie i tipi di elemento e di relazione dei formati
-
-**Estendere a ogni formato le unioni chiuse del protocollo** (scartata). Funziona con due formati, ma ogni formato
-nuovo tocca il protocollo e il client: notazione, colori, filtri, icone, dizionario.
-
-**Tipi aperti, come stringhe** (scartata). Un formato nuovo non tocca il client, ma il compilatore non garantisce più
-che ogni tipo abbia notazione, colori e testi nelle due lingue (Requisito 18).
-
-**Ruoli chiusi, tipi del formato aperti** (scelta, D2). Il client conosce un insieme piccolo e chiuso di ruoli, su cui
-basa notazione, colori e filtri; il tipo del formato è un'etichetta, fornita dall'adattatore nelle due lingue. I
-formati che si stanno diffondendo rientrano quasi tutti negli stessi pochi ruoli.
-
-### Se un progetto può usare più formati insieme
-
-**Un formato per progetto** (scartata). È il più semplice, ma esclude il caso più probabile: un formato per le
-specifiche che non ha un registro delle decisioni architetturali, affiancato da un formato per le decisioni
-architetturali.
+### Quanti formati in un progetto
 
 **Formati liberamente mescolati** (scartata). Copre anche due formati di requisiti nello stesso progetto, che si vedono
-solo durante una migrazione, al prezzo di riconoscimenti ambigui e conflitti tra requisiti di formati diversi.
+solo durante una migrazione, al prezzo di riconoscimenti ambigui e conflitti tra elementi di formati diversi.
 
-**Adattatori componibili, al massimo uno per categoria** (scelta, D3). Un adattatore per le specifiche, uno per
-le decisioni architetturali, che possono essere lo stesso. L'interfaccia è già componibile: togliere il limite, se servirà, non la cambia.
+**Un formato per categoria** (scartata). Un formato per le specifiche (requisiti, cambiamenti) e uno per le decisioni
+architetturali, con i link tra i due. Copre un formato per le specifiche senza registro delle decisioni, affiancato da
+un formato di ADR, ma il caso è raro, e la composizione pesa su tutto: categorie nell'interfaccia degli adattatori,
+riconoscimento e impostazioni per categoria, combinazioni da proporre, un indice dei percorsi per i link tra formati,
+un elenco dei file con più radici. Le categorie, inoltre, sono la divisione del formato architecture-centric, imposta a
+ogni altro formato.
 
-### Come si sceglie il formato di ciascuna categoria
+**Un formato per progetto** (scelta, D4). Un progetto è letto da un solo adattatore, che rappresenta l'intera
+metodologia. Se un giorno servirà davvero una combinazione, sarà un formato a sé: un adattatore che al suo interno
+riusa le letture di altri due, senza che la pipeline e la presentazione cambino.
+
+### Cosa la presentazione sa di un formato
+
+**Unioni chiuse dei tipi di ogni formato nel protocollo** (scartata). Funziona con due formati, ma ogni formato nuovo
+tocca il protocollo e il client: notazione, colori, filtri, icone, dizionario.
+
+**Ruoli semantici chiusi** (scartata). Un insieme chiuso di ruoli (requisito, gruppo, registro, decisione,
+cambiamento) su cui il client basa notazione, filtri e regole delle viste, con il tipo del formato come etichetta. Un
+formato nuovo non tocca il client finché rientra nei ruoli, ma i ruoli sono i concetti del formato architecture-centric:
+ogni altro formato deve ricondurvi i suoi, e regole come "una decisione è rappresentata dal suo registro" restano
+legate a un ruolo invece che alla struttura che le giustifica. Lo stesso vale per lo stato, per la priorità e per i
+filtri, che resterebbero quelli del formato architecture-centric.
+
+**Elementi del tutto opachi** (scartata). L'adattatore dà forme, colori e testi di ogni elemento, e il client li
+disegna senza sapere cosa sono. La presentazione non conosce niente, ma le viste non avrebbero più regole comuni
+(cosa contengono, chi rappresenta chi, in che direzione si dispongono), i colori dei due temi (Requisito 19) non
+avrebbero un vocabolario, e il compilatore non controllerebbe più che ogni testo esista in ogni lingua.
+
+**Una struttura chiusa, e un formato che si descrive** (scelta, D2 e D3). La presentazione conosce solo la struttura,
+che è la stessa in tutti i formati (contenitori, legami, relazioni), e un vocabolario chiuso per l'aspetto; tutto ciò
+che è proprio di un formato, con i suoi nomi nella lingua dell'interfaccia, glielo descrive l'adattatore.
+
+### Quali viste ha un progetto
+
+**Viste dichiarate da ogni formato** (scartata). Ogni adattatore elenca le sue viste e le sue raccolte ("Requisiti",
+"Decisioni", "Piani"; "Specs", "Changes") e dice cosa contengono. Le viste di formati diversi seguono regole diverse, e
+ogni formato nuovo riscrive le stesse regole: cosa è interno, cosa è esterno, chi rappresenta chi.
+
+**Le viste dei contenitori** (scelta, D5). Ogni contenitore (una cartella, un documento, un elemento) ha la sua vista,
+con le stesse regole in ogni formato. Le raccolte sono le cartelle: l'elenco dei file e la navigazione tra le viste
+coincidono.
+
+### Come si sceglie il formato di un progetto
 
 Il caso difficile sono i formati che si somigliano: un ADR MADR (front matter YAML, `## Decision Outcome`) o uno nello
 stile di Nygard e di adr-tools (sezione `## Status`) sta in un file `NNNN-*.md` come un ADR architecture-centric, e ha
@@ -94,27 +112,24 @@ aiuta anche a scrivere i documenti in uno stile coerente.
 condividono i nomi dei file, ogni progetto di uno dei due riceverebbe un avviso pur non avendo niente di sbagliato, e
 la scelta dipenderebbe dall'ordine degli adattatori.
 
-**Una metodologia unica per progetto, scelta dall'utente** (scartata). Esclude la composizione (D3), oppure obbliga a
-definire una metodologia per ogni combinazione di formati.
-
 **Chiedere sempre all'apertura, e salvare la scelta** (scartata). Aggiunge un passaggio anche dove la risposta è
 ovvia, e scrive un file in ogni progetto aperto, anche solo per consultarlo, contro lo spirito del Requisito 12; non
 funziona con le cartelle in sola lettura.
 
 **Riconoscimento dai percorsi e dal contenuto; si chiede all'utente solo se resta ambiguo** (scelta, D4). Formati
 rigorosi hanno segni distintivi nel contenuto, oltre che nei nomi dei file; la domanda e il file delle impostazioni
-servono solo nei casi davvero misti, o quando l'utente vuole fissare la scelta.
+servono solo nei casi davvero ambigui, o quando l'utente vuole fissare la scelta.
 
 ## Decisioni
 
 ### D1. Adattatori interni, con un'interfaccia progettata come pubblica
 
-- Il nucleo definisce l'interfaccia di un adattatore: riconoscimento, scoperta dei file che rivendica, lettura di un
-  documento, regole di risoluzione, viste e collezioni. Un adattatore riceve i token di markdown-it e restituisce il
-  modello; non usa parti interne del nucleo.
+- Il nucleo definisce l'interfaccia di un adattatore (ADR-015 D4): riconoscimento, file che rivendica, lettura di un
+  documento, regole di risoluzione, descrizione del formato (D3). Un adattatore riceve i token di markdown-it e
+  restituisce il modello; non usa parti interne del nucleo.
 - Un kit di lettura comune offre agli adattatori i pezzi che si ripetono: titoli e livelli, blocchi di attributi
-  (format-archcentric.md, sezione 2.2), elenchi di caselle, link, sezioni per nome, normalizzazione dei nomi, avvisi. Con il kit
-  un adattatore nuovo è piccolo.
+  (format-archcentric.md, sezione 2.2), elenchi di caselle, link, sezioni per nome, forme delle decisioni,
+  normalizzazione dei nomi, avvisi. Con il kit un adattatore nuovo è piccolo.
 - Gli adattatori stanno in `core`, ognuno con le sue prove e un progetto di esempio, e sono inclusi nel file
   distribuito (ADR-009).
 - Restano valide le regole di ADR-006: lettura solo nel server, struttura ricavata dai token di markdown-it e mai dal
@@ -122,139 +137,189 @@ servono solo nei casi davvero misti, o quando l'utente vuole fissare la scelta.
 - L'interfaccia non si pubblica finché non c'è una richiesta reale di formati esterni; prima di farlo deve aver
   servito almeno tre formati.
 
-### D2. Ruoli chiusi, tipi del formato aperti
+### D2. La struttura è comune a tutti i formati
 
-Ogni elemento ha un **ruolo**, da un insieme chiuso definito nel protocollo, e un **tipo del formato**, aperto
-(Requisito 20.1):
+La presentazione e i passi generici della pipeline conoscono la struttura del progetto, non i concetti di un formato.
 
-| Ruolo | Significato | Esempi di tipi del formato |
-|---|---|---|
-| `group` | raggruppa requisiti, senza esserlo | capability di OpenSpec, feature di Spec Kit |
-| `requirement` | una richiesta sul sistema | requisito architecture-centric, requisito di OpenSpec |
-| `record` | un registro di decisioni | ADR architecture-centric, ADR di MADR |
-| `decision` | una singola decisione | decisione di un ADR, decisione di design di un `design.md` |
-| `change` | una modifica pianificata o realizzata | piano architecture-centric, change di OpenSpec |
+**Contenitori.** Un progetto è una gerarchia di contenitori:
+- le **cartelle** della cartella del formato, che contengono cartelle e documenti;
+- i **documenti**, che definiscono elementi;
+- gli **elementi**, che possono contenere altri elementi (il campo `parent` del modello).
 
-- Notazione, colori, forme dei nodi, filtri, icone delle collezioni e regole delle viste dipendono dal ruolo.
-- Il tipo del formato è un identificatore e un'etichetta, che l'adattatore fornisce in italiano e in inglese; il
-  compilatore controlla che ci siano entrambe. Il nodo la mostra; il pannello di dettaglio indica anche il formato.
-- Allo stesso modo le relazioni hanno un ruolo chiuso, che sono i tipi noti di format-archcentric.md (sezione 6.3) più
-  `containment`, `citation` e `modifies` (un cambiamento che modifica un elemento), e un nome aperto. Il colore
-  dipende dal ruolo, l'etichetta dal nome.
-- Lo stato resta l'insieme chiuso di format-archcentric.md (sezione 2.4): un adattatore vi riconduce gli stati del proprio formato,
-  o li ricava.
-- Un ruolo nuovo si aggiunge quando un formato ne ha davvero bisogno, con notazione e testi, come oggi un tipo.
-- Gli avvisi restano tipizzati (`kind` e `params`, Requisito 18): un adattatore che introduce un avviso nuovo aggiunge
-  la sua voce al protocollo e ai due dizionari.
-- Un `change` può avere un avanzamento (compiti completati su quelli previsti), che il nodo mostra come `n/m`.
-- L'adattatore fornisce per ogni elemento la sua **intestazione** (Requisito 3.1): l'identificatore, il titolo, un
-  nome breve o una loro combinazione, secondo il formato. L'identificatore resta la chiave dell'elemento nel modello
-  e nel layout anche quando non si mostra.
+Cartelle e documenti li conosce la pipeline dai percorsi; il contenimento tra elementi lo stabilisce l'adattatore.
+Una cartella può essere essa stessa un elemento: la cartella di una change di OpenSpec è la change. In quel caso
+l'elemento dice qual è la sua cartella, e cartella ed elemento sono un solo contenitore.
 
-### D3. Adattatori componibili, al massimo uno per categoria
+**Legame tra un elemento e il suo contenitore.** Il legame è uno di due, e dipende dal tipo del contenitore (D3):
+- **autonomo**: l'elemento ha identità e nodo propri in ogni vista, come un requisito figlio di un altro o un requisito
+  di una capability;
+- **parte**: l'elemento esiste solo dentro il suo contenitore, come una decisione di un ADR o una decisione di design
+  di una change. La sua intestazione si legge con quella del contenitore (`ADR-004/D2`, `add-2fa/D1`); fuori dalle
+  viste in cui il contenitore è interno è rappresentata dal contenitore (D5), che ne mostra il numero.
 
-- Ogni adattatore **rivendica** i file che riconosce. Il progetto è l'unione degli elementi letti dagli adattatori
-  attivi.
-- Le categorie sono due (Requisito 20.2): **specifiche** (ruoli `group`, `requirement`, `change`, e le decisioni
-  che fanno parte di un cambiamento, le decisioni di design) e **decisioni architetturali** (ruolo `record` e le
-  sue decisioni). Ogni categoria ha al più un
-  adattatore; uno stesso adattatore può servirle entrambe.
-- Un adattatore attivo solo per una categoria non rivendica i file dell'altra.
-- Un file rivendicato da due adattatori attivi produce un avviso e vale l'adattatore della categoria che lo
-  rivendica per primo, nell'ordine specifiche, decisioni architetturali.
-- Gli identificatori degli elementi e delle viste devono essere unici nell'intero progetto: ogni adattatore li
-  costruisce in modo che non si sovrappongano a quelli degli altri, e un duplicato tra adattatori produce l'avviso dei
-  duplicati: vale il primo.
-- L'elenco dei file (Requisito 4) mostra le cartelle rivendicate dagli adattatori attivi, una per radice se sono più
-  di una; le collezioni in cima sono quelle che gli adattatori dichiarano, raggruppate per ruolo. La vista d'insieme
-  (`all`, Requisito 3) comprende gli elementi di tutti gli adattatori attivi.
-- Le categorie non compaiono nell'interfaccia: servono a comporre gli adattatori. L'utente vede le collezioni e i tipi
-  del formato, con le etichette che l'adattatore dà loro; una categoria senza adattatore non mostra niente.
+Un elemento con figli autonomi è un **gruppo**; un elemento con parti è un **contenitore di parti**; un elemento senza
+figli è una **foglia**. Non sono ruoli scritti sull'elemento: dipendono da cosa il suo tipo può contenere (D3), quindi
+un gruppo vuoto resta un gruppo.
 
-### D4. Riconoscimento dai percorsi e dal contenuto; l'utente sceglie solo se resta ambiguo
+**Relazioni.** Una relazione è una di tre:
+- **contenimento**: ricavato dalla gerarchia, mai scritto;
+- **citazione**: un riferimento scritto nel testo, che non dichiara un legame;
+- **relazione tipizzata**: un legame dichiarato (un attributo, una delta), con un tipo del formato (`depends-on`,
+  `implements`, `modifies`, ...).
+
+Altre conseguenze di un legame, come un ADR superato da un altro, sono regole del formato: l'adattatore le applica al
+modello (lo stato effettivo, D3), e la presentazione non le conosce.
+
+### D3. Il formato si descrive alla presentazione
+
+Ogni adattatore dà una **descrizione del formato**, che il server manda al client con il progetto, nella lingua
+dell'interfaccia (sotto):
+- il nome del formato, che è un nome proprio, uguale in ogni lingua;
+- i **tipi degli elementi**, ciascuno con:
+  - l'etichetta;
+  - quali tipi può contenere, e con quale legame (D2): `requirement` contiene `requirement` autonomi, `adr` contiene
+    `decision` come parti, `capability` contiene `requirement` autonomi, `change` contiene `design-decision` come
+    parti;
+  - quali elementi esterni, quando un elemento del tipo è interno a una vista, si mostrano sul loro contenitore (D5);
+  - il suo aspetto (sotto);
+- i **tipi delle relazioni tipizzate**, con l'etichetta e l'aspetto;
+- i **valori di stato**, ciascuno con l'etichetta e un tono (sotto);
+- gli **attributi** che il formato mostra nel pannello di dettaglio e quelli su cui si può filtrare (la priorità di un
+  requisito architecture-centric), con le etichette dell'attributo e dei valori;
+- i **testi degli avvisi** propri del formato, con i segnaposto dei parametri.
+
+Gli elementi portano solo valori che la descrizione spiega: tipo, intestazione (Requisito 3.1), stato del formato,
+attributi, avanzamento `n/m` dove il formato lo prevede. L'intestazione è l'identificatore, il titolo, un nome breve
+o una loro combinazione, secondo il formato; l'identificatore resta la chiave dell'elemento nel modello e nel layout
+anche quando non si mostra. Le regole del formato si applicano nel nucleo, non nel client: un ADR superato ha lo stato
+superato già nella risposta.
+
+**Lingua.** Nei dati viaggia una lingua sola. Ci sono due specie di testo:
+- i **termini del formato** (tipi di elemento e di relazione, stati, nomi e valori degli attributi che il formato
+  riconosce, avvisi) viaggiano negli elementi, nelle relazioni e negli avvisi come identificatori inglesi
+  (`requirement`, `depends-on`, `proposed`, `adds`), e si mostrano tradotti. Vale anche quando l'autore li ha scritti
+  in una lingua: `Stato: 🟡 proposto` è lo stato `proposed`, che un'interfaccia in inglese mostra come "proposed";
+- il **testo dell'autore** (titoli, intestazioni, testo dei documenti, attributi e valori che il formato non
+  riconosce, come un tipo di relazione `Ispirato da`) si mostra come è scritto, in qualunque lingua.
+
+Le traduzioni dei termini di un formato stanno con il suo adattatore, in un dizionario per lingua, come quelle
+dell'interfaccia stanno nel client (Requisito 18): il client chiede la descrizione nella sua lingua, e di nuovo quando
+la lingua cambia, e traduce da sé solo i propri testi e gli avvisi generici. Il compilatore controlla che il dizionario
+di ogni formato abbia ogni termine in ogni lingua dell'interfaccia; una lingua nuova aggiunge un dizionario al client e
+uno a ogni adattatore.
+
+**Aspetto.** Il client ha un vocabolario chiuso per l'aspetto, con i valori dei due temi (Requisito 19):
+- la **forma del nodo** viene dalla struttura: un contenitore di parti mostra il numero delle sue parti, una parte è
+  un nodo più piccolo, gli altri elementi sono riquadri;
+- il **colore** di un tipo di elemento o di relazione è un accento che la descrizione sceglie da una tavolozza chiusa;
+  contenimento e citazione hanno il loro stile;
+- il **tono** di uno stato (`proposed`, `accepted`, `in-progress`, `done`, `rejected`, `deprecated`, `superseded`)
+  decide il colore dello stato e se il nodo appare spento; il nome dello stato è del formato.
+
+**Filtri e avvisi.** I filtri (Requisito 11) sono quelli che la descrizione offre: tipo dell'elemento, stato,
+attributi filtrabili, tipo di relazione. Gli avvisi generici (lettura, duplicati, riferimenti non risolti,
+impostazioni, layout) restano voci del protocollo con i testi nei dizionari del client (Requisito 18); gli avvisi
+propri di un formato hanno `kind` e `params` come gli altri, e il testo viene dalla descrizione. Un formato nuovo non
+tocca il client.
+
+### D4. Un formato per progetto, riconosciuto dai percorsi e dal contenuto
 
 **Riconoscimento.**
-- Ogni adattatore dichiara, per ciascuna categoria, quanto è certo che il progetto contenga documenti nel suo formato:
-  **certo**, **possibile** oppure niente. Guarda i percorsi e, quando i percorsi non bastano, il contenuto di qualche
-  file (ad esempio il primo file di una cartella di ADR).
+- Ogni adattatore dice quanto è certo che il progetto sia nel suo formato: **certo**, **possibile** oppure niente.
+  Guarda i percorsi e, quando i percorsi non bastano, il contenuto di qualche file (ad esempio il primo file di una
+  cartella di ADR).
 - *Certo* vuol dire che i documenti hanno un segno che nessun altro formato noto usa: un nome di file o una cartella
   propri (`ADR-NNN-*.md`, `openspec/`), oppure un contenuto proprio (il blocco di attributi di un ADR
   architecture-centric, il front matter di un ADR MADR). *Possibile* vuol dire che i nomi corrispondono ma il contenuto
   non ha segni distintivi.
-- Le candidate di una categoria sono gli adattatori certi, oppure, se non ce ne sono, quelli possibili. Con una sola
-  candidata, quella è attiva; senza candidate la categoria è vuota; con più candidate il riconoscimento è ambiguo
-  (Requisito 20.3).
-- Una categoria senza candidate è servita dall'adattatore attivo nell'altra, se sa servirla: in un progetto con i
-  soli ADR del formato architecture-centric anche i requisiti sono di quel formato, e la loro assenza produce
-  l'avviso di sempre. Se nessuna categoria ha candidate, le serve il primo adattatore dell'elenco (ADR-015 D2): un
-  progetto senza documenti riconosciuti si apre come prima del Requisito 20.
+- Le candidate sono gli adattatori certi, oppure, se non ce ne sono, quelli possibili. Con una sola candidata, quella è
+  il **formato del progetto**, senza domande e senza scrivere niente. Senza candidate vale il primo adattatore
+  dell'elenco (ADR-015 D2), il formato architecture-centric: un progetto senza documenti riconosciuti si apre con i
+  suoi avvisi di assenza. Con più candidate il riconoscimento è ambiguo (Requisito 20.3).
 - Ogni formato ha regole abbastanza rigorose da avere segni distintivi: un formato non si allarga per leggere i
   documenti di un altro.
-- Ogni adattatore ha la sua cartella: la cartella delle specifiche per il formato architecture-centric (format-archcentric.md,
-  sezione 1), `openspec/` per OpenSpec; ciascuna può essere il progetto stesso, quando si apre direttamente la cartella
-  del formato (ADR-014 D1). Il server elenca e osserva le cartelle di tutti gli adattatori, anche di quelli
-  non attivi, perché il riconoscimento le guarda tutte; l'elenco dei file mostra solo quelle degli adattatori attivi.
-- Il riconoscimento si ripete quando cambia l'elenco dei file (ADR-008). Una categoria vuota che riceve una sola
-  candidata la attiva; una candidata nuova in una categoria che ha già un adattatore non lo sostituisce, ma produce un
-  avviso con il comando per scegliere. Lo stesso avviso compare se una categoria vuota riceve più candidate: resta
-  vuota finché l'utente non sceglie.
+- Ogni adattatore ha la sua cartella: la cartella delle specifiche per il formato architecture-centric
+  (format-archcentric.md, sezione 1), `openspec/` per OpenSpec; ciascuna può essere il progetto stesso, quando si apre
+  direttamente la cartella del formato (ADR-014 D1). Il server elenca e osserva le cartelle di tutti gli adattatori,
+  perché il riconoscimento le guarda tutte; l'elenco dei file mostra solo quella del formato del progetto. I documenti
+  fuori da quella cartella non si vedono.
+- Il riconoscimento si ripete quando cambia l'elenco dei file (ADR-008). Una candidata nuova non sostituisce il formato
+  in uso: produce un avviso con il comando per scegliere.
 
 **Scelta dell'utente.**
 - Con un riconoscimento ambiguo il server apre il progetto senza leggerlo, nello stato "formato da scegliere":
-  `/api/project` restituisce le combinazioni possibili, una candidata per categoria, e il client le propone
-  all'utente prima di mostrare il progetto. La scelta si salva nel file delle impostazioni.
-- I formati attivi si vedono nell'interfaccia, con un comando per cambiarli che propone le stesse combinazioni e salva
-  la scelta allo stesso modo.
-- Con un riconoscimento certo l'applicazione non chiede niente e non scrive niente.
+  `/api/project` restituisce le candidate, e il client le propone all'utente prima di mostrare il progetto. La scelta
+  si salva nel file delle impostazioni.
+- Il formato del progetto si vede nell'interfaccia, con un comando per cambiarlo che propone gli adattatori riconosciuti
+  e salva la scelta allo stesso modo.
 
 **File delle impostazioni.**
-- Si chiama `visualspec.settings` e sta accanto al file di layout (ADR-001), nella cartella delle specifiche. È JSON,
-  con l'adattatore scelto per ciascuna categoria:
-  `{ "formats": { "specifications": "openspec", "adrs": "architecture-centric" } }`. Una categoria
-  assente si riconosce come sopra.
+- Si chiama `visualspec.settings` e sta accanto al file di layout (ADR-001), nella cartella delle specifiche. È JSON:
+  `{ "format": "openspec" }`.
 - L'applicazione lo scrive solo per una scelta dell'utente (Requisito 12), per intero e in modo deterministico.
   L'utente può scriverlo a mano.
-- Se c'è, prevale sul riconoscimento. Un formato sconosciuto, o che non serve quella categoria, produce un avviso e la
-  categoria si riconosce come se il file non lo indicasse. Se il riconoscimento trova per una categoria candidate
-  diverse da quella salvata, un avviso lo segnala con il comando per scegliere di nuovo.
+- Se c'è, prevale sul riconoscimento. Un formato sconosciuto, o un file che non si legge, produce un avviso e vale il
+  riconoscimento. Se il riconoscimento trova candidate diverse dal formato salvato, un avviso lo segnala con il comando
+  per scegliere di nuovo.
 - L'aggiornamento automatico (ADR-008) lo osserva come il file di layout, riconoscendo le proprie scritture dal
-  contenuto: una modifica esterna rilegge il progetto con i formati nuovi.
+  contenuto: una modifica esterna rilegge il progetto con il formato nuovo.
 
-Il formato attivo di ciascuna categoria, le candidate e se la scelta viene dal file delle impostazioni sono nella
-risposta di `/api/project`.
+Il formato del progetto, le candidate e se la scelta viene dal file delle impostazioni sono nella risposta di
+`/api/project`.
 
-### D5. Riferimenti tra formati solo come link markdown per percorso
+### D5. Ogni contenitore ha la sua vista
 
-- Ogni adattatore contribuisce a un indice comune da percorso (e ancora) a elemento. Un link markdown verso un file
-  rivendicato da un altro adattatore si risolve con quell'indice (Requisito 20.4).
-- Un link di questo tipo vale come i riferimenti del formato in cui è scritto: in un attributo di relazione è una
-  relazione tipizzata, nel testo è una citazione.
-- Le forme testuali degli identificatori e le altre regole di riconoscimento valgono solo nei file dell'adattatore che
-  le definisce.
+Le viste sono le stesse in ogni formato, e le costruisce la pipeline dalla struttura (D2) e dalla descrizione (D3):
+
+| Contenitore | Identificatore | Elementi interni |
+|---|---|---|
+| la cartella del formato | `all` | tutti gli elementi: è la vista d'insieme (Requisito 3) |
+| un'altra cartella con elementi | `dir:<percorso>` | gli elementi dei documenti della cartella e delle sue sottocartelle |
+| un documento con più elementi | `doc:<percorso>` | gli elementi che il documento definisce |
+| un documento senza elementi, con relazioni | `doc:<percorso>` | gli elementi verso cui vanno le relazioni scritte nel documento; da cui partono sono esterni |
+| un elemento | il suo identificatore | l'elemento e i suoi discendenti |
+
+- Un documento che definisce un solo elemento apre la vista dell'elemento; uno senza elementi né relazioni apre quella
+  del contenitore della sua cartella, se è un elemento. Una cartella che è un elemento apre la vista dell'elemento. Una
+  cartella senza elementi non ha vista.
+- Le parti di un elemento interno sono interne, tranne nella vista d'insieme, dove le rappresenta il loro contenitore.
+- Gli elementi collegati agli elementi interni, in un verso o nell'altro, sono **nodi esterni**, in grigio, che aprono
+  la loro vista. Una parte esterna è rappresentata dal suo contenitore, con l'intestazione della parte sul
+  collegamento. Un elemento esterno è rappresentato dal suo contenitore anche quando la descrizione lo chiede per il
+  tipo di un elemento interno (D3): nelle viste in cui una change è interna, i requisiti che tocca si mostrano sulla
+  loro capability. I collegamenti dello stesso tipo verso un nodo che ne rappresenta altri si uniscono, con il loro
+  numero. Il nodo che rappresenta apre la vista del documento in cui sono scritte le relazioni rappresentate, se sono
+  tutte in uno, altrimenti la sua.
+- La vista d'insieme ha le opzioni per escludere tipi di elementi; le altre viste hanno i filtri (D3).
+- La direzione predefinita del layout viene dalla struttura (ADR-007 D1).
+
+L'elenco dei file (Requisito 4) è la gerarchia delle cartelle e dei documenti: selezionare una cartella o un documento
+apre la sua vista; gli elementi di un documento che ne definisce più di uno si elencano sotto il documento. In cima
+all'elenco c'è la vista d'insieme.
 
 ### D6. Cosa resta fuori
 
 - La scrittura dei documenti di qualunque formato e l'esecuzione dei loro comandi: l'applicazione continua a scrivere
   solo il layout, i diagrammi e le impostazioni (Requisito 12, ADR-004 D3, D4).
-- Due adattatori per la stessa categoria (D3).
+- Più formati nello stesso progetto (D4), e quindi i riferimenti tra formati. Un formato composito si valuta quando
+  c'è un caso reale.
 - Un formato allargato per leggere i documenti di un altro (D4).
+- Stili, forme o colori scelti liberamente da un formato (D3).
 
 ## Conseguenze
 
-- Le tappe sono, in ordine:
-  1. la D1 e la D2 con il solo adattatore architecture-centric (ADR-013): interfaccia, kit, ruoli nel protocollo,
-     client basato sui ruoli;
-  2. la composizione (D3, D4, D5), provata con un progetto di esempio che usa il formato architecture-centric solo per
-     le decisioni architetturali;
-  3. l'adattatore OpenSpec (ADR-014).
-  Un adattatore per MADR è un buon candidato successivo: verifica il riconoscimento dal contenuto tra due formati di
-  ADR che condividono i nomi dei file.
-- [format-archcentric.md](../format-archcentric.md) resta il documento del formato architecture-centric. Ogni altro formato, per come
-  l'applicazione lo legge, si descrive in un documento a parte (`format-openspec.md`, ...), che cita la documentazione
-  del formato senza ripeterla.
-- [model.md](../requirements/model.md) va aggiornato per ruoli, tipi del formato, adattatori e relazione `modifies`.
+- [format-archcentric.md](../format-archcentric.md) resta il documento del formato architecture-centric. Ogni altro
+  formato, per come l'applicazione lo legge, si descrive in un documento a parte (`format-openspec.md`, ...), che cita
+  la documentazione del formato senza ripeterla.
+- [model.md](../requirements/model.md) usa il vocabolario della D2: contenitori, legami, relazioni.
 - I casi di prova dei formati diversi da quello architecture-centric stanno nei test di `core`, non in `spec/`, che
-  resta in quel formato.
+  resta in quel formato. Un formato finto, diverso da entrambi, prova nel client che un formato nuovo si mostra, si
+  filtra e dà i suoi avvisi senza voci nel dizionario.
 - Il Requisito 12 comprende il file delle impostazioni tra quelli che l'applicazione scrive. Gli avvisi della D4
   (impostazioni non valide, formato diverso da quello salvato o in uso) hanno le loro voci nel protocollo e nei due
   dizionari.
+- Gli identificatori degli elementi e delle viste degli elementi non cambiano tra un formato e l'altro, né quando
+  cambia la struttura delle viste: le viste delle cartelle e dei documenti hanno identificatori nuovi, e il layout
+  salvato per le raccolte di prima non si migra.
+- Un adattatore per MADR è un buon candidato successivo: verifica il riconoscimento dal contenuto tra due formati di ADR
+  che condividono i nomi dei file.
