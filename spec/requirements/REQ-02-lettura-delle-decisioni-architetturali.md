@@ -3,8 +3,8 @@
 - **Stato:** 🟢 implementato
 
 L'applicazione deve essere in grado di leggere e individuare la struttura dei documenti delle decisioni
-architetturali scritti in linguaggio naturale (come esemplificato nella proposal), nel formato che il progetto usa per
-questa categoria (Requisito 20.2), e deve essere in grado di visualizzare graficamente i diversi registri di
+architetturali scritti in linguaggio naturale (come esemplificato nella proposal), nel formato del progetto
+(Requisito 20.2), e deve essere in grado di visualizzare graficamente i diversi registri di
 decisioni utilizzando rappresentazioni grafiche appropriate per facilitare la comprensione e l'analisi.
 A seconda del formato, i registri possono essere scritti in un file ciascuno o più in uno stesso documento. Se un
 registro contiene più decisioni verrà usata una rappresentazione grafica per ogni decisione (vedi Requisiti 3.1 e 4).

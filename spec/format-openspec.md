@@ -10,8 +10,8 @@ segnala. Per il formato architecture-centric vale [format-archcentric.md](./form
 VisualSpec riconosce OpenSpec dalla cartella `openspec/` in cima al progetto, quando contiene `specs/` o `changes/`.
 Si può anche aprire direttamente la cartella `openspec/`: un progetto senza `openspec/` né `spec/` che contiene una
 spec di capability o un file di una change si legge come OpenSpec, con i percorsi qui sotto senza `openspec/`.
-OpenSpec serve la categoria delle specifiche: le decisioni architetturali del progetto, se ci sono, possono essere
-scritte in un altro formato, ad esempio come ADR architecture-centric in `spec/decisions/` (Requisito 20).
+Un progetto usa un solo formato (Requisito 20.2): in un progetto OpenSpec le decisioni sono quelle del design delle
+change, e i documenti fuori da `openspec/`, come eventuali ADR in `spec/decisions/`, non si vedono.
 
 | File | Che cosa è |
 |---|---|
@@ -58,19 +58,19 @@ le voci del layout che non esistono più finché non la si elimina (Requisito 5.
 
 ## 3. Stato
 
-Lo stato non si scrive: si ricava da dove stanno i documenti.
+Lo stato non si scrive: si ricava da dove stanno i documenti, e ha i nomi di OpenSpec.
 
 | Elemento | Stato |
 |---|---|
-| requisito della specifica corrente | implementato |
-| requisito aggiunto da una change in corso | proposto |
-| capability che esiste solo nelle delta di una change in corso | proposto |
-| change in corso senza caselle spuntate | proposto |
-| change in corso con almeno una casella spuntata | in corso |
-| change archiviata | implementato |
+| requisito della specifica corrente | in vigore (current) |
+| requisito aggiunto da una change in corso | proposto (proposed) |
+| capability che esiste solo nelle delta di una change in corso | proposta (proposed) |
+| change in corso senza caselle spuntate | proposta (proposed) |
+| change in corso con almeno una casella spuntata | in corso (in progress) |
+| change archiviata | archiviata (archived) |
 
-Un requisito modificato o rimosso da una change in corso resta implementato: il collegamento con la change dice che
-sta per cambiare.
+Un requisito modificato o rimosso da una change in corso resta in vigore: il collegamento con la change dice che
+sta per cambiare. Negli stessi colori degli altri formati, in vigore e archiviata sono ciò che è concluso.
 
 ## 4. Decisioni di design
 
@@ -125,28 +125,28 @@ Valgono, in quest'ordine, l'ancora che GitHub dà al titolo `### Requirement: <n
 nome, e il nome normalizzato. Un'ancora che non indica un requisito (`#purpose`, uno scenario) indica la
 capability. Un link con la sola ancora, in una spec, si riferisce alla stessa capability.
 
-Nei documenti di OpenSpec i link sono citazioni. Gli stessi link scritti in un documento di un altro formato, ad
-esempio in un ADR architecture-centric, sono riferimenti verso OpenSpec, e un attributo di relazione dell'ADR ne fa
-una relazione tipizzata (format-archcentric.md, sezione 6.1); da un altro formato, anche un link al file di una change (la
-proposta, il design, i compiti) è un riferimento, alla change.
+Nei documenti di OpenSpec i link sono citazioni.
 
 ## 7. Viste
 
-Oltre alla vista d'insieme, in cima all'elenco dei file:
+Le viste sono quelle di ogni formato: la vista d'insieme, una per ogni cartella con elementi, una per ogni elemento e
+una per ogni documento che dichiara relazioni (Requisito 4). In OpenSpec sono:
 
-| Vista | Contenuto |
-|---|---|
-| Capability | ogni capability con i suoi requisiti |
-| una capability | la capability, i suoi requisiti e, come nodi esterni, le change che li toccano |
-| Change | ogni change con le sue decisioni; le archiviate si escludono con il filtro per stato |
-| una change | la change, le sue decisioni e, come nodi esterni, le capability che tocca, con l'operazione e il numero dei requisiti sul collegamento |
-| una delta | la change, la capability e i requisiti che la delta tocca, con l'operazione sul collegamento |
+| Vista | Si apre da | Contenuto |
+|---|---|---|
+| d'insieme | la cima dell'elenco dei file | capability, requisiti e change, con un'opzione per tipo |
+| `specs/` | la cartella | ogni capability con i suoi requisiti |
+| una capability | la sua cartella o la sua `spec.md` | la capability, i suoi requisiti e, come nodi esterni, le change che li toccano |
+| `changes/` | la cartella | ogni change con le sue decisioni; le archiviate si escludono con il filtro per stato |
+| `changes/archive/` | la cartella | le change archiviate con le loro decisioni |
+| una change | la sua cartella, `proposal.md`, `design.md` o `tasks.md` | la change, le sue decisioni e, come nodi esterni, le capability che tocca, con l'operazione e il numero dei requisiti sul collegamento |
+| una delta | il file della delta (`changes/<change>/specs/<capability>/spec.md`) | i requisiti che la delta tocca e, come nodo esterno, la change, con l'operazione sul collegamento |
 
-La vista di una change mostra l'impatto di una modifica prima di archiviarla. Nelle viste delle change un requisito
-toccato è rappresentato dalla sua capability; i requisiti si vedono nella vista di ciascuna delta, che si apre dal
-file della delta (`changes/<change>/specs/<capability>/spec.md`) o dal nodo della capability nella vista della change.
-Le delta di una change archiviata non hanno una vista: il loro file apre quella della change. Le viste delle
-capability si dispongono dall'alto in basso, quelle delle change e delle delta da sinistra a destra.
+La vista di una change mostra l'impatto di una modifica prima di archiviarla. Nelle viste in cui una change è interna
+un requisito toccato è rappresentato dalla sua capability; i requisiti si vedono nella vista di ciascuna delta, che si
+apre anche dal nodo della capability nella vista della change. Le delta di una change archiviata non hanno relazioni,
+quindi il loro file apre la vista della change. Le viste delle capability e di `specs/` si dispongono dall'alto in
+basso, quelle delle change, di `changes/` e delle delta da sinistra a destra.
 
 ## 8. Avvisi
 

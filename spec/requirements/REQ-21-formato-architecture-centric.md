@@ -1,6 +1,6 @@
 # Requisito 21 - L'applicazione supporta il formato architecture-centric
 - **Priorità:** alta
-- **Stato:** 🟢 implementato
+- **Stato:** 🟡 proposto
 - **Deriva da:** [Req-20](./REQ-20-formati-di-documentazione.md)
 - **Correlato:** [Req-1](./REQ-01-lettura-dei-requisiti.md), [Req-2](./REQ-02-lettura-delle-decisioni-architetturali.md), [Req-9](./REQ-09-riferimenti-incrociati.md), [Req-17](./REQ-17-cambiamenti.md)
 
@@ -14,10 +14,12 @@ centro le decisioni architetturali e il loro legame con i requisiti:
 - stato, priorità e data sono attributi scritti nei documenti.
 
 I Requisiti 1 (requisiti), 2 (decisioni architetturali), 9 (riferimenti) e 17 (cambiamenti) descrivono in generale
-come l'applicazione legge un formato; i figli di questo requisito li precisano per questo formato. L'applicazione può
-usarlo per entrambe le categorie di un progetto, come quando era l'unico formato, oppure per una sola
-(Requisito 20.2): ad esempio per le decisioni architetturali, scritte come ADR, di un progetto che scrive le
-specifiche in OpenSpec.
+come l'applicazione legge un formato; i figli di questo requisito li precisano per questo formato.
+
+Nelle cartelle `requirements/`, `decisions/` e `plans/` i file possono stare anche in sottocartelle, a qualunque
+profondità, per raccogliere gli elementi per tema ([format-archcentric.md](../format-archcentric.md), sezione 1): ogni sottocartella ha la sua
+vista (Requisito 4.2). Una sottocartella non cambia l'identificatore di un elemento: i numeri restano unici
+nell'intero progetto.
 
 Nei nodi (Requisito 3.1) l'intestazione è l'identificatore (`Req-1.2`, `ADR-001`, `D2`, `PLAN-1`), il modo in cui
 gli elementi di questo formato si citano; il titolo segue.
@@ -135,9 +137,7 @@ mostrati così come sono scritti.
 - **Stato:** 🟢 implementato
 
 Precisa il Requisito 9.1. L'applicazione riconosce i riferimenti scritti come link markdown e come identificatori nel
-testo, secondo [format-archcentric.md](../format-archcentric.md), sezioni 6.1 e 6.2, ignorando quelli dentro il codice (sezione 2.1). Gli
-identificatori nel testo indicano solo elementi di questo formato; verso un altro formato vale solo il link markdown
-per percorso (Requisito 20.4).
+testo, secondo [format-archcentric.md](../format-archcentric.md), sezioni 6.1 e 6.2, ignorando quelli dentro il codice (sezione 2.1).
 
 ---
 

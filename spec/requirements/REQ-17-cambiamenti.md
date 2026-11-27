@@ -3,8 +3,8 @@
 - **Stato:** 🟢 implementato
 
 Il processo descritto dalla proposal prevede, dopo l'analisi e il design, un piano di implementazione, e un piano per
-ogni cambiamento successivo. L'applicazione legge i cambiamenti (piani, change, ...) nel formato che il progetto usa
-per le specifiche (Requisito 20.2) e li mostra come elementi, con ciò che realizzano o modificano e le citazioni del
+ogni cambiamento successivo. L'applicazione legge i cambiamenti (piani, change, ...) nel formato del progetto
+(Requisito 20.2) e li mostra come elementi, con ciò che realizzano o modificano e le citazioni del
 loro testo. Come li scrive ciascun formato è descritto nei Requisiti 21 (i piani) e 22 (le change).
 
 I file che il formato non riconosce come cambiamenti sono trattati come altri documenti markdown (Requisito 4.3). Le

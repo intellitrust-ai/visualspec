@@ -1,38 +1,30 @@
-# Requisito 4 - Ogni documento del progetto ha una vista dedicata, scelta da un elenco dei file
+# Requisito 4 - Ogni cartella e ogni documento del progetto ha una vista dedicata, scelta da un elenco dei file
 - **Priorità:** alta
-- **Stato:** 🟢 implementato
+- **Stato:** 🟡 proposto
 
 Un progetto può avere molti documenti, anche lunghi: per questo la navigazione è organizzata per file.
 - Una volta scelta la cartella, a sinistra c'è sempre l'elenco dei file del progetto riconosciuti, organizzato per
-  cartelle come nel progetto: i documenti riconosciuti dai formati del progetto (Requisito 20; per il formato
+  cartelle come nel progetto: i documenti riconosciuti dal formato del progetto (Requisito 20; per il formato
   architecture-centric, [format-archcentric.md](../format-archcentric.md), sezione 1), gli altri documenti markdown e i file di diagramma.
-- In cima all'elenco, separate dai file, ci sono le viste che riuniscono gli elementi di tutti i file: per prima la
-  vista d'insieme (Requisito 3), poi quelle dei formati del progetto. Per il formato architecture-centric sono, in
-  quest'ordine, la vista dei requisiti (Requisito 4.2), la vista delle decisioni (Requisito 4.1) e la vista dei piani
-  (Requisito 4.4); per OpenSpec, quelle del Requisito 22.4. Ciascuna compare solo se il progetto ha elementi di quel
-  tipo.
-- Ogni voce ha un'icona della sua categoria: la stessa icona contrassegna la vista che riunisce una categoria e i
-  file che l'applicazione ha riconosciuto di quella categoria (requisiti, registri di decisioni, cambiamenti), così
-  si vede come è stato
-  classificato ogni file. Gli altri documenti markdown e i file di diagramma hanno un'icona propria.
-- Per ogni file che contiene un elemento principale (un gruppo di requisiti, un requisito, un registro di decisioni,
-  un cambiamento) l'elenco mostra identificatore, titolo e stato. Un file con più elementi principali, come
-  `decisions.md` nel formato architecture-centric, li mostra sotto di sé, ciascuno selezionabile come un file. I file con avvisi (Requisito 14) sono segnalati. L'elenco si
-  può filtrare per testo.
-- Selezionando una voce si apre la sua vista. Gli elementi principali, in qualunque formato e forma siano scritti,
-  hanno due viste, tra cui l'utente passa con un selettore **Grafo / Documento**: si apre per prima la vista grafica (Requisiti
-  4.1 e 4.2), e la vista documento (Requisito 4.3) è a un clic. Per un file di requisito la vista grafica è quella del
-  requisito e dei suoi figli (Requisito 4.2); per un ADR di `decisions.md` la vista documento mostra `decisions.md`
-  nel punto in cui inizia l'ADR. Gli altri documenti markdown hanno solo la vista documento; i file di diagramma si
-  aprono nell'editor dei diagrammi (Requisito 15).
-- La vista grafica di un documento mostra i suoi elementi e, come **nodi esterni** di aspetto attenuato (es. grigio), gli
-  elementi di altri documenti in relazione con essi, sia in uscita sia in ingresso. Un elemento esterno che contiene
-  decisioni (un registro di decisioni, un cambiamento) è un unico nodo: i riferimenti a una sua decisione sono
-  collegati al suo nodo, con l'identificatore della decisione come etichetta.
-  Allo stesso modo, le relazioni nate da un unico riferimento `Req-N.*` (Requisito 21.9) verso requisiti esterni sono
-  mostrate come un solo collegamento verso il nodo di `Req-N`, con il numero dei discendenti come etichetta
-  (es. "+ 4 figli").
-- Selezionando un nodo esterno si apre la vista grafica del suo documento, con l'elemento selezionato. La vista si
+- In cima all'elenco, separata dai file, c'è la vista d'insieme (Requisito 3).
+- Un'icona distingue le cartelle, i documenti che contengono elementi, gli altri documenti markdown e i file di
+  diagramma. L'icona di un documento che contiene elementi ha il colore del tipo del suo elemento principale, così si
+  vede come è stato riconosciuto ogni file.
+- Per ogni file che contiene un elemento principale (un requisito con i suoi figli, un ADR, un piano, una capability,
+  una change) l'elenco mostra intestazione, titolo e stato; per una cartella che è un elemento (una capability o una
+  change di OpenSpec), li mostra la cartella. Un file con più elementi principali, come `decisions.md` nel formato
+  architecture-centric, li mostra sotto di sé, ciascuno selezionabile come un file. I file con avvisi (Requisito 14)
+  sono segnalati. L'elenco si può filtrare per testo.
+- Selezionando una voce si apre la sua vista. Una cartella con elementi ha la sua vista grafica (Requisito 4.2), che
+  si apre selezionandola. Gli elementi principali, in qualunque formato e forma siano scritti, hanno due viste, tra
+  cui l'utente passa con un selettore **Grafo / Documento**: si apre per prima la vista grafica (Requisiti 4.1 e
+  4.2), e la vista documento (Requisito 4.3) è a un clic. Per un ADR di `decisions.md` la vista documento mostra
+  `decisions.md` nel punto in cui inizia l'ADR. Gli altri documenti markdown hanno solo la vista documento; i file di
+  diagramma si aprono nell'editor dei diagrammi (Requisito 15).
+- La vista grafica di una cartella, di un documento o di un elemento mostra i suoi elementi e, come **nodi esterni**
+  di aspetto attenuato (es. grigio), gli elementi in relazione con essi, sia in uscita sia in ingresso
+  (Requisito 4.4).
+- Selezionando un nodo esterno si apre la sua vista grafica, con l'elemento selezionato. La vista si
   presenta come aprendola dall'elenco dei file: con l'inquadratura in cui l'utente l'ha lasciata (Requisito 5), e se
   l'elemento resta fuori scorre quanto basta a mostrarlo. Se l'utente non l'ha mai spostata, si presenta intera; solo
   se è così grande che intera non si leggerebbe, si centra sull'elemento. Senza un elemento selezionato, una vista
@@ -45,33 +37,31 @@ Un progetto può avere molti documenti, anche lunghi: per questo la navigazione 
 
 ---
 
-## Requisito 4.1 - La vista di un registro di decisioni mostra le sue decisioni
+## Requisito 4.1 - La vista di un elemento mostra l'elemento e ciò che contiene
 - **Priorità:** alta
-- **Stato:** 🟢 implementato
+- **Stato:** 🟡 proposto
 
-La vista di un registro di decisioni (un ADR, nel formato architecture-centric) mostra il nodo del registro e un
-nodo per ogni sua decisione, legata al registro da un collegamento di contenimento. I riferimenti tra decisioni dello
-stesso registro sono collegamenti tra i loro nodi. I nodi esterni sono i requisiti e gli altri registri in relazione
-con il registro o con le sue decisioni (Requisito 4).
-
-La vista delle decisioni riunisce allo stesso modo tutti i registri di decisioni del progetto, in qualunque forma
-siano scritti, ciascuno con le sue decisioni. I nodi esterni sono i requisiti e i cambiamenti in relazione con i
-registri o con le loro decisioni.
+La vista di un elemento mostra il suo nodo e i nodi degli elementi che contiene, a ogni livello, legati dal
+contenimento (Requisito 3.2): un ADR con le sue decisioni, un requisito con i suoi figli, una capability con i suoi
+requisiti, una change con le sue decisioni di design. Un elemento che non contiene niente, come un piano, è il solo
+nodo interno. I riferimenti tra elementi della vista sono collegamenti tra i loro nodi.
 
 ---
 
-## Requisito 4.2 - Le viste dei requisiti mostrano i requisiti e la loro gerarchia
+## Requisito 4.2 - La vista di una cartella o di un documento riunisce i suoi elementi
 - **Priorità:** alta
-- **Stato:** 🟢 implementato
+- **Stato:** 🟡 proposto
 
-La vista dei requisiti mostra un nodo per ogni requisito del progetto, in qualunque forma sia scritto, con la
-gerarchia (Requisito 3.2). I nodi esterni sono i registri di decisioni in relazione con i requisiti, in
-particolare quelli che li citano (Requisito 4).
-
-Nel formato architecture-centric, la vista di un file di requisito (cartella `requirements/`) mostra il requisito
-principale del file e i suoi figli, legati dalla gerarchia, come la vista di un registro di decisioni mostra le sue
-decisioni (Requisito 4.1). I nodi esterni sono gli altri requisiti e i registri di decisioni in relazione con i
-requisiti del file.
+- La vista di una cartella mostra gli elementi dei documenti della cartella e delle sue sottocartelle, con le loro
+  parti: la cartella `decisions/` mostra tutti gli ADR con le loro decisioni, una sua sottocartella solo i suoi ADR;
+  la cartella `specs/` di OpenSpec tutte le capability con i loro requisiti, `changes/` tutte le change.
+- La vista di un documento che contiene più elementi, come `requirements.md` o `decisions.md` nel formato
+  architecture-centric, mostra tutti i suoi elementi.
+- Un documento che non contiene elementi ma dichiara relazioni, come la delta di una change di OpenSpec, ha come
+  vista quella delle relazioni che dichiara: gli elementi a cui vanno sono interni, quelli da cui partono sono nodi
+  esterni.
+- Un documento che contiene un solo elemento, e una cartella che è un elemento, aprono la vista dell'elemento
+  (Requisito 4.1). Una cartella senza elementi non ha vista grafica.
 
 ---
 
@@ -88,18 +78,22 @@ La vista documento mostra il file markdown reso come testo formattato, nell'ordi
 
 ---
 
-## Requisito 4.4 - La vista di un piano mostra ciò che il piano realizza
+## Requisito 4.4 - I nodi esterni mostrano con chi la vista è in relazione
 - **Priorità:** media
-- **Stato:** 🟢 implementato
+- **Stato:** 🟡 proposto
 
-La vista di un piano (Requisito 21.7) mostra il nodo del piano e, come nodi esterni, i requisiti, i registri di
-decisioni e gli altri piani in relazione con esso: in particolare quelli che il piano realizza. Come per i registri
-di decisioni esterni (Requisito 4), i riferimenti a una decisione sono collegati al nodo del suo registro, con l'identificatore della decisione come etichetta,
-e un riferimento `Req-N.*` appare come un solo nodo `Req-N` con il numero dei discendenti (Requisito 4).
-
-La vista dei piani riunisce allo stesso modo tutti i piani del progetto, con i requisiti e i registri di decisioni
-in relazione con essi come nodi esterni.
-
-Nelle viste dei requisiti e dei registri di decisioni, i piani che li realizzano compaiono come nodi esterni, perché
-la relazione `Realizza` è in ingresso: così da un requisito o da un registro di decisioni si vede quale piano lo
-realizza.
+I nodi esterni di una vista sono gli elementi in relazione con i suoi elementi interni, in un verso o nell'altro: ad
+esempio, nella vista di un requisito, gli ADR che lo soddisfano e i piani che lo realizzano, perché la relazione è in
+ingresso. Così da ogni elemento si vede cosa lo riguarda.
+- Una parte esterna non ha un nodo proprio: la rappresenta il nodo dell'elemento che la contiene, con l'intestazione
+  della parte come etichetta del collegamento (un riferimento a `ADR-004/D2` va al nodo di `ADR-004`, con `D2`).
+- Il formato può chiedere che anche altri elementi esterni siano rappresentati da ciò che li contiene, quando la vista
+  sarebbe altrimenti illeggibile: nella vista di una change di OpenSpec i requisiti che la change tocca sono
+  rappresentati dalla loro capability (Requisito 22.4), e nel formato architecture-centric un riferimento
+  `Req-N.*` (Requisito 21.9) è un solo collegamento verso il nodo di `Req-N`, con il numero dei discendenti come
+  etichetta (es. "+ 4 figli").
+- Più collegamenti dello stesso tipo verso un nodo che ne rappresenta altri si uniscono in uno solo, con il loro
+  numero.
+- Selezionando un nodo che rappresenta altri elementi si apre la vista del documento in cui sono scritte le relazioni
+  che rappresenta, se sono tutte nello stesso documento (dal nodo di una capability, nella vista di una change, si
+  apre la delta della change per quella capability), altrimenti la vista dell'elemento.
