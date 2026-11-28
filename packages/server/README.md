@@ -32,8 +32,8 @@ npx visualspec
 ## What you get
 
 - **Graph views.** Requirements, ADRs and plans become nodes; their cross-references become typed links (*satisfies*,
-  *implements*, *depends on*, *supersedes*). One view per document, collection views for all requirements, all
-  decisions and all plans, and an overview of the whole project.
+  *implements*, *depends on*, *supersedes*). One view per folder (all requirements, all decisions, a theme's
+  decisions), per document and per element, and an overview of the whole project.
 - **Traceability, both ways.** From a requirement, see the decisions that satisfy it and the plans that implement it.
   From a plan, see everything it covers.
 - **Document view.** Any Markdown file rendered with clickable references and its diagrams drawn in place.
@@ -57,7 +57,7 @@ spec/
 ├── requirements/            # …one file per requirement, with its children
 │   └── REQ-1-authentication.md
 ├── decisions.md             # all ADRs in one file, or…
-├── decisions/               # …one file per ADR
+├── decisions/               # …one file per ADR, also in subfolders by theme
 │   └── ADR-001-token-authentication.md
 └── plans/
     └── PLAN-1-first-release.md
@@ -84,14 +84,14 @@ where each document lives, and a requirement modified by a change shows the prop
 See [`spec/format-openspec.md`](https://github.com/intellitrust-ai/visualspec/blob/main/spec/format-openspec.md)
 (in Italian).
 
-Formats can be mixed, for example OpenSpec for the specifications and architecture-centric ADRs that link to its
-requirements. VisualSpec recognises each format by itself; when it can't tell, it asks once and saves the choice in
-`visualspec.settings`, a small JSON file next to `visualspec.layout` that you can also edit by hand.
+A project uses one format, drawn with the same notation, views and tools as any other. VisualSpec recognises it by
+itself; when it can't tell, it asks once and saves the choice in `visualspec.settings` (`{ "format": "openspec" }`),
+a small JSON file next to `visualspec.layout` that you can also edit by hand.
 
 ## Local and safe
 
 VisualSpec runs on your machine, bound to `127.0.0.1` and protected by a session token. It never changes the text of
-your documents: it writes only `visualspec.layout`, `visualspec.settings` when you choose the formats, the `.mermaid`
+your documents: it writes only `visualspec.layout`, `visualspec.settings` when you choose the format, the `.mermaid`
 files and the Mermaid blocks you edit, and replaces a block only if it still has the text it had when you opened it.
 
 The package has no dependencies: the server, the client and the diagram editor are all included. Their licenses are

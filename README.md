@@ -60,7 +60,7 @@ to the requirements, its changes or additions to the decisions, and a plan to im
 
 |  |  |
 |---|---|
-| 🕸️ **Graph views** | Requirements, ADRs and plans become nodes; their cross-references become typed links: *satisfies*, *implements*, *depends on*, *supersedes*. One view per document, plus an overview of the whole project. |
+| 🕸️ **Graph views** | Requirements, ADRs and plans become nodes; their cross-references become typed links: *satisfies*, *implements*, *depends on*, *supersedes*. One view per folder, document and element, plus an overview of the whole project. |
 | 🔗 **Traceability, both ways** | From a requirement, see the decisions that satisfy it and the plans that implement it. From a plan, see everything it covers. |
 | 📖 **Document view** | Any Markdown file rendered with clickable references and its diagrams drawn in place. |
 | ✏️ **Models and diagrams** | UML and SysML diagrams in Mermaid, as `.mermaid` files or blocks inside Markdown, editable both graphically and as text. |
@@ -83,8 +83,10 @@ project/
     │   ├── REQ-1-authentication.md
     │   └── model.md             # analysis model, with Mermaid diagrams
     ├── decisions.md             # all ADRs in one file, or…
-    ├── decisions/               # …one file per ADR (or design/, adr/)
+    ├── decisions/               # …one file per ADR (or design/, adr/), also in subfolders
     │   ├── ADR-001-token-authentication.md
+    │   ├── security/            # a subfolder groups ADRs by theme, and has its own view
+    │   │   └── ADR-007-sessions.md
     │   └── model.md             # design model, with Mermaid diagrams
     └── plans/                   # one file per plan (or implementation/, tasks/)
         └── PLAN-1-first-release.md
@@ -111,11 +113,12 @@ each element is derived from where it lives, and a requirement modified by a cha
 the current one. How VisualSpec reads OpenSpec is described in [`spec/format-openspec.md`](spec/format-openspec.md)
 (in Italian).
 
-Formats can be mixed: for instance OpenSpec for the specifications and architecture-centric ADRs in
-`spec/decisions/` that link to OpenSpec requirements. Every format is drawn with the same notation, filters and
-tools. VisualSpec recognises the format of each part of the documentation on its own; only when it can't tell (say,
-both `openspec/` and `spec/requirements/REQ-*` are there) it asks, and saves the answer in `visualspec.settings`,
-next to `visualspec.layout`. You can also write that file by hand, or change formats from the header.
+A project uses one format: a documentation format is a method, and OpenSpec keeps its design decisions inside the
+changes, where architecture-centric keeps ADRs. Every format is drawn with the same notation, views, filters and
+tools, with the format's own names for its elements, relations and statuses. VisualSpec recognises the format on its
+own; only when it can't tell (say, both `openspec/` and `spec/requirements/REQ-*` are there) it asks, and saves the
+answer in `visualspec.settings` (`{ "format": "openspec" }`), next to `visualspec.layout`. You can also write that
+file by hand, or change the format from the header.
 
 ## Quick start
 
