@@ -1,6 +1,6 @@
 # Requisito 21 - L'applicazione supporta il formato architecture-centric
 - **Priorità:** alta
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 - **Deriva da:** [Req-20](./REQ-20-formati-di-documentazione.md)
 - **Correlato:** [Req-1](./REQ-01-lettura-dei-requisiti.md), [Req-2](./REQ-02-lettura-delle-decisioni-architetturali.md), [Req-9](./REQ-09-riferimenti-incrociati.md), [Req-17](./REQ-17-cambiamenti.md)
 

@@ -1,6 +1,6 @@
 # Requisito 18 - L'interfaccia è in italiano e in inglese
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 I documenti di un progetto possono essere scritti in italiano o in inglese ([format-archcentric.md](../format-archcentric.md) riconosce
 entrambe le forme), e chi li consulta non parla necessariamente la stessa lingua di chi li ha scritti. Per questo

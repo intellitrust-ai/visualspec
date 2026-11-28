@@ -1,6 +1,6 @@
 # Requisito 3 - Una vista d'insieme visualizza tutti gli elementi del progetto
 - **Priorità:** alta
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 Tutti gli elementi del progetto possono stare nella stessa vista grafica (vista d'insieme), con i collegamenti fra
 loro: requisiti, decisioni architetturali, cambiamenti, nei tipi che il formato del progetto prevede (Requisito 20.1).
@@ -16,7 +16,7 @@ numero.
 
 ## Requisito 3.1 - I nodi mostrano come l'elemento viene citato e i suoi attributi principali
 - **Priorità:** alta
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 La notazione è propria dell'applicazione: la proposal cita i diagrammi dei requisiti SysML come ispirazione, ma la
 notazione SysML non è adottata, perché mette in secondo piano gli identificatori e non distingue a colpo d'occhio i
@@ -35,7 +35,7 @@ tipi di relazione. Una vista in notazione SysML potrà essere aggiunta in futuro
 
 ## Requisito 3.2 - La gerarchia degli elementi è visibile
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 In ogni vista grafica, la relazione tra un elemento e gli elementi che contiene (la gerarchia dei requisiti,
 Requisito 1.3; i requisiti di una capability; le decisioni di un ADR) è mostrata come collegamento di contenimento,

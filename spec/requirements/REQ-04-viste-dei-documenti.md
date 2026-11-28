@@ -1,6 +1,6 @@
 # Requisito 4 - Ogni cartella e ogni documento del progetto ha una vista dedicata, scelta da un elenco dei file
 - **Priorità:** alta
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 Un progetto può avere molti documenti, anche lunghi: per questo la navigazione è organizzata per file.
 - Una volta scelta la cartella, a sinistra c'è sempre l'elenco dei file del progetto riconosciuti, organizzato per
@@ -41,7 +41,7 @@ Un progetto può avere molti documenti, anche lunghi: per questo la navigazione 
 
 ## Requisito 4.1 - La vista di un elemento mostra l'elemento e ciò che contiene
 - **Priorità:** alta
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 La vista di un elemento mostra il suo nodo e i nodi degli elementi che contiene, a ogni livello, legati dal
 contenimento (Requisito 3.2): un ADR con le sue decisioni, un requisito con i suoi figli, una capability con i suoi
@@ -52,7 +52,7 @@ nodo interno. I riferimenti tra elementi della vista sono collegamenti tra i lor
 
 ## Requisito 4.2 - La vista di una cartella o di un documento riunisce i suoi elementi
 - **Priorità:** alta
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 - La vista di una cartella mostra gli elementi dei documenti della cartella e delle sue sottocartelle, con le loro
   parti: la cartella `decisions/` mostra tutti gli ADR con le loro decisioni, una sua sottocartella solo i suoi ADR;
@@ -84,7 +84,7 @@ La vista documento mostra il file markdown reso come testo formattato, nell'ordi
 
 ## Requisito 4.4 - I nodi esterni mostrano con chi la vista è in relazione
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 I nodi esterni di una vista sono gli elementi in relazione con i suoi elementi interni, in un verso o nell'altro: ad
 esempio, nella vista di un requisito, gli ADR che lo soddisfano e i piani che lo realizzano, perché la relazione è in

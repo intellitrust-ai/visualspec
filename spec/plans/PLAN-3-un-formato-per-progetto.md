@@ -1,5 +1,5 @@
 # PLAN 3 - Un formato per progetto, viste dei contenitori
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 - **Data:** 2026-11-27
 - **Branch:** spec-format-generalisation
 - **Realizza:** Req-3.\*, Req-4.\*, Req-11.\*, Req-12.\*, Req-18, Req-20.\*, Req-21, Req-22.\*,

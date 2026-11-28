@@ -1,6 +1,6 @@
 # Requisito 12 - L'applicazione non modifica i requisiti e le decisioni architetturali
 - **Priorità:** alta
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 Per i requisiti e le decisioni architetturali l'applicazione è uno strumento di consultazione: non modifica mai il
 testo dei documenti, in qualunque formato, né quello degli altri documenti markdown. Nella cartella del progetto scrive solo:

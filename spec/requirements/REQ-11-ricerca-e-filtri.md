@@ -1,6 +1,6 @@
 # Requisito 11 - L'utente può cercare e filtrare gli elementi
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 - Ricerca testuale su identificatore, titolo e testo di tutti gli elementi del progetto, in qualunque formato, con
   evidenziazione dei risultati nella vista e, nell'elenco dei file, dei documenti che ne contengono.

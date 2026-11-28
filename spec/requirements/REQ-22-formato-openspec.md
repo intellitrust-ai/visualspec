@@ -1,6 +1,6 @@
 # Requisito 22 - L'applicazione supporta il formato OpenSpec
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 - **Deriva da:** [Req-20](./REQ-20-formati-di-documentazione.md)
 
 [OpenSpec](https://github.com/Fission-AI/OpenSpec) organizza la documentazione per capability e per cambiamento:
@@ -64,7 +64,7 @@ requisito se l'ancora è il suo nome.
 
 ## Requisito 22.3 - Lo stato si ricava dalla posizione dei documenti
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 Lo stato di requisiti, capability e cambiamenti si ricava da dove stanno, e ha i nomi di OpenSpec: un requisito della
 specifica è in vigore, uno aggiunto da un cambiamento in corso è proposto, come una capability che esiste solo nelle
@@ -76,7 +76,7 @@ colore di ciò che è concluso.
 
 ## Requisito 22.4 - Le viste mostrano capability e impatto dei cambiamenti
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 Le viste sono quelle di ogni formato (Requisiti 3 e 4), e in OpenSpec mostrano capability e impatto dei
 cambiamenti:

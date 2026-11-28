@@ -1,6 +1,6 @@
 # Requisito 20 - L'applicazione supporta formati di documentazione diversi
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 - **Correlato:** [Req-1](./REQ-01-lettura-dei-requisiti.md), [Req-2](./REQ-02-lettura-delle-decisioni-architetturali.md), [Req-9](./REQ-09-riferimenti-incrociati.md), [Req-17](./REQ-17-cambiamenti.md)
 
 Esistono molti modi di scrivere requisiti, decisioni e cambiamenti in markdown accanto al codice, e se ne stanno
@@ -16,7 +16,7 @@ formati già supportati.
 
 ## Requisito 20.1 - Gli elementi di ogni formato sono mostrati per la loro struttura, con i termini del formato
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 Formati diversi chiamano in modo diverso cose simili, e organizzano i documenti in modo diverso: requisiti numerati
 in gerarchia, ADR con le loro decisioni e piani; oppure capability con i loro requisiti e change con le loro decisioni
@@ -37,7 +37,7 @@ uguale in tutti i formati.
 
 ## Requisito 20.2 - Un progetto usa un solo formato
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 Un formato di documentazione è un metodo: chi usa OpenSpec tiene le decisioni di design dentro le change, chi usa gli
 ADR le tiene in un registro a sé. Mescolare due formati nello stesso progetto non è supportato: un progetto è letto con
@@ -49,7 +49,7 @@ progetto, sono documenti markdown come gli altri (Requisito 4.3).
 
 ## Requisito 20.3 - Il formato è riconosciuto da solo, e si può scegliere
 - **Priorità:** media
-- **Stato:** 🟡 proposto
+- **Stato:** 🟢 implementato
 
 All'apertura di un progetto l'applicazione riconosce il formato dei suoi documenti dai loro nomi e, dove i nomi non
 bastano, dal loro contenuto, senza che l'utente debba indicarlo. Il formato del progetto è visibile, e l'utente può
