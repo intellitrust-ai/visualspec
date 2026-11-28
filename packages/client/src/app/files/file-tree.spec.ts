@@ -260,6 +260,14 @@ describe("l'elenco dei file (Requisito 4; ADR-012 D5)", () => {
     // La cartella è la voce della vista della change; il documento della vista è la proposta, non una delta.
     expect(nodeForPlace(t, { mode: 'graph', view: 'change:x' })!.key).toBe('dir:changes/x');
     expect(documentOf(t, 'change:x')).toBe('openspec/changes/x/proposal.md');
+    // Arrivando da un file della change, la voce è quel file.
+    expect(
+      nodeForPlace(t, {
+        mode: 'graph',
+        view: 'change:x',
+        path: 'openspec/changes/x/tasks.md',
+      })!.key,
+    ).toBe('file:openspec/changes/x/tasks.md');
     expect(nodeForPlace(t, { mode: 'graph', view: 'doc:changes/x/specs/auth/spec.md' })!.key).toBe(
       'file:openspec/changes/x/specs/auth/spec.md',
     );

@@ -225,12 +225,22 @@ export function* allNodes(nodes: FileNode[]): Generator<FileNode> {
 }
 
 /**
- * La voce che corrisponde a un luogo, da mostrare selezionata: quella con la stessa vista grafica (le viste in cima
- * prima dei file, e tra i file di una vista quello del suo elemento principale), oppure quella dello stesso file.
+ * La voce che corrisponde a un luogo, da mostrare selezionata: quella con la stessa vista grafica e lo stesso file,
+ * se il luogo ne ha uno; altrimenti quella con la stessa vista (la cartella o la vista in cima prima dei file, e tra i
+ * file di una vista quello del suo elemento principale), oppure quella dello stesso file.
  */
 export function nodeForPlace(nodes: FileNode[], place: Place | undefined): FileNode | undefined {
   if (!place) return undefined;
-  if (place.view) return viewNode(nodes, place.view);
+  if (place.view) {
+    // Il file da cui si è arrivati, se apre la stessa vista: `tasks.md` di una change, non la sua cartella.
+    if (place.path) {
+      for (const n of allNodes(nodes)) {
+        const p = n.data?.place;
+        if (p?.view === place.view && p.path === place.path) return n;
+      }
+    }
+    return viewNode(nodes, place.view);
+  }
   for (const n of allNodes(nodes)) {
     const p = n.data?.place;
     if (place.path && p?.path === place.path && n.data?.kind === 'file') return n;

@@ -634,10 +634,16 @@ export class App {
     const mode: Place['mode'] = value;
     const p = this.place();
     if (!p || p.mode === mode) return;
+    // Senza un nodo selezionato, il documento è il file da cui si è arrivati (`design.md`, non la proposta della
+    // change), dall'elemento della vista se è lì (un ADR di `decisions.md`).
+    const own =
+      p.view &&
+      !this.isCollection(p.view) &&
+      (!p.path || documentOf(this.tree(), p.view) === p.path)
+        ? p.view
+        : undefined;
     const focus =
-      mode === 'document'
-        ? (this.selected() ?? (p.view && !this.isCollection(p.view) ? p.view : undefined))
-        : this.documentView()?.currentElement();
+      mode === 'document' ? (this.selected() ?? own) : this.documentView()?.currentElement();
     if (focus) {
       void this.goToElement(focus, mode).then((ok) => {
         if (!ok) this.switchMode(mode);

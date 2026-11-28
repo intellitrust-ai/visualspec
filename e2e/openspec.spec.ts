@@ -137,6 +137,24 @@ test('si apre come OpenSpec, con le viste di capability e change e i nomi al pos
   await expect(detail).toContainText('Capability');
 });
 
+test('i file di una change: la voce selezionata è il file cliccato, e il documento è quel file', async ({
+  page,
+}) => {
+  await page.goto(`${URL}/?token=${TOKEN}`);
+  await expect(graph(page)).toHaveAttribute('data-ready', 'true');
+  const tree = page.getByRole('tree', { name: 'File del progetto' });
+  const selected = tree.locator('[role=treeitem][aria-selected=true] > div > .entry');
+  for (const file of ['tasks.md', 'proposal.md', 'design.md']) {
+    await tree.locator(`[data-key="file:openspec/changes/add-2fa/${file}"]`).click();
+    await expect(graph(page)).toHaveAttribute('data-view', 'change:add-2fa');
+    await expect(selected).toHaveAttribute('data-key', `file:openspec/changes/add-2fa/${file}`);
+  }
+  // Il selettore apre design.md, il file da cui si è arrivati, non la proposta della change.
+  await page.getByText('Documento', { exact: true }).click();
+  await expect(page).toHaveURL(/mode=document/);
+  await expect(page).toHaveURL(/doc=openspec%2Fchanges%2Fadd-2fa%2Fdesign\.md/);
+});
+
 test("l'archiviazione di una change non sposta i nodi e non riscrive il layout (Requisito 22.5)", async ({
   page,
 }) => {
