@@ -1,15 +1,15 @@
 import { matchedPlaces } from './search';
 
 describe('ricerca (Requisito 11)', () => {
-  it("nell'elenco dei file si segnano i file e gli ADR che contengono risultati", () => {
+  it("nell'elenco dei file si segnano i file e gli elementi che contengono risultati", () => {
     const m = matchedPlaces([
       {
-        id: 'Req-1',
+        id: 'Req-1.2',
         type: 'requirement',
-        header: 'Req-1',
+        header: 'Req-1.2',
         title: 'A',
         path: 'requirements.md',
-        view: 'requirements',
+        view: 'Req-1',
         field: 'id',
       },
       {
@@ -33,7 +33,7 @@ describe('ricerca (Requisito 11)', () => {
       },
     ]);
     expect([...m.paths]).toEqual(['requirements.md', 'decisions.md']);
-    // Le voci segnate sono gli elementi trovati, e il contenitore di una parte.
+    // Le voci segnate sono le viste dei risultati: l'elemento più esterno, per un figlio o una parte.
     expect([...m.elements]).toEqual(['Req-1', 'ADR-004', 'ADR-007']);
   });
 });

@@ -292,6 +292,19 @@ describe('viste (model.md, sezione 5)', () => {
       '(Req-1)',
       '(ADR-001)',
     ]);
+    // Un file numerato in una cartella `design/` sotto i requisiti non è un ADR: conta la cartella in cima.
+    const notes = resolveProject(
+      readProject([
+        { path: 'spec/requirements/REQ-1-a.md', text: '# Requisito 1 - A\n' },
+        {
+          path: 'spec/requirements/design/01-flusso.md',
+          text: '# Flusso\n\nVedi [le note](./02-note.md).\n',
+        },
+        { path: 'spec/requirements/design/02-note.md', text: '# Note\n' },
+      ]),
+    );
+    expect(notes.unresolved).toEqual([]);
+    expect(notes.relations).toEqual([]);
     // Un numero ripetuto in un'altra sottocartella è un duplicato: i numeri valgono nell'intero progetto.
     const dup = resolveProject(
       readProject([
@@ -488,5 +501,22 @@ describe('identificatori delle viste dei contenitori', () => {
       'ADR-001',
     ]);
     expect(viewIds(p)).toContain('doc:requirements.md');
+  });
+});
+
+describe('un progetto che aspetta la scelta del formato', () => {
+  it("ha la vista d'insieme vuota, e nessun'altra vista", () => {
+    const p = resolveProject(
+      readProject([
+        {
+          path: 'openspec/specs/auth/spec.md',
+          text: '# Auth\n\n## Requirements\n\n### Requirement: Login\nThe system SHALL.\n',
+        },
+        { path: 'spec/requirements/REQ-1-a.md', text: '# Requisito 1 - A\n' },
+      ]),
+    );
+    expect(p.content.format).toBeUndefined();
+    expect(projectView(p, 'all')!.nodes).toEqual([]);
+    expect(projectView(p, 'Req-1')).toBeUndefined();
   });
 });

@@ -811,11 +811,14 @@ export class Diagram {
     link.set({ source: { id: source }, target: { id: target }, vertices: [], router: RIGHT_ANGLE });
     const view = this.paper.findViewByModel(link) as dia.LinkView | undefined;
     const points = view ? [view.sourcePoint, ...view.route, view.targetPoint] : [];
-    const others = this.graph
-      .getElements()
+    const elements = this.graph.getElements();
+    const others = elements
       .filter((e) => e.id !== source && e.id !== target)
       .map((e) => e.getBBox());
-    if (!view || crossesBoxes(points, others)) link.set({ router: MANHATTAN });
+    // Il percorso non ripassa nemmeno dentro i suoi due nodi: fuori dal primo e dall'ultimo tratto, che li toccano.
+    const ends = elements.filter((e) => e.id === source || e.id === target).map((e) => e.getBBox());
+    if (!view || crossesBoxes(points, others) || crossesBoxes(points.slice(1, -1), ends))
+      link.set({ router: MANHATTAN });
     const route = view?.route ?? [];
     link.set({
       vertices: route.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) })),

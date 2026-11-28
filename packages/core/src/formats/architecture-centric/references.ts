@@ -2,7 +2,7 @@ import type { IdentifierMatch, LineScanner } from '../../kit/inline';
 import type { DocumentContent, RawReference } from '../../model/types';
 import type { ReferenceScanner } from '../adapter';
 import { ac, type AcDocument } from './types';
-import { ADR_FOLDERS, isIn } from './discover';
+import { ADR_FOLDERS, PLAN_FOLDERS, REQUIREMENT_FOLDERS, isIn } from './discover';
 import { adrId, decisionId, parseNumber, planId, reqId } from './ids';
 
 /** Dove si trova il testo: serve a risolvere `Dn` e i link con la sola ancora (format-archcentric.md, sezioni 6.1 e 6.2). */
@@ -87,9 +87,7 @@ export function linkTarget(href: string, ctx: RefContext): string | undefined {
   // altrimenti non si distinguerebbe da altri file numerati.
   const adrFile =
     /^adr-(\d+)(?=[-.])/i.exec(lower) ??
-    (targetFolders(pathPart, ctx).some((f) => isIn(ADR_FOLDERS, f))
-      ? /^(\d+)(?=[-.])/.exec(lower)
-      : null);
+    (isIn(ADR_FOLDERS, topFolder(pathPart, ctx)) ? /^(\d+)(?=[-.])/.exec(lower) : null);
   if ((m = adrFile) && lower.endsWith('.md')) {
     const d = D_ANCHOR.exec(anchor);
     return d ? decisionId(+m[1]!, +d[1]!) : adrId(+m[1]!);
@@ -98,9 +96,17 @@ export function linkTarget(href: string, ctx: RefContext): string | undefined {
 }
 
 /**
- * Le cartelle (in minuscolo) che contengono la destinazione di un link, dalla più esterna, risolte a partire dalla
- * cartella del file in cui è scritto: un ADR può stare in una sottocartella di `decisions/` (ADR-013 D3).
+ * La cartella di elementi in cui sta la destinazione di un link: la prima del suo percorso che è una cartella dei
+ * requisiti, degli ADR o dei piani (in minuscolo). Un ADR può stare in una sottocartella di `decisions/`, ma la cartella
+ * degli ADR è quella in cima, come per i file che il formato rivendica (ADR-013 D3): `requirements/design/` non lo è.
  */
+function topFolder(pathPart: string, ctx: RefContext): string | undefined {
+  return targetFolders(pathPart, ctx).find((f) =>
+    [REQUIREMENT_FOLDERS, ADR_FOLDERS, PLAN_FOLDERS].some((folders) => isIn(folders, f)),
+  );
+}
+
+/** Le cartelle (in minuscolo) che contengono la destinazione di un link, dalla più esterna. */
 function targetFolders(pathPart: string, ctx: RefContext): string[] {
   const segments = pathPart.split('/').slice(0, -1);
   const dir = pathPart.startsWith('/') ? [] : (ctx.path?.split('/').slice(0, -1) ?? []);
@@ -147,9 +153,10 @@ export function documentScanner(document: DocumentContent): ReferenceScanner {
   const number = (document as AcDocument).number;
   const adrs = document.elements.map(ac).filter((e) => e.kind === 'adr');
   const ctxAt = (line: number): RefContext => {
-    if (kind === 'adr-file' && number) return { fileKind, adr: number[0]!, path };
+    const at = { fileKind, path };
+    if (kind === 'adr-file' && number) return { ...at, adr: number[0]! };
     const adr = adrs.find((a) => line >= a.lineStart && line < a.lineEnd);
-    return adr?.kind === 'adr' ? { fileKind, adr: adr.number, path } : { fileKind, path };
+    return adr?.kind === 'adr' ? { ...at, adr: adr.number } : at;
   };
   return { at: (line) => scannerOf(ctxAt(line)) };
 }

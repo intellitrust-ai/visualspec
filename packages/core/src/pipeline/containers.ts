@@ -150,6 +150,7 @@ function build(project: ResolvedProject): Containers {
       writtenIn.set(path, list);
     }
   }
+  const read = new Map(project.content.documents.map((d) => [d.path, d]));
   const documents = new Map<string, DocumentInfo>();
   for (const f of project.content.files) {
     if (!f.format) continue;
@@ -159,13 +160,18 @@ function build(project: ResolvedProject): Containers {
       (e) => !structure.isPart(e) && !(e.parent !== undefined && ids.has(e.parent)),
     );
     const written = (writtenIn.get(f.path) ?? []).filter((r) => !ids.has(r.from));
-    // Solo parti di elementi di altri documenti: i loro contenitori fanno da contesto.
-    const context = main.length
-      ? []
-      : [...new Set(defined.filter((e) => structure.isPart(e)).map((e) => e.parent!))]
-          .filter((id) => !ids.has(id))
-          .map((id) => elements.get(id)!)
-          .filter(Boolean);
+    // Solo parti di elementi di altri documenti: i loro contenitori fanno da contesto. Non se il documento aveva un
+    // elemento principale, scartato come duplicato (un ADR ripetuto, con una decisione che l'altro non ha).
+    const discardedMain = (read.get(f.path)?.elements ?? []).some(
+      (e) => elements.get(e.id) !== e && !ids.has(e.id) && e.parent === undefined,
+    );
+    const context =
+      main.length || discardedMain
+        ? []
+        : [...new Set(defined.filter((e) => structure.isPart(e)).map((e) => e.parent!))]
+            .filter((id) => !ids.has(id))
+            .map((id) => elements.get(id)!)
+            .filter(Boolean);
     const info: DocumentInfo = { defined, main, written, context };
     const folder = enclosing(f.path);
     if (folder) info.folder = folder;
@@ -227,8 +233,9 @@ function build(project: ResolvedProject): Containers {
   };
 
   const internal = (id: ViewId, options: ViewOptions): Set<string> | undefined => {
+    // Senza formato (il progetto che aspetta la scelta) la vista d'insieme è vuota, e non ci sono altre viste.
+    if (id === OVERVIEW) return format ? overview(options) : new Set();
     if (!format) return undefined;
-    if (id === OVERVIEW) return overview(options);
     const dir = dirs.get(id);
     if (dir !== undefined) {
       return new Set(

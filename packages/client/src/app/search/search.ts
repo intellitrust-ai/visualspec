@@ -67,8 +67,9 @@ export class Search {
 }
 
 /**
- * I percorsi dei file e gli elementi che contengono risultati: un elemento elencato sotto il suo documento (un ADR di
- * `decisions.md`) si segnala da sé.
+ * I percorsi dei file e le viste degli elementi che contengono risultati: la voce di un elemento elencato sotto il suo
+ * documento (un ADR di `decisions.md`, un requisito di `requirements.md`) si segnala anche per un risultato in una sua
+ * parte o in un suo figlio, perché la vista di un risultato è quella del suo elemento più esterno.
  */
 export function matchedPlaces(results: readonly SearchResult[]): {
   paths: ReadonlySet<string>;
@@ -78,7 +79,7 @@ export function matchedPlaces(results: readonly SearchResult[]): {
   const elements = new Set<string>();
   for (const r of results) {
     paths.add(r.path);
-    elements.add(r.part ?? r.id);
+    elements.add(r.view);
   }
   return { paths, elements };
 }

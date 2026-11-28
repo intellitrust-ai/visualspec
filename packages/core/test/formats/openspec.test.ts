@@ -442,6 +442,26 @@ describe('il formato OpenSpec', () => {
     );
   });
 
+  it('una capability citata dal design di una change apre la sua vista, non quella del design (ADR-012 D5)', () => {
+    const design = 'openspec/changes/drop-legacy-tokens/design.md';
+    const changed = files.map((f) =>
+      f.path === design
+        ? {
+            ...f,
+            text: f.text!.replace(
+              'a month before.',
+              'a month before, like the [login alert](../../specs/notifications/spec.md#login-alert).',
+            ),
+          }
+        : f,
+    );
+    const p = resolveProject(readProject(changed, openspec));
+    const node = projectView(p, 'change:drop-legacy-tokens', { citations: true })!.nodes.find(
+      (n) => n.id === 'cap:notifications',
+    );
+    expect(node?.view).toBe('cap:notifications');
+  });
+
   it('esclude dai filtri la capability solo se lo sono tutti i requisiti che rappresenta (Req. 11)', () => {
     const external = (options: Parameters<typeof projectView>[2]) =>
       projectView(project, 'change:add-2fa', options)!

@@ -178,12 +178,18 @@ export function projectView(
     for (const end of [l.from, l.to]) {
       if (!nodes.get(end)!.external) continue;
       const paths = writtenIn.get(end) ?? new Set();
-      for (const r of links.get(l.key)!.relations) for (const s of r.sources) paths.add(s.path);
+      // Contano le relazioni scritte fuori dal documento della loro origine, come quelle di una delta: una citazione
+      // nel design di una change è del suo documento, e la capability citata apre la sua vista.
+      for (const r of links.get(l.key)!.relations) {
+        const from = elements.get(r.from)!.path;
+        for (const s of r.sources) paths.add(s.path === from ? '' : s.path);
+      }
       writtenIn.set(end, paths);
     }
   }
   for (const [eid, paths] of writtenIn) {
-    const view = paths.size === 1 ? containers.documentView([...paths][0]!) : undefined;
+    const only = paths.size === 1 ? [...paths][0]! : '';
+    const view = only ? containers.documentView(only) : undefined;
     if (view !== undefined && view !== id) nodes.get(eid)!.view = view;
   }
 
