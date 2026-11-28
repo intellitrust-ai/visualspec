@@ -1,5 +1,6 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import type { FormatDescription } from '@visualspec/protocol';
+import { Format } from '../format/format';
 
 /**
  * I filtri delle viste grafiche (Requisito 11). Valgono per tutte le viste, finché l'utente non li cambia: non fanno
@@ -72,12 +73,22 @@ export function filterParams(
   return params;
 }
 
-/** Quanti gruppi di filtri sono diversi dal valore predefinito. */
-export function activeFilters(f: FilterState): number {
+/**
+ * Quanti gruppi di filtri sono diversi dal valore predefinito. Contano solo le esclusioni che il formato del progetto
+ * ha: quelle rimaste da un altro progetto non filtrano niente, come in `filterParams`.
+ */
+export function activeFilters(f: FilterState, d: FormatDescription | undefined): number {
+  const excludes = (all: readonly string[], excluded: readonly string[]) =>
+    Number(excluded.some((v) => all.includes(v)));
   return (
-    Number(f.types.length > 0) +
-    Number(f.statuses.length > 0) +
-    Object.values(f.values).filter((v) => v.length > 0).length +
+    excludes(filterTypes(d), f.types) +
+    excludes([...(d?.statuses ?? []).map((s) => s.id), NONE], f.statuses) +
+    (d?.attributes ?? [])
+      .filter((a) => a.filter)
+      .reduce(
+        (n, a) => n + excludes([...a.values.map((v) => v.id), NONE], f.values[a.id] ?? []),
+        0,
+      ) +
     Number(f.hiddenTypes.length > 0) +
     Number(f.citations) +
     Number(!f.external) +
@@ -94,7 +105,8 @@ export function toggle<T>(list: readonly T[], value: T, on: boolean): T[] {
 @Injectable({ providedIn: 'root' })
 export class ViewFilters {
   readonly state = signal<FilterState>(DEFAULT_FILTERS);
-  readonly active = computed(() => activeFilters(this.state()));
+  private readonly format = inject(Format);
+  readonly active = computed(() => activeFilters(this.state(), this.format.description()));
 
   update(change: Partial<FilterState>): void {
     this.state.update((s) => ({ ...s, ...change }));

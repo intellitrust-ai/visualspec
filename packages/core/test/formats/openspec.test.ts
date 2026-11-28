@@ -457,9 +457,13 @@ describe('il formato OpenSpec', () => {
       'change:add-2fa',
     ]);
     // La delta di una change in corso apre la sua vista; quella di una change archiviata, non letta, la change.
-    expect(row('openspec/changes/add-2fa/specs/notifications/spec.md')[2]).toBe(
+    // Una delta e il design sono file della change, anche se contengono requisiti o decisioni.
+    expect(row('openspec/changes/add-2fa/specs/notifications/spec.md')).toEqual([
+      'change',
+      undefined,
       'change:add-2fa/specs/notifications',
-    );
+    ]);
+    expect(row('openspec/changes/add-2fa/design.md')[0]).toBe('change');
     expect(row('openspec/changes/archive/2026-09-15-add-billing/specs/billing/spec.md')[2]).toBe(
       'change:add-billing',
     );

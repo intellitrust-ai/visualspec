@@ -6,7 +6,7 @@ import { DEFAULT_FILTERS, activeFilters, filterParams, filterTypes } from './fil
 describe('filtri delle viste (Requisito 11)', () => {
   it('con i valori predefiniti non chiede niente: il server nasconde già le citazioni', () => {
     expect(filterParams(DEFAULT_FILTERS, FAKE_FORMAT)).toEqual({});
-    expect(activeFilters(DEFAULT_FILTERS)).toBe(0);
+    expect(activeFilters(DEFAULT_FILTERS, FAKE_FORMAT)).toBe(0);
   });
 
   it('il filtro per tipo offre i tipi che non sono parti: le parti seguono il loro contenitore', () => {
@@ -28,11 +28,14 @@ describe('filtri delle viste (Requisito 11)', () => {
       'attribute.difficolta': 'facile,none',
       external: '0',
     });
-    expect(activeFilters(f)).toBe(4);
+    expect(activeFilters(f, FAKE_FORMAT)).toBe(4);
   });
 
   it('un valore escluso che il formato non ha non filtra', () => {
-    expect(filterParams({ ...DEFAULT_FILTERS, statuses: ['proposto'] }, FAKE_FORMAT)).toEqual({});
+    const other = { ...DEFAULT_FILTERS, statuses: ['proposto'], types: ['adr'] };
+    expect(filterParams(other, FAKE_FORMAT)).toEqual({});
+    // Nemmeno si conta tra i filtri attivi (es. rimasto da un progetto con un altro formato).
+    expect(activeFilters(other, FAKE_FORMAT)).toBe(0);
   });
 
   it('i tipi di relazione nascosti si inviano come tali: un tipo nuovo resta visibile', () => {

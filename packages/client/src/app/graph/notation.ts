@@ -382,6 +382,16 @@ const DASH: Record<Stroke, string> = {
 };
 const CITATION_DASH = '2 3';
 
+/** Quanti caratteri tiene l'intestazione di una parte sull'etichetta di un collegamento. */
+const PART_LABEL = 16;
+
+/**
+ * L'intestazione di una parte sull'etichetta di un collegamento: un numero come `D3` resta com'è, un titolo lungo (una
+ * decisione di design senza numero dell'autore) si accorcia, perché l'etichetta non copra il disegno.
+ */
+export const shortPart = (header: string): string =>
+  header.length > PART_LABEL ? `${header.slice(0, PART_LABEL - 1).trimEnd()}…` : header;
+
 /** Stile ed etichetta di un collegamento (Requisiti 3, 3.2, 4 e 9.2). */
 export function linkStyle(
   l: ViewLink,
@@ -400,7 +410,7 @@ export function linkStyle(
     dash = r.stroke ? DASH[r.stroke] : undefined;
     parts.push(r.label);
   }
-  if (l.parts?.length) parts.push(l.parts.join(', '));
+  if (l.parts?.length) parts.push(l.parts.map(shortPart).join(', '));
   if (l.descendants) parts.push(text.children(l.descendants));
   if (l.count > 1 && !l.parts?.length) parts.push(`×${l.count}`);
   return {

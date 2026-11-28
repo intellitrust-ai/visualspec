@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { FilesResponse, HealthResponse, ProjectInfo } from '@visualspec/protocol';
 import { App, parentFolder } from './app';
+import { I18n } from './i18n';
 
 const health: HealthResponse = { name: 'visualspec', version: '1.2.3' };
 const project: ProjectInfo = {
@@ -127,6 +128,31 @@ describe('App', () => {
     view.flush({ error: 'Vista non trovata' }, { status: 404, statusText: 'Not Found' });
     await settle();
     expect(text()).toContain('Vista non trovata');
+  });
+
+  it("cambiando lingua rilegge la descrizione del formato senza togliere l'elenco dei file e le viste", async () => {
+    http.expectOne('/api/health').flush(health);
+    http.expectOne((r) => r.url === '/api/project').flush(project);
+    await settle();
+    http.expectOne('/api/files').flush(files);
+    await settle();
+    http
+      .expectOne((r) => r.url === '/api/view')
+      .flush({ error: 'Vista non trovata' }, { status: 404, statusText: 'Not Found' });
+    await settle();
+    const tree = (fixture.nativeElement as HTMLElement).querySelector('app-file-list');
+    expect(tree).not.toBeNull();
+
+    TestBed.inject(I18n).lang.set('en');
+    await settle();
+    const again = http.expectOne((r) => r.url === '/api/project');
+    expect(again.request.params.get('lang')).toBe('en');
+    // Mentre arriva, resta il progetto di prima: l'elenco dei file è lo stesso, e non si rilegge.
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-file-list')).toBe(tree);
+    again.flush(project);
+    await settle();
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-file-list')).toBe(tree);
+    http.expectNone('/api/files');
   });
 
   it('segnala se il server non risponde', async () => {

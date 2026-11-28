@@ -146,7 +146,18 @@ export class App {
     url: '/api/project',
     params: { lang: this.i18n.lang() },
   }));
-  protected readonly info = valueOf(this.project);
+  /**
+   * Il progetto mostrato. Mentre si rilegge per un'altra lingua resta quello di prima: la richiesta nuova svuoterebbe
+   * la risorsa, e la pagina toglierebbe elenco dei file e viste, perdendo selezione e inquadratura (Requisito 18).
+   */
+  private readonly projectValue = valueOf(this.project);
+  protected readonly info = linkedSignal<
+    { value: ProjectInfo | undefined; loading: boolean },
+    ProjectInfo | undefined
+  >({
+    source: () => ({ value: this.projectValue(), loading: this.project.isLoading() }),
+    computation: (s, previous) => s.value ?? (s.loading ? previous?.value : undefined),
+  });
   /** L'elenco dei file; non c'è finché il progetto aspetta la scelta del formato (Requisito 20.3). */
   protected readonly files = httpResource<FilesResponse>(() =>
     this.info()?.folder && !this.info()?.format?.choose ? '/api/files' : undefined,

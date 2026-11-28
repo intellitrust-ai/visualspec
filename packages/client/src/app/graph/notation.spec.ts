@@ -152,6 +152,10 @@ describe('collegamenti (Requisiti 3, 4 e 9.2)', () => {
 
   it('riporta le parti, i discendenti e il numero delle relazioni unite', () => {
     expect(linkStyle(link({ parts: ['2', '5'], count: 2 }), format).label).toBe('Usa · 2, 5');
+    // Un titolo lungo al posto del numero si accorcia.
+    expect(
+      linkStyle(link({ parts: ['Use Redis for session storage', 'D2'], count: 2 }), format).label,
+    ).toBe('Usa · Use Redis for s…, D2');
     expect(linkStyle(link({ descendants: 4 }), format).label).toBe('Usa · + 4 figli');
     expect(linkStyle(link({ count: 3 }), format).label).toBe('Usa · ×3');
     expect(linkStyle(link({ descendants: 2 }), format, MESSAGES.en.notation).label).toBe(

@@ -8,7 +8,13 @@ import { formatNotation } from '../graph/notation';
  */
 @Injectable({ providedIn: 'root' })
 export class Format {
-  readonly description = signal<FormatDescription | undefined>(undefined);
+  /**
+   * Una descrizione uguale a quella che c'è non la cambia: il progetto si rilegge a ogni notifica, e una descrizione
+   * nuova ma identica farebbe ridisegnare le viste per niente.
+   */
+  readonly description = signal<FormatDescription | undefined>(undefined, {
+    equal: (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b),
+  });
   readonly notation = computed(() => formatNotation(this.description()));
 }
 

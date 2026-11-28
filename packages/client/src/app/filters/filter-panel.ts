@@ -130,7 +130,7 @@ export class FilterPanel {
         key: 'kinds',
         title: t.filters.kinds,
         options: filterTypes(d).map<Option>((id) => ({
-          id: `type-${id}`,
+          id: `element-type-${id}`,
           label: heading(notation.type(id)?.plural ?? id),
           checked: !s.types.includes(id),
           set: (on) => set({ types: toggle(s.types, id, !on) }),
@@ -147,7 +147,7 @@ export class FilterPanel {
               ...a.values.map((v) => ({ id: v.id, label: v.label })),
               { id: NONE, label: unset },
             ].map<Option>((v) => ({
-              id: `${a.id}-${v.id}`,
+              id: `attribute-${a.id}-${v.id}`,
               label: v.label,
               checked: !hidden.includes(v.id),
               set: (on) => set({ values: { ...s.values, [a.id]: toggle(hidden, v.id, !on) } }),
@@ -172,7 +172,7 @@ export class FilterPanel {
         title: t.filters.relations,
         options: [
           ...this.relationTypes().map<Option>((r) => ({
-            id: `type-${r.type}`,
+            id: `relation-type-${r.type}`,
             label: notation.relation(r.type, r.label).label,
             checked: !s.hiddenTypes.includes(r.type),
             set: (on) => set({ hiddenTypes: toggle(s.hiddenTypes, r.type, !on) }),

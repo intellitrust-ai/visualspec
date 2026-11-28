@@ -48,8 +48,13 @@ describe('la scelta del formato (Requisito 20.3)', () => {
     el.querySelectorAll('input')[1]!.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     buttons()[0]!.click();
-    const req = TestBed.inject(HttpTestingController).expectOne('/api/format');
-    expect([req.request.method, req.request.body]).toEqual(['PUT', { format: 'openspec' }]);
+    const req = TestBed.inject(HttpTestingController).expectOne((r) => r.url === '/api/format');
+    // La risposta diventa il progetto mostrato, con la descrizione nella lingua dell'interfaccia.
+    expect([req.request.method, req.request.body, req.request.params.get('lang')]).toEqual([
+      'PUT',
+      { format: 'openspec' },
+      'it',
+    ]);
     req.flush({ folder: '/p' });
     expect(chosen).toEqual([{ folder: '/p' }]);
   });

@@ -103,7 +103,8 @@ export const formatName = (id: FormatId, format: ProjectFormat): string =>
 })
 export class FormatChooser {
   private readonly http = inject(HttpClient);
-  protected readonly t = inject(I18n).t;
+  private readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
 
   readonly format = input.required<ProjectFormat>();
   readonly chosen = output<ProjectInfo>();
@@ -131,7 +132,10 @@ export class FormatChooser {
     this.saving.set(true);
     this.error.set(undefined);
     this.http
-      .put<ProjectInfo>('/api/format', { format: option.id } satisfies FormatChoiceRequest)
+      // La risposta diventa il progetto mostrato: la descrizione del formato deve essere nella lingua dell'interfaccia.
+      .put<ProjectInfo>('/api/format', { format: option.id } satisfies FormatChoiceRequest, {
+        params: { lang: this.i18n.lang() },
+      })
       .subscribe({
         next: (info) => {
           this.saving.set(false);

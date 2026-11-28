@@ -40,8 +40,12 @@ export function fileList(
     const kind = f.format ? 'document' : f.kind === 'diagram' ? 'diagram' : 'markdown';
     const file: FileEntry = { path: f.path, kind, warnings: warningsOf.get(f.path) ?? [] };
     const shown = catalog.file(doc, f);
-    const main = shown.element ?? shown.entries?.[0] ?? (f.format ? doc?.elements[0] : undefined);
-    const type = main?.type ?? shown.type;
+    // Il tipo che l'adattatore dà al file vale più del primo elemento: un delta di una change contiene requisiti.
+    const type =
+      shown.element?.type ??
+      shown.type ??
+      shown.entries?.[0]?.type ??
+      (f.format ? doc?.elements[0]?.type : undefined);
     if (type) file.type = type;
     const title = shown.title ?? doc?.title;
     if (title !== undefined) file.title = title;
