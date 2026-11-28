@@ -58,9 +58,10 @@ export function fileList(
         main[0]?.type ??
         (doc?.elements[0] ? doc.elements[0].type : undefined);
       if (type) file.type = type;
-      // Un elemento scartato come duplicato non è l'elemento del file, ma ne dà il titolo.
-      const title =
-        single?.title ?? doc?.title ?? (!main.length ? doc?.elements[0]?.title : undefined);
+      // Un elemento scartato come duplicato non vale per il file, ma ne dà il titolo; le parti di un elemento di un
+      // altro documento (le decisioni di design.md) no.
+      const discarded = doc?.elements.find((e) => project.elements.get(e.id) !== e);
+      const title = single?.title ?? doc?.title ?? (!main.length ? discarded?.title : undefined);
       if (title !== undefined) file.title = title;
       if (single) file.element = entry(single);
       if (info.ownView && main.length > 1) file.entries = main.map(entry);

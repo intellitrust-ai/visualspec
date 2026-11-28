@@ -491,6 +491,10 @@ describe('il formato OpenSpec', () => {
       'doc:changes/add-2fa/specs/notifications/spec.md',
     ]);
     expect(row('openspec/changes/add-2fa/design.md')[0]).toBe('change');
+    // Il design non prende il titolo della sua prima decisione.
+    expect(list.files.find((f) => f.path === 'openspec/changes/add-2fa/design.md')!.title).toBe(
+      undefined,
+    );
     expect(row('openspec/changes/archive/2026-09-15-add-billing/specs/billing/spec.md')[2]).toBe(
       'change:add-billing',
     );
