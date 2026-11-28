@@ -450,13 +450,16 @@ contenitore ha la sua (Requisiti 3 e 4, ADR-012 D5), con un identificatore:
   delle sue sottocartelle, con le loro parti (`dir:decisions`, `dir:specs`);
 - `doc:<percorso>` per la **vista di un documento** (Requisito 4.2) che contiene più elementi principali
   (`requirements.md`, `decisions.md`), oppure che dichiara relazioni per elementi di altri documenti, come una delta di
-  OpenSpec: gli elementi a cui vanno le relazioni sono interni, quelli da cui partono esterni;
+  OpenSpec: gli elementi a cui vanno le relazioni sono interni, quelli da cui partono esterni; oppure che contiene solo
+  le parti di un elemento di un altro documento, come il design di una change: le parti e il loro contenitore, senza le
+  relazioni del contenitore;
 - l'identificatore dell'elemento per la **vista di un elemento** (Requisito 4.1): l'elemento e ciò che contiene, a
   ogni livello (`Req-1`, `ADR-001`, `PLAN-1`, `cap:auth`, `change:add-2fa`). Una parte non ha una vista propria.
 
 Nei due primi casi il percorso è relativo alla cartella del formato, codificato come in un indirizzo, perché il file di
 layout separa i campi con gli spazi. Un documento con un solo elemento principale e una cartella che è un elemento
-aprono la vista dell'elemento; una cartella senza elementi non ha vista. Un elemento sta nella cartella del suo
+aprono la vista dell'elemento; una cartella senza elementi non ha vista. Un documento senza vista propria che non
+contiene elementi, o solo quello della cartella in cui sta, si apre come documento. Un elemento sta nella cartella del suo
 contenitore più esterno, e un elemento che è una cartella sta nella sua. Le viste grafiche contengono anche i nodi esterni. La vista documento (Requisito 4.3) non è una
 vista di questo tipo: mostra il testo del file e non ha nodi né layout.
 

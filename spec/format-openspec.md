@@ -139,14 +139,16 @@ una per ogni documento che dichiara relazioni (Requisito 4). In OpenSpec sono:
 | una capability | la sua cartella o la sua `spec.md` | la capability, i suoi requisiti e, come nodi esterni, le change che li toccano |
 | `changes/` | la cartella | ogni change con le sue decisioni; le archiviate si escludono con il filtro per stato |
 | `changes/archive/` | la cartella | le change archiviate con le loro decisioni |
-| una change | la sua cartella, `proposal.md`, `design.md` o `tasks.md` | la change, le sue decisioni e, come nodi esterni, le capability che tocca, con l'operazione e il numero dei requisiti sul collegamento |
+| una change | la sua cartella | la change, le sue decisioni e, come nodi esterni, le capability che tocca, con l'operazione e il numero dei requisiti sul collegamento |
+| il design di una change | `design.md` | la change e le sue decisioni, con le relazioni delle decisioni, senza le capability che la change tocca |
 | una delta | il file della delta (`changes/<change>/specs/<capability>/spec.md`) | i requisiti che la delta tocca e, come nodo esterno, la change, con l'operazione sul collegamento |
 
 La vista di una change mostra l'impatto di una modifica prima di archiviarla. Nelle viste in cui una change è interna
 un requisito toccato è rappresentato dalla sua capability; i requisiti si vedono nella vista di ciascuna delta, che si
-apre anche dal nodo della capability nella vista della change. Le delta di una change archiviata non hanno relazioni,
-quindi il loro file apre la vista della change. Le viste delle capability e di `specs/` si dispongono dall'alto in
-basso, quelle delle change, di `changes/` e delle delta da sinistra a destra.
+apre anche dal nodo della capability nella vista della change. `proposal.md`, `tasks.md` e le delta di una change
+archiviata, che non hanno relazioni, si aprono come documenti, e il selettore Grafo / Documento porta alla vista della
+change. Le viste delle capability e di `specs/` si dispongono dall'alto in basso, quelle delle change, di `changes/`,
+del design e delle delta da sinistra a destra.
 
 ## 8. Avvisi
 

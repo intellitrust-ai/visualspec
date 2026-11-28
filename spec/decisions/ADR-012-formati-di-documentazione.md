@@ -284,16 +284,22 @@ Le viste sono le stesse in ogni formato, e le costruisce la pipeline dalla strut
 | un'altra cartella con elementi | `dir:<percorso>` | gli elementi dei documenti della cartella e delle sue sottocartelle |
 | un documento con più elementi principali | `doc:<percorso>` | gli elementi che il documento definisce |
 | un documento con relazioni scritte per elementi di altri documenti | `doc:<percorso>` | gli elementi che il documento definisce e quelli verso cui vanno le relazioni; da cui partono sono esterni |
+| un documento con le sole parti di un elemento di un altro documento | `doc:<percorso>` | le parti e il loro contenitore, di cui si mostrano le parti ma non le relazioni |
 | un elemento che non è una parte | il suo identificatore | l'elemento e i suoi discendenti |
 
 - Il percorso è relativo alla cartella del formato, codificato come in un indirizzo (`dir:decisions/note%20di%20progetto`):
   il file di layout separa i campi con gli spazi (ADR-001 D2).
 - Gli elementi principali di un documento sono quelli che non sono parti né contenuti da un altro elemento del
   documento: un requisito con i suoi figli, un ADR con le sue decisioni. Un documento con un solo elemento principale,
-  e nessuna relazione per elementi di altri documenti, apre la vista dell'elemento; uno senza elementi né relazioni apre
-  quella della cartella più vicina che è un elemento, se c'è. Una cartella che è un elemento apre la vista
-  dell'elemento. Una cartella senza elementi non ha vista. Una parte non ha una vista propria: esiste solo nel suo
-  contenitore.
+  e nessuna relazione per elementi di altri documenti, apre la vista dell'elemento. Una cartella che è un elemento apre
+  la vista dell'elemento. Una cartella senza elementi non ha vista. Una parte non ha una vista propria: esiste solo nel
+  suo contenitore.
+- Un documento senza una vista propria che non definisce elementi, oppure solo l'elemento della cartella in cui sta (la
+  proposta di una change), si apre nella vista documento: il grafo dell'elemento si apre dalla sua cartella. La sua
+  vista grafica, per il selettore Grafo / Documento, è quella della cartella più vicina che è un elemento, se c'è.
+- Nella vista di un documento con le sole parti di un elemento di un altro documento (il design di una change) il
+  contenitore dà il contesto: si vede con le sue parti, ma le sue relazioni sono quelle della sua vista. Così il design
+  mostra le decisioni, e le loro relazioni, senza le capability che la change tocca.
 - Un elemento sta nella cartella del suo contenitore più esterno: un requisito di OpenSpec con la sua capability, anche
   se lo aggiunge una delta che sta sotto `changes/`. Un elemento che è una cartella sta nella sua cartella, non nel
   documento che lo descrive: la vista della delta che crea una capability mostra i requisiti che aggiunge, non la
