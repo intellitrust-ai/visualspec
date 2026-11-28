@@ -265,6 +265,7 @@ export function nodeShape(
   measure: Measure,
   format: FormatNotation,
   colors: NotationColors = LIGHT_COLORS,
+  text: NotationText = MESSAGES.it.notation,
 ): NodeShape {
   const GRAY = colors.gray;
   const width = n.part ? WIDTH.part : WIDTH.other;
@@ -338,13 +339,18 @@ export function nodeShape(
         });
         y += CHIP_H;
       }
-      if (n.parts !== undefined) {
+      // Il numero delle parti e l'avanzamento, se il formato li prevede, su una riga (Requisito 3.1).
+      const facts = [
+        ...(n.parts !== undefined ? [partsLabel(n.parts, format.partType(n.type))] : []),
+        ...(n.progress ? [text.progress(n.progress.done, n.progress.total)] : []),
+      ];
+      if (facts.length) {
         y += 8;
         prims.push({
           t: 'text',
           x: PAD,
           y: y + 11,
-          text: partsLabel(n.parts, format.partType(n.type)),
+          text: facts.join(' · '),
           size: 11,
           fill: retired ? GRAY : colors.secondary,
         });

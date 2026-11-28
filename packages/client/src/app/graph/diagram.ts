@@ -266,7 +266,7 @@ export class Diagram {
     this.flush();
     this.host.dataset['ready'] = 'false';
     const shapesById = new Map(
-      view.nodes.map((n) => [n.id, nodeShape(n, this.measure, format, colors)]),
+      view.nodes.map((n) => [n.id, nodeShape(n, this.measure, format, colors, text)]),
     );
     const sizes = new Map(
       [...shapesById].map(([id, s]) => [id, { width: s.width, height: s.height }]),

@@ -55,6 +55,11 @@ export interface DetailTarget {
         @for (v of values(d); track v) {
           <span class="chip muted">{{ v }}</span>
         }
+        @if (d.progress; as p) {
+          <span class="text-muted-foreground text-xs">{{
+            t().notation.progress(p.done, p.total)
+          }}</span>
+        }
         @if (d.date) {
           <span class="text-muted-foreground text-xs">{{ t().detail.date }}: {{ d.date }}</span>
         }

@@ -62,6 +62,13 @@ describe('notazione dei nodi dalla descrizione del formato (Requisito 3.1; ADR-0
     expect(texts({ ...recipe, parts: 0 })).toContain('0 passi');
   });
 
+  it("mostra l'avanzamento accanto al numero delle parti, nella lingua dell'interfaccia (Requisito 3.1)", () => {
+    const done = { ...recipe, progress: { done: 1, total: 3 } };
+    expect(texts(done)).toContain('3 passi · 1 di 3 fatti');
+    const en = nodeShape(done, measure, format, undefined, MESSAGES.en.notation).prims;
+    expect(en.some((p) => p.t === 'text' && p.text === '3 passi · 1 of 3 done')).toBe(true);
+  });
+
   it('stato, attributi e parti hanno i colori del tono e dell’accento', () => {
     const chips = nodeShape(recipe, measure, format).prims.filter((p) => p.t === 'chip');
     expect(chips.map((c) => c.fill)).toEqual([TONE_COLOR.proposed, CHIP_COLOR.steel]);

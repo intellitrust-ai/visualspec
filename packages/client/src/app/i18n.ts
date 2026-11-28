@@ -25,6 +25,8 @@ export interface NotationText {
   lang: Lang;
   /** I discendenti raccolti sul nodo di un elemento da un riferimento a un sottoalbero (`+ 4 figli`). */
   children(n: number): string;
+  /** L'avanzamento di un elemento che lo prevede, come i compiti di una change (Requisito 3.1). */
+  progress(done: number, total: number): string;
 }
 
 export interface Messages {
@@ -423,6 +425,7 @@ const IT: Messages = {
   notation: {
     lang: 'it',
     children: (n) => `+ ${n} ${n === 1 ? 'figlio' : 'figli'}`,
+    progress: (done, total) => `${done} di ${total} fatti`,
   },
 };
 
@@ -652,6 +655,7 @@ const EN: Messages = {
   notation: {
     lang: 'en',
     children: (n) => `+ ${n} ${n === 1 ? 'child' : 'children'}`,
+    progress: (done, total) => `${done} of ${total} done`,
   },
 };
 

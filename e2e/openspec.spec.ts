@@ -110,6 +110,8 @@ test('si apre come OpenSpec, con le viste di capability e change e i nomi al pos
   await open(page, 'change:add-2fa');
   await expect(node(page, 'change:add-2fa')).toContainText('2 decisioni');
   await expect(node(page, 'change:add-2fa')).toContainText('in corso');
+  // L'avanzamento dei compiti, accanto al numero delle decisioni (Requisito 3.1).
+  await expect(node(page, 'change:add-2fa')).toContainText('2 di 4 fatti');
   await expect(node(page, 'cap:notifications')).toBeAttached();
   await expect(node(page, 'cap:notifications#login-alert')).toHaveCount(0);
   await expect(graph(page)).toContainText('Aggiunge');
