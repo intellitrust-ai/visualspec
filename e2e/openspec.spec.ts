@@ -226,6 +226,8 @@ test('una change con molti requisiti: la capability li raccoglie, la delta si ap
     'openspec/changes/many-rules/specs/rules/spec.md': `## ADDED Requirements\n\n${requirements.join('\n')}`,
   });
   await page.goto(`${URL}/?token=${TOKEN}`);
+  // Il server deve aver visto i file nuovi (ADR-008): la change compare nell'elenco dei file.
+  await expect(page.getByRole('treeitem', { name: /Many rules/ }).first()).toBeVisible();
   await open(page, 'change:many-rules');
   // Nella vista della change i requisiti sono rappresentati dalla loro capability, con il loro numero.
   await expect(node(page, 'cap:rules')).toBeInViewport();
