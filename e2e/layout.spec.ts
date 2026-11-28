@@ -96,6 +96,36 @@ test('una vista resta automatica finché non la si modifica, poi è fissata per 
   expect(text).toContain('%% doc:requirements.md edge Req-2>related>Req-1 ');
 });
 
+test('dopo il trascinamento la piega di un collegamento sta a metà strada tra i nodi (ADR-007 D4)', async ({
+  page,
+}) => {
+  await open(page);
+  await drag(page, 'Req-1.1', 300, 200);
+  const key = 'Req-1>containment>Req-1.1';
+  await expect
+    .poll(() => existsSync(layoutFile()) && readFileSync(layoutFile(), 'utf8'))
+    .toContain(`%% doc:requirements.md edge ${key} `);
+  const line = readFileSync(layoutFile(), 'utf8')
+    .split('\n')
+    .find((l) => l.includes(` edge ${key} `))!;
+  const shape = JSON.parse(line.slice(line.indexOf('{'))) as { points: [number, number][] };
+  // Il riquadro di un nodo nel modello: posizione e misure, senza zoom né spostamento della vista.
+  const box = async (id: string) => {
+    const { y } = await position(page, id);
+    const height = await node(page, id).evaluate((e) => (e as SVGGraphicsElement).getBBox().height);
+    return { top: y, bottom: y + height };
+  };
+  const parent = await box('Req-1');
+  const child = await box('Req-1.1');
+  // Il tratto orizzontale, tra il fondo del padre e la cima del figlio, non è addossato a nessuno dei due.
+  const ys = shape.points.map((p) => p[1]);
+  expect(ys.length).toBeGreaterThan(0);
+  for (const y of ys) {
+    expect(y).toBeGreaterThan(parent.bottom + 20);
+    expect(y).toBeLessThan(child.top - 20);
+  }
+});
+
 test('sposta un nodo, riavvia il server e ritrova la posizione', async ({ page }) => {
   await open(page);
   const before = await position(page, 'Req-2');

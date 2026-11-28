@@ -36,6 +36,7 @@ import {
 import {
   anchorAt,
   anchorOffset,
+  crossesBoxes,
   elkShape,
   formatAnchor,
   orthogonalRoute,
@@ -128,6 +129,8 @@ const SAVE_DELAY = 300;
  */
 const FRAME_SAVE_DELAY = 1500;
 const MANHATTAN = { name: 'manhattan', args: { padding: 12, maxAllowedDirectionChange: 90 } };
+/** Il percorso ad angoli retti del trascinamento: una piega a metà strada tra i due nodi. */
+const RIGHT_ANGLE = { name: 'rightAngle', args: { margin: 12 } };
 
 export class Diagram {
   private readonly graph = new dia.Graph({}, { cellNamespace: shapes });
@@ -418,7 +421,7 @@ export class Diagram {
 
   /**
    * Il percorso del collegamento selezionato diventa diretto od ortogonale (Requisito 5), con la forma ricalcolata
-   * subito (ADR-007 D4): diretto senza snodi, ortogonale instradato di nuovo con `manhattan`.
+   * subito (ADR-007 D4): diretto senza snodi, ortogonale instradato di nuovo (`reroute`).
    */
   setRoute(route: LinkRoute): void {
     const link = this.selectedLink ? this.graph.getCell(this.selectedLink) : undefined;
@@ -797,17 +800,23 @@ export class Diagram {
   }
 
   /**
-   * Instrada un collegamento con `manhattan`, una volta, e ne fissa il percorso come snodi ortogonali: i disegni
-   * successivi non lo ricalcolano (ADR-003 D2).
+   * Instrada un collegamento, una volta, e ne fissa il percorso come snodi ortogonali: i disegni successivi non lo
+   * ricalcolano (ADR-003 D2). Vale il percorso che si vede durante il trascinamento, con la piega a metà strada tra
+   * i due nodi, dove le etichette stanno nello spazio libero; se attraversa un altro nodo, quello di `manhattan`, che
+   * lo aggira (ADR-007 D4).
    */
   private reroute(link: dia.Link): void {
-    link.set({
-      source: { id: link.source().id },
-      target: { id: link.target().id },
-      vertices: [],
-      router: MANHATTAN,
-    });
-    const route = (this.paper.findViewByModel(link) as dia.LinkView | undefined)?.route ?? [];
+    const source = link.source().id;
+    const target = link.target().id;
+    link.set({ source: { id: source }, target: { id: target }, vertices: [], router: RIGHT_ANGLE });
+    const view = this.paper.findViewByModel(link) as dia.LinkView | undefined;
+    const points = view ? [view.sourcePoint, ...view.route, view.targetPoint] : [];
+    const others = this.graph
+      .getElements()
+      .filter((e) => e.id !== source && e.id !== target)
+      .map((e) => e.getBBox());
+    if (!view || crossesBoxes(points, others)) link.set({ router: MANHATTAN });
+    const route = view?.route ?? [];
     link.set({
       vertices: route.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) })),
       vsRoute: 'orthogonal',
@@ -830,7 +839,7 @@ export class Diagram {
         continue;
       l.set({
         vertices: [],
-        router: { name: 'rightAngle', args: { margin: 12 } },
+        router: RIGHT_ANGLE,
         source: { id: l.source().id },
         target: { id: l.target().id },
       });
@@ -845,8 +854,8 @@ export class Diagram {
   }
 
   /**
-   * Alla fine del trascinamento i collegamenti del nodo si instradano con `manhattan`, una volta (ADR-007 D4), e nodo
-   * e collegamenti si salvano. I collegamenti diretti non cambiano forma: ancoraggi proporzionali e snodi restano.
+   * Alla fine del trascinamento i collegamenti del nodo si instradano di nuovo, una volta (`reroute`, ADR-007 D4), e
+   * nodo e collegamenti si salvano. I collegamenti diretti non cambiano forma: ancoraggi proporzionali e snodi restano.
    */
   private dragEnd(): void {
     const drag = this.drag;

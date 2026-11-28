@@ -1,4 +1,11 @@
-import { anchorAt, anchorOffset, elkShape, formatAnchor, parseAnchor } from './shapes';
+import {
+  crossesBoxes,
+  anchorAt,
+  anchorOffset,
+  elkShape,
+  formatAnchor,
+  parseAnchor,
+} from './shapes';
 
 describe('forme dei collegamenti (ADR-001 D2)', () => {
   const box = { x: 100, y: 50, width: 200, height: 80 };
@@ -51,5 +58,51 @@ describe('forme dei collegamenti (ADR-001 D2)', () => {
       from: 'right 0.25',
       to: 'left',
     });
+  });
+});
+
+describe('un percorso che attraversa i nodi (ADR-007 D4)', () => {
+  const box = { x: 100, y: 100, width: 50, height: 40 };
+  it('riconosce i tratti che entrano in un riquadro, con il margine', () => {
+    // Un tratto orizzontale sopra il riquadro, poi uno verticale che lo attraversa.
+    expect(
+      crossesBoxes(
+        [
+          { x: 0, y: 50 },
+          { x: 300, y: 50 },
+        ],
+        [box],
+      ),
+    ).toBe(false);
+    expect(
+      crossesBoxes(
+        [
+          { x: 0, y: 50 },
+          { x: 120, y: 50 },
+          { x: 120, y: 300 },
+        ],
+        [box],
+      ),
+    ).toBe(true);
+    // A 2 px dal bordo è dentro il margine di 4; a 10 no.
+    expect(
+      crossesBoxes(
+        [
+          { x: 0, y: 98 },
+          { x: 300, y: 98 },
+        ],
+        [box],
+      ),
+    ).toBe(true);
+    expect(
+      crossesBoxes(
+        [
+          { x: 0, y: 90 },
+          { x: 300, y: 90 },
+        ],
+        [box],
+      ),
+    ).toBe(false);
+    expect(crossesBoxes([{ x: 0, y: 0 }], [box])).toBe(false);
   });
 });
