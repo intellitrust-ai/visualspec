@@ -556,8 +556,16 @@ export interface FileEntry {
    * `requirements.md`), ciascuno selezionabile come un file.
    */
   entries?: FileElement[];
-  /** Vista grafica del file, se ne ha una; altrimenti il file ha solo la vista documento o l'editor dei diagrammi. */
+  /**
+   * Vista grafica del file, se ne ha una; altrimenti il file ha solo la vista documento o l'editor dei diagrammi. Con
+   * `document` è la vista del selettore Grafo / Documento.
+   */
   view?: ViewId;
+  /**
+   * Il file si apre nella vista documento: non definisce elementi, oppure solo quello della cartella in cui sta (la
+   * proposta di una change), il cui grafo si apre dalla cartella (ADR-012 D5).
+   */
+  document?: true;
   warnings: Warning[];
 }
 

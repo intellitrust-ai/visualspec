@@ -137,18 +137,34 @@ test('si apre come OpenSpec, con le viste di capability e change e i nomi al pos
   await expect(detail).toContainText('Capability');
 });
 
-test('i file di una change: la voce selezionata è il file cliccato, e il documento è quel file', async ({
+test('i file di una change: la proposta e i compiti come testo, il design con le sole decisioni (ADR-012 D5)', async ({
   page,
 }) => {
   await page.goto(`${URL}/?token=${TOKEN}`);
   await expect(graph(page)).toHaveAttribute('data-ready', 'true');
   const tree = page.getByRole('tree', { name: 'File del progetto' });
   const selected = tree.locator('[role=treeitem][aria-selected=true] > div > .entry');
-  for (const file of ['tasks.md', 'proposal.md', 'design.md']) {
-    await tree.locator(`[data-key="file:openspec/changes/add-2fa/${file}"]`).click();
-    await expect(graph(page)).toHaveAttribute('data-view', 'change:add-2fa');
-    await expect(selected).toHaveAttribute('data-key', `file:openspec/changes/add-2fa/${file}`);
+  const file = (name: string) => `file:openspec/changes/add-2fa/${name}`;
+
+  // La proposta e i compiti si aprono come testo; il selettore porta al grafo della change.
+  for (const name of ['tasks.md', 'proposal.md']) {
+    await tree.locator(`[data-key="${file(name)}"]`).click();
+    await expect(page).toHaveURL(/mode=document/);
+    await expect(page).toHaveURL(new RegExp(`doc=openspec%2Fchanges%2Fadd-2fa%2F${name}`));
+    await expect(selected).toHaveAttribute('data-key', file(name));
   }
+  await page.getByText('Grafo', { exact: true }).click();
+  await expect(graph(page)).toHaveAttribute('data-view', 'change:add-2fa');
+  await expect(node(page, 'cap:auth/user-auth')).toBeAttached();
+
+  // Il design: la change e le sue decisioni, senza le capability che la change tocca.
+  await tree.locator(`[data-key="${file('design.md')}"]`).click();
+  await expect(graph(page)).toHaveAttribute('data-view', 'doc:changes/add-2fa/design.md');
+  await expect(graph(page)).toHaveAttribute('data-ready', 'true');
+  await expect(node(page, 'change:add-2fa/D1')).toBeVisible();
+  await expect(node(page, 'change:add-2fa')).toBeVisible();
+  await expect(node(page, 'cap:auth/user-auth')).toHaveCount(0);
+  await expect(selected).toHaveAttribute('data-key', file('design.md'));
   // Il selettore apre design.md, il file da cui si è arrivati, non la proposta della change.
   await page.getByText('Documento', { exact: true }).click();
   await expect(page).toHaveURL(/mode=document/);

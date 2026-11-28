@@ -134,6 +134,7 @@ const openspec: FilesResponse = {
       kind: 'document',
       type: 'change',
       view: 'change:x',
+      document: true,
       warnings: [],
     },
   ],
@@ -260,6 +261,13 @@ describe("l'elenco dei file (Requisito 4; ADR-012 D5)", () => {
     // La cartella è la voce della vista della change; il documento della vista è la proposta, non una delta.
     expect(nodeForPlace(t, { mode: 'graph', view: 'change:x' })!.key).toBe('dir:changes/x');
     expect(documentOf(t, 'change:x')).toBe('openspec/changes/x/proposal.md');
+    // I compiti si aprono come testo, con il grafo della change per il selettore.
+    const tasks = [...allNodes(t)].find((n) => n.key === 'file:openspec/changes/x/tasks.md')!;
+    expect(tasks.data.place).toEqual({
+      mode: 'document',
+      view: 'change:x',
+      path: 'openspec/changes/x/tasks.md',
+    });
     // Arrivando da un file della change, la voce è quel file.
     expect(
       nodeForPlace(t, {

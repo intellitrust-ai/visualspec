@@ -309,9 +309,23 @@ describe('il formato OpenSpec', () => {
       'cap:auth/user-auth',
       'cap:billing',
       'cap:notifications',
+      'doc:changes/add-2fa/design.md',
       'doc:changes/add-2fa/specs/auth/user-auth/spec.md',
       'doc:changes/add-2fa/specs/notifications/spec.md',
+      'doc:changes/archive/2026-09-15-add-billing/design.md',
+      'doc:changes/drop-legacy-tokens/design.md',
       'doc:changes/drop-legacy-tokens/specs/auth/user-auth/spec.md',
+    ]);
+    // Il design: la change e le sue decisioni, senza le relazioni della change, cioè senza le capability che tocca.
+    const design = projectView(project, 'doc:changes/add-2fa/design.md', { citations: true })!;
+    expect(design.nodes.map((n) => [n.id, n.external])).toEqual([
+      ['change:add-2fa', false],
+      ['change:add-2fa/D1', false],
+      ['change:add-2fa/D2', false],
+    ]);
+    expect(design.links.map((l) => l.key)).toEqual([
+      'change:add-2fa>containment>change:add-2fa/D1',
+      'change:add-2fa>containment>change:add-2fa/D2',
     ]);
     // I requisiti toccati sono rappresentati dalla loro capability, che apre la vista della delta.
     const change = projectView(project, 'change:add-2fa')!;
@@ -490,7 +504,26 @@ describe('il formato OpenSpec', () => {
       undefined,
       'doc:changes/add-2fa/specs/notifications/spec.md',
     ]);
-    expect(row('openspec/changes/add-2fa/design.md')[0]).toBe('change');
+    expect(row('openspec/changes/add-2fa/design.md')).toEqual([
+      'change',
+      undefined,
+      'doc:changes/add-2fa/design.md',
+    ]);
+    // La proposta, con il solo elemento della sua cartella, e i compiti, senza elementi, si aprono come documenti: il
+    // grafo della change si apre dalla cartella, e dal selettore Grafo / Documento.
+    const opens = (path: string) => {
+      const f = list.files.find((x) => x.path === path)!;
+      return [f.view, f.document];
+    };
+    expect(opens('openspec/changes/add-2fa/proposal.md')).toEqual(['change:add-2fa', true]);
+    expect(opens('openspec/changes/add-2fa/tasks.md')).toEqual(['change:add-2fa', true]);
+    expect(opens('openspec/changes/archive/2026-09-15-add-billing/specs/billing/spec.md')).toEqual([
+      'change:add-billing',
+      true,
+    ]);
+    // La spec di una capability, che definisce anche i requisiti, apre il grafo della capability.
+    expect(opens(USER_AUTH)).toEqual(['cap:auth/user-auth', undefined]);
+    expect(opens('openspec/changes/add-2fa/design.md')[1]).toBeUndefined();
     // Il design non prende il titolo della sua prima decisione.
     expect(list.files.find((f) => f.path === 'openspec/changes/add-2fa/design.md')!.title).toBe(
       undefined,

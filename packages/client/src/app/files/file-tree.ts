@@ -165,8 +165,9 @@ function fileNode(f: FileEntry, name: string, main = f.element): FileNode {
     name: e?.header ?? name,
     ...fileCategory(f),
     warnings: f.warnings.length,
+    // Un file che si apre come testo (la proposta di una change) tiene la vista grafica per il selettore.
     place: f.view
-      ? { mode: 'graph', view: f.view, path: f.path }
+      ? { mode: f.document ? 'document' : 'graph', view: f.view, path: f.path }
       : { mode: 'document', path: f.path },
   };
   const title = e?.title ?? f.title;

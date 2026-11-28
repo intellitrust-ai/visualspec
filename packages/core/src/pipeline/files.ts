@@ -66,6 +66,7 @@ export function fileList(
       if (single) file.element = entry(single);
       if (info.ownView && main.length > 1) file.entries = main.map(entry);
       if (info.view) file.view = info.view;
+      if (info.document) file.document = true;
     } else if (doc?.title !== undefined) file.title = doc.title;
     files.push(file);
   }

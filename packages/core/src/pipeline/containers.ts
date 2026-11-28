@@ -19,10 +19,26 @@ export interface DocumentInfo {
   main: Element[];
   /** Le relazioni scritte nel documento per elementi di altri documenti (le delta di una change di OpenSpec). */
   written: Relation[];
-  /** La vista del documento (`doc:<percorso>`), se ne ha una: più elementi principali, o relazioni scritte. */
+  /**
+   * I contenitori, definiti in altri documenti, delle parti che il documento definisce da solo (la change delle
+   * decisioni di `design.md`): nella vista del documento si mostrano con le loro parti, senza le loro relazioni.
+   */
+  context: Element[];
+  /**
+   * La vista del documento (`doc:<percorso>`), se ne ha una: più elementi principali, relazioni scritte, oppure solo
+   * parti di un elemento di un altro documento.
+   */
   ownView?: ViewId;
-  /** La vista che il documento apre: la sua, quella del suo elemento, o quella della cartella che è un elemento. */
+  /**
+   * La vista grafica del documento: la sua, quella del suo elemento, o quella della cartella che è un elemento. Con
+   * `document` è quella del selettore Grafo / Documento, e il documento si apre nella vista documento.
+   */
   view?: ViewId;
+  /**
+   * Il documento si apre nella vista documento: non definisce elementi, oppure solo l'elemento della cartella in cui
+   * sta (la proposta di una change), il cui grafo si apre dalla cartella.
+   */
+  document?: boolean;
   /** La cartella più vicina che contiene il documento ed è un elemento (la change di una delta). */
   folder?: Element;
 }
@@ -52,6 +68,8 @@ export interface Containers {
   viewOf(e: Element): ViewId;
   /** La vista che apre il documento `path`, per un nodo che rappresenta relazioni scritte lì (ADR-012 D5). */
   documentView(path: string): ViewId | undefined;
+  /** Gli elementi di contesto di una vista: i contenitori delle parti di `design.md`, senza le loro relazioni. */
+  contextOf(id: ViewId): ReadonlySet<string>;
 }
 
 const cache = new WeakMap<ResolvedProject, Containers>();
@@ -141,12 +159,22 @@ function build(project: ResolvedProject): Containers {
       (e) => !structure.isPart(e) && !(e.parent !== undefined && ids.has(e.parent)),
     );
     const written = (writtenIn.get(f.path) ?? []).filter((r) => !ids.has(r.from));
-    const info: DocumentInfo = { defined, main, written };
+    // Solo parti di elementi di altri documenti: i loro contenitori fanno da contesto.
+    const context = main.length
+      ? []
+      : [...new Set(defined.filter((e) => structure.isPart(e)).map((e) => e.parent!))]
+          .filter((id) => !ids.has(id))
+          .map((id) => elements.get(id)!)
+          .filter(Boolean);
+    const info: DocumentInfo = { defined, main, written, context };
     const folder = enclosing(f.path);
     if (folder) info.folder = folder;
-    if (written.length || main.length > 1) info.ownView = DOC + relative(f.path);
+    if (written.length || main.length > 1 || context.length) info.ownView = DOC + relative(f.path);
     const view = info.ownView ?? main[0]?.id ?? folder?.id;
     if (view !== undefined) info.view = view;
+    // Senza una vista propria, un documento senza elementi, o con il solo elemento della sua cartella, è un testo.
+    const onlyFolder = defined.length === 1 && main[0] !== undefined && main[0] === folder;
+    if (!info.ownView && (!defined.length || onlyFolder)) info.document = true;
     documents.set(f.path, info);
   }
 
@@ -215,6 +243,7 @@ function build(project: ResolvedProject): Containers {
       // una capability mostra i requisiti che aggiunge, non la capability con i suoi.
       const own = d.defined.filter((e) => e.folder === undefined).map((e) => e.id);
       const targets = d.written.map((r) => r.to);
+      if (d.context.length) return new Set([...own, ...d.context.map((e) => e.id)]);
       return d.written.length
         ? new Set([...own, ...targets])
         : withDescendants([...own, ...targets]);
@@ -244,5 +273,9 @@ function build(project: ResolvedProject): Containers {
     internal,
     viewOf,
     documentView: (path) => documents.get(path)?.view,
+    contextOf: (id) => {
+      const doc = docViews.get(id);
+      return new Set(doc === undefined ? [] : documents.get(doc)!.context.map((e) => e.id));
+    },
   };
 }

@@ -123,9 +123,11 @@ export function projectView(
     if (collapsed) l.collapsed.add(collapsed);
   };
 
+  // I contenitori di contesto (la change nella vista di `design.md`) sono interni, ma le loro relazioni non contano.
+  const context = containers.contextOf(id);
   for (const r of project.relations) {
-    const fromInternal = internal.has(r.from);
-    const toInternal = internal.has(r.to);
+    const fromInternal = internal.has(r.from) && !context.has(r.from);
+    const toInternal = internal.has(r.to) && !context.has(r.to);
     if (!fromInternal && !toInternal) continue;
     const a = nodeFor(r.from);
     // Un riferimento `Req-N.*` verso requisiti esterni è raccolto sul nodo di `Req-N` (Requisito 4).
