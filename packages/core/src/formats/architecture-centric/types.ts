@@ -9,11 +9,14 @@ export type AcKind = 'requirement' | 'adr' | 'decision' | 'plan';
 /** Un file del formato, con il numero preso dal nome dei file di requisito, di ADR e di piano. */
 export interface AcClaim extends FileClaim {
   number?: number[];
+  /** La cartella in cima che contiene il file (la sua area), in minuscolo (`decisions`, `adr`, ...): decide l'ordine tra i duplicati. */
+  area?: string;
 }
 
 /** Un documento del formato, con il numero del file di ADR: `Dn` vi indica una decisione di quell'ADR. */
 export interface AcDocument extends DocumentContent {
   number?: number[];
+  area?: string;
 }
 
 export interface RequirementElement extends Element {

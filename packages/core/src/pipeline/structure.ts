@@ -13,6 +13,8 @@ export interface Structure {
   hasParts(type: string): boolean;
   /** I tipi che possono essere parti, in qualunque contenitore. */
   partTypes: ReadonlySet<string>;
+  /** I tipi degli elementi esterni che, quando un elemento di questo tipo è interno, si mostrano sul contenitore. */
+  gathers(type: string): ReadonlySet<string>;
   description: FormatDescription | undefined;
 }
 
@@ -33,6 +35,8 @@ function build(content: ProjectContent): Structure {
     if (own.size) parts.set(t.id, own);
   }
   const partTypes = new Set([...parts.values()].flatMap((p) => [...p]));
+  const gathered = new Map((description?.types ?? []).map((t) => [t.id, new Set(t.gathers)]));
+  const none = new Set<string>();
   return {
     isPart: (e): e is Element & { parent: string } => {
       if (e.parent === undefined) return false;
@@ -41,6 +45,7 @@ function build(content: ProjectContent): Structure {
     },
     hasParts: (type) => parts.has(type),
     partTypes,
+    gathers: (type) => gathered.get(type) ?? none,
     description,
   };
 }

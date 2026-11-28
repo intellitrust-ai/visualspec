@@ -44,7 +44,7 @@ test.afterEach(async () => {
 const graph = (page: Page) => page.getByTestId('graph');
 const node = (page: Page, id: string) => page.locator(`[data-testid=graph] [model-id="${id}"]`);
 
-async function open(page: Page, query = 'view=requirements') {
+async function open(page: Page, query = 'view=doc:requirements.md') {
   await page.goto(`${URL}/?token=${TOKEN}`);
   await page.goto(`${URL}/?${query}`);
   if (query.startsWith('view=')) await expect(graph(page)).toHaveAttribute('data-ready', 'true');
@@ -70,9 +70,9 @@ test('un requisito aggiunto con un editor compare da solo, con la stessa selezio
   );
   await expect(node(page, 'Req-3')).toHaveCount(1);
   // La vista e l'elemento selezionato restano (Requisito 13).
-  await expect(graph(page)).toHaveAttribute('data-view', 'requirements');
+  await expect(graph(page)).toHaveAttribute('data-view', 'doc:requirements.md');
   await expect(page.getByTestId('detail')).toContainText('Req-2');
-  expect(page.url()).toContain('view=requirements');
+  expect(page.url()).toContain('view=doc%3Arequirements.md');
 });
 
 test('un nodo spostato in una scheda si sposta anche nell’altra', async ({ browser }) => {
@@ -111,6 +111,9 @@ test('il documento aperto viene eliminato: lo si dice e si torna alla vista iniz
   await expect(page.getByText('Appunti.')).toBeVisible();
 
   rmSync(join(folder, 'spec', 'note.md'));
-  await expect(page.getByRole('status')).toContainText('Il documento spec/note.md non esiste più');
-  await expect(graph(page)).toHaveAttribute('data-view', 'requirements');
+  // Mentre si apre la vista iniziale c'è anche lo stato del caricamento: si cerca l'avviso per il suo testo.
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Il documento spec/note.md non esiste più' }),
+  ).toBeVisible();
+  await expect(graph(page)).toHaveAttribute('data-view', 'doc:requirements.md');
 });

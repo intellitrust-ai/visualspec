@@ -9,7 +9,6 @@ import { link } from './link';
 import { documentScanner, identifiersIn } from './references';
 import { attributeRelation, resolve } from './resolve';
 import type { AcClaim } from './types';
-import { views } from './views';
 
 export const architectureCentric: FormatAdapter = {
   id: 'architecture-centric',
@@ -25,7 +24,6 @@ export const architectureCentric: FormatAdapter = {
   identifiers: identifiersIn,
   relation: attributeRelation,
   resolve,
-  views,
 };
 
 export { linkTarget } from './references';

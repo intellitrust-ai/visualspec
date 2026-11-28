@@ -9,7 +9,14 @@ import type { FormatContent } from '../adapter';
 import { folderKey } from './discover';
 import { capabilityId, changeId, shownId } from './ids';
 import { anchorIndex, resolveTarget } from './references';
-import { os, type Operation, type OsDocument, type OsElement, type Purpose } from './types';
+import {
+  os,
+  type ChangeFolder,
+  type Operation,
+  type OsDocument,
+  type OsElement,
+  type Purpose,
+} from './types';
 
 /** Le relazioni delle delta (ADR-014 D5): relazioni tipizzate, con i nomi nel dizionario del formato. */
 export const DELTA_RELATIONS: Record<Operation, RelationKind> = {
@@ -76,7 +83,11 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
   const discarded = new Map<string, OsDocument>();
   for (const d of docs) {
     if (d.type === 'capability') {
-      for (const e of d.elements) add(e);
+      for (const e of d.elements) {
+        // La capability è la cartella della sua spec (ADR-012 D2).
+        if (e.type === 'capability') e.folder = d.path.slice(0, d.path.lastIndexOf('/'));
+        add(e);
+      }
       continue;
     }
     const key = folderKey(d.change!);
@@ -120,12 +131,13 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
   const changes: { change: OsElement; docs: OsDocument[] }[] = [];
   for (const list of folders.values()) {
     const change = changeElement(list);
+    change.folder = changeFolder(list[0]!.path, list[0]!.change!);
     add(change);
     changes.push({ change, docs: list });
     for (const d of list) {
       for (const e of d.elements) {
         if (e.type === 'requirement' && !elements.has(e.parent!)) {
-          add(newCapability(d, purposeOf(list, e.parent!)));
+          add(newCapability(d, purposeOf(list, e.parent!), change.folder!));
         }
         add(e, d.type === 'delta' ? d.change!.name : undefined);
       }
@@ -206,7 +218,11 @@ function changeElement(list: OsDocument[]): OsElement {
  * Una capability che esiste solo nelle delta di una change in corso: è proposta, come i suoi requisiti, e ha come
  * testo lo scopo scritto dalla change che la crea, o dalla prima delta che lo scrive (ADR-014 D2).
  */
-function newCapability(d: OsDocument, written?: { doc: OsDocument; purpose: Purpose }): OsElement {
+function newCapability(
+  d: OsDocument,
+  written: { doc: OsDocument; purpose: Purpose } | undefined,
+  changeAt: string,
+): OsElement {
   const at = written
     ? {
         path: written.doc.path,
@@ -222,8 +238,20 @@ function newCapability(d: OsDocument, written?: { doc: OsDocument; purpose: Purp
     header: d.capability!,
     title: '',
     ...at,
+    // La cartella che avrà tra le specifiche, quando la change sarà archiviata: la capability sta con le altre.
+    folder: `${changeAt.slice(0, changeAt.length - changesPath(d.change!).length)}specs/${d.capability!}`,
     attributes: [],
     references: [],
     status: 'proposed',
   };
+}
+
+/** La cartella di una change sotto la cartella del formato: `changes/<nome>` o `changes/archive/<data>-<nome>`. */
+const changesPath = (c: ChangeFolder) => `changes/${c.archived ? 'archive/' : ''}${c.folder}`;
+
+/** La cartella di una change, relativa al progetto, dal percorso di un suo documento. */
+function changeFolder(path: string, c: ChangeFolder): string {
+  const segment = changesPath(c);
+  const at = path.startsWith(`${segment}/`) ? 0 : path.indexOf(`/${segment}/`) + 1;
+  return path.slice(0, at) + segment;
 }

@@ -87,7 +87,9 @@ export function linkTarget(href: string, ctx: RefContext): string | undefined {
   // altrimenti non si distinguerebbe da altri file numerati.
   const adrFile =
     /^adr-(\d+)(?=[-.])/i.exec(lower) ??
-    (isIn(ADR_FOLDERS, targetFolder(pathPart, ctx)) ? /^(\d+)(?=[-.])/.exec(lower) : null);
+    (targetFolders(pathPart, ctx).some((f) => isIn(ADR_FOLDERS, f))
+      ? /^(\d+)(?=[-.])/.exec(lower)
+      : null);
   if ((m = adrFile) && lower.endsWith('.md')) {
     const d = D_ANCHOR.exec(anchor);
     return d ? decisionId(+m[1]!, +d[1]!) : adrId(+m[1]!);
@@ -96,10 +98,10 @@ export function linkTarget(href: string, ctx: RefContext): string | undefined {
 }
 
 /**
- * Nome (in minuscolo) della cartella che contiene la destinazione di un link, risolto a partire dalla cartella del
- * file in cui è scritto; `undefined` se non si può ricavare.
+ * Le cartelle (in minuscolo) che contengono la destinazione di un link, dalla più esterna, risolte a partire dalla
+ * cartella del file in cui è scritto: un ADR può stare in una sottocartella di `decisions/` (ADR-013 D3).
  */
-function targetFolder(pathPart: string, ctx: RefContext): string | undefined {
+function targetFolders(pathPart: string, ctx: RefContext): string[] {
   const segments = pathPart.split('/').slice(0, -1);
   const dir = pathPart.startsWith('/') ? [] : (ctx.path?.split('/').slice(0, -1) ?? []);
   for (const s of segments) {
@@ -107,13 +109,13 @@ function targetFolder(pathPart: string, ctx: RefContext): string | undefined {
     if (s === '..') dir.pop();
     else dir.push(s);
   }
-  const folder = dir[dir.length - 1];
-  if (folder === undefined) return undefined;
-  try {
-    return decodeURIComponent(folder).toLowerCase();
-  } catch {
-    return folder.toLowerCase();
-  }
+  return dir.map((folder) => {
+    try {
+      return decodeURIComponent(folder).toLowerCase();
+    } catch {
+      return folder.toLowerCase();
+    }
+  });
 }
 
 function anchorInSameFile(anchor: string, ctx: RefContext): string | undefined {

@@ -40,7 +40,7 @@ describe('ricerca (Requisito 11)', () => {
       header: 'Req-4',
       title: 'Ricerca',
       path: 'spec/requirements.md',
-      view: 'requirements',
+      view: 'Req-4',
       field: 'text',
       excerpt: 'La ricerca è testuale, anche negli ADR.',
     });

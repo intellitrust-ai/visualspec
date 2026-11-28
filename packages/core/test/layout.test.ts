@@ -246,27 +246,27 @@ describe('visualspec.layout (ADR-001)', () => {
     );
     const file = parseLayout(
       [
-        '%% requirements node Req-1 {"x":0,"y":0}',
-        '%% requirements node Req-1.1 {"x":0,"y":0}',
-        '%% requirements node Req-9 {"x":0,"y":0}',
-        '%% requirements edge Req-1>containment>Req-1.1 {}',
+        '%% Req-1 node Req-1 {"x":0,"y":0}',
+        '%% Req-1 node Req-1.1 {"x":0,"y":0}',
+        '%% Req-1 node Req-9 {"x":0,"y":0}',
+        '%% Req-1 edge Req-1>containment>Req-1.1 {}',
         // Una citazione resta: la vista con tutte le relazioni la mostra.
-        '%% requirements edge Req-1.1>citation>Req-1 {}',
-        '%% requirements edge Req-1>related>Req-1.1 {}',
+        '%% Req-1 edge Req-1.1>citation>Req-1 {}',
+        '%% Req-1 edge Req-1>related>Req-1.1 {}',
         '%% ADR-009 node ADR-009 {"x":0,"y":0}',
         '%% ADR-009 view {"direction":"up"}',
-        '%% requirements view {"direction":"up"}',
+        '%% Req-1 view {"direction":"up"}',
       ].join('\n'),
       PATH,
     );
     expect(layoutOrphans(file, project)).toEqual([
-      { view: 'requirements', type: 'node', key: 'Req-9' },
-      { view: 'requirements', type: 'edge', key: 'Req-1>related>Req-1.1' },
+      { view: 'Req-1', type: 'node', key: 'Req-9' },
+      { view: 'Req-1', type: 'edge', key: 'Req-1>related>Req-1.1' },
       { view: 'ADR-009', type: 'view', key: 'view' },
       { view: 'ADR-009', type: 'node', key: 'ADR-009' },
     ]);
     expect(removeOrphans(file, project)).toBe(4);
     expect(layoutOrphans(file, project)).toEqual([]);
-    expect([...file.views.keys()]).toEqual(['requirements']);
+    expect([...file.views.keys()]).toEqual(['Req-1']);
   });
 });

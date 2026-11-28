@@ -3,16 +3,20 @@ import { Format } from '../format/format';
 import { Theme } from '../theme';
 
 /**
- * Il genere di una voce dell'elenco dei file (Requisito 4): la vista d'insieme, un documento o una vista che contiene
- * elementi, un altro documento markdown, un diagramma. L'icona di una voce di elementi ha l'accento del tipo del suo
- * elemento principale, che la descrizione del formato sceglie (ADR-012 D3): si vede come è stato riconosciuto ogni file.
+ * Il genere di una voce dell'elenco dei file (Requisito 4): la vista d'insieme, una cartella, un documento che
+ * contiene elementi, un altro documento markdown, un diagramma. L'icona di una voce di elementi, e di una cartella che è
+ * un elemento, ha l'accento del tipo del suo elemento principale, che la descrizione del formato sceglie (ADR-012 D3):
+ * si vede come è stato riconosciuto ogni file.
  */
-export type Category = 'overview' | 'elements' | 'document' | 'diagram';
+export type Category = 'overview' | 'folder' | 'elements' | 'document' | 'diagram';
 
 /** Tracciati su una griglia 24 × 24, disegnati con il contorno. */
 const PATHS: Record<Category, string> = {
   // Quattro riquadri: tutti gli elementi del progetto in una vista.
   overview: 'M4 4h6.5v6.5H4z M13.5 4H20v6.5h-6.5z M4 13.5h6.5V20H4z M13.5 13.5H20V20h-6.5z',
+  // Una cartella.
+  folder:
+    'M3.5 6.5a1.5 1.5 0 0 1 1.5-1.5h4.5l2 2.5h7.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z',
   // Un elenco di voci spuntate: gli elementi del documento.
   elements: 'M3.5 6.5l2 2 3.5-3.5 M3.5 15.5l2 2 3.5-3.5 M12.5 7h8 M12.5 16h8',
   // Un foglio.

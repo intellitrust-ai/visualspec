@@ -76,7 +76,7 @@ test.describe('un progetto OpenSpec', () => {
     page,
   }) => {
     await page.goto(`${URL}/?token=${TOKEN}`);
-    await ready(page, 'capabilities');
+    await ready(page, 'dir:specs');
     await expect(page.getByTestId('active-formats')).toHaveText(/^\s*Formato: OpenSpec\s*$/);
     // La radice dell'elenco è la cartella del formato: spec/ non si vede.
     await expect(entry(page, 'specs')).toBeVisible();
@@ -91,7 +91,7 @@ test.describe('un progetto OpenSpec', () => {
     page,
   }) => {
     await page.goto(`${URL}/?token=${TOKEN}`);
-    await ready(page, 'capabilities');
+    await ready(page, 'dir:specs');
     write({ 'spec/requirements/REQ-1-accesso.md': REQ });
     const warnings = page.getByRole('button', { name: /avvis/ });
     await warnings.click();
@@ -104,7 +104,7 @@ test.describe('un progetto OpenSpec', () => {
     await expect(chooser).toContainText('(in uso)');
     await expect(chooser.getByLabel('OpenSpec')).toBeChecked();
     await page.getByRole('button', { name: 'Annulla' }).click();
-    await ready(page, 'capabilities');
+    await ready(page, 'dir:specs');
   });
 });
 
@@ -127,20 +127,20 @@ test.describe('un progetto ambiguo', () => {
     expect(existsSync(settingsFile())).toBe(false);
     await chooser.getByLabel('OpenSpec').check();
     await chooser.getByRole('button', { name: 'Usa questo formato' }).click();
-    await ready(page, 'capabilities');
+    await ready(page, 'dir:specs');
     expect(JSON.parse(readFileSync(settingsFile(), 'utf8'))).toEqual({ format: 'openspec' });
 
     await stop();
     await start();
     await page.goto(`${URL}/?token=${TOKEN}`);
-    await ready(page, 'capabilities');
+    await ready(page, 'dir:specs');
     await expect(page.getByTestId('formats')).toHaveCount(0);
 
     // Dal comando dell'intestazione si passa al formato architecture-centric.
     await page.getByTestId('active-formats').click();
     await page.getByTestId('formats').getByLabel('architecture-centric').check();
     await page.getByRole('button', { name: 'Usa questo formato' }).click();
-    await ready(page, 'requirements');
+    await ready(page, 'dir:requirements');
     await expect(page.getByTestId('active-formats')).toHaveText(
       /^\s*Formato: architecture-centric\s*$/,
     );
@@ -156,27 +156,27 @@ test.describe('un progetto ambiguo', () => {
     write({ 'spec/visualspec.settings': '{ "format": "openspec" }' });
     await start();
     await page.goto(`${URL}/?token=${TOKEN}`);
-    await ready(page, 'capabilities');
+    await ready(page, 'dir:specs');
     // Modificate a progetto aperto, valgono subito.
     writeFileSync(settingsFile(), '{ "format": "architecture-centric" }');
     await expect(page.getByTestId('active-formats')).toHaveText(
       /^\s*Formato: architecture-centric\s*$/,
     );
-    await ready(page, 'requirements');
+    await ready(page, 'dir:requirements');
 
     // Un formato sconosciuto non vale: il riconoscimento è di nuovo ambiguo, e si chiede di nuovo.
     writeFileSync(settingsFile(), '{ "format": "madr" }');
     await expect(page.getByTestId('formats')).toContainText('Scegli quale usare');
     await page.getByTestId('formats').getByLabel('architecture-centric').check();
     await page.getByRole('button', { name: 'Usa questo formato' }).click();
-    await ready(page, 'requirements');
+    await ready(page, 'dir:requirements');
 
     // La forma con un formato per categoria non vale, e nemmeno un file che non è JSON.
     writeFileSync(settingsFile(), '{ "formats": { "specifications": "architecture-centric" } }');
     await expect(page.getByTestId('formats')).toContainText('Scegli quale usare');
     await page.getByTestId('formats').getByLabel('OpenSpec').check();
     await page.getByRole('button', { name: 'Usa questo formato' }).click();
-    await ready(page, 'capabilities');
+    await ready(page, 'dir:specs');
     writeFileSync(settingsFile(), '{ "format": "openspec" ');
     await expect(page.getByTestId('formats')).toContainText('Scegli quale usare');
   });

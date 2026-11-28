@@ -21,22 +21,24 @@ const PLAN_FILE = /^plan-(\d+)(?=-|$)/i;
 export function claim(relative: string): Omit<AcClaim, 'path' | 'format'> | undefined {
   const parts = relative.split('/');
   const name = parts[parts.length - 1]!;
-  const dir = parts.length === 2 ? parts[0]!.toLowerCase() : parts.length === 1 ? '' : undefined;
+  // La cartella in cima: i file di elementi possono stare anche in sue sottocartelle, a qualunque profondità (ADR-013 D3).
+  const dir = parts.length === 1 ? '' : parts[0]!.toLowerCase();
+  const top = parts.length === 1;
   const lower = name.toLowerCase();
   if (!lower.endsWith('.md')) return undefined;
   const stem = name.slice(0, -3);
 
-  if (dir === '' && lower === 'requirements.md') return { kind: 'requirements' };
-  if (dir === '' && lower === 'decisions.md') return { kind: 'decisions' };
+  if (top && lower === 'requirements.md') return { kind: 'requirements' };
+  if (top && lower === 'decisions.md') return { kind: 'decisions' };
   let m: RegExpExecArray | null;
   if (isIn(REQUIREMENT_FOLDERS, dir) && (m = REQ_FILE.exec(stem))) {
-    return { kind: 'requirement-file', number: parseNumber(m[1]!) };
+    return { kind: 'requirement-file', number: parseNumber(m[1]!), area: dir };
   }
   if (isIn(ADR_FOLDERS, dir) && (m = ADR_FILE.exec(stem))) {
-    return { kind: 'adr-file', number: [Number.parseInt(m[1]!, 10)] };
+    return { kind: 'adr-file', number: [Number.parseInt(m[1]!, 10)], area: dir };
   }
   if (isIn(PLAN_FOLDERS, dir) && (m = PLAN_FILE.exec(stem))) {
-    return { kind: 'plan-file', number: [Number.parseInt(m[1]!, 10)] };
+    return { kind: 'plan-file', number: [Number.parseInt(m[1]!, 10)], area: dir };
   }
   return undefined;
 }
@@ -46,8 +48,8 @@ export function isIn(folders: readonly string[], dir: string | undefined): boole
 }
 
 /** Ordine in cui si cercano gli elementi, per decidere quale vale tra due duplicati (Requisiti 21.3, 21.4, 21.7). */
-export function readingOrder(f: { path: string; kind: AcClaim['kind'] }): number {
-  const dir = f.path.split('/').slice(-2, -1)[0]?.toLowerCase() ?? '';
+export function readingOrder(f: { kind: AcClaim['kind']; area?: string }): number {
+  const dir = f.area ?? '';
   switch (f.kind) {
     case 'requirements':
       return 0;

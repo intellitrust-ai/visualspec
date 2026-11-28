@@ -58,9 +58,6 @@ export interface CreateDiagramRequest {
 /** Le lingue dell'interfaccia (Requisito 18). */
 export type Language = 'it' | 'en';
 
-/** Un testo in ogni lingua dell'interfaccia: il compilatore controlla che ci siano tutte. */
-export type LocalizedText = Record<Language, string>;
-
 /**
  * Gli accenti, la tavolozza chiusa da cui la descrizione del formato sceglie il colore di un tipo di elemento, di un tipo
  * di relazione o di un valore di attributo (ADR-012 D3). Il client ha i valori nei due temi (Requisito 19).
@@ -104,6 +101,11 @@ export interface TypeDescription {
   plural: string;
   /** I tipi che un elemento di questo tipo può contenere, con il loro legame. */
   contains?: { type: string; bond: Bond }[];
+  /**
+   * I tipi degli elementi esterni che, nelle viste in cui un elemento di questo tipo è interno, si mostrano sul loro
+   * contenitore (ADR-012 D5): nelle viste in cui una change è interna, i requisiti che tocca sono sulla capability.
+   */
+  gathers?: string[];
   accent: Accent;
 }
 
@@ -525,11 +527,17 @@ export interface FileElement {
   line: number;
 }
 
-/** Una vista di raccolta (Requisito 4): il nome che le dà il suo formato e i tipi dei suoi elementi. */
-export interface FileCollection {
-  label: LocalizedText;
-  /** I tipi dei suoi elementi: il primo ne dà l'icona. */
-  types: string[];
+/**
+ * Una cartella dell'elenco (Requisito 4; ADR-012 D5) che ha una vista: la sua, se ha elementi, o quella dell'elemento
+ * che è (una capability, una change).
+ */
+export interface FileFolder {
+  /** Percorso relativo alla cartella del progetto, con `/`. */
+  path: string;
+  /** La vista che si apre selezionando la cartella. */
+  view: ViewId;
+  /** L'elemento che la cartella è, con intestazione, titolo e stato. */
+  element?: FileElement;
 }
 
 /** Un file dell'elenco a sinistra (Requisito 4). */
@@ -543,8 +551,11 @@ export interface FileEntry {
   title?: string;
   /** L'elemento del file (file di requisito, di ADR, di piano), se è stato letto. */
   element?: FileElement;
-  /** Gli ADR di `decisions.md`, ciascuno selezionabile come un file di ADR. */
-  adrs?: FileElement[];
+  /**
+   * Gli elementi principali di un documento che ne definisce più di uno (gli ADR di `decisions.md`, i requisiti di
+   * `requirements.md`), ciascuno selezionabile come un file.
+   */
+  entries?: FileElement[];
   /** Vista grafica del file, se ne ha una; altrimenti il file ha solo la vista documento o l'editor dei diagrammi. */
   view?: ViewId;
   warnings: Warning[];
@@ -552,15 +563,10 @@ export interface FileEntry {
 
 /** Risposta di `GET /api/files`. */
 export interface FilesResponse {
-  /**
-   * Le viste in cima all'elenco, in quest'ordine: `all`, poi le viste di raccolta del formato che hanno
-   * elementi (per il formato architecture-centric `requirements`, `decisions` e `plans`; Requisito 4).
-   */
-  views: ViewId[];
-  /** Le viste di raccolta in `views`, tranne `all`. */
-  collections: Partial<Record<ViewId, FileCollection>>;
   /** La cartella del formato, relativa al progetto (`''` è il progetto stesso): la radice dell'elenco (ADR-012 D4). */
   root: string;
+  /** Le cartelle con una vista, nell'ordine dei percorsi (ADR-012 D5); la cartella del formato è la vista `all`. */
+  folders: FileFolder[];
   files: FileEntry[];
   /** Avvisi che riguardano il progetto intero, non un file. */
   warnings: Warning[];

@@ -97,9 +97,12 @@ test('si apre come OpenSpec, con le viste di capability e change e i nomi al pos
   page,
 }) => {
   await page.goto(`${URL}/?token=${TOKEN}`);
-  await expect(graph(page)).toHaveAttribute('data-view', 'capabilities');
-  for (const name of ["Vista d'insieme", 'Capability', 'Change'])
-    await expect(entry(page, name)).toBeVisible();
+  await expect(graph(page)).toHaveAttribute('data-view', 'dir:specs');
+  // In cima la vista d'insieme, poi le cartelle: specs/ e changes/ aprono la loro vista, una change la sua.
+  await expect(entry(page, "Vista d'insieme")).toBeVisible();
+  for (const key of ['dir:specs', 'dir:changes', 'dir:changes/add-2fa'])
+    await expect(page.locator(`[data-key="${key}"]`)).toBeVisible();
+  await expect(page.locator('[data-key="dir:changes/add-2fa"]')).toContainText('in corso');
   await expect(node(page, 'cap:auth/user-auth#user-login')).toContainText('User login');
   await expect(node(page, 'cap:auth/user-auth#user-login')).not.toContainText('cap:');
 
@@ -116,14 +119,17 @@ test('si apre come OpenSpec, con le viste di capability e change e i nomi al pos
     (await position(page, 'change:add-2fa')).x,
   );
 
-  // Dalla capability si apre la vista della delta, con i requisiti che tocca; il requisito modificato: il dettaglio
-  // mostra il testo proposto accanto all'attuale.
+  // Dalla capability si apre la vista della delta, con i requisiti che tocca e la change esterna; il requisito
+  // modificato: il dettaglio mostra il testo proposto accanto all'attuale.
   await node(page, 'cap:auth/user-auth').click();
-  await expect(graph(page)).toHaveAttribute('data-view', 'change:add-2fa/specs/auth/user-auth');
+  await expect(graph(page)).toHaveAttribute(
+    'data-view',
+    'doc:changes/add-2fa/specs/auth/user-auth/spec.md',
+  );
   await expect(graph(page)).toHaveAttribute('data-ready', 'true');
   await expect(node(page, 'cap:auth/user-auth#two-factor-login')).toBeAttached();
+  await expect(node(page, 'change:add-2fa')).toHaveAttribute('data-external', 'true');
   const detail = page.getByTestId('detail');
-  await expect(detail.locator('h2').first()).toContainText('auth/user-auth');
   await node(page, 'cap:auth/user-auth#user-login').click();
   await expect(detail.locator('h2').first()).toHaveText('User login');
   await expect(detail.getByTestId('proposed')).toContainText('Testo proposto da add-2fa');
@@ -188,7 +194,7 @@ test('una vista creata sul disco mentre la sua richiesta è in corso si apre, se
   page,
 }) => {
   await page.goto(`${URL}/?token=${TOKEN}`);
-  await expect(graph(page)).toHaveAttribute('data-view', 'capabilities');
+  await expect(graph(page)).toHaveAttribute('data-view', 'dir:specs');
   // La prima richiesta della vista ha la risposta di prima (404), ma arriva dopo la notifica del cambiamento.
   let release!: () => void;
   const released = new Promise<void>((r) => (release = r));
@@ -208,7 +214,8 @@ test('una vista creata sul disco mentre la sua richiesta è in corso si apre, se
   await answeredBefore;
   write({ 'openspec/changes/late/proposal.md': '# Proposal: Late\n' });
   // La notifica è arrivata: l'elenco dei file è già quello nuovo.
-  await expect(page.getByRole('treeitem', { name: /Late/ })).toBeVisible();
+  // La cartella della change e la sua proposta.
+  await expect(page.getByRole('treeitem', { name: /Late/ }).first()).toBeVisible();
   release();
   await expect(graph(page)).toHaveAttribute('data-view', 'change:late');
   await expect(graph(page)).toHaveAttribute('data-ready', 'true');
@@ -234,10 +241,11 @@ test('una change con molti requisiti: la capability li raccoglie, la delta si ap
   await expect(node(page, 'cap:rules')).toBeInViewport();
   await expect(node(page, 'cap:rules#rule-1')).toHaveCount(0);
   await expect(graph(page)).toContainText('×60');
-  // La vista della delta, da sinistra a destra come quella della change: intera, una colonna di 62 nodi sarebbe
-  // illeggibile, quindi si adatta alla larghezza e parte dall'alto.
-  await open(page, 'change:many-rules/specs/rules');
-  await expect(node(page, 'change:many-rules')).toBeInViewport();
+  // La vista della delta: i requisiti che aggiunge, da sinistra a destra con la change esterna; intera, una colonna di
+  // 60 nodi sarebbe illeggibile, quindi si adatta alla larghezza e parte dall'alto.
+  await open(page, 'doc:changes/many-rules/specs/rules/spec.md');
+  await expect(graph(page)).toHaveAttribute('data-direction', 'right');
+  await expect(node(page, 'change:many-rules')).toHaveAttribute('data-external', 'true');
   await expect(node(page, 'cap:rules#rule-1')).toBeInViewport();
   await expect(node(page, 'cap:rules#rule-60')).not.toBeInViewport();
   // Almeno alla scala che si legge (0,5: i nodi sono alti 50).

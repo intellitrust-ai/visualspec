@@ -95,6 +95,8 @@ export function describe(language: Language): FormatDescription {
       {
         ...type('change'),
         contains: [{ type: 'design-decision', bond: 'part' }],
+        // Una change tocca spesso decine di requisiti in poche capability (ADR-014 D7).
+        gathers: ['requirement'],
         accent: 'green',
       },
       { ...type('design-decision'), accent: 'tan' },

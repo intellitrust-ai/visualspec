@@ -34,6 +34,6 @@ describe('ricerca (Requisito 11)', () => {
     ]);
     expect([...m.paths]).toEqual(['requirements.md', 'decisions.md']);
     // Le voci segnate sono gli elementi trovati, e il contenitore di una parte.
-    expect([...m.adrs]).toEqual(['Req-1', 'ADR-004', 'ADR-007']);
+    expect([...m.elements]).toEqual(['Req-1', 'ADR-004', 'ADR-007']);
   });
 });

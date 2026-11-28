@@ -1,12 +1,19 @@
-import type { FileElement, FileEntry, FilesResponse, Warning } from '@visualspec/protocol';
+import type {
+  FileElement,
+  FileEntry,
+  FileFolder,
+  FilesResponse,
+  Warning,
+} from '@visualspec/protocol';
 import { statusOf, type Element, type ResolvedProject } from '../model/types';
 import { structureOf } from './structure';
-import { catalogOf, OVERVIEW } from './views';
+import { containersOf } from './containers';
 
 /**
- * L'elenco dei file a sinistra (Requisito 4): tutti i documenti markdown e i file di diagramma della cartella delle
- * specifiche, con numero, titolo e stato dei file di requisito, di ADR e di piano, gli ADR di `decisions.md` e gli
- * avvisi di ogni file (Requisito 14). Gli avvisi di `visualspec.layout`, che non è nell'elenco, sono tra quelli del
+ * L'elenco dei file a sinistra (Requisito 4; ADR-012 D5): tutti i documenti markdown e i file di diagramma della
+ * cartella del formato, con l'elemento principale di ogni documento, gli elementi principali di un documento che ne
+ * ha più di uno, la vista che ogni documento apre, le cartelle con una vista e gli avvisi di ogni file
+ * (Requisito 14). Gli avvisi di `visualspec.layout`, che non è nell'elenco, sono tra quelli del
  * progetto, con il loro percorso, insieme agli altri avvisi che non vengono dai documenti (es. osservazione della
  * cartella non riuscita). Il numero delle voci orfane del layout lo calcola chi chiama (`layoutOrphans`), che può
  * ricordarlo finché layout e progetto non cambiano.
@@ -15,7 +22,7 @@ export function fileList(
   project: ResolvedProject,
   layout: { warnings: Warning[]; orphans: number } = { warnings: [], orphans: 0 },
 ): FilesResponse {
-  const catalog = catalogOf(project);
+  const containers = containersOf(project);
   const documents = new Map(project.content.documents.map((d) => [d.path, d]));
   const warningsOf = new Map<string, FileEntry['warnings']>();
   for (const w of project.warnings) {
@@ -29,7 +36,7 @@ export function fileList(
     header: e.header,
     title: e.title,
     ...(statusOf(project, e) ? { status: statusOf(project, e)! } : {}),
-    view: catalog.viewOf(e),
+    view: containers.viewOf(e),
     line: e.line,
   });
 
@@ -39,28 +46,44 @@ export function fileList(
     const doc = documents.get(f.path);
     const kind = f.format ? 'document' : f.kind === 'diagram' ? 'diagram' : 'markdown';
     const file: FileEntry = { path: f.path, kind, warnings: warningsOf.get(f.path) ?? [] };
-    const shown = catalog.file(doc, f);
-    // Il tipo che l'adattatore dà al file vale più del primo elemento: un delta di una change contiene requisiti.
-    const type =
-      shown.element?.type ??
-      shown.type ??
-      shown.entries?.[0]?.type ??
-      (f.format ? doc?.elements[0]?.type : undefined);
-    if (type) file.type = type;
-    const title = shown.title ?? doc?.title;
-    if (title !== undefined) file.title = title;
-    if (shown.element) file.element = entry(shown.element);
-    if (shown.entries) file.adrs = shown.entries.map(entry);
-    if (shown.view) file.view = shown.view;
+    const info = containers.documents.get(f.path);
+    if (info) {
+      const { main, folder } = info;
+      const single = !info.ownView && main.length === 1 ? main[0] : undefined;
+      // Il tipo dell'elemento principale; per un documento di relazioni o senza elementi, quello della cartella che è
+      // un elemento (una delta e il design sono file della change), altrimenti quello del primo elemento.
+      const type =
+        single?.type ??
+        folder?.type ??
+        main[0]?.type ??
+        (doc?.elements[0] ? doc.elements[0].type : undefined);
+      if (type) file.type = type;
+      // Un elemento scartato come duplicato non è l'elemento del file, ma ne dà il titolo.
+      const title =
+        single?.title ?? doc?.title ?? (!main.length ? doc?.elements[0]?.title : undefined);
+      if (title !== undefined) file.title = title;
+      if (single) file.element = entry(single);
+      if (info.ownView && main.length > 1) file.entries = main.map(entry);
+      if (info.view) file.view = info.view;
+    } else if (doc?.title !== undefined) file.title = doc.title;
     files.push(file);
   }
-  const collections: FilesResponse['collections'] = {};
-  for (const [v, c] of catalog.collections)
-    collections[v] = { label: c.label, types: [...c.types] };
+  // Le cartelle con una vista che l'elenco mostra, cioè che contengono file.
+  const shown = new Set<string>();
+  for (const f of files) {
+    for (let i = f.path.lastIndexOf('/'); i > 0; i = f.path.lastIndexOf('/', i - 1)) {
+      shown.add(f.path.slice(0, i));
+    }
+  }
+  const folders: FileFolder[] = [];
+  for (const [path, view] of containers.folders) {
+    if (!shown.has(path)) continue;
+    const e = containers.folderElements.get(path);
+    folders.push({ path, view, ...(e ? { element: entry(e) } : {}) });
+  }
   return {
-    views: [OVERVIEW, ...catalog.collections.keys()],
-    collections,
-    root: project.content.format?.root ?? project.content.specRoot,
+    root: containers.root,
+    folders,
     files,
     warnings: [...(warningsOf.get('') ?? []), ...layout.warnings],
     relationTypes: relationTypes(project),

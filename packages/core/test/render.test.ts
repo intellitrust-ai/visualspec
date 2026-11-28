@@ -224,7 +224,7 @@ describe('dettaglio di un elemento (Requisito 10)', () => {
     expect(d.html).toContain('data-ref="ADR-001/D2"');
     expect(d.values).toEqual({ priority: 'high' });
     expect(d.children).toEqual(['Req-1.1']);
-    expect(d.view).toBe('requirements');
+    expect(d.view).toBe('Req-1');
     expect(d.outgoing.map((r) => `${r.type}>${r.element.id}`)).toEqual([
       'related>ADR-001',
       'citation>ADR-001/D2',
@@ -297,8 +297,11 @@ describe('elenco dei file (Requisito 4)', () => {
     ]);
   });
 
-  it('in cima le viste di raccolta; i file con titolo, stato e vista', () => {
-    expect(list.views).toEqual(['all', 'requirements', 'decisions']);
+  it('le cartelle con una vista; i file con titolo, stato e vista (ADR-012 D5)', () => {
+    expect(list.folders).toEqual([
+      { path: 'spec/adr', view: 'dir:adr' },
+      { path: 'spec/requirements', view: 'dir:requirements' },
+    ]);
     expect(list.files.map((f) => f.path)).toEqual([
       'spec/adr/ADR-001-token.md',
       'spec/decisions.md',
@@ -318,7 +321,11 @@ describe('elenco dei file (Requisito 4)', () => {
       view: 'Req-2',
       element: { id: 'Req-2', status: 'proposed' },
     });
-    expect(entry('spec/requirements.md').view).toBe('requirements');
+    // Un documento con un solo elemento principale (Req-1 con i suoi figli) apre la vista dell'elemento.
+    expect(entry('spec/requirements.md')).toMatchObject({
+      view: 'Req-1',
+      element: { id: 'Req-1' },
+    });
     expect(entry('spec/model.md')).toEqual({
       path: 'spec/model.md',
       kind: 'markdown',
@@ -327,8 +334,9 @@ describe('elenco dei file (Requisito 4)', () => {
     });
   });
 
-  it('sotto decisions.md i suoi ADR, ciascuno con la sua vista', () => {
-    expect(entry('spec/decisions.md').adrs?.map((a) => [a.id, a.view, a.line])).toEqual([
+  it('sotto un documento con più elementi principali, come decisions.md, i suoi elementi con la loro vista', () => {
+    expect(entry('spec/decisions.md').view).toBe('doc:decisions.md');
+    expect(entry('spec/decisions.md').entries?.map((a) => [a.id, a.view, a.line])).toEqual([
       ['ADR-002', 'ADR-002', 3],
       ['ADR-003', 'ADR-003', 8],
     ]);

@@ -105,6 +105,11 @@ export interface Element {
   progress?: Progress;
   /** Il contenitore: il padre di un requisito, il registro di una decisione. */
   parent?: string;
+  /**
+   * La cartella che l'elemento è, relativa al progetto, se è una cartella (la capability e la change di OpenSpec,
+   * ADR-012 D2): cartella ed elemento sono un solo contenitore, e la cartella apre la vista dell'elemento.
+   */
+  folder?: string;
   /** Le sezioni dell'elemento, nell'ordine del documento, se il formato le prevede. */
   sections?: Section[];
   /** I testi che i cambiamenti in corso propongono per l'elemento (ADR-015 D4; un `MODIFIED` di OpenSpec). */

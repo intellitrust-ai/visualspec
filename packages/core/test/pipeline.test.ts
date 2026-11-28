@@ -1,4 +1,3 @@
-import type { ViewId } from '@visualspec/protocol';
 import { describe, expect, it } from 'vitest';
 import {
   allWarnings,
@@ -110,27 +109,6 @@ const notes: FormatAdapter = {
       ? { kind: { kind: 'typed', type: 'segue' }, subtrees: true }
       : { kind: CITATION_KIND, subtrees: false },
   resolve: () => ({ statuses: new Map() }),
-  views(project) {
-    const groups = [...project.elements.values()].filter((e) => e.type === 'gruppo');
-    const viewOf = (e: Element): ViewId => e.parent ?? e.id;
-    return {
-      ids: groups.map((g) => g.id),
-      collections: new Map(),
-      internal: (id) => {
-        if (!project.elements.has(id)) return undefined;
-        return new Set(
-          [...project.elements.values()]
-            .filter((e) => e.id === id || e.parent === id)
-            .map((e) => e.id),
-        );
-      },
-      viewOf,
-      file: (doc) => {
-        const group = doc?.elements.find((e) => e.type === 'gruppo');
-        return group ? { element: group, view: group.id } : {};
-      },
-    };
-  },
 };
 
 const files = [
@@ -174,8 +152,16 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
     expect(project.warnings).toEqual([]);
   });
 
-  it('proietta le viste che l’adattatore dichiara, con i contenimenti dal contenitore', () => {
-    expect(viewIds(project)).toEqual(['all', 'g:acquisti', 'g:viaggio']);
+  it('proietta le viste dei contenitori, senza viste dichiarate dall’adattatore (ADR-012 D5)', () => {
+    // La cartella con gli elementi, e ogni documento con un solo elemento principale apre la vista del suo elemento.
+    expect(viewIds(project)).toEqual(['all', 'dir:note', 'g:acquisti', 'g:viaggio']);
+    expect(projectView(project, 'dir:note')!.nodes.map((n) => n.id)).toEqual([
+      'g:acquisti',
+      'n:biglietto',
+      'g:viaggio',
+      'n:partenza',
+      'n:arrivo',
+    ]);
     const v = projectView(project, 'g:viaggio', { citations: true })!;
     expect(v.nodes.map((n) => [n.id, n.type, n.header, n.external])).toEqual([
       ['g:viaggio', 'gruppo', 'Viaggio', false],
@@ -193,15 +179,17 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
     expect(projectView(project, 'nessuna')).toBeUndefined();
   });
 
-  it('rappresenta un elemento esterno con il nodo che l’adattatore sceglie, unendo i collegamenti (ADR-015 D4)', () => {
-    // Un adattatore che fa rappresentare ogni nota esterna dal suo gruppo, con una vista propria.
+  it('mostra un elemento esterno sul suo contenitore quando la descrizione lo chiede, unendo i collegamenti (ADR-012 D5)', () => {
+    // Un formato in cui, nelle viste con un gruppo interno, ogni nota esterna si mostra sul suo gruppo.
     const grouped: FormatAdapter = {
       ...notes,
-      views: (p) => ({
-        ...notes.views(p),
-        represent: (_view, e) =>
-          e.type === 'nota' && e.parent ? { node: e.parent, view: 'g:altrove' } : undefined,
-      }),
+      describe: (language) => {
+        const d = notes.describe(language);
+        return {
+          ...d,
+          types: d.types.map((t) => (t.id === 'gruppo' ? { ...t, gathers: ['nota'] } : t)),
+        };
+      },
     };
     const more = [
       ...files,
@@ -215,7 +203,8 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
     expect(v.nodes.map((n) => [n.id, n.external, n.view])).toEqual([
       ['g:zaino', false, 'g:zaino'],
       ['n:borraccia', false, 'g:zaino'],
-      ['g:viaggio', true, 'g:altrove'],
+      // Le relazioni sono scritte nel documento della vista stessa: il gruppo apre la sua.
+      ['g:viaggio', true, 'g:viaggio'],
     ]);
     expect(v.links.map((l) => [l.key, l.count])).toEqual([
       ['g:zaino>containment>n:borraccia', 1],
@@ -223,14 +212,14 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
     ]);
   });
 
-  it('elenca i file, con l’elemento, il tipo e la vista che dà l’adattatore', () => {
+  it('elenca le cartelle con una vista e i file, con l’elemento principale, il tipo e la vista', () => {
     const list = fileList(project);
-    expect(list.views).toEqual(['all']);
+    expect(list.folders).toEqual([{ path: 'spec/note', view: 'dir:note' }]);
     expect(list.relationTypes).toEqual([{ type: 'segue' }]);
     expect(list.files.map((f) => [f.path, f.type, f.element?.header, f.view, f.title])).toEqual([
       ['spec/leggimi.md', undefined, undefined, undefined, 'Leggimi'],
-      ['spec/note/acquisti.md', 'gruppo', 'Acquisti', 'g:acquisti', undefined],
-      ['spec/note/viaggio.md', 'gruppo', 'Viaggio', 'g:viaggio', undefined],
+      ['spec/note/acquisti.md', 'gruppo', 'Acquisti', 'g:acquisti', 'Acquisti'],
+      ['spec/note/viaggio.md', 'gruppo', 'Viaggio', 'g:viaggio', 'Viaggio'],
       ['spec/schema.mermaid', undefined, undefined, undefined, undefined],
     ]);
   });

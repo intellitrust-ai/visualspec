@@ -1,15 +1,7 @@
 // L'interfaccia di un adattatore di formato (ADR-015 D2, D4): ciò che la pipeline generica chiede a un formato. Ogni
 // metodo è una funzione pura; un adattatore è un oggetto che la implementa, senza ereditarietà.
 
-import type {
-  Certainty,
-  FormatDescription,
-  FormatId,
-  Language,
-  LocalizedText,
-  ViewId,
-  ViewOptions,
-} from '@visualspec/protocol';
+import type { Certainty, FormatDescription, FormatId, Language } from '@visualspec/protocol';
 import type { LineScanner } from '../kit/inline';
 import type { Parsed } from '../kit/parse';
 import type {
@@ -19,7 +11,6 @@ import type {
   ProjectContent,
   Relation,
   RelationKind,
-  ResolvedProject,
   Warning,
 } from '../model/types';
 
@@ -61,53 +52,6 @@ export interface FormatResolution {
   statuses: Map<string, string>;
 }
 
-/** Come un file compare nell'elenco dei file (Requisito 4). */
-export interface FileView {
-  /** L'elemento principale del file, se è stato letto e vale (non è un duplicato scartato). */
-  element?: Element;
-  /** Il titolo del file, se non è quello del documento. */
-  title?: string;
-  /** Elementi elencati sotto il file, ciascuno selezionabile (gli ADR di `decisions.md`). */
-  entries?: Element[];
-  /** La vista grafica del file. */
-  view?: ViewId;
-  /** Il tipo che ne dà l'icona, per un file senza elemento principale (i compiti di una change). */
-  type?: string;
-}
-
-/** Una vista di raccolta: il suo nome nelle due lingue e i tipi dei suoi elementi (il primo ne dà l'icona). */
-export interface Collection {
-  label: LocalizedText;
-  types: readonly string[];
-}
-
-/** Il nodo che rappresenta un elemento esterno in una vista, e la vista che apre. */
-export interface Representative {
-  node: string;
-  view?: ViewId;
-}
-
-/** Le viste del formato (model.md, sezione 5). La vista d'insieme è della pipeline. */
-export interface ViewCatalog {
-  /** Tutte le viste, nell'ordine dell'elenco dei file: prima quelle di raccolta. */
-  ids: readonly ViewId[];
-  /** Le viste di raccolta in cima all'elenco, nell'ordine, con il loro nome e i ruoli dei loro elementi. */
-  collections: ReadonlyMap<ViewId, Collection>;
-  /** Gli elementi che hanno un nodo interno nella vista; `undefined` se la vista non esiste. */
-  internal(id: ViewId, options: ViewOptions): ReadonlySet<string> | undefined;
-  /** La vista del documento che contiene un elemento: quella che si apre dal suo nodo esterno (Requisito 4). */
-  viewOf(e: Element): ViewId;
-  /**
-   * Il nodo che rappresenta un elemento esterno nella vista, quando non è il suo, e la vista che quel nodo apre se non
-   * è quella del suo elemento (model.md, sezione 5); `undefined` se l'elemento ha il suo nodo. Un nodo interno alla
-   * vista non rappresenta altri elementi: la pipeline lo ignora. Le decisioni seguono il loro contenitore senza
-   * chiederlo all'adattatore.
-   */
-  represent?(view: ViewId, e: Element): Representative | undefined;
-  /** Come un documento compare nell'elenco dei file. */
-  file(document: DocumentContent | undefined, claim: FileClaim): FileView;
-}
-
 export interface FormatAdapter {
   id: FormatId;
   /** Il nome da mostrare, uguale nelle due lingue. */
@@ -134,7 +78,10 @@ export interface FormatAdapter {
    * che è della pipeline: se la lettura si interrompe per un errore imprevisto, quelli già trovati restano.
    */
   read(file: FileClaim, parsed: Parsed, warnings: Warning[]): Omit<DocumentContent, 'warnings'>;
-  /** Controlli e legami tra i documenti che ha rivendicato: duplicati, contenitori, avvisi di assenza. */
+  /**
+   * Controlli e legami tra i documenti che ha rivendicato: duplicati, contenitori, la cartella che è un elemento
+   * (`folder`), avvisi di assenza.
+   */
   link(documents: readonly DocumentContent[]): FormatContent;
   /** Come si riconoscono i riferimenti in un documento letto del progetto (ADR-006 D1). */
   references(document: DocumentContent, project: ProjectContent): ReferenceScanner;
@@ -144,6 +91,4 @@ export interface FormatAdapter {
   relation(attribute: string, element: Element): AttributeRelation;
   /** Le regole di risoluzione proprie del formato. */
   resolve(content: ProjectContent, relations: readonly Relation[]): FormatResolution;
-  /** Le viste del formato. */
-  views(project: ResolvedProject): ViewCatalog;
 }

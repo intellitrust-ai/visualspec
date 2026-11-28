@@ -54,7 +54,7 @@ import { filterNodes, type FileItem, type FileNode } from './file-tree';
             (click)="activate(node)"
           >
             @if (node.children?.length) {
-              <!-- La freccia apre e chiude la voce senza aprirne il luogo (decisions.md ha un luogo e dei figli). -->
+              <!-- La freccia apre e chiude la voce senza aprirne il luogo (una cartella con elementi, decisions.md). -->
               <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
               <span
                 class="toggle -m-1 flex shrink-0 rounded p-1 hover:bg-foreground/5"
@@ -134,7 +134,7 @@ import { filterNodes, type FileItem, type FileNode } from './file-tree';
       height: 100%;
       overflow: auto;
     }
-    /* Le viste di raccolta in cima sono separate dai file (Requisito 4). */
+    /* La vista d'insieme in cima è separata dai file (Requisito 4). */
     .vs-last-view {
       margin-bottom: 0.4rem;
       padding-bottom: 0.4rem;
@@ -149,10 +149,10 @@ export class FileList {
   readonly nodes = input.required<FileNode[]>();
   /** La voce del luogo attuale, che il guscio ha già trovato con `nodeForPlace`. */
   readonly selected = input<FileNode | null>(null);
-  /** I file e gli ADR che contengono risultati della ricerca (Requisito 11). */
-  readonly matches = input<{ paths: ReadonlySet<string>; adrs: ReadonlySet<string> }>({
+  /** I file e gli elementi elencati sotto i documenti che contengono risultati della ricerca (Requisito 11). */
+  readonly matches = input<{ paths: ReadonlySet<string>; elements: ReadonlySet<string> }>({
     paths: new Set(),
-    adrs: new Set(),
+    elements: new Set(),
   });
   readonly open = output<Place>();
   protected readonly t = inject(I18n).t;
@@ -209,8 +209,8 @@ export class FileList {
 
   protected isMatch(item: FileItem): boolean {
     const m = this.matches();
-    // La vista di un ADR di `decisions.md` è il suo identificatore.
-    if (item.kind === 'adr') return !!item.place?.view && m.adrs.has(item.place.view);
+    // La vista di un elemento elencato sotto il suo documento (un ADR di `decisions.md`) è il suo identificatore.
+    if (item.kind === 'entry') return !!item.place?.view && m.elements.has(item.place.view);
     return item.kind === 'file' && !!item.place?.path && m.paths.has(item.place.path);
   }
 

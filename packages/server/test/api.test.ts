@@ -92,14 +92,14 @@ describe('API in sola lettura (ADR-006 D2)', () => {
     );
   });
 
-  it('GET /api/files: le viste in cima, i file con titolo e avvisi', async () => {
+  it('GET /api/files: le cartelle con una vista, i file con titolo, vista e avvisi', async () => {
     const files = await json<FilesResponse>('/api/files');
-    expect(files.views).toEqual(['all', 'requirements', 'decisions']);
+    expect(files.folders).toEqual([{ path: 'spec/adr', view: 'dir:adr' }]);
     expect(files.files.map((f) => [f.path, f.view ?? null])).toEqual([
       ['spec/adr/ADR-001-token.md', 'ADR-001'],
       ['spec/model.md', null],
       ['spec/model/dominio.mermaid', null],
-      ['spec/requirements.md', 'requirements'],
+      ['spec/requirements.md', 'Req-1'],
     ]);
     expect(files.files[3]!.warnings.map((w) => [w.kind, w.params])).toEqual([
       ['riferimento-non-risolto', { target: 'Req-7' }],
@@ -107,9 +107,9 @@ describe('API in sola lettura (ADR-006 D2)', () => {
   });
 
   it('GET /api/view: la vista con le opzioni nei parametri', async () => {
-    const view = await json<View>('/api/view?id=requirements');
+    const view = await json<View>('/api/view?id=Req-1');
     expect(view.nodes.map((n) => n.id)).toEqual(['Req-1', 'Req-1.1', 'ADR-001']);
-    const filtered = await json<View>('/api/view?id=requirements&external=0&types=adr,decision');
+    const filtered = await json<View>('/api/view?id=Req-1&external=0&types=adr,decision');
     expect(filtered.nodes.map((n) => [n.id, !!n.filteredOut])).toEqual([
       ['Req-1', true],
       ['Req-1.1', true],
@@ -136,7 +136,7 @@ describe('API in sola lettura (ADR-006 D2)', () => {
     const d = await json<ElementDetail>(`/api/element?id=${encodeURIComponent('ADR-001/D1')}`);
     expect([d.type, d.parent]).toEqual(['decision', 'ADR-001']);
     // I filtri per attributo, uno per parametro.
-    const high = await json<View>('/api/view?id=requirements&attribute.priority=high');
+    const high = await json<View>('/api/view?id=Req-1&attribute.priority=high');
     expect(high.nodes.filter((n) => n.filteredOut).map((n) => n.id)).not.toContain('ADR-001');
     await json('/api/element?id=Req-99', 404);
   });
@@ -211,7 +211,7 @@ describe('progetto e selettore delle cartelle (ADR-002 D2; Requisito 7)', () => 
       expect((await post('/api/project', { folder: join(other, 'manca') })).status).toBe(400);
       const opened = await post('/api/project', { folder: other });
       expect(JSON.parse(opened.body)).toMatchObject({ folder: other, specRoot: '' });
-      const view = await json<View>('/api/view?id=requirements');
+      const view = await json<View>('/api/view?id=Req-5');
       expect(view.nodes.map((n) => n.id)).toEqual(['Req-5']);
     } finally {
       state.project = await Project.open(root);

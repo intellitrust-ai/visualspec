@@ -12,9 +12,8 @@ describe('elenco degli avvisi (Requisito 14)', () => {
       element: 'Req-1',
     } as const;
     const files: FilesResponse = {
-      views: [],
-      collections: {},
       root: '',
+      folders: [],
       relationTypes: [],
       layoutOrphans: 0,
       warnings: [w],

@@ -1,85 +1,20 @@
 import type { View, ViewId, ViewLink, ViewNode, ViewOptions } from '@visualspec/protocol';
-import type { Collection, FileView, Representative, ViewCatalog } from '../formats/adapter';
 import {
   CONTAINMENT_KIND,
   statusOf,
-  type DocumentContent,
   type Element,
-  type FileClaim,
   type Relation,
   type ResolvedProject,
 } from '../model/types';
-import { adapterOf } from './adapters';
+import { containersOf, OVERVIEW, type Containers } from './containers';
 import { structureOf } from './structure';
+
+export { OVERVIEW };
 
 const CITATION = 'citation';
 
-/** La vista d'insieme (Requisito 3): è della pipeline, con tutti gli elementi del progetto che non sono parti. */
-export const OVERVIEW: ViewId = 'all';
-
-/** Le viste del formato del progetto (ADR-012 D4). */
-export interface ProjectCatalog {
-  /** Tutte le viste, nell'ordine dell'elenco dei file: la vista d'insieme, le viste di raccolta, le altre. */
-  ids: readonly ViewId[];
-  /** Le viste di raccolta dei formati, nell'ordine. */
-  collections: ReadonlyMap<ViewId, Collection>;
-  internal(id: ViewId, options: ViewOptions): ReadonlySet<string> | undefined;
-  viewOf(e: Element): ViewId;
-  represent(view: ViewId, e: Element): Representative | undefined;
-  file(document: DocumentContent | undefined, claim: FileClaim): FileView;
-}
-
-/** Le viste di ciascun progetto, calcolate una volta. */
-const catalogs = new WeakMap<ResolvedProject, ProjectCatalog>();
-
-export function catalogOf(project: ResolvedProject): ProjectCatalog {
-  let catalog = catalogs.get(project);
-  if (!catalog) catalogs.set(project, (catalog = buildCatalog(project)));
-  return catalog;
-}
-
-/** Un formato senza viste: il progetto che aspetta la scelta del formato. */
-const NO_VIEWS: ViewCatalog = {
-  ids: [],
-  collections: new Map(),
-  internal: () => undefined,
-  viewOf: (e) => e.id,
-  file: () => ({}),
-};
-
-/** Le viste del formato del progetto, con la vista d'insieme, che è generica, per ruolo (ADR-015 D4). */
-function buildCatalog(project: ResolvedProject): ProjectCatalog {
-  const catalog = adapterOf(project)?.views(project) ?? NO_VIEWS;
-  const collections = catalog.collections;
-  const ids = [OVERVIEW, ...collections.keys(), ...catalog.ids.filter((v) => !collections.has(v))];
-
-  const structure = structureOf(project);
-  const overview = (options: ViewOptions): Set<string> => {
-    const without = new Set(options.without ?? []);
-    const set = new Set<string>();
-    for (const e of project.elements.values()) {
-      if (!structure.isPart(e) && !without.has(e.type)) set.add(e.id);
-    }
-    // Una parte segue il suo contenitore.
-    for (const e of project.elements.values()) {
-      if (structure.isPart(e) && set.has(e.parent)) set.add(e.id);
-    }
-    return set;
-  };
-
-  return {
-    ids,
-    collections,
-    internal: (id, options) =>
-      id === OVERVIEW ? overview(options) : catalog.internal(id, options),
-    viewOf: (e) => catalog.viewOf(e),
-    represent: (view, e) => catalog.represent?.(view, e),
-    file: (document, claim) => (claim.format ? catalog.file(document, claim) : {}),
-  };
-}
-
 /** Le viste grafiche del progetto (model.md, sezione 5), nell'ordine dell'elenco dei file (Requisito 4). */
-export const viewIds = (project: ResolvedProject): ViewId[] => [...catalogOf(project).ids];
+export const viewIds = (project: ResolvedProject): ViewId[] => [...containersOf(project).ids];
 
 /**
  * Come si nomina un elemento fuori dal suo nodo (nel dettaglio di un altro elemento, tra i risultati della ricerca):
@@ -91,9 +26,9 @@ export function shownName(project: ResolvedProject, e: Element): string {
   return parent ? `${parent.header}/${e.header}` : e.header;
 }
 
-/** La vista del documento che contiene un elemento: quella che si apre dal suo nodo esterno (Requisito 4). */
+/** La vista che si apre dal nodo esterno di un elemento (Requisito 4): quella del suo elemento più esterno. */
 export const viewOf = (project: ResolvedProject, e: Element): ViewId =>
-  catalogOf(project).viewOf(e);
+  containersOf(project).viewOf(e);
 
 /**
  * Proietta il progetto risolto su una vista (model.md, sezione 5): nodi interni ed esterni, collegamenti uniti per
@@ -104,52 +39,61 @@ export function projectView(
   id: ViewId,
   options: ViewOptions = {},
 ): View | undefined {
-  const catalog = catalogOf(project);
-  const internal = catalog.internal(id, options);
+  const containers = containersOf(project);
+  const internal = containers.internal(id, options);
   if (!internal) return undefined;
-  const overview = id === 'all';
+  const overview = id === OVERVIEW;
   const { elements } = project;
   const structure = structureOf(project);
   const isPart = (e: Element) => structure.isPart(e);
+  // I tipi che gli elementi interni chiedono di mostrare sul loro contenitore (ADR-012 D5).
+  const gathered = new Set<string>();
+  if (!overview) {
+    for (const eid of internal)
+      for (const t of structure.gathers(elements.get(eid)!.type)) gathered.add(t);
+  }
 
   // Il nodo che rappresenta un elemento nella vista, e la parte che il nodo del suo contenitore rappresenta: una
-  // parte senza nodo proprio (esterna, o nella vista d'insieme) è rappresentata dal suo contenitore, un altro
-  // elemento esterno dal nodo che l'adattatore sceglie, se ne sceglie uno (ADR-015 D4), con la vista che quel nodo apre.
-  // Un nodo interno non rappresenta altri elementi: il collegamento andrebbe verso il loro contenitore, che è nella vista.
-  const nodeFor = (eid: string): { node: string; part?: string; view?: ViewId } | undefined => {
+  // parte senza nodo proprio (esterna, o nella vista d'insieme) è rappresentata dal suo contenitore, e così un
+  // elemento esterno di un tipo che un elemento interno raccoglie (`gathers`). Un nodo interno non rappresenta altri
+  // elementi: il collegamento andrebbe verso il loro contenitore, che è nella vista.
+  const nodeFor = (
+    eid: string,
+  ): { node: string; part?: string; gathered?: boolean } | undefined => {
     const e = elements.get(eid)!;
     if (internal.has(eid) && !(overview && isPart(e))) return { node: eid };
-    if (structure.isPart(e)) {
+    if (isPart(e)) {
       if (overview && !internal.has(e.parent)) return undefined;
       return { node: e.parent, part: eid };
     }
     if (overview) return undefined;
-    const rep = catalog.represent(id, e);
-    return rep && elements.has(rep.node) && !internal.has(rep.node) ? rep : { node: eid };
+    const parent = e.parent !== undefined ? elements.get(e.parent) : undefined;
+    if (gathered.has(e.type) && parent && !internal.has(parent.id)) {
+      return { node: parent.id, gathered: true };
+    }
+    return { node: eid };
   };
 
   const nodes = new Map<string, ViewNode>();
   // Gli elementi di cui ogni nodo esterno tiene il posto: il suo, le sue parti, quelli che rappresenta.
   const standsFor = new Map<string, Set<string>>();
-  // La vista scelta dall'adattatore vale anche se il nodo è già entrato per una relazione con l'elemento stesso.
-  const addNode = (eid: string, external: boolean, view: ViewId | undefined, element: string) => {
-    let n = nodes.get(eid);
-    if (!n) {
-      n = node(project, catalog, elements.get(eid)!, external, structure);
-      nodes.set(eid, n);
+  const addNode = (eid: string, external: boolean, element: string) => {
+    if (!nodes.has(eid)) {
+      nodes.set(eid, node(project, containers, elements.get(eid)!, external, structure));
       standsFor.set(eid, new Set());
     }
-    if (view && n.external) n.view = view;
     standsFor.get(eid)!.add(element);
   };
   for (const eid of internal) {
-    if (!(overview && isPart(elements.get(eid)!))) addNode(eid, false, undefined, eid);
+    if (!(overview && isPart(elements.get(eid)!))) addNode(eid, false, eid);
   }
 
   const links = new Map<
     string,
     ViewLink & { relations: Set<Relation>; collapsed: Set<string>; partIds: Set<string> }
   >();
+  // I collegamenti che arrivano a un nodo che raccoglie elementi esterni (`gathers`).
+  const gathering = new Set<string>();
   const addLink = (
     from: string,
     to: string,
@@ -189,9 +133,10 @@ export function projectView(
     const to = root ?? r.to;
     const b = nodeFor(to);
     if (!a || !b || a.node === b.node) continue;
-    addNode(a.node, !internal.has(a.node), a.view, r.from);
-    addNode(b.node, !internal.has(b.node), b.view, to);
+    addNode(a.node, !internal.has(a.node), r.from);
+    addNode(b.node, !internal.has(b.node), to);
     addLink(a.node, b.node, r, [a.part, b.part], root && root !== r.to ? r.to : undefined);
+    for (const end of [a, b]) if (end.gathered) gathering.add(`${a.node}>${r.type}>${b.node}`);
   }
 
   // Contenimenti: un elemento e il suo contenitore, se hanno entrambi un nodo interno (la gerarchia dei requisiti,
@@ -223,6 +168,23 @@ export function projectView(
   result = filterLinks(result, nodes, options);
   result = hideCitationsUnderTypedLinks(result);
 
+  // Un nodo che raccoglie relazioni scritte tutte in un documento apre la vista di quel documento (Requisito 4.4):
+  // contano i collegamenti rimasti dopo i filtri, non le citazioni nascoste.
+  const writtenIn = new Map<string, Set<string>>();
+  for (const l of result) {
+    if (!gathering.has(l.key)) continue;
+    for (const end of [l.from, l.to]) {
+      if (!nodes.get(end)!.external) continue;
+      const paths = writtenIn.get(end) ?? new Set();
+      for (const r of links.get(l.key)!.relations) for (const s of r.sources) paths.add(s.path);
+      writtenIn.set(end, paths);
+    }
+  }
+  for (const [eid, paths] of writtenIn) {
+    const view = paths.size === 1 ? containers.documentView([...paths][0]!) : undefined;
+    if (view !== undefined && view !== id) nodes.get(eid)!.view = view;
+  }
+
   // I nodi esterni rimasti senza collegamenti escono dalla vista (model.md, sezione 5).
   const linked = new Set(result.flatMap((l) => [l.from, l.to]));
   const finalNodes = [...nodes.values()].filter((n) => !n.external || linked.has(n.id));
@@ -246,7 +208,7 @@ function subtreeRoot(r: Relation): string | undefined {
 
 function node(
   project: ResolvedProject,
-  catalog: ProjectCatalog,
+  containers: Containers,
   e: Element,
   external: boolean,
   structure: ReturnType<typeof structureOf>,
@@ -257,7 +219,7 @@ function node(
     header: e.header,
     title: e.title,
     external,
-    view: catalog.viewOf(e),
+    view: containers.viewOf(e),
   };
   if (structure.isPart(e)) n.part = true;
   if (e.summary) n.summary = e.summary;

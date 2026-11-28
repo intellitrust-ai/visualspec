@@ -66,16 +66,19 @@ export class Search {
   }
 }
 
-/** I percorsi dei file e gli ADR (anche quelli di `decisions.md`) che contengono risultati. */
+/**
+ * I percorsi dei file e gli elementi che contengono risultati: un elemento elencato sotto il suo documento (un ADR di
+ * `decisions.md`) si segnala da sé.
+ */
 export function matchedPlaces(results: readonly SearchResult[]): {
   paths: ReadonlySet<string>;
-  adrs: ReadonlySet<string>;
+  elements: ReadonlySet<string>;
 } {
   const paths = new Set<string>();
-  const adrs = new Set<string>();
+  const elements = new Set<string>();
   for (const r of results) {
     paths.add(r.path);
-    adrs.add(r.part ?? r.id);
+    elements.add(r.part ?? r.id);
   }
-  return { paths, adrs };
+  return { paths, elements };
 }

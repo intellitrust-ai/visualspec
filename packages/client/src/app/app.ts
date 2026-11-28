@@ -168,7 +168,7 @@ export class App {
   private readonly filesReload = reloader(this.files);
   protected readonly tree = computed(() => {
     const files = this.filesValue();
-    return files ? fileTree(files, this.t().views, this.i18n.lang()) : [];
+    return files ? fileTree(files, this.t().views) : [];
   });
 
   /** Il formato del progetto (Requisito 20.3). */
@@ -437,10 +437,9 @@ export class App {
     });
   }
 
-  /** La vista iniziale: quella dei requisiti, o la prima vista di raccolta; senza viste, nessun luogo. */
+  /** La vista iniziale: la prima cartella con una gerarchia, o la vista d'insieme. */
   private goHome(files: FilesResponse): void {
     const view = homeView(files, this.description.notation());
-    if (!view) return this.nav.clear();
     this.nav.replace({
       mode: 'graph',
       view,
@@ -656,9 +655,12 @@ export class App {
     this.open(next);
   }
 
-  /** Le viste di raccolta: le altre viste hanno l'identificatore dell'elemento principale del loro documento. */
+  /**
+   * Le viste di un contenitore che non è un elemento: la vista d'insieme, quelle delle cartelle e dei documenti
+   * (ADR-012 D5). Le altre hanno l'identificatore del loro elemento.
+   */
   private isCollection(view: ViewId): boolean {
-    return view === 'all' || !!this.filesValue()?.collections[view];
+    return view === 'all' || view.startsWith('dir:') || view.startsWith('doc:');
   }
 
   /** Mostra o esclude dalla vista d'insieme gli elementi di alcuni tipi. */
@@ -742,12 +744,16 @@ export function parentFolder(folder: string): string | undefined {
 }
 
 /**
- * La vista iniziale di un progetto: la prima vista di raccolta con una gerarchia (i requisiti, le capability), o la
- * prima vista.
+ * La vista iniziale di un progetto: la prima cartella con una gerarchia, cioè con documenti di un tipo che contiene
+ * elementi autonomi (`requirements/`, `specs/`), altrimenti il primo documento con più elementi di quel tipo
+ * (`requirements.md`), altrimenti la vista d'insieme.
  */
-function homeView(files: FilesResponse, format: FormatNotation): string | undefined {
-  const hierarchy = files.views.find((v) =>
-    files.collections[v]?.types.some((t) => format.hasAutonomous(t)),
+function homeView(files: FilesResponse, format: FormatNotation): string {
+  const hierarchy = (type: string | undefined) => !!type && format.hasAutonomous(type);
+  const folder = files.folders.find(
+    (f) =>
+      !f.element && files.files.some((x) => x.path.startsWith(`${f.path}/`) && hierarchy(x.type)),
   );
-  return hierarchy ?? files.views[0];
+  const document = files.files.find((f) => f.entries?.length && f.view && hierarchy(f.type));
+  return folder?.view ?? document?.view ?? 'all';
 }

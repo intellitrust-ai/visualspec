@@ -17,7 +17,7 @@ async function ready(page: Page, view: string) {
 test.describe('su spec/', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto(`/?token=${TOKEN}`);
-    await ready(page, 'requirements');
+    await ready(page, 'dir:requirements');
   });
 
   test("dal grafo al documento sullo stesso elemento, da un riferimento all'elemento citato, e di nuovo al grafo", async ({
@@ -245,7 +245,7 @@ test.describe('su spec/', () => {
       history.pushState(
         { depth: state.depth + 1, viewport: state.viewport },
         '',
-        `?view=requirements&focus=${encodeURIComponent(id)}`,
+        `?view=dir:requirements&focus=${encodeURIComponent(id)}`,
       );
       dispatchEvent(new PopStateEvent('popstate'));
     }, id);
@@ -280,7 +280,7 @@ test.describe('su spec/', () => {
     await expect.poll(width).toBeCloseTo(initial, 0);
   });
 
-  test('da una vista di raccolta, il pannello apre la vista del documento di un elemento interno', async ({
+  test('dalla vista di una cartella, il pannello apre la vista di un elemento interno', async ({
     page,
   }) => {
     await node(page, 'Req-3').click();
@@ -347,7 +347,7 @@ test.describe('su spec/', () => {
 test.describe('su un progetto con avvisi', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto(`${WARNINGS}/?token=${TOKEN}`);
-    await ready(page, 'requirements');
+    await ready(page, 'doc:requirements.md');
   });
 
   test("l'elenco degli avvisi porta all'elemento coinvolto o al punto del documento", async ({
@@ -362,7 +362,7 @@ test.describe('su un progetto con avvisi', () => {
 
     // Un avviso con un elemento porta all'elemento, con il dettaglio e i suoi avvisi.
     await list.getByRole('button', { name: /Req-9 non esiste/ }).click();
-    await ready(page, 'requirements');
+    await ready(page, 'doc:requirements.md');
     await expect(node(page, 'Req-1')).toHaveClass(/vs-selected/);
     await expect(detail(page)).toContainText('Req-9 non esiste: il riferimento non è risolto');
 
@@ -385,7 +385,7 @@ test.describe('su un progetto con avvisi', () => {
         .locator('.entry')
         .first()
         .click();
-      await ready(page, 'requirements');
+      await ready(page, 'doc:requirements.md');
       await page.goBack();
       await expect(documentView(page)).toBeVisible();
     };

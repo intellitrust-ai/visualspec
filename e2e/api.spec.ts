@@ -25,7 +25,11 @@ test('con spec/ come progetto le API rispondono in sola lettura', async ({ page 
   expect(project).toMatchObject({ name: 'spec', specRoot: '' });
 
   const files = await api<FilesResponse>('/api/files');
-  expect(files.views).toEqual(['all', 'requirements', 'decisions', 'plans']);
+  expect(files.folders.map((f) => f.view)).toEqual([
+    'dir:decisions',
+    'dir:plans',
+    'dir:requirements',
+  ]);
   expect(
     files.files.find((f) => f.path.endsWith('ADR-004-diagrammi-con-archyne-incorporato.md')),
   ).toMatchObject({ view: 'ADR-004', element: { id: 'ADR-004', status: 'accepted' } });

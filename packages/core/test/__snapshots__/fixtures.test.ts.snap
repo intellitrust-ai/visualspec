@@ -6380,36 +6380,6 @@ vista grafica, e viceversa.</li>
 
 exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file non cambia 1`] = `
 {
-  "collections": {
-    "decisions": {
-      "label": {
-        "en": "Decisions",
-        "it": "Decisioni",
-      },
-      "types": [
-        "adr",
-        "decision",
-      ],
-    },
-    "plans": {
-      "label": {
-        "en": "Plans",
-        "it": "Piani",
-      },
-      "types": [
-        "plan",
-      ],
-    },
-    "requirements": {
-      "label": {
-        "en": "Requirements",
-        "it": "Requisiti",
-      },
-      "types": [
-        "requirement",
-      ],
-    },
-  },
   "files": [
     {
       "element": {
@@ -7122,6 +7092,20 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
       "warnings": [],
     },
   ],
+  "folders": [
+    {
+      "path": "spec/decisions",
+      "view": "dir:decisions",
+    },
+    {
+      "path": "spec/plans",
+      "view": "dir:plans",
+    },
+    {
+      "path": "spec/requirements",
+      "view": "dir:requirements",
+    },
+  ],
   "layoutOrphans": 0,
   "relationTypes": [
     {
@@ -7141,12 +7125,6 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
     },
   ],
   "root": "spec",
-  "views": [
-    "all",
-    "requirements",
-    "decisions",
-    "plans",
-  ],
   "warnings": [],
 }
 `;
@@ -7154,9 +7132,27 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
 exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco delle viste non cambia 1`] = `
 [
   "all",
-  "requirements",
-  "decisions",
-  "plans",
+  "dir:decisions",
+  "dir:plans",
+  "dir:requirements",
+  "ADR-001",
+  "ADR-002",
+  "ADR-003",
+  "ADR-004",
+  "ADR-005",
+  "ADR-006",
+  "ADR-007",
+  "ADR-008",
+  "ADR-009",
+  "ADR-010",
+  "ADR-011",
+  "ADR-012",
+  "ADR-013",
+  "ADR-014",
+  "ADR-015",
+  "PLAN-1",
+  "PLAN-2",
+  "PLAN-3",
   "Req-1",
   "Req-2",
   "Req-3",
@@ -7179,24 +7175,6 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco delle vis
   "Req-20",
   "Req-21",
   "Req-22",
-  "ADR-001",
-  "ADR-002",
-  "ADR-003",
-  "ADR-004",
-  "ADR-005",
-  "ADR-006",
-  "ADR-007",
-  "ADR-008",
-  "ADR-009",
-  "ADR-010",
-  "ADR-011",
-  "ADR-012",
-  "ADR-013",
-  "ADR-014",
-  "ADR-015",
-  "PLAN-1",
-  "PLAN-2",
-  "PLAN-3",
 ]
 `;
 
@@ -10288,7 +10266,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > ogni vista non cam
       "PLAN-3",
     ],
   },
-  "decisions": {
+  "dir:decisions": {
     "links": [
       "ADR-001>containment>ADR-001/D1",
       "ADR-001>containment>ADR-001/D2",
@@ -10615,7 +10593,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > ogni vista non cam
       "(PLAN-3)",
     ],
   },
-  "plans": {
+  "dir:plans": {
     "links": [
       "PLAN-1>implements>Req-1 x4 +3",
       "PLAN-1>implements>Req-2 x4 +3",
@@ -10740,7 +10718,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > ogni vista non cam
       "(ADR-015)",
     ],
   },
-  "requirements": {
+  "dir:requirements": {
     "links": [
       "Req-1>containment>Req-1.1",
       "Req-1>containment>Req-1.2",

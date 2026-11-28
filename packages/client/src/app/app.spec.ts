@@ -11,7 +11,7 @@ const project: ProjectInfo = {
   name: 'progetto',
   subfolder: 'spec',
   specRoot: 'spec',
-  // La descrizione del formato decide la vista iniziale: la prima raccolta con una gerarchia.
+  // La descrizione del formato decide la vista iniziale: la prima cartella con una gerarchia.
   description: {
     name: 'architecture-centric',
     types: [
@@ -39,18 +39,17 @@ const project: ProjectInfo = {
   },
 };
 const files: FilesResponse = {
-  views: ['all', 'requirements', 'decisions'],
-  collections: {
-    requirements: { label: { it: 'Requisiti', en: 'Requirements' }, types: ['requirement'] },
-    decisions: { label: { it: 'Decisioni', en: 'Decisions' }, types: ['adr', 'decision'] },
-  },
   root: 'spec',
+  folders: [
+    { path: 'spec/adr', view: 'dir:adr' },
+    { path: 'spec/requirements', view: 'dir:requirements' },
+  ],
   warnings: [],
   relationTypes: [],
   layoutOrphans: 0,
   files: [
     {
-      path: 'adr/ADR-001-layout.md',
+      path: 'spec/adr/ADR-001-layout.md',
       kind: 'document',
       title: 'Layout',
       element: {
@@ -63,6 +62,14 @@ const files: FilesResponse = {
         line: 1,
       },
       view: 'ADR-001',
+      warnings: [],
+    },
+    {
+      path: 'spec/requirements/REQ-1-accesso.md',
+      kind: 'document',
+      type: 'requirement',
+      title: 'Accesso',
+      view: 'Req-1',
       warnings: [],
     },
   ],
@@ -109,22 +116,23 @@ describe('App', () => {
     expect(text()).toContain('progetto');
   });
 
-  it("con un progetto mostra l'elenco dei file e apre la vista dei requisiti", async () => {
+  it("con un progetto mostra l'elenco dei file e apre la vista della cartella dei requisiti", async () => {
     http.expectOne('/api/health').flush(health);
     http.expectOne((r) => r.url === '/api/project').flush(project);
     await settle();
     http.expectOne('/api/files').flush(files);
     await settle();
-    expect(text()).toContain('Requisiti');
+    expect(text()).toContain('requirements');
     expect(text()).toContain('ADR-001');
     // Il nome del progetto, con la cartella aperta al suo interno, e nel titolo della scheda.
     const shown = (fixture.nativeElement as HTMLElement).querySelector('.project')!;
     expect(shown.textContent).toBe('progetto / spec');
     expect(shown.getAttribute('title')).toBe('/progetto/spec');
     expect(document.title).toBe('progetto · VisualSpec');
-    expect(location.search).toBe('?view=requirements');
+    // La prima cartella con una gerarchia: i requisiti contengono requisiti autonomi.
+    expect(new URLSearchParams(location.search).get('view')).toBe('dir:requirements');
     const view = http.expectOne((r) => r.url === '/api/view');
-    expect(view.request.params.get('id')).toBe('requirements');
+    expect(view.request.params.get('id')).toBe('dir:requirements');
     view.flush({ error: 'Vista non trovata' }, { status: 404, statusText: 'Not Found' });
     await settle();
     expect(text()).toContain('Vista non trovata');
