@@ -134,6 +134,35 @@ describe('il formato del progetto (ADR-012 D4)', () => {
     expect([p.choosing, p.formatWarnings]).toEqual([true, []]);
   });
 
+  it('un file delle impostazioni senza formato non fa dimenticare il formato in uso; un formato vuoto si segnala', async () => {
+    const root = tempFolder({
+      'spec/requirements/REQ-1-accesso.md': REQ,
+      'spec/visualspec.settings': '{}',
+    });
+    const p = await Project.open(root);
+    const nested = join(root, 'openspec', 'specs', 'auth');
+    mkdirSync(nested, { recursive: true });
+    writeFileSync(join(nested, 'spec.md'), SPEC);
+    await p.refresh(['openspec/specs/auth/spec.md']);
+    expect([p.choosing, p.format.id]).toEqual([false, 'architecture-centric']);
+
+    writeFileSync(join(root, 'spec', 'visualspec.settings'), '{ "format": "" }');
+    await p.refresh(['spec/visualspec.settings']);
+    expect(p.formatWarnings.map((w) => w.kind)).toContain('impostazioni-non-valide');
+  });
+
+  it('un diagramma nuovo di un progetto OpenSpec sta nella cartella del formato e si elenca', async () => {
+    const root = tempFolder({ 'openspec/specs/auth/spec.md': SPEC });
+    const p = await Project.open(root);
+    await expect(p.createDiagram('modello.mermaid')).rejects.toThrow(/Percorso non valido/);
+    await p.createDiagram('openspec/modello.mermaid');
+    await p.refresh(['openspec/modello.mermaid']);
+    expect(fileList(p.resolved).files.map((f) => f.path)).toContain('openspec/modello.mermaid');
+    expect(await p.readDiagram('openspec/modello.mermaid')).toMatchObject({
+      path: 'openspec/modello.mermaid',
+    });
+  });
+
   it("un formato che compare durante l'aggiornamento non sostituisce quello in uso, ma lo segnala", async () => {
     const root = tempFolder({ 'spec/requirements/REQ-1-accesso.md': REQ });
     const p = await Project.open(root);

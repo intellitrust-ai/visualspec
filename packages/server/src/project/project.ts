@@ -60,8 +60,9 @@ export interface Refresh {
   formatInfo: boolean;
 }
 
-/** Il file delle impostazioni (ADR-012 D4): il formato che indica e gli avvisi della sua lettura. */
+/** Il file delle impostazioni (ADR-012 D4): se c'è, il formato che indica e gli avvisi della sua lettura. */
 interface Settings {
+  present: boolean;
   format?: FormatId;
   warnings: Warning[];
 }
@@ -195,7 +196,7 @@ export class Project {
     const target = await this.diskPathFor(path);
     this.remember(path, text);
     await atomicWrite(target, text);
-    this.settings = { format, warnings: [] };
+    this.settings = { present: true, format, warnings: [] };
     const { detection, content } = detect([...this.files.values()], this.settings, specRoot);
     this.detection = detection;
     this.resolvedProject = resolveProject(content);
@@ -288,8 +289,7 @@ export class Project {
     const expected = settingsPath(specRoot).toLowerCase();
     const touched = [...changed].some((p) => p.toLowerCase() === expected);
     const found = listed.find((f) => f.path.toLowerCase() === expected);
-    const had = this.settings.format !== undefined || this.settings.warnings.length > 0;
-    if (!touched && !!found === had) return undefined;
+    if (!touched && !!found === this.settings.present) return undefined;
     if (found) {
       const read = await readText(found);
       if (read.text !== undefined && this.isOwnWrite(found.path, read.text)) return undefined;
@@ -397,15 +397,17 @@ export class Project {
   }
 
   /**
-   * Crea un file di diagramma (Requisito 15): dentro la cartella delle specifiche, con estensione `.mermaid`, in una
-   * cartella non nascosta; le cartelle mancanti si creano. Il file non deve esistere.
+   * Crea un file di diagramma (Requisito 15): dentro la cartella del formato, che è quella che l'elenco dei file
+   * mostra (ADR-012 D4), con estensione `.mermaid`, in una cartella non nascosta; le cartelle mancanti si creano. Il
+   * file non deve esistere.
    */
   async createDiagram(path: string): Promise<DiagramSource> {
-    const specRoot = this.resolvedProject.content.specRoot;
+    const { specRoot, format } = this.resolvedProject.content;
+    const listed = format?.root ?? specRoot;
     const parts = path.split('/');
     const valid =
       isDiagramFile(path) &&
-      (specRoot === '' || (parts[0] === specRoot && parts.length > 1)) &&
+      (listed === '' || path.startsWith(`${listed}/`)) &&
       parts.every((p) => p !== '' && !p.startsWith('.') && p !== 'node_modules');
     if (!valid) throw new ProjectError(`Percorso non valido per un diagramma: ${path}`);
     const root = await realpath(this.folder);
@@ -622,7 +624,7 @@ function detect(
 ): ReturnType<typeof detectAndRead> {
   return detectAndRead(files, {
     specRoot,
-    ...(settings.format ? { settings: settings.format } : {}),
+    ...(settings.format !== undefined ? { settings: settings.format } : {}),
     ...(before ? { current: before.format } : {}),
   });
 }
@@ -639,17 +641,22 @@ const sameFormatInfo = (a: Detection, b: Detection) =>
 async function readSettings(listed: ListedFile[], specRoot: string): Promise<Settings> {
   const expected = settingsPath(specRoot).toLowerCase();
   const found = listed.find((f) => f.path.toLowerCase() === expected);
-  if (!found) return { warnings: [] };
+  if (!found) return { present: false, warnings: [] };
   const read = await readText(found);
   if (read.unreadable !== undefined) {
     return {
+      present: true,
       warnings: [
         { kind: 'file-non-leggibile', params: { reason: read.unreadable }, path: found.path },
       ],
     };
   }
   const parsed = parseSettings(read.text ?? '', found.path);
-  return { ...(parsed.format ? { format: parsed.format } : {}), warnings: parsed.warnings };
+  return {
+    present: true,
+    ...(parsed.format !== undefined ? { format: parsed.format } : {}),
+    warnings: parsed.warnings,
+  };
 }
 
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');

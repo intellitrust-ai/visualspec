@@ -30,12 +30,12 @@ export interface ProjectFile {
  * Riconosce i file del progetto (format-archcentric.md, sezione 1; Requisito 8.1; ADR-012 D4). Riceve tutti i percorsi
  * del progetto, relativi alla sua cartella e separati da `/`, e restituisce quelli della cartella del formato (i
  * documenti che il formato rivendica, gli altri documenti markdown, i diagrammi) e il file di layout, nella cartella
- * delle specifiche. Cartelle e file nascosti e le dipendenze restano fuori. Senza adattatore (il formato è da
- * scegliere) la cartella è quella delle specifiche e nessun file è rivendicato.
+ * delle specifiche. Cartelle e file nascosti e le dipendenze restano fuori. Con `null` (il formato è da scegliere)
+ * la cartella è quella delle specifiche e nessun file è rivendicato.
  */
 export function discoverFiles(
   paths: string[],
-  adapter: FormatAdapter | undefined = DEFAULT_ADAPTER,
+  adapter: FormatAdapter | null = DEFAULT_ADAPTER,
   specRoot = specRootOf(paths),
 ): { specRoot: string; files: FileClaim[] } {
   const root = adapter?.root(specRoot, topFolders(paths)) ?? specRoot;
@@ -148,7 +148,7 @@ function readWith(
   const texts = new Map(input.map((f) => [f.path, f]));
   const { specRoot, files } = discoverFiles(
     input.map((f) => f.path),
-    adapter,
+    adapter ?? null,
     knownRoot,
   );
   const documents: DocumentContent[] = [];

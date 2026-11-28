@@ -473,9 +473,10 @@ export class App {
   protected async createDiagram(): Promise<void> {
     const name = (this.newDiagram() ?? '').trim().replace(/^\/+/, '');
     if (!name) return;
-    const specRoot = this.info()?.specRoot ?? '';
+    // Nella cartella del formato, la radice dell'elenco dei file (ADR-012 D4).
+    const root = this.filesValue()?.root ?? this.info()?.specRoot ?? '';
     const file = /\.mermaid$/i.test(name) ? name : `${name}.mermaid`;
-    const path = specRoot ? `${specRoot}/${file}` : file;
+    const path = root ? `${root}/${file}` : file;
     try {
       await firstValueFrom(
         this.http.post<DiagramSource>('/api/diagram', { path } satisfies CreateDiagramRequest),

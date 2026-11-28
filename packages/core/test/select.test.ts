@@ -64,6 +64,8 @@ describe('il riconoscimento del formato (ADR-012 D4)', () => {
       choices: ['architecture-centric', 'openspec'],
     });
     expect([d.adapter, content.format, content.elements.size]).toEqual([undefined, undefined, 0]);
+    // Nessun formato rivendica i file mentre si aspetta la scelta.
+    expect(content.files.filter((f) => f.kind !== 'markdown' && f.kind !== 'layout')).toEqual([]);
     // La scelta salvata risolve l'ambiguità, senza avvisi.
     const saved = detect(AMBIGUOUS, { settings: 'openspec' });
     expect([saved.format.choose, saved.format.id, saved.format.source, saved.warnings]).toEqual([
