@@ -176,17 +176,21 @@ Ogni adattatore dà una **descrizione del formato**, che il server manda al clie
 dell'interfaccia (sotto):
 - il nome del formato, che è un nome proprio, uguale in ogni lingua;
 - i **tipi degli elementi**, ciascuno con:
-  - l'etichetta;
+  - l'etichetta, al singolare e al plurale (il plurale nomina le parti di un contenitore, "3 decisioni", e le voci dei
+    filtri);
   - quali tipi può contenere, e con quale legame (D2): `requirement` contiene `requirement` autonomi, `adr` contiene
     `decision` come parti, `capability` contiene `requirement` autonomi, `change` contiene `design-decision` come
     parti;
   - quali elementi esterni, quando un elemento del tipo è interno a una vista, si mostrano sul loro contenitore (D5);
   - il suo aspetto (sotto);
-- i **tipi delle relazioni tipizzate**, con l'etichetta e l'aspetto;
+- i **tipi delle relazioni tipizzate**, con l'etichetta e l'aspetto, e l'aspetto di un tipo che il formato non
+  riconosce, che ha come etichetta il nome scritto;
 - i **valori di stato**, ciascuno con l'etichetta e un tono (sotto);
-- gli **attributi** che il formato mostra nel pannello di dettaglio e quelli su cui si può filtrare (la priorità di un
-  requisito architecture-centric), con le etichette dell'attributo e dei valori;
-- i **testi degli avvisi** propri del formato, con i segnaposto dei parametri.
+- gli **attributi** che il formato riconosce (la priorità di un requisito architecture-centric): i tipi che li hanno,
+  se il nodo li mostra e se si può filtrare per loro, con le etichette dell'attributo e dei valori e, per ogni valore,
+  un accento e la forma breve che il nodo mostra ("priorità alta");
+- i **testi degli avvisi** propri del formato, con i segnaposto dei parametri; il testo può dipendere dal valore di un
+  parametro (una rinomina senza `FROM` o senza `TO`).
 
 Gli elementi portano solo valori che la descrizione spiega: tipo, intestazione (Requisito 3.1), stato del formato,
 attributi, avanzamento `n/m` dove il formato lo prevede. L'intestazione è l'identificatore, il titolo, un nome breve
@@ -209,15 +213,18 @@ di ogni formato abbia ogni termine in ogni lingua dell'interfaccia; una lingua n
 uno a ogni adattatore.
 
 **Aspetto.** Il client ha un vocabolario chiuso per l'aspetto, con i valori dei due temi (Requisito 19):
-- la **forma del nodo** viene dalla struttura: un contenitore di parti mostra il numero delle sue parti, una parte è
-  un nodo più piccolo, gli altri elementi sono riquadri;
-- il **colore** di un tipo di elemento o di relazione è un accento che la descrizione sceglie da una tavolozza chiusa;
-  contenimento e citazione hanno il loro stile;
+- la **forma del nodo** viene dalla struttura: una parte è un nodo più stretto, con l'intestazione in un'etichetta;
+  gli altri elementi sono riquadri, tutti della stessa larghezza; un contenitore di parti mostra il numero delle sue
+  parti, anche zero;
+- il **colore** di un tipo di elemento o di relazione, e di un valore di attributo, è un accento che la descrizione
+  sceglie da una tavolozza chiusa; il **tratto** di un tipo di relazione (pieno, tratteggiato, a trattini brevi,
+  tratto e punto) viene da un insieme chiuso; contenimento e citazione hanno il loro stile;
 - il **tono** di uno stato (`proposed`, `accepted`, `in-progress`, `done`, `rejected`, `deprecated`, `superseded`)
   decide il colore dello stato e se il nodo appare spento; il nome dello stato è del formato.
 
-**Filtri e avvisi.** I filtri (Requisito 11) sono quelli che la descrizione offre: tipo dell'elemento, stato,
-attributi filtrabili, tipo di relazione. Gli avvisi generici (lettura, duplicati, riferimenti non risolti,
+**Filtri e avvisi.** I filtri (Requisito 11) sono quelli che la descrizione offre: tipo dell'elemento (i tipi che non
+sono parti: una parte segue il suo contenitore), stato, attributi filtrabili, tipo di relazione. Anche l'elenco dei
+file prende l'accento del tipo dell'elemento principale di ogni voce (Requisito 4). Gli avvisi generici (lettura, duplicati, riferimenti non risolti,
 impostazioni, layout) restano voci del protocollo con i testi nei dizionari del client (Requisito 18); gli avvisi
 propri di un formato hanno `kind` e `params` come gli altri, e il testo viene dalla descrizione. Un formato nuovo non
 tocca il client.

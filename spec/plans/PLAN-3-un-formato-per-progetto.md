@@ -80,15 +80,19 @@ progetti architecture-centric non cambia.
   superato) e la priorità come attributo filtrabile; l'adattatore OpenSpec dà i suoi stati con i suoi nomi (ADR-014
   D6). Le regole dei passi generici che oggi chiedono un ruolo chiedono la struttura: una parte segue il suo
   contenitore, un contenitore di parti ne mostra il numero.
-- Client: forma del nodo dalla struttura, colore dall'accento, stato dal tono; il dettaglio mostra gli attributi della
+- Client: forma del nodo dalla struttura, colore dall'accento, stato dal tono; la direzione predefinita del layout
+  dalla struttura (ADR-007 D1), che la tappa 4 non deve più cambiare; il dettaglio mostra gli attributi della
   descrizione; i filtri per tipo, stato, attributi e tipo di relazione vengono dalla descrizione (tolti `KindOption` e
   le liste fisse); il testo degli avvisi del formato viene dalla descrizione, quello degli avvisi generici dal
   dizionario; al cambio di lingua si richiede la descrizione.
 - Parametri delle viste: i filtri con gli identificatori del formato.
 
 Verifica:
-- schermate delle viste principali di `spec/` e del progetto OpenSpec di esempio uguali prima e dopo, tranne i nomi
-  degli stati di OpenSpec;
+- schermate delle viste principali di `spec/` e del progetto OpenSpec di esempio uguali prima e dopo, tranne: la
+  larghezza dei nodi, che viene dalla struttura (le parti 240 px, gli altri nodi 250); i nomi degli stati di OpenSpec;
+  le icone dell'elenco dei file, una per i documenti di elementi con l'accento del loro tipo (Requisito 4); le opzioni
+  della vista d'insieme, una per tipo (Requisito 3); il numero delle decisioni, che ogni contenitore di parti mostra,
+  anche zero;
 - prove end-to-end esistenti invariate, tranne gli identificatori nei parametri dei filtri;
 - prove del client con un formato finto, descritto solo dai dati di prova, che si mostra, si filtra e dà i suoi avvisi
   senza voci nel dizionario;
@@ -106,7 +110,6 @@ Obiettivo: le viste sono quelle dei contenitori, costruite dalla pipeline per og
 - Adattatore architecture-centric: sottocartelle in `requirements/`, `decisions/` e `plans/` (ADR-013 D3).
 - Elenco dei file: una cartella o un documento si seleziona e apre la sua vista; tolte le raccolte in cima, resta la
   vista d'insieme con le opzioni per tipo.
-- Layout: la direzione predefinita dalla struttura (ADR-007 D1), nel client e in `defaultDirection`.
 - Prove: un progetto architecture-centric di esempio con ADR in sottocartelle; le viste delle cartelle di `spec/`
   (`dir:requirements`, `dir:decisions`, `dir:plans`) con gli stessi nodi delle raccolte di prima; le viste delle
   change e delle delta di OpenSpec con gli stessi nodi di prima; e2e per la vista di una cartella dall'elenco dei file.

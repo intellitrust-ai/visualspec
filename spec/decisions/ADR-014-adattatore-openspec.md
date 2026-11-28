@@ -170,13 +170,14 @@ Gli stati sono quelli che OpenSpec fa capire dalla posizione dei file, con i lor
 |---|---|---|
 | requisito della specifica corrente | `current`: in vigore / current | `done` |
 | requisito aggiunto da una change in corso | `proposed`: proposto / proposed | `proposed` |
-| capability che esiste solo nelle delta di una change in corso | `proposed`: proposta / proposed | `proposed` |
-| change in corso senza caselle spuntate | `proposed`: proposta / proposed | `proposed` |
+| capability che esiste solo nelle delta di una change in corso | `proposed`: proposto / proposed | `proposed` |
+| change in corso senza caselle spuntate | `proposed`: proposto / proposed | `proposed` |
 | change in corso con almeno una casella spuntata | `in-progress`: in corso / in progress | `in-progress` |
 | change archiviata | `archived`: archiviata / archived | `done` |
 
 Un requisito modificato o rimosso da una change in corso resta in vigore: il collegamento con la change dice che sta
-per cambiare.
+per cambiare. Uno stato ha un nome solo, qualunque sia il tipo dell'elemento: `proposed` è "proposto" anche per una
+capability o una change.
 
 ### D7. Viste
 

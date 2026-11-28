@@ -64,8 +64,8 @@ Lo stato non si scrive: si ricava da dove stanno i documenti, e ha i nomi di Ope
 |---|---|
 | requisito della specifica corrente | in vigore (current) |
 | requisito aggiunto da una change in corso | proposto (proposed) |
-| capability che esiste solo nelle delta di una change in corso | proposta (proposed) |
-| change in corso senza caselle spuntate | proposta (proposed) |
+| capability che esiste solo nelle delta di una change in corso | proposto (proposed) |
+| change in corso senza caselle spuntate | proposto (proposed) |
 | change in corso con almeno una casella spuntata | in corso (in progress) |
 | change archiviata | archiviata (archived) |
 

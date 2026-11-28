@@ -872,19 +872,24 @@ lingua chiesta con `lang` (ADR-012 D3): il client la chiede di nuovo quando la l
   "description": {
     "name": "architecture-centric",
     "types": [
-      {"id": "requirement", "label": "requisito", "accent": "blue",
+      {"id": "requirement", "label": "requisito", "plural": "requisiti", "accent": "blue",
        "contains": [{"type": "requirement", "bond": "autonomous"}]},
-      {"id": "adr", "label": "ADR", "accent": "violet", "contains": [{"type": "decision", "bond": "part"}]},
-      {"id": "decision", "label": "decisione", "accent": "violet"},
-      {"id": "plan", "label": "piano", "accent": "teal"}
+      {"id": "adr", "label": "ADR", "plural": "ADR", "accent": "brown",
+       "contains": [{"type": "decision", "bond": "part"}]},
+      {"id": "decision", "label": "decisione", "plural": "decisioni", "accent": "tan"},
+      {"id": "plan", "label": "piano", "plural": "piani", "accent": "green"}
     ],
-    "relationTypes": [{"id": "related", "label": "Correlato", "accent": "grey"},
-                      {"id": "satisfies", "label": "Soddisfa", "accent": "green"}, "…"],
+    "relationTypes": [{"id": "related", "label": "Correlato", "accent": "blue"},
+                      {"id": "depends-on", "label": "Presuppone", "accent": "purple", "stroke": "dashed"}, "…"],
+    "otherRelation": {"accent": "blue"},
     "statuses": [{"id": "proposed", "label": "proposto", "tone": "proposed"},
                  {"id": "superseded", "label": "superato", "tone": "superseded"}, "…"],
-    "attributes": [{"id": "priority", "label": "Priorità", "filter": true, "types": ["requirement"],
-                    "values": [{"id": "high", "label": "alta"}, "…"]}, "…"],
-    "warnings": {"requirement-number-mismatch": "Il numero nel titolo ({title}) è diverso da quello del file ({file})", "…": "…"}
+    "attributes": [{"id": "priority", "label": "Priorità", "types": ["requirement"], "filter": true, "node": true,
+                    "values": [{"id": "high", "label": "alta", "short": "priorità alta", "accent": "red"}, "…"]}],
+    "warnings": {"numero-diverso": "Il titolo indica {title}, il nome del file {file}: vale {file}",
+                 "valore-non-riconosciuto": {"by": "attribute",
+                                             "texts": {"status": "Stato non riconosciuto: \"{value}\"", "…": "…"}},
+                 "…": "…"}
   }
 }
 ```
@@ -924,17 +929,19 @@ filtri); il numero delle voci orfane del layout.
   "files": [
     {
       "path": "decisions/ADR-001-posizionamento-nodi-tramite-annotazioni.md",
+      "kind": "document",
+      "type": "adr",
       "warnings": [],
       "title": "Posizionamento dei nodi tramite annotazioni",
       "element": {"id": "ADR-001", "type": "adr", "header": "ADR-001",
                   "title": "Posizionamento dei nodi tramite annotazioni", "status": "accepted", "line": 1},
       "view": "ADR-001"
     },
-    {"path": "decisions/model.md", "warnings": [], "title": "Struttura dei componenti"},
+    {"path": "decisions/model.md", "kind": "markdown", "warnings": [], "title": "Struttura dei componenti"},
     "…"
   ],
   "warnings": [],
-  "relationTypes": ["related", "satisfies", "…"],
+  "relationTypes": [{"type": "related"}, {"type": "satisfies"}, {"type": "verifica", "label": "Verifica"}, "…"],
   "layoutOrphans": 0
 }
 ```
