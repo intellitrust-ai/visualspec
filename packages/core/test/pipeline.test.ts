@@ -263,6 +263,7 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
       read(file, _p, warnings) {
         warnings.push({
           kind: 'titolo-non-riconosciuto',
+          format: true,
           params: { heading: 'Nota', expected: 'requirement' },
           path: file.path,
           line: 2,

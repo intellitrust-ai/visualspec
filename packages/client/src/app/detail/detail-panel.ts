@@ -311,6 +311,7 @@ export class DetailPanel {
 
   protected readonly t = inject(I18n).t;
   private readonly format = inject(Format).notation;
+  private readonly description = inject(Format).description;
   protected readonly resource = httpResource<ElementDetail>(() => ({
     url: '/api/element',
     params: { id: this.element() },
@@ -385,6 +386,6 @@ export class DetailPanel {
   }
 
   protected warning(w: ElementDetail['warnings'][number]): string {
-    return warningText(w, this.t());
+    return warningText(w, this.t(), {}, this.description());
   }
 }

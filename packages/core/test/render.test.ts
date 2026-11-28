@@ -308,7 +308,7 @@ describe('elenco dei file (Requisito 4)', () => {
       'spec/requirements/REQ-2-ricerca.md',
     ]);
     expect(entry('spec/adr/ADR-001-token.md')).toMatchObject({
-      kind: 'adr-file',
+      kind: 'document',
       title: 'Token',
       view: 'ADR-001',
       type: 'adr',

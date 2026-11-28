@@ -37,7 +37,8 @@ export function fileList(
   for (const f of project.content.files) {
     if (f.kind === 'layout') continue;
     const doc = documents.get(f.path);
-    const file: FileEntry = { path: f.path, kind: f.kind, warnings: warningsOf.get(f.path) ?? [] };
+    const kind = f.format ? 'document' : f.kind === 'diagram' ? 'diagram' : 'markdown';
+    const file: FileEntry = { path: f.path, kind, warnings: warningsOf.get(f.path) ?? [] };
     const shown = catalog.file(doc, f);
     const main = shown.element ?? shown.entries?.[0] ?? (f.format ? doc?.elements[0] : undefined);
     const type = main?.type ?? shown.type;

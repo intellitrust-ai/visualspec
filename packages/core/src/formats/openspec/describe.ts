@@ -1,7 +1,7 @@
 // La descrizione del formato OpenSpec (ADR-012 D3, ADR-014 D2, D5, D6) e il suo dizionario, una voce per lingua. I
 // termini del formato viaggiano come identificatori inglesi; qui si traducono.
 
-import type { FormatDescription, Language } from '@visualspec/protocol';
+import type { FormatDescription, Language, WarningText } from '@visualspec/protocol';
 
 interface Dictionary {
   types: Record<
@@ -10,7 +10,7 @@ interface Dictionary {
   >;
   relations: Record<'adds' | 'modifies' | 'removes' | 'renames', string>;
   statuses: Record<'current' | 'proposed' | 'in-progress' | 'archived', string>;
-  warnings: Record<string, string>;
+  warnings: Record<string, WarningText>;
 }
 
 const DICTIONARY: Record<Language, Dictionary> = {
@@ -29,7 +29,20 @@ const DICTIONARY: Record<Language, Dictionary> = {
       'in-progress': 'in corso',
       archived: 'archiviata',
     },
-    warnings: {},
+    warnings: {
+      'cambiamento-duplicato': "La change {name} c'è già in {first}: vale quella",
+      'rinomina-incompleta': {
+        by: 'missing',
+        texts: {
+          to: 'La rinomina di "{name}" non ha il TO con il nome nuovo: è ignorata',
+          from: 'La rinomina verso "{name}" non ha il FROM con il nome di prima: è ignorata',
+        },
+      },
+      'requisito-fuori-da-operazione':
+        'Il requisito "{name}" non è in una sezione ADDED, MODIFIED, REMOVED o RENAMED: è ignorato',
+      'scenario-livello-errato':
+        'Lo scenario "{name}" ha un titolo di livello {level}: OpenSpec riconosce solo #### Scenario:',
+    },
   },
   en: {
     types: {
@@ -45,7 +58,20 @@ const DICTIONARY: Record<Language, Dictionary> = {
       'in-progress': 'in progress',
       archived: 'archived',
     },
-    warnings: {},
+    warnings: {
+      'cambiamento-duplicato': 'The change {name} already exists in {first}: that one applies',
+      'rinomina-incompleta': {
+        by: 'missing',
+        texts: {
+          to: 'The rename of "{name}" has no TO with the new name: it is ignored',
+          from: 'The rename to "{name}" has no FROM with the previous name: it is ignored',
+        },
+      },
+      'requisito-fuori-da-operazione':
+        'The requirement "{name}" is not in an ADDED, MODIFIED, REMOVED or RENAMED section: it is ignored',
+      'scenario-livello-errato':
+        'The scenario "{name}" has a level-{level} heading: OpenSpec only recognises #### Scenario:',
+    },
   },
 };
 

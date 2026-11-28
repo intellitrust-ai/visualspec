@@ -94,7 +94,8 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
     const first = kept.find((k) => k.type === 'proposal') ?? kept[0]!;
     warnings.push({
       kind: 'cambiamento-duplicato',
-      params: { name: d.change!.name, first: { path: first.path, line: 1 } },
+      format: true,
+      params: { name: d.change!.name, first: first.path },
       path: d.path,
       line: 1,
       element: changeId(d.change!.name),

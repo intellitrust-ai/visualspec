@@ -3,9 +3,15 @@
 // Convenzione sulle righe: `line` è da 1 (come la mostra un editor), `lineStart`/`lineEnd` sono da 0 con la fine
 // esclusa (come la `map` di markdown-it).
 
-import type { FileKind, FormatId, Progress, RelationKindName, Warning } from '@visualspec/protocol';
+import type { FormatId, Progress, RelationKindName, Warning } from '@visualspec/protocol';
 
-export type { FileKind, Progress };
+export type { Progress };
+
+/**
+ * Il tipo di un file: quello che gli dà il formato che lo rivendica (`requirement-file`, `adr-file`, ...; ADR-015
+ * D4), oppure, per gli altri file, un documento markdown qualsiasi, un diagramma o il file di layout.
+ */
+export type FileKind = string;
 
 /**
  * Un file del progetto e il tipo di documento con cui si legge: rivendicato da un formato (ADR-015 D4), oppure un

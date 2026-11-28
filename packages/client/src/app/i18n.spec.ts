@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import type { Warning } from '@visualspec/protocol';
+import { FAKE_FORMAT } from '../testing/fake-format';
 import { I18n, MESSAGES, initialLang, warningText } from './i18n';
 
 describe("lingua dell'interfaccia (Requisito 18)", () => {
@@ -46,16 +47,6 @@ describe("avvisi nella lingua dell'interfaccia (Requisiti 14 e 18)", () => {
       'Req-1 appears more than once in the file: the first one applies',
     ],
     [
-      { ...at, kind: 'valore-non-riconosciuto', params: { attribute: 'status', value: 'boh' } },
-      'Stato non riconosciuto: "boh"',
-      'Unrecognized status: "boh"',
-    ],
-    [
-      { ...at, kind: 'titolo-non-riconosciuto', params: { heading: 'Note', expected: 'adr' } },
-      '"Note" non è il titolo di un ADR con il suo numero: la sezione è ignorata',
-      '"Note" is not the heading of a numbered ADR: the section is ignored',
-    ],
-    [
       { ...at, kind: 'file-non-leggibile', params: { reason: 'EACCES' } },
       'Il file non si può leggere: permesso negato',
       'The file cannot be read: permission denied',
@@ -65,11 +56,6 @@ describe("avvisi nella lingua dell'interfaccia (Requisiti 14 e 18)", () => {
       'Il file non si può leggere: EIO',
       'The file cannot be read: EIO',
     ],
-    [
-      { path: '', kind: 'adr-mancanti', params: {} },
-      'Nessun ADR trovato nella cartella delle specifiche',
-      'No ADRs found in the specification folder',
-    ],
   ];
 
   it.each(cases)('compone il testo dal tipo e dai parametri: %#', (w, it, en) => {
@@ -77,30 +63,32 @@ describe("avvisi nella lingua dell'interfaccia (Requisiti 14 e 18)", () => {
     expect(warningText(w, MESSAGES.en)).toBe(en);
   });
 
-  it('compone gli avvisi del formato OpenSpec (Requisito 22.6)', () => {
-    const w = (kind: Warning['kind'], params: object) =>
-      ({ path: 'openspec/changes/x/specs/a/spec.md', kind, params }) as Warning;
-    expect(
-      warningText(w('rinomina-incompleta', { missing: 'to', name: 'Login' }), MESSAGES.it),
-    ).toBe('La rinomina di "Login" non ha il TO con il nome nuovo: è ignorata');
-    expect(
-      warningText(w('scenario-livello-errato', { name: 'Valid code', level: 3 }), MESSAGES.en),
-    ).toBe(
-      'The scenario "Valid code" has a level-3 heading: OpenSpec only recognises #### Scenario:',
+  it('compone gli avvisi del formato dalla sua descrizione, senza voci nel dizionario (ADR-012 D3)', () => {
+    const w = (kind: string, params: Record<string, string | number>): Warning => ({
+      path: 'ricette/pane.md',
+      format: true,
+      kind,
+      params,
+    });
+    expect(warningText(w('passo-senza-tempo', { passo: '3' }), MESSAGES.it, {}, FAKE_FORMAT)).toBe(
+      'Il passo 3 non dice quanto dura',
     );
+    // Un testo che dipende da un parametro.
+    const described = {
+      ...FAKE_FORMAT,
+      warnings: {
+        'dose-mancante': {
+          by: 'unita',
+          texts: { grammi: 'Mancano i grammi di {nome}', pezzi: 'Mancano i pezzi di {nome}' },
+        },
+      },
+    };
     expect(
-      warningText(
-        w('cambiamento-duplicato', {
-          name: 'add-2fa',
-          first: { path: 'openspec/changes/add-2fa/proposal.md', line: 1 },
-        }),
-        MESSAGES.it,
-      ),
-    ).toBe("La change add-2fa c'è già in openspec/changes/add-2fa/proposal.md: vale quella");
-    expect(
-      warningText(w('requisito-fuori-da-operazione', { name: 'Credit notes' }), MESSAGES.en),
-    ).toBe(
-      'The requirement "Credit notes" is not in an ADDED, MODIFIED, REMOVED or RENAMED section: it is ignored',
+      warningText(w('dose-mancante', { unita: 'pezzi', nome: 'uova' }), MESSAGES.it, {}, described),
+    ).toBe('Mancano i pezzi di uova');
+    // Senza descrizione resta il tipo con i parametri: l'avviso non si perde.
+    expect(warningText(w('passo-senza-tempo', { passo: '3' }), MESSAGES.en)).toBe(
+      'passo-senza-tempo (passo: 3)',
     );
   });
 

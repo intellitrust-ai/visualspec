@@ -15,7 +15,7 @@ const files: FilesResponse = {
   files: [
     {
       path: 'decisions.md',
-      kind: 'decisions',
+      kind: 'document',
       title: 'Decisioni',
       adrs: [
         { id: 'ADR-020', type: 'adr', header: 'ADR-020', title: 'Venti', view: 'ADR-020', line: 3 },

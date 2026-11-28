@@ -46,6 +46,7 @@ export function readBody(
     const unrecognized = (attribute: 'status' | 'priority') =>
       warnings.push({
         kind: 'valore-non-riconosciuto',
+        format: true,
         params: { attribute, value: a.value },
         path,
         line: a.line,

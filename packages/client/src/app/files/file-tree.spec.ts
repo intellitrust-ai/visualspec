@@ -16,7 +16,7 @@ const files: FilesResponse = {
   files: [
     {
       path: 'requirements.md',
-      kind: 'requirements',
+      kind: 'document',
       type: 'requirement',
       title: 'Requisiti',
       view: 'requirements',
@@ -24,7 +24,7 @@ const files: FilesResponse = {
     },
     {
       path: 'adr/ADR-010-repo.md',
-      kind: 'adr-file',
+      kind: 'document',
       type: 'adr',
       title: 'Repository',
       element: {
@@ -41,7 +41,7 @@ const files: FilesResponse = {
     },
     {
       path: 'adr/ADR-002-server.md',
-      kind: 'adr-file',
+      kind: 'document',
       type: 'adr',
       title: 'Server',
       element: {
@@ -56,6 +56,7 @@ const files: FilesResponse = {
       warnings: [
         {
           kind: 'titolo-mancante',
+          format: true,
           params: { id: 'ADR-002' },
           path: 'adr/ADR-002-server.md',
           line: 3,
@@ -64,7 +65,7 @@ const files: FilesResponse = {
     },
     {
       path: 'decisions.md',
-      kind: 'decisions',
+      kind: 'document',
       type: 'adr',
       title: 'Decisioni',
       adrs: [
@@ -147,10 +148,10 @@ describe("l'elenco dei file (Requisito 4)", () => {
       relationTypes: [],
       layoutOrphans: 0,
       files: [
-        { path: 'decisions.md', kind: 'decisions', adrs: [adr, { ...adr, line: 9 }], warnings: [] },
+        { path: 'decisions.md', kind: 'document', adrs: [adr, { ...adr, line: 9 }], warnings: [] },
         {
           path: 'adr/ADR-003-tre.md',
-          kind: 'adr-file',
+          kind: 'document',
           element: adr,
           view: 'ADR-003',
           warnings: [],

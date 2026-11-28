@@ -25,6 +25,7 @@ export function readAdrFile(p: Parsed, path: string, number: number, warnings: W
   if (!h1) {
     warnings.push({
       kind: 'titolo-mancante',
+      format: true,
       params: { id },
       path,
       line: 1,
@@ -37,6 +38,7 @@ export function readAdrFile(p: Parsed, path: string, number: number, warnings: W
       if (+t.number !== number) {
         warnings.push({
           kind: 'numero-diverso',
+          format: true,
           params: { title: adrId(+t.number), file: id },
           path,
           line: h1.line + 1,
@@ -65,6 +67,7 @@ export function readDecisionsFile(p: Parsed, path: string, warnings: Warning[]) 
     if (!t) {
       warnings.push({
         kind: 'titolo-non-riconosciuto',
+        format: true,
         params: { heading: h.text, expected: 'adr' },
         path,
         line: h.line + 1,

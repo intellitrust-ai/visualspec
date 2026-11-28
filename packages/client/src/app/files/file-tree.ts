@@ -54,8 +54,7 @@ function viewCategory(files: FilesResponse, view: ViewId): Pick<FileItem, 'categ
 /** Il genere e il tipo di un file: dal tipo del suo elemento principale, altrimenti documento o diagramma. */
 function fileCategory(f: FileEntry): Pick<FileItem, 'category' | 'type'> {
   if (f.type) return { category: 'elements', type: f.type };
-  if (f.kind === 'diagram') return { category: 'diagram' };
-  return f.kind === 'layout' ? {} : { category: 'document' };
+  return { category: f.kind === 'diagram' ? 'diagram' : 'document' };
 }
 
 /** La classe dell'ultima vista in cima, che la separa dai file (lo stile è in `file-list.ts`). */

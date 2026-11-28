@@ -1,6 +1,13 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import type { Language, Warning, WarningKind, WarningParams } from '@visualspec/protocol';
+import type {
+  FormatDescription,
+  FormatWarning,
+  Language,
+  Warning,
+  WarningKind,
+  WarningParams,
+} from '@visualspec/protocol';
 
 /**
  * Le lingue dell'interfaccia (Requisito 18). I testi sono in un dizionario letto tramite un signal, così si cambia
@@ -284,25 +291,12 @@ const IT: Messages = {
     project: 'Progetto',
     line: (n) => `riga ${n}`,
     kinds: {
-      'titolo-non-riconosciuto': (p) =>
-        `"${p.heading}" non è il titolo di ${p.expected === 'adr' ? 'un ADR con il suo numero' : 'un requisito'}: la sezione è ignorata`,
-      'titolo-mancante': (p) => `Il file di ${p.id} non ha un titolo di livello 1`,
-      'numero-diverso': (p) =>
-        `Il titolo indica ${p.title}, il nome del file ${p.file}: vale ${p.file}`,
-      'titolo-livello-1-in-piu': (p) =>
-        `Titolo di livello 1 in più ("${p.heading}"): è trattato come titolo di livello 2`,
-      'figlio-fuori-dal-file': (p) =>
-        `${p.id} non è un discendente di ${p.file}, che dà il nome al file`,
-      'valore-non-riconosciuto': (p) =>
-        `${p.attribute === 'status' ? 'Stato' : 'Priorità'} non riconosciuto: "${p.value}"`,
       'requisito-duplicato': (p) => duplicateIt(p.id, p.first, 'il primo'),
       'adr-duplicato': (p) => duplicateIt(p.id, p.first, 'il primo'),
       'piano-duplicato': (p) => duplicateIt(p.id, p.first, 'il primo'),
       'decisione-duplicata': (p) => duplicateIt(p.id, undefined, 'la prima'),
       'elenco-non-continuo': (p) =>
         `L'elenco numerato non riprende la numerazione delle decisioni (dopo D${p.after}): le sue voci non sono decisioni`,
-      'requisiti-mancanti': () => 'Nessun requisito trovato nella cartella delle specifiche',
-      'adr-mancanti': () => 'Nessun ADR trovato nella cartella delle specifiche',
       'riferimento-non-risolto': (p) => `${p.target} non esiste: il riferimento non è risolto`,
       'codifica-non-valida': () =>
         'Il file contiene sequenze UTF-8 non valide: i caratteri sono stati sostituiti',
@@ -320,15 +314,6 @@ const IT: Messages = {
           : 'visualspec.settings non è valido: i documenti sono riconosciuti da soli',
       'formato-diverso': (p) =>
         `I documenti sono riconosciuti da ${p.candidates.join(', ')}, ma resta in uso ${p.format}${p.saved ? ', salvato nelle impostazioni' : ''}: scegli per cambiare`,
-      'cambiamento-duplicato': (p) => `La change ${p.name} c'è già in ${p.first.path}: vale quella`,
-      'rinomina-incompleta': (p) =>
-        p.missing === 'to'
-          ? `La rinomina di "${p.name}" non ha il TO con il nome nuovo: è ignorata`
-          : `La rinomina verso "${p.name}" non ha il FROM con il nome di prima: è ignorata`,
-      'requisito-fuori-da-operazione': (p) =>
-        `Il requisito "${p.name}" non è in una sezione ADDED, MODIFIED, REMOVED o RENAMED: è ignorato`,
-      'scenario-livello-errato': (p) =>
-        `Lo scenario "${p.name}" ha un titolo di livello ${p.level}: OpenSpec riconosce solo #### Scenario:`,
     },
     reasons: {
       EACCES: 'permesso negato',
@@ -537,25 +522,12 @@ const EN: Messages = {
     project: 'Project',
     line: (n) => `line ${n}`,
     kinds: {
-      'titolo-non-riconosciuto': (p) =>
-        `"${p.heading}" is not the heading of ${p.expected === 'adr' ? 'a numbered ADR' : 'a requirement'}: the section is ignored`,
-      'titolo-mancante': (p) => `The file of ${p.id} has no level-1 heading`,
-      'numero-diverso': (p) =>
-        `The heading says ${p.title}, the file name ${p.file}: ${p.file} applies`,
-      'titolo-livello-1-in-piu': (p) =>
-        `Extra level-1 heading ("${p.heading}"): it is treated as a level-2 heading`,
-      'figlio-fuori-dal-file': (p) =>
-        `${p.id} is not a descendant of ${p.file}, which names the file`,
-      'valore-non-riconosciuto': (p) =>
-        `Unrecognized ${p.attribute === 'status' ? 'status' : 'priority'}: "${p.value}"`,
       'requisito-duplicato': (p) => duplicateEn(p.id, p.first),
       'adr-duplicato': (p) => duplicateEn(p.id, p.first),
       'piano-duplicato': (p) => duplicateEn(p.id, p.first),
       'decisione-duplicata': (p) => duplicateEn(p.id, undefined),
       'elenco-non-continuo': (p) =>
         `The numbered list does not continue the decision numbering (after D${p.after}): its items are not decisions`,
-      'requisiti-mancanti': () => 'No requirements found in the specification folder',
-      'adr-mancanti': () => 'No ADRs found in the specification folder',
       'riferimento-non-risolto': (p) => `${p.target} does not exist: the reference is unresolved`,
       'codifica-non-valida': () =>
         'The file contains invalid UTF-8 sequences: the characters were replaced',
@@ -572,16 +544,6 @@ const EN: Messages = {
           : 'visualspec.settings is not valid: the documents are recognised automatically',
       'formato-diverso': (p) =>
         `The documents are recognised by ${p.candidates.join(', ')}, but ${p.format} stays in use${p.saved ? ', as saved in the settings' : ''}: choose to change`,
-      'cambiamento-duplicato': (p) =>
-        `The change ${p.name} already exists in ${p.first.path}: that one applies`,
-      'rinomina-incompleta': (p) =>
-        p.missing === 'to'
-          ? `The rename of "${p.name}" has no TO with the new name: it is ignored`
-          : `The rename to "${p.name}" has no FROM with the previous name: it is ignored`,
-      'requisito-fuori-da-operazione': (p) =>
-        `The requirement "${p.name}" is not in an ADDED, MODIFIED, REMOVED or RENAMED section: it is ignored`,
-      'scenario-livello-errato': (p) =>
-        `The scenario "${p.name}" has a level-${p.level} heading: OpenSpec only recognises #### Scenario:`,
     },
     reasons: {
       EACCES: 'permission denied',
@@ -700,7 +662,10 @@ export function warningText(
   w: Warning,
   t: Messages,
   formatNames: Record<string, string> = {},
+  description?: FormatDescription,
 ): string {
+  // Un avviso proprio del formato ha il testo nella sua descrizione, nella lingua dell'interfaccia (ADR-012 D3).
+  if (w.format) return formatWarningText(w, description);
   if (w.kind === 'file-non-leggibile' || w.kind === 'osservazione-non-riuscita') {
     const text = t.warnings.kinds[w.kind] as (p: { reason: string }) => string;
     return text({ reason: t.warnings.reasons[w.params.reason] ?? w.params.reason });
@@ -717,6 +682,23 @@ export function warningText(
   }
   const text = t.warnings.kinds[w.kind] as (p: Warning['params']) => string;
   return text(w.params);
+}
+
+/**
+ * Il testo di un avviso del formato, dalla sua descrizione: `{nome}` diventa il valore del parametro. Senza testo
+ * (una descrizione che non si è ancora letta) resta il tipo dell'avviso, con i parametri.
+ */
+export function formatWarningText(w: FormatWarning, description?: FormatDescription): string {
+  const written = description?.warnings[w.kind];
+  const template =
+    typeof written === 'string' ? written : written?.texts[String(w.params[written.by])];
+  if (template === undefined) {
+    const params = Object.entries(w.params).map(([k, v]) => `${k}: ${v}`);
+    return params.length ? `${w.kind} (${params.join(', ')})` : w.kind;
+  }
+  return template.replace(/\{(\w+)\}/g, (all, name: string) =>
+    name in w.params ? String(w.params[name]) : all,
+  );
 }
 
 const STORAGE_KEY = 'visualspec.lang';

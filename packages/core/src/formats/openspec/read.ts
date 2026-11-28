@@ -157,6 +157,7 @@ function scenarios(file: OsClaim, p: Parsed, warnings: Warning[]) {
     if (!m) continue;
     warnings.push({
       kind: 'scenario-livello-errato',
+      format: true,
       params: { name: m[1]!.trim(), level: h.level },
       path: file.path,
       line: h.line + 1,
@@ -307,6 +308,7 @@ function readDelta(
     if (name === undefined || sections.some((s) => h.line > s.line && h.line < s.end)) continue;
     warnings.push({
       kind: 'requisito-fuori-da-operazione',
+      format: true,
       params: { name },
       path: file.path,
       line: h.line + 1,
@@ -357,6 +359,7 @@ function renames(file: OsClaim, p: Parsed, from: number, to: number, warnings: W
   const incomplete = (missing: 'from' | 'to', name: string, line: number) =>
     warnings.push({
       kind: 'rinomina-incompleta',
+      format: true,
       params: { missing, name },
       path: file.path,
       line,

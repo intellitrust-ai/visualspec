@@ -3,6 +3,7 @@ import type { FilesResponse, Warning } from '@visualspec/protocol';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { Dismiss } from '../content/dismiss';
 import { rootPrefix } from '../files/file-tree';
+import { Format } from '../format/format';
 import { I18n, warningText } from '../i18n';
 
 /** Gli avvisi di un file, o del progetto intero (`path` vuoto). */
@@ -135,6 +136,7 @@ export class WarningList {
   readonly choose = output<Warning>();
 
   protected readonly t = inject(I18n).t;
+  private readonly description = inject(Format).description;
   protected readonly open = signal(false);
   protected readonly groups = computed(() => warningGroups(this.files()));
   protected readonly count = computed(() =>
@@ -148,7 +150,7 @@ export class WarningList {
   }
 
   protected text(w: Warning): string {
-    return warningText(w, this.t(), this.formatNames());
+    return warningText(w, this.t(), this.formatNames(), this.description());
   }
 
   protected pick(w: Warning): void {

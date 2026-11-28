@@ -3,7 +3,7 @@ import { warningGroups } from './warning-list';
 
 describe('elenco degli avvisi (Requisito 14)', () => {
   it('prima gli avvisi sul progetto, poi quelli dei file con avvisi', () => {
-    const w = { kind: 'adr-mancanti', params: {}, path: '' } as const;
+    const w = { kind: 'adr-mancanti', format: true, params: {}, path: '' } as const;
     const r = {
       kind: 'riferimento-non-risolto',
       params: { target: 'Req-9' },
@@ -20,7 +20,7 @@ describe('elenco degli avvisi (Requisito 14)', () => {
       warnings: [w],
       files: [
         { path: 'model.md', kind: 'markdown', warnings: [] },
-        { path: 'requirements.md', kind: 'requirements', warnings: [r] },
+        { path: 'requirements.md', kind: 'document', warnings: [r] },
       ],
     };
     expect(warningGroups(files)).toEqual([

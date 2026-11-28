@@ -770,7 +770,7 @@ describe('il formato OpenSpec', () => {
       ],
       [
         'cambiamento-duplicato',
-        { name: 'add-2fa', first: { path: 'openspec/changes/add-2fa/proposal.md', line: 1 } },
+        { name: 'add-2fa', first: 'openspec/changes/add-2fa/proposal.md' },
         'openspec/changes/archive/2026-01-01-add-2fa/proposal.md',
         1,
         'change:add-2fa',

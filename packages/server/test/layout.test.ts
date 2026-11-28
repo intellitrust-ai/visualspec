@@ -53,7 +53,7 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
       ['layout-voce-duplicata', 'spec/visualspec.layout', 3],
     ]);
     expect(files.layoutOrphans).toBe(1);
-    expect(files.files.some((f) => f.kind === 'layout')).toBe(false);
+    expect(files.files.some((f) => f.path.endsWith('visualspec.layout'))).toBe(false);
   });
 
   it('fissa una vista, la aggiorna e risponde quando il file è scritto', async () => {

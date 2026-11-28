@@ -40,6 +40,11 @@ describe('i progetti di prova usano solo termini della descrizione', () => {
   const cases = [
     ['architecture-centric', projectFiles(root).filter((f) => f.path.startsWith('spec/'))],
     ['openspec', projectFiles(new URL('./formats/openspec', import.meta.url).pathname)],
+    // Un progetto con le anomalie del formato (e2e): ogni avviso del formato vi compare.
+    [
+      'architecture-centric',
+      projectFiles(new URL('../../../e2e/avvisi', import.meta.url).pathname),
+    ],
   ] as const;
   it.each(cases)('%s', (id, files) => {
     const adapter = ADAPTERS.find((a) => a.id === id)!;
@@ -55,6 +60,16 @@ describe('i progetti di prova usano solo termini della descrizione', () => {
       for (const [a, v] of Object.entries(e.values ?? {})) {
         expect(ids(d.attributes.find((x) => x.id === a)!.values)).toContain(v);
       }
+    }
+    // Ogni avviso proprio del formato ha il suo testo nella descrizione, con i parametri che usa.
+    for (const w of project.warnings) {
+      if (!w.format) continue;
+      const text = d.warnings[w.kind];
+      expect(text, w.kind).toBeDefined();
+      const template = typeof text === 'string' ? text : text!.texts[String(w.params[text!.by])];
+      expect(template, w.kind).toBeDefined();
+      for (const [, name] of template!.matchAll(/\{(\w+)\}/g))
+        expect(w.params).toHaveProperty(name!);
     }
     for (const r of project.relations) {
       // Un tipo che il formato non riconosce porta il nome scritto.

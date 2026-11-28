@@ -156,11 +156,14 @@ export interface FormatDescription {
   statuses: StatusDescription[];
   attributes: AttributeDescription[];
   /**
-   * I testi degli avvisi propri del formato, per tipo di avviso, con i parametri come `{nome}`. Gli avvisi generici
-   * hanno il testo nel dizionario del client.
+   * I testi degli avvisi propri del formato, per tipo di avviso, con i parametri come `{nome}`; un testo può dipendere
+   * dal valore di un parametro (`by`). Gli avvisi generici hanno il testo nel dizionario del client.
    */
-  warnings: Record<string, string>;
+  warnings: Record<string, WarningText>;
 }
+
+/** Il testo di un avviso del formato: uno solo, oppure uno per valore del parametro `by`. */
+export type WarningText = string | { by: string; texts: Record<string, string> };
 
 /** Avanzamento di un cambiamento: compiti completati su quelli previsti, mostrato come `n/m` (ADR-012 D2). */
 export interface Progress {
@@ -423,17 +426,11 @@ export interface FormatChoiceRequest {
   format: FormatId;
 }
 
-/** Come un file è stato riconosciuto (format-archcentric.md, sezione 1). */
-export type FileKind =
-  | 'requirements' // requirements.md
-  | 'requirement-file' // requirements/REQ-N-*.md
-  | 'decisions' // decisions.md
-  | 'adr-file' // decisions/ (o design/, adr/), un ADR per file
-  | 'plan-file' // plans/PLAN-N-*.md (o implementation/, tasks/)
-  | 'document' // documento di un altro formato, che ne conosce il tipo (es. la spec di una capability OpenSpec)
-  | 'markdown' // altro documento markdown
-  | 'diagram' // *.mermaid
-  | 'layout'; // visualspec.layout
+/**
+ * Come un file compare nell'elenco (Requisito 4): un documento del formato, che contiene elementi o li riguarda, un
+ * altro documento markdown, un diagramma.
+ */
+export type FileEntryKind = 'document' | 'markdown' | 'diagram';
 
 /** Il primo elemento con lo stesso identificatore: è quello che vale. */
 export interface FirstDefinition {
@@ -446,18 +443,6 @@ export interface FirstDefinition {
  * client ne compone il testo nella lingua dell'interfaccia (Requisito 18).
  */
 export interface WarningParams {
-  /** Un titolo che non è quello di un requisito o di un ADR con il suo numero: la sezione è ignorata. */
-  'titolo-non-riconosciuto': { heading: string; expected: 'requirement' | 'adr' };
-  /** Il file di un requisito, di un ADR o di un piano senza titolo di livello 1. */
-  'titolo-mancante': { id: string };
-  /** Il numero del titolo (`title`) è diverso da quello del nome del file (`file`), che vale. */
-  'numero-diverso': { title: string; file: string };
-  /** Un secondo titolo di livello 1, trattato come titolo di livello 2. */
-  'titolo-livello-1-in-piu': { heading: string };
-  /** Un requisito che non discende da quello che dà il nome al file (`file`). */
-  'figlio-fuori-dal-file': { id: string; file: string };
-  /** Il valore di uno stato o di una priorità non è tra quelli riconosciuti. */
-  'valore-non-riconosciuto': { attribute: 'status' | 'priority'; value: string };
   /**
    * Un elemento definito due volte; senza `first`, due volte nello stesso file, e vale il primo. `id` è
    * l'intestazione dell'elemento, se il formato non ha identificatori da mostrare (il nome di un requisito di OpenSpec).
@@ -468,8 +453,6 @@ export interface WarningParams {
   'decisione-duplicata': { id: string };
   /** Un elenco numerato che non riprende la numerazione delle decisioni dopo `D{after}`. */
   'elenco-non-continuo': { after: number };
-  'requisiti-mancanti': Record<string, never>;
-  'adr-mancanti': Record<string, never>;
   /**
    * Un riferimento a un elemento che non esiste (Requisito 9.3): `target` è la destinazione come si mostra,
    * l'identificatore oppure, in un formato senza identificatori, il nome scritto.
@@ -498,17 +481,6 @@ export interface WarningParams {
    * impostazioni (`saved`) o in uso da prima. L'utente può scegliere di nuovo (Requisito 20.3).
    */
   'formato-diverso': { format: FormatId; saved: boolean; candidates: FormatId[] };
-  /**
-   * Un cambiamento di OpenSpec (`name`) presente due volte, in corso e in archivio o in due archivi: vale `first`, in
-   * corso prima che in archivio (Requisito 22.6).
-   */
-  'cambiamento-duplicato': { name: string; first: FirstDefinition };
-  /** Una rinomina di una delta di OpenSpec senza `FROM` o senza `TO` (`missing`): `name` è il nome scritto. */
-  'rinomina-incompleta': { missing: 'from' | 'to'; name: string };
-  /** Un requisito di una delta di OpenSpec fuori dalle sezioni delle operazioni (`## ADDED Requirements`, ...). */
-  'requisito-fuori-da-operazione': { name: string };
-  /** Uno scenario di OpenSpec con un titolo di livello `level` invece di 4, che OpenSpec non riconoscerebbe. */
-  'scenario-livello-errato': { name: string; level: number };
 }
 
 export type WarningKind = keyof WarningParams;
@@ -522,10 +494,23 @@ interface WarningBase {
   element?: string;
 }
 
-/** Un avviso della lettura o della risoluzione (Requisito 14): il tipo, i suoi parametri e dove si trova. */
-export type Warning = {
-  [K in WarningKind]: WarningBase & { kind: K; params: WarningParams[K] };
+/** Un avviso generico, comune a tutti i formati: il suo testo è nel dizionario del client (Requisito 18). */
+export type GenericWarning = {
+  [K in WarningKind]: WarningBase & { kind: K; params: WarningParams[K]; format?: undefined };
 }[WarningKind];
+
+/**
+ * Un avviso proprio del formato (ADR-012 D3): il suo testo è nella descrizione del formato, per tipo, con i parametri
+ * come `{nome}`.
+ */
+export interface FormatWarning extends WarningBase {
+  format: true;
+  kind: string;
+  params: Record<string, string | number>;
+}
+
+/** Un avviso della lettura o della risoluzione (Requisito 14): il tipo, i suoi parametri e dove si trova. */
+export type Warning = GenericWarning | FormatWarning;
 
 /** Un elemento come voce dell'elenco dei file: numero (nell'identificatore), titolo e stato (Requisito 4). */
 export interface FileElement {
@@ -551,7 +536,7 @@ export interface FileCollection {
 export interface FileEntry {
   /** Percorso relativo alla cartella del progetto, con `/`. */
   path: string;
-  kind: FileKind;
+  kind: FileEntryKind;
   /** Il tipo dell'elemento principale del file, se è un documento di elementi: ne decide l'icona. */
   type?: string;
   /** Titolo del documento: quello dell'elemento principale, oppure il titolo di livello 1. */

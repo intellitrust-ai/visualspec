@@ -50,7 +50,7 @@ const files: FilesResponse = {
   files: [
     {
       path: 'adr/ADR-001-layout.md',
-      kind: 'adr-file',
+      kind: 'document',
       title: 'Layout',
       element: {
         id: 'ADR-001',
