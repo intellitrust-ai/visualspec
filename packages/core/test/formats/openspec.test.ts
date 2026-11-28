@@ -12,7 +12,7 @@ import {
 import { openspec } from '../../src/formats/openspec';
 import { normalizeName } from '../../src/formats/openspec/ids';
 import { DELTA_RELATIONS } from '../../src/formats/openspec/link';
-import { FORMAT_TYPES } from '../../src/formats/openspec/read';
+import { describe as describeOpenSpec } from '../../src/formats/openspec/describe';
 import { RESERVED_RELATION_TYPES } from '../../src/model/types';
 import { projectFiles } from '../helpers';
 
@@ -51,13 +51,12 @@ describe('il formato OpenSpec', () => {
     expect(normalizeName('Città già')).toBe('città-già');
   });
 
-  it('legge capability, requisiti, change e decisioni con ruolo, tipo e intestazione (Req. 22.1)', () => {
+  it('legge capability, requisiti, change e decisioni con tipo e intestazione (Req. 22.1)', () => {
     const row = (id: string) => {
       const e = el(id);
-      return [e.role, e.formatType.id, e.header, e.title, e.parent];
+      return [e.type, e.header, e.title, e.parent];
     };
     expect(row('cap:auth/user-auth')).toEqual([
-      'group',
       'capability',
       'auth/user-auth',
       'User Authentication Specification',
@@ -65,13 +64,11 @@ describe('il formato OpenSpec', () => {
     ]);
     expect(row('cap:auth/user-auth#user-login')).toEqual([
       'requirement',
-      'requirement',
       'User login',
       '',
       'cap:auth/user-auth',
     ]);
     expect(row('change:add-2fa')).toEqual([
-      'change',
       'change',
       'add-2fa',
       'Add two-factor authentication',
@@ -79,7 +76,6 @@ describe('il formato OpenSpec', () => {
     ]);
     // Decisioni come titoli, e come voci di un elenco numerato.
     expect(row('change:add-2fa/D2')).toEqual([
-      'decision',
       'design-decision',
       'Store recovery codes hashed',
       '',
@@ -98,11 +94,11 @@ describe('il formato OpenSpec', () => {
 
   it('ricava lo stato dalla posizione e l’avanzamento dai compiti (Req. 22.3)', () => {
     const state = (id: string) => [el(id).status, el(id).progress];
-    expect(state('cap:auth/user-auth#user-login')).toEqual(['implementato', undefined]);
-    expect(state('cap:auth/user-auth#two-factor-login')).toEqual(['proposto', undefined]);
-    expect(state('change:add-2fa')).toEqual(['in corso', { done: 2, total: 4 }]);
-    expect(state('change:drop-legacy-tokens')).toEqual(['proposto', { done: 0, total: 2 }]);
-    expect(state('change:rename-session')).toEqual(['implementato', { done: 2, total: 2 }]);
+    expect(state('cap:auth/user-auth#user-login')).toEqual(['current', undefined]);
+    expect(state('cap:auth/user-auth#two-factor-login')).toEqual(['proposed', undefined]);
+    expect(state('change:add-2fa')).toEqual(['in-progress', { done: 2, total: 4 }]);
+    expect(state('change:drop-legacy-tokens')).toEqual(['proposed', { done: 0, total: 2 }]);
+    expect(state('change:rename-session')).toEqual(['archived', { done: 2, total: 2 }]);
     expect(el('change:rename-session').date).toBe('2026-10-01');
   });
 
@@ -117,15 +113,15 @@ describe('il formato OpenSpec', () => {
     ];
     const p = resolveProject(readProject(extra, openspec));
     const state = (id: string) => [p.elements.get(id)!.status, p.elements.get(id)!.progress];
-    expect(state('change:no-boxes')).toEqual(['proposto', undefined]);
-    expect(state('change:bare-boxes')).toEqual(['in corso', { done: 1, total: 3 }]);
+    expect(state('change:no-boxes')).toEqual(['proposed', undefined]);
+    expect(state('change:bare-boxes')).toEqual(['in-progress', { done: 1, total: 3 }]);
   });
 
   it('mette i requisiti aggiunti da una change in corso nella loro capability, anche nuova (Req. 22.2)', () => {
     expect(project.children.get('cap:auth/user-auth')).toContain(
       'cap:auth/user-auth#two-factor-login',
     );
-    expect(el('cap:notifications')).toMatchObject({ role: 'group', status: 'proposto' });
+    expect(el('cap:notifications')).toMatchObject({ type: 'capability', status: 'proposed' });
     expect(project.children.get('cap:notifications')).toEqual(['cap:notifications#login-alert']);
     // I requisiti aggiunti da una change archiviata sono già nella specifica: non si leggono due volte.
     expect(el('cap:billing#invoice-generation').path).toBe('openspec/specs/billing/spec.md');
@@ -133,7 +129,7 @@ describe('il formato OpenSpec', () => {
 
   it('collega le change ai requisiti con le operazioni delle delta (Req. 22.2; ADR-014 D5)', () => {
     const typed = project.relations
-      .filter((r) => r.role === 'modifies')
+      .filter((r) => r.kind === 'typed')
       .map((r) => `${r.from} >${r.type}> ${r.to}`);
     expect(typed).toEqual([
       'change:add-2fa >adds> cap:auth/user-auth#two-factor-login',
@@ -200,7 +196,7 @@ describe('il formato OpenSpec', () => {
     ]);
     expect(p.elements.get('change:fix-typo')).toMatchObject({
       header: 'fix-typo',
-      status: 'proposto',
+      status: 'proposed',
     });
   });
 
@@ -326,12 +322,12 @@ describe('il formato OpenSpec', () => {
     ]);
     // Un collegamento per operazione, con il numero dei requisiti; la citazione nella proposta è nascosta dal
     // collegamento della delta tra gli stessi nodi.
-    expect(change.links.map((l) => `${l.key} ${l.role} ${l.count}`)).toEqual([
+    expect(change.links.map((l) => `${l.key} ${l.kind} ${l.count}`)).toEqual([
       'change:add-2fa>containment>change:add-2fa/D1 containment 1',
       'change:add-2fa>containment>change:add-2fa/D2 containment 1',
-      'change:add-2fa>adds>cap:auth/user-auth modifies 1',
-      'change:add-2fa>modifies>cap:auth/user-auth modifies 1',
-      'change:add-2fa>adds>cap:notifications modifies 1',
+      'change:add-2fa>adds>cap:auth/user-auth typed 1',
+      'change:add-2fa>modifies>cap:auth/user-auth typed 1',
+      'change:add-2fa>adds>cap:notifications typed 1',
     ]);
 
     // La vista di una delta: la change, la capability e i requisiti che la delta tocca; i requisiti delle altre
@@ -357,7 +353,10 @@ describe('il formato OpenSpec', () => {
       ['cap:auth/user-auth', 'cap:auth/user-auth'],
       ['cap:notifications', 'cap:notifications'],
     ]);
-    expect(change.nodes[0]).toMatchObject({ status: 'in corso', progress: { done: 2, total: 4 } });
+    expect(change.nodes[0]).toMatchObject({
+      status: 'in-progress',
+      progress: { done: 2, total: 4 },
+    });
 
     const cap = projectView(project, 'cap:billing')!;
     expect(cap.nodes.map((n) => [n.id, n.external])).toEqual([
@@ -367,10 +366,10 @@ describe('il formato OpenSpec', () => {
     // Una change archiviata ha la sua vista, con le decisioni, ma senza i requisiti che toccava.
     const archived = projectView(project, 'change:add-billing')!;
     expect(archived.nodes.every((n) => !n.external)).toBe(true);
-    expect(archived.nodes[0]).toMatchObject({ status: 'implementato' });
-    const changes = projectView(project, 'changes', { statuses: ['proposto', 'in corso'] })!;
+    expect(archived.nodes[0]).toMatchObject({ status: 'archived' });
+    const changes = projectView(project, 'changes', { statuses: ['proposed', 'in-progress'] })!;
     expect(
-      changes.nodes.filter((n) => !n.filteredOut && n.role === 'change').map((n) => n.id),
+      changes.nodes.filter((n) => !n.filteredOut && n.type === 'change').map((n) => n.id),
     ).toEqual(['change:add-2fa', 'change:drop-legacy-tokens']);
     expect(projectView(project, 'cap:billing#invoice-generation')).toBeUndefined();
   });
@@ -415,12 +414,17 @@ describe('il formato OpenSpec', () => {
       projectView(project, 'change:add-2fa', options)!
         .nodes.filter((n) => n.external)
         .map((n) => [n.id, !!n.filteredOut]);
-    // I requisiti di OpenSpec non hanno priorità.
-    expect(external({ priorities: ['alta'] })).toEqual([
+    // OpenSpec non ha attributi: un filtro per un attributo che il formato non descrive non filtra, e un tipo che non
+    // ha filtra tutto.
+    expect(external({ attributes: { priority: ['high'] } })).toEqual([
+      ['cap:auth/user-auth', false],
+      ['cap:notifications', false],
+    ]);
+    expect(external({ types: ['nessuno'] })).toEqual([
       ['cap:auth/user-auth', true],
       ['cap:notifications', true],
     ]);
-    expect(external({ priorities: ['nessuna'] })).toEqual([
+    expect(external({ types: ['requirement'] })).toEqual([
       ['cap:auth/user-auth', false],
       ['cap:notifications', false],
     ]);
@@ -432,16 +436,16 @@ describe('il formato OpenSpec', () => {
     expect(list.collections).toEqual({
       capabilities: {
         label: { it: 'Capability', en: 'Capabilities' },
-        roles: ['group', 'requirement'],
+        types: ['capability', 'requirement'],
       },
-      changes: { label: { it: 'Change', en: 'Changes' }, roles: ['change', 'decision'] },
+      changes: { label: { it: 'Change', en: 'Changes' }, types: ['change', 'design-decision'] },
     });
     expect(list.root).toBe('openspec');
     const row = (path: string) => {
       const f = list.files.find((x) => x.path === path)!;
-      return [f.role, f.element?.header, f.view];
+      return [f.type, f.element?.header, f.view];
     };
-    expect(row(USER_AUTH)).toEqual(['group', 'auth/user-auth', 'cap:auth/user-auth']);
+    expect(row(USER_AUTH)).toEqual(['capability', 'auth/user-auth', 'cap:auth/user-auth']);
     expect(row('openspec/changes/add-2fa/proposal.md')).toEqual([
       'change',
       'add-2fa',
@@ -466,10 +470,10 @@ describe('il formato OpenSpec', () => {
       readProject([...files, { path: archived, text: '- [x] Old\n' }], openspec),
     );
     expect(fileList(p).files.find((f) => f.path === archived)!.view).toBeUndefined();
-    // Prima il tipo con il nome del suo ruolo, poi gli altri per nome (come nel formato architecture-centric).
+    // Nell'ordine della descrizione del formato.
     expect(list.relationTypes.map((r) => r.type)).toEqual([
-      'modifies',
       'adds',
+      'modifies',
       'removes',
       'renames',
     ]);
@@ -498,7 +502,7 @@ describe('il formato OpenSpec', () => {
       'change:add-2fa',
       textOf('openspec/changes/add-2fa/proposal.md'),
     )!;
-    expect([d.header, d.title, d.progress, d.decisions]).toEqual([
+    expect([d.header, d.title, d.progress, d.parts]).toEqual([
       'add-2fa',
       'Add two-factor authentication',
       { done: 2, total: 4 },
@@ -509,7 +513,7 @@ describe('il formato OpenSpec', () => {
     const r = elementDetail(project, 'cap:auth/user-auth#user-login', textOf(USER_AUTH))!;
     expect([r.parent, r.related![r.parent!]]).toEqual([
       'cap:auth/user-auth',
-      { header: 'auth/user-auth', role: 'group', formatType: FORMAT_TYPES.capability },
+      { header: 'auth/user-auth', type: 'capability' },
     ]);
     expect(r.html).toContain('Wrong password');
     expect(r.incoming.map((x) => `${x.element.header} ${x.type}`)).toEqual([
@@ -591,33 +595,32 @@ describe('il formato OpenSpec', () => {
   it('indica sul nodo di una change quante decisioni ha', () => {
     const changes = projectView(project, 'changes')!;
     const decisions = Object.fromEntries(
-      changes.nodes.filter((n) => n.role === 'change').map((n) => [n.id, n.decisions]),
+      changes.nodes.filter((n) => n.type === 'change').map((n) => [n.id, n.parts]),
     );
     expect(decisions).toEqual({
       'change:add-2fa': 2,
       'change:drop-legacy-tokens': 2,
       'change:add-billing': 2,
-      'change:rename-session': undefined,
+      'change:rename-session': 0,
     });
   });
 
-  it('nomina le relazioni delle delta nelle due lingue (ADR-014 D5)', () => {
+  it('le relazioni delle delta sono tipi della descrizione, con il nome in ogni lingua (ADR-014 D5)', () => {
     const change = projectView(project, 'change:add-2fa')!;
-    expect(change.links.find((l) => l.type === 'adds')!.names).toEqual({
-      it: 'Aggiunge',
-      en: 'Adds',
-    });
-    expect(fileList(project).relationTypes.map((r) => r.names?.en)).toEqual([
-      'Modifies',
-      'Adds',
-      'Removes',
-      'Renames',
+    expect(change.links.find((l) => l.type === 'adds')).toMatchObject({ kind: 'typed' });
+    expect(change.links.find((l) => l.type === 'adds')!.label).toBeUndefined();
+    expect(fileList(project).relationTypes).toEqual([
+      { type: 'adds' },
+      { type: 'modifies' },
+      { type: 'removes' },
+      { type: 'renames' },
     ]);
-    const d = elementDetail(project, 'cap:auth/user-auth#user-login', textOf(USER_AUTH))!;
-    expect(d.incoming.find((r) => r.type === 'modifies')!.names).toEqual({
-      it: 'Modifica',
-      en: 'Modifies',
-    });
+    for (const [lang, names] of [
+      ['it', ['Aggiunge', 'Modifica', 'Rimuove', 'Rinomina']],
+      ['en', ['Adds', 'Modifies', 'Removes', 'Renames']],
+    ] as const) {
+      expect(describeOpenSpec(lang).relationTypes.map((r) => r.label)).toEqual(names);
+    }
   });
 
   it('mostra nel dettaglio il testo proposto da un MODIFIED accanto a quello corrente (Req. 22.2)', () => {

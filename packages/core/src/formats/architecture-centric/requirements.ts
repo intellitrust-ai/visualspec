@@ -132,7 +132,7 @@ function requirement(
     attributes: body.attributes,
     references: body.references,
     ...(body.status ? { status: body.status } : {}),
-    ...(body.priority ? { priority: body.priority } : {}),
+    ...(body.priority ? { values: { priority: body.priority } } : {}),
   };
 }
 

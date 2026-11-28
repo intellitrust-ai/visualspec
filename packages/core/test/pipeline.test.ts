@@ -34,15 +34,31 @@ const scanner: LineScanner = {
   link: (href) => (href.startsWith('#') ? `n:${href.slice(1)}` : undefined),
 };
 
-const label = (it: string) => ({ it, en: it });
-
 const notes: FormatAdapter = {
   id: 'note',
   name: 'Note',
   root: (specRoot) => specRoot,
+  describe: () => ({
+    name: 'Note',
+    types: [
+      {
+        id: 'gruppo',
+        label: 'gruppo',
+        plural: 'gruppi',
+        contains: [{ type: 'nota', bond: 'autonomous' }],
+        accent: 'violet',
+      },
+      { id: 'nota', label: 'nota', plural: 'note', accent: 'blue' },
+    ],
+    relationTypes: [{ id: 'segue', label: 'Segue', accent: 'teal' }],
+    otherRelation: { accent: 'gray' },
+    statuses: [],
+    attributes: [],
+    warnings: {},
+  }),
   detect: (input) => (input.paths.some((p) => p.startsWith('note/')) ? 'certo' : undefined),
   claim: (relative) =>
-    /^note\/[a-z]+\.md$/.test(relative) ? { kind: 'requirement-file', role: 'group' } : undefined,
+    /^note\/[a-z]+\.md$/.test(relative) ? { kind: 'requirement-file' } : undefined,
   read(file, p) {
     const elements: Element[] = [];
     const group = p.headings.find((h) => h.level === 1);
@@ -58,8 +74,7 @@ const notes: FormatAdapter = {
     if (group) {
       elements.push({
         id: groupId,
-        role: 'group',
-        formatType: { id: 'group', label: label('Gruppo') },
+        type: 'gruppo',
         header: group.text,
         ...base(group, p.lineCount),
         attributes: [],
@@ -72,8 +87,7 @@ const notes: FormatAdapter = {
       const block = attributeBlock(p, h, scanner);
       elements.push({
         id: `n:${h.text.toLowerCase()}`,
-        role: 'requirement',
-        formatType: { id: 'nota', label: label('Nota') },
+        type: 'nota',
         header: h.text,
         ...base(h, end),
         attributes: block.attributes,
@@ -93,11 +107,11 @@ const notes: FormatAdapter = {
   identifiers: (text) => scanner.identifiers(text).map((m) => m.target),
   relation: (attribute) =>
     attribute === 'Segue'
-      ? { kind: { type: 'depends-on', label: 'Segue', role: 'depends-on' }, subtrees: true }
+      ? { kind: { kind: 'typed', type: 'segue' }, subtrees: true }
       : { kind: CITATION_KIND, subtrees: false },
-  resolve: () => ({ superseded: new Set() }),
+  resolve: () => ({ statuses: new Map() }),
   views(project) {
-    const groups = [...project.elements.values()].filter((e) => e.role === 'group');
+    const groups = [...project.elements.values()].filter((e) => e.type === 'gruppo');
     const viewOf = (e: Element): ViewId => e.parent ?? e.id;
     return {
       ids: groups.map((g) => g.id),
@@ -112,7 +126,7 @@ const notes: FormatAdapter = {
       },
       viewOf,
       file: (doc) => {
-        const group = doc?.elements.find((e) => e.role === 'group');
+        const group = doc?.elements.find((e) => e.type === 'gruppo');
         return group ? { element: group, view: group.id } : {};
       },
     };
@@ -151,10 +165,10 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
     expect(project.children.get('g:viaggio')).toEqual(['n:partenza', 'n:arrivo']);
   });
 
-  it('risolve le relazioni con il ruolo che dà l’adattatore', () => {
+  it('risolve le relazioni con il tipo che dà l’adattatore', () => {
     // Il link di Biglietto a se stesso non crea una relazione (format-archcentric.md, sezione 6.2).
-    expect(project.relations.map((r) => `${r.from}>${r.type}>${r.to} ${r.role}`)).toEqual([
-      'n:partenza>depends-on>n:biglietto depends-on',
+    expect(project.relations.map((r) => `${r.from}>${r.type}>${r.to} ${r.kind}`)).toEqual([
+      'n:partenza>segue>n:biglietto typed',
       'n:partenza>citation>n:arrivo citation',
     ]);
     expect(project.warnings).toEqual([]);
@@ -163,16 +177,16 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
   it('proietta le viste che l’adattatore dichiara, con i contenimenti dal contenitore', () => {
     expect(viewIds(project)).toEqual(['all', 'g:acquisti', 'g:viaggio']);
     const v = projectView(project, 'g:viaggio', { citations: true })!;
-    expect(v.nodes.map((n) => [n.id, n.role, n.header, n.external])).toEqual([
-      ['g:viaggio', 'group', 'Viaggio', false],
-      ['n:partenza', 'requirement', 'Partenza', false],
-      ['n:arrivo', 'requirement', 'Arrivo', false],
-      ['n:biglietto', 'requirement', 'Biglietto', true],
+    expect(v.nodes.map((n) => [n.id, n.type, n.header, n.external])).toEqual([
+      ['g:viaggio', 'gruppo', 'Viaggio', false],
+      ['n:partenza', 'nota', 'Partenza', false],
+      ['n:arrivo', 'nota', 'Arrivo', false],
+      ['n:biglietto', 'nota', 'Biglietto', true],
     ]);
     expect(v.links.map((l) => l.key)).toEqual([
       'g:viaggio>containment>n:partenza',
       'g:viaggio>containment>n:arrivo',
-      'n:partenza>depends-on>n:biglietto',
+      'n:partenza>segue>n:biglietto',
       'n:partenza>citation>n:arrivo',
     ]);
     expect(v.nodes.find((n) => n.id === 'n:biglietto')!.view).toBe('g:acquisti');
@@ -186,7 +200,7 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
       views: (p) => ({
         ...notes.views(p),
         represent: (_view, e) =>
-          e.role === 'requirement' && e.parent ? { node: e.parent, view: 'g:altrove' } : undefined,
+          e.type === 'nota' && e.parent ? { node: e.parent, view: 'g:altrove' } : undefined,
       }),
     };
     const more = [
@@ -205,20 +219,18 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
     ]);
     expect(v.links.map((l) => [l.key, l.count])).toEqual([
       ['g:zaino>containment>n:borraccia', 1],
-      ['n:borraccia>depends-on>g:viaggio', 2],
+      ['n:borraccia>segue>g:viaggio', 2],
     ]);
   });
 
-  it('elenca i file, con l’elemento, il ruolo e la vista che dà l’adattatore', () => {
+  it('elenca i file, con l’elemento, il tipo e la vista che dà l’adattatore', () => {
     const list = fileList(project);
     expect(list.views).toEqual(['all']);
-    expect(list.relationTypes).toEqual([
-      { type: 'depends-on', label: 'Segue', role: 'depends-on' },
-    ]);
-    expect(list.files.map((f) => [f.path, f.role, f.element?.header, f.view, f.title])).toEqual([
+    expect(list.relationTypes).toEqual([{ type: 'segue' }]);
+    expect(list.files.map((f) => [f.path, f.type, f.element?.header, f.view, f.title])).toEqual([
       ['spec/leggimi.md', undefined, undefined, undefined, 'Leggimi'],
-      ['spec/note/acquisti.md', 'group', 'Acquisti', 'g:acquisti', undefined],
-      ['spec/note/viaggio.md', 'group', 'Viaggio', 'g:viaggio', undefined],
+      ['spec/note/acquisti.md', 'gruppo', 'Acquisti', 'g:acquisti', undefined],
+      ['spec/note/viaggio.md', 'gruppo', 'Viaggio', 'g:viaggio', undefined],
       ['spec/schema.mermaid', undefined, undefined, undefined, undefined],
     ]);
   });
@@ -226,9 +238,9 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
   it('cerca con gli identificatori dell’adattatore e dà il dettaglio con il contenitore', () => {
     expect(search(project, 'n:arrivo').map((r) => [r.id, r.field])).toEqual([['n:arrivo', 'id']]);
     const d = elementDetail(project, 'n:partenza', files[0]!.text)!;
-    expect([d.parent, d.formatType.label.it, d.outgoing.map((r) => r.element.id)]).toEqual([
+    expect([d.parent, d.type, d.outgoing.map((r) => r.element.id)]).toEqual([
       'g:viaggio',
-      'Nota',
+      'nota',
       ['n:biglietto', 'n:arrivo'],
     ]);
     expect(elementDetail(project, 'g:viaggio', files[0]!.text)!.children).toEqual([

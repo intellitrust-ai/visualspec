@@ -79,6 +79,17 @@ describe('API in sola lettura (ADR-006 D2)', () => {
       source: 'riconoscimento',
     });
     expect(info.format!.available.map((f) => f.id)).toEqual(['architecture-centric', 'openspec']);
+    // La descrizione del formato, in una lingua sola: quella chiesta, altrimenti l'inglese (ADR-012 D3).
+    expect(info.description?.types.map((t) => t.label)).toEqual([
+      'requirement',
+      'ADR',
+      'decision',
+      'plan',
+    ]);
+    const it = await json<ProjectInfo>('/api/project?lang=it');
+    expect(it.description?.statuses.find((s) => s.id === 'implemented')?.label).toBe(
+      'implementato',
+    );
   });
 
   it('GET /api/files: le viste in cima, i file con titolo e avvisi', async () => {
@@ -98,9 +109,7 @@ describe('API in sola lettura (ADR-006 D2)', () => {
   it('GET /api/view: la vista con le opzioni nei parametri', async () => {
     const view = await json<View>('/api/view?id=requirements');
     expect(view.nodes.map((n) => n.id)).toEqual(['Req-1', 'Req-1.1', 'ADR-001']);
-    const filtered = await json<View>(
-      '/api/view?id=requirements&external=0&kinds=registro,decisione',
-    );
+    const filtered = await json<View>('/api/view?id=requirements&external=0&types=adr,decision');
     expect(filtered.nodes.map((n) => [n.id, !!n.filteredOut])).toEqual([
       ['Req-1', true],
       ['Req-1.1', true],
@@ -125,7 +134,10 @@ describe('API in sola lettura (ADR-006 D2)', () => {
     expect(req.incoming.map((r) => `${r.element.id}>${r.type}`)).toEqual(['ADR-001>satisfies']);
     expect(req.unresolved.map((u) => u.target)).toEqual(['Req-7']);
     const d = await json<ElementDetail>(`/api/element?id=${encodeURIComponent('ADR-001/D1')}`);
-    expect(d.adr).toBe('ADR-001');
+    expect([d.type, d.parent]).toEqual(['decision', 'ADR-001']);
+    // I filtri per attributo, uno per parametro.
+    const high = await json<View>('/api/view?id=requirements&attribute.priority=high');
+    expect(high.nodes.filter((n) => n.filteredOut).map((n) => n.id)).not.toContain('ADR-001');
     await json('/api/element?id=Req-99', 404);
   });
 

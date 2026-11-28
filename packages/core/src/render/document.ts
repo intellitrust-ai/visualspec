@@ -6,6 +6,7 @@ import { parseDocument } from '../kit/parse';
 import type { DocumentContent, Element, ResolvedProject } from '../model/types';
 import type { LineScanner } from '../kit/inline';
 import { adapterFor } from '../pipeline/adapters';
+import { structureOf } from '../pipeline/structure';
 import { renderInline, renderMarkdown, type RenderOptions } from './html';
 
 /**
@@ -47,7 +48,7 @@ export function renderElement(
   const lines = p.lines.slice(start, e.lineEnd);
   // Una decisione scritta come voce di un elenco numerato (format-archcentric.md, sezione 4.4): il suo testo è il contenuto della
   // voce, senza il numero, che il titolo dell'elemento già indica.
-  if (!heading && e.role === 'decision') unwrapListItem(lines);
+  if (!heading && structureOf(project).isPart(e)) unwrapListItem(lines);
   const diagramOffset = p.tokens.filter((t) => isDiagramFence(t) && t.map![0] < start).length;
   const body = renderMarkdown(lines.join('\n'), {
     ...options,

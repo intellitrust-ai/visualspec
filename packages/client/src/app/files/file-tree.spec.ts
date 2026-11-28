@@ -6,8 +6,8 @@ import { allNodes, documentOf, fileTree, filterNodes, nodeForPlace } from './fil
 const files: FilesResponse = {
   views: ['all', 'requirements', 'decisions'],
   collections: {
-    requirements: { label: { it: 'Requisiti', en: 'Requirements' }, roles: ['requirement'] },
-    decisions: { label: { it: 'Decisioni', en: 'Decisions' }, roles: ['record', 'decision'] },
+    requirements: { label: { it: 'Requisiti', en: 'Requirements' }, types: ['requirement'] },
+    decisions: { label: { it: 'Decisioni', en: 'Decisions' }, types: ['adr', 'decision'] },
   },
   root: '',
   warnings: [],
@@ -17,7 +17,7 @@ const files: FilesResponse = {
     {
       path: 'requirements.md',
       kind: 'requirements',
-      role: 'requirement',
+      type: 'requirement',
       title: 'Requisiti',
       view: 'requirements',
       warnings: [],
@@ -25,13 +25,14 @@ const files: FilesResponse = {
     {
       path: 'adr/ADR-010-repo.md',
       kind: 'adr-file',
-      role: 'record',
+      type: 'adr',
       title: 'Repository',
       element: {
         id: 'ADR-010',
+        type: 'adr',
         header: 'ADR-010',
         title: 'Repository',
-        status: 'accettato',
+        status: 'accepted',
         view: 'ADR-010',
         line: 1,
       },
@@ -41,9 +42,16 @@ const files: FilesResponse = {
     {
       path: 'adr/ADR-002-server.md',
       kind: 'adr-file',
-      role: 'record',
+      type: 'adr',
       title: 'Server',
-      element: { id: 'ADR-002', header: 'ADR-002', title: 'Server', view: 'ADR-002', line: 1 },
+      element: {
+        id: 'ADR-002',
+        type: 'adr',
+        header: 'ADR-002',
+        title: 'Server',
+        view: 'ADR-002',
+        line: 1,
+      },
       view: 'ADR-002',
       warnings: [
         {
@@ -57,9 +65,11 @@ const files: FilesResponse = {
     {
       path: 'decisions.md',
       kind: 'decisions',
-      role: 'record',
+      type: 'adr',
       title: 'Decisioni',
-      adrs: [{ id: 'ADR-020', header: 'ADR-020', title: 'Venti', view: 'ADR-020', line: 3 }],
+      adrs: [
+        { id: 'ADR-020', type: 'adr', header: 'ADR-020', title: 'Venti', view: 'ADR-020', line: 3 },
+      ],
       warnings: [],
     },
     { path: 'diagrams/flusso.mermaid', kind: 'diagram', warnings: [] },
@@ -87,7 +97,7 @@ describe("l'elenco dei file (Requisito 4)", () => {
     expect(adr10!.data).toMatchObject({
       name: 'ADR-010',
       title: 'Repository',
-      status: 'accettato',
+      status: 'accepted',
     });
     expect(adr2!.data!.warnings).toBe(1);
     const decisions = tree.find((n) => n.key === 'file:decisions.md')!;
@@ -121,7 +131,14 @@ describe("l'elenco dei file (Requisito 4)", () => {
   });
 
   it('dà chiavi diverse a un ADR duplicato, nello stesso file o in file diversi', () => {
-    const adr = { id: 'ADR-003', header: 'ADR-003', title: 'Tre', view: 'ADR-003', line: 1 };
+    const adr = {
+      id: 'ADR-003',
+      type: 'adr',
+      header: 'ADR-003',
+      title: 'Tre',
+      view: 'ADR-003',
+      line: 1,
+    };
     const t = fileTree({
       views: [],
       collections: {},
@@ -147,6 +164,7 @@ describe("l'elenco dei file (Requisito 4)", () => {
   it('tra i file di una vista sceglie quello del suo elemento: la proposta di una change, non una delta', () => {
     const change = {
       id: 'change:x',
+      type: 'change',
       header: 'x',
       title: 'X',
       view: 'change:x',
@@ -185,20 +203,23 @@ describe("l'elenco dei file (Requisito 4)", () => {
     expect(tree[0]!.data!.place).toEqual({ mode: 'graph', view: 'all', overview: ALL_OVERVIEW });
   });
 
-  it("l'ultima vista in cima separa le viste dai file; ogni voce ha l'icona della sua categoria", () => {
+  it("l'ultima vista in cima separa le viste dai file; ogni voce ha l'icona del suo genere", () => {
     expect(tree.map((n) => n.styleClass ?? '')).toEqual(['', '', 'vs-last-view', '', '', '', '']);
-    const category = (key: string) =>
-      [...allNodes(tree)].find((n) => n.key === key)!.data!.category ?? null;
-    expect(tree.slice(0, 3).map((n) => n.data!.category)).toEqual([
-      'overview',
-      'requirements',
-      'decisions',
+    const category = (key: string) => {
+      const d = [...allNodes(tree)].find((n) => n.key === key)!.data!;
+      return d.category ? [d.category, d.type ?? null] : null;
+    };
+    expect(tree.slice(0, 3).map((n) => [n.data!.category, n.data!.type ?? null])).toEqual([
+      ['overview', null],
+      ['elements', 'requirement'],
+      ['elements', 'adr'],
     ]);
-    expect(category('file:requirements.md')).toBe('requirements');
-    expect(category('file:adr/ADR-010-repo.md')).toBe('decisions');
-    expect(category('file:decisions.md')).toBe('decisions');
-    expect(category('adr:decisions.md#ADR-020#0')).toBe('decisions');
-    expect(category('file:diagrams/flusso.mermaid')).toBe('diagram');
+    // Le voci di elementi hanno l'icona degli elementi, con il colore del tipo dell'elemento principale.
+    expect(category('file:requirements.md')).toEqual(['elements', 'requirement']);
+    expect(category('file:adr/ADR-010-repo.md')).toEqual(['elements', 'adr']);
+    expect(category('file:decisions.md')).toEqual(['elements', 'adr']);
+    expect(category('adr:decisions.md#ADR-020#0')).toEqual(['elements', 'adr']);
+    expect(category('file:diagrams/flusso.mermaid')).toEqual(['diagram', null]);
     expect(category('dir:adr')).toBeNull();
   });
 

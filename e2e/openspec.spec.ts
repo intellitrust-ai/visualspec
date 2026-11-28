@@ -169,7 +169,7 @@ test("l'archiviazione di una change non sposta i nodi e non riscrive il layout (
       const r = await page.request.get(`${URL}/api/element?id=change:add-2fa`);
       return r.ok() ? ((await r.json()) as { status?: string }).status : undefined;
     })
-    .toBe('implementato');
+    .toBe('archived');
 
   await open(page, 'change:add-2fa');
   expect(await position(page, 'change:add-2fa')).toEqual(change);
@@ -179,7 +179,8 @@ test("l'archiviazione di una change non sposta i nodi e non riscrive il layout (
   await open(page, 'cap:auth/user-auth');
   expect(await position(page, 'cap:auth/user-auth#two-factor-login')).toEqual(added);
   await node(page, 'cap:auth/user-auth#two-factor-login').click();
-  await expect(page.getByTestId('detail')).toContainText('implementato');
+  // Lo stato con il nome di OpenSpec (ADR-014 D6): il requisito, ora nella specifica, è in vigore.
+  await expect(page.getByTestId('detail')).toContainText('in vigore');
   expect(layout()).toBe(saved);
 });
 

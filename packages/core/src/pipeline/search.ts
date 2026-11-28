@@ -2,6 +2,7 @@ import type { SearchResult } from '@visualspec/protocol';
 import type { Element } from '../model/types';
 import type { ResolvedProject } from '../model/types';
 import { adapterOf } from './adapters';
+import { structureOf } from './structure';
 import { shownName, viewOf } from './views';
 
 const fold = (s: string) =>
@@ -23,7 +24,8 @@ export function search(project: ResolvedProject, query: string, limit = 100): Se
   for (const e of project.elements.values()) {
     const result = (field: SearchResult['field'], excerpt?: string): SearchResult => ({
       id: e.id,
-      role: e.role,
+      type: e.type,
+      ...(structureOf(project).isPart(e) ? { part: e.parent! } : {}),
       header: shownName(project, e),
       title: title(e),
       path: e.path,

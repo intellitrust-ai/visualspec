@@ -12,7 +12,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-1",
     "line": 1,
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione è in grado di leggere e visualizzare graficamente un documento dei requisiti",
   },
   {
@@ -27,7 +27,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-1.1",
     "line": 15,
     "parent": "Req-1",
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione riconosce la struttura dei documenti dei requisiti",
   },
   {
@@ -39,7 +39,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-1.2",
     "line": 27,
     "parent": "Req-1",
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione mostra gli attributi dei requisiti",
   },
   {
@@ -55,7 +55,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-1.3",
     "line": 40,
     "parent": "Req-1",
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione usa l'identificatore e la gerarchia dei requisiti",
   },
   {
@@ -69,7 +69,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-2",
     "line": 1,
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione è in grado di leggere e visualizzare graficamente le decisioni architetturali",
   },
   {
@@ -84,7 +84,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-2.1",
     "line": 15,
     "parent": "Req-2",
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione riconosce la struttura dei registri di decisioni",
   },
   {
@@ -96,7 +96,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-2.2",
     "line": 28,
     "parent": "Req-2",
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione riconosce le decisioni di un registro",
   },
   {
@@ -110,7 +110,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-2.3",
     "line": 39,
     "parent": "Req-2",
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione mostra gli attributi dei registri di decisioni",
   },
   {
@@ -124,7 +124,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-3",
     "line": 1,
-    "status": "proposto",
+    "status": "proposed",
     "title": "Una vista d'insieme visualizza tutti gli elementi del progetto",
   },
   {
@@ -136,7 +136,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-3.1",
     "line": 17,
     "parent": "Req-3",
-    "status": "proposto",
+    "status": "proposed",
     "title": "I nodi mostrano come l'elemento viene citato e i suoi attributi principali",
   },
   {
@@ -150,7 +150,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-3.2",
     "line": 36,
     "parent": "Req-3",
-    "status": "proposto",
+    "status": "proposed",
     "title": "La gerarchia degli elementi è visibile",
   },
   {
@@ -170,7 +170,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-4",
     "line": 1,
-    "status": "proposto",
+    "status": "proposed",
     "title": "Ogni cartella e ogni documento del progetto ha una vista dedicata, scelta da un elenco dei file",
   },
   {
@@ -184,7 +184,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-4.1",
     "line": 40,
     "parent": "Req-4",
-    "status": "proposto",
+    "status": "proposed",
     "title": "La vista di un elemento mostra l'elemento e ciò che contiene",
   },
   {
@@ -198,7 +198,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-4.2",
     "line": 51,
     "parent": "Req-4",
-    "status": "proposto",
+    "status": "proposed",
     "title": "La vista di una cartella o di un documento riunisce i suoi elementi",
   },
   {
@@ -213,7 +213,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-4.3",
     "line": 68,
     "parent": "Req-4",
-    "status": "implementato",
+    "status": "implemented",
     "title": "La vista documento mostra un file markdown con i suoi diagrammi",
   },
   {
@@ -228,7 +228,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-4.4",
     "line": 81,
     "parent": "Req-4",
-    "status": "proposto",
+    "status": "proposed",
     "title": "I nodi esterni mostrano con chi la vista è in relazione",
   },
   {
@@ -239,7 +239,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "citations": [],
     "id": "Req-5",
     "line": 1,
-    "status": "implementato",
+    "status": "implemented",
     "title": "Il posizionamento dei nodi nella vista grafica è deciso dall'utente",
   },
   {
@@ -251,7 +251,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-5.1",
     "line": 17,
     "parent": "Req-5",
-    "status": "implementato",
+    "status": "implemented",
     "title": "Il layout salvato resiste all'evoluzione dei documenti",
   },
   {
@@ -262,7 +262,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "citations": [],
     "id": "Req-6",
     "line": 1,
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione è standalone, non richiede autenticazione",
   },
   {
@@ -273,7 +273,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "citations": [],
     "id": "Req-7",
     "line": 1,
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione supporta un progetto alla volta",
   },
   {
@@ -284,7 +284,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "citations": [],
     "id": "Req-8",
     "line": 1,
-    "status": "implementato",
+    "status": "implemented",
     "title": "Il progetto corrisponde a una cartella",
   },
   {
@@ -298,7 +298,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-8.1",
     "line": 9,
     "parent": "Req-8",
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione trova i documenti nella cartella del progetto",
   },
   {
@@ -309,7 +309,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "citations": [],
     "id": "Req-9",
     "line": 1,
-    "status": "implementato",
+    "status": "implemented",
     "title": "I riferimenti incrociati tra requisiti, decisioni e cambiamenti sono riconosciuti",
   },
   {
@@ -321,7 +321,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-9.1",
     "line": 12,
     "parent": "Req-9",
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione riconosce i riferimenti nelle forme previste",
   },
   {
@@ -333,7 +333,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-9.2",
     "line": 22,
     "parent": "Req-9",
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione distingue i tipi di relazione",
   },
   {
@@ -347,7 +347,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-9.3",
     "line": 38,
     "parent": "Req-9",
-    "status": "implementato",
+    "status": "implemented",
     "title": "I riferimenti non risolti sono segnalati",
   },
   {
@@ -361,7 +361,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-10",
     "line": 1,
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'utente può consultare il contenuto di un elemento e navigare tra gli elementi collegati",
   },
   {
@@ -377,7 +377,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-11",
     "line": 1,
-    "status": "proposto",
+    "status": "proposed",
     "title": "L'utente può cercare e filtrare gli elementi",
   },
   {
@@ -393,7 +393,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-12",
     "line": 1,
-    "status": "proposto",
+    "status": "proposed",
     "title": "L'applicazione non modifica i requisiti e le decisioni architetturali",
   },
   {
@@ -407,7 +407,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-13",
     "line": 1,
-    "status": "implementato",
+    "status": "implemented",
     "title": "La vista si aggiorna quando i documenti cambiano",
   },
   {
@@ -418,7 +418,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "citations": [],
     "id": "Req-14",
     "line": 1,
-    "status": "implementato",
+    "status": "implemented",
     "title": "I documenti non conformi non bloccano l'applicazione",
   },
   {
@@ -432,7 +432,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-15",
     "line": 1,
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'utente può visualizzare e modificare i diagrammi",
   },
   {
@@ -443,7 +443,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "citations": [],
     "id": "Req-16",
     "line": 1,
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione gestisce documenti di grandi dimensioni",
   },
   {
@@ -459,7 +459,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-17",
     "line": 1,
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione legge i cambiamenti pianificati",
   },
   {
@@ -473,7 +473,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-18",
     "line": 1,
-    "status": "proposto",
+    "status": "proposed",
     "title": "L'interfaccia è in italiano e in inglese",
   },
   {
@@ -488,7 +488,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-19",
     "line": 1,
-    "status": "accettato",
+    "status": "accepted",
     "title": "L'interfaccia ha un tema chiaro e uno scuro",
   },
   {
@@ -503,7 +503,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-20",
     "line": 1,
-    "status": "proposto",
+    "status": "proposed",
     "title": "L'applicazione supporta formati di documentazione diversi",
   },
   {
@@ -518,7 +518,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-20.1",
     "line": 17,
     "parent": "Req-20",
-    "status": "proposto",
+    "status": "proposed",
     "title": "Gli elementi di ogni formato sono mostrati per la loro struttura, con i termini del formato",
   },
   {
@@ -534,7 +534,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-20.2",
     "line": 38,
     "parent": "Req-20",
-    "status": "proposto",
+    "status": "proposed",
     "title": "Un progetto usa un solo formato",
   },
   {
@@ -550,7 +550,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-20.3",
     "line": 50,
     "parent": "Req-20",
-    "status": "proposto",
+    "status": "proposed",
     "title": "Il formato è riconosciuto da solo, e si può scegliere",
   },
   {
@@ -568,7 +568,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-21",
     "line": 1,
-    "status": "proposto",
+    "status": "proposed",
     "title": "L'applicazione supporta il formato architecture-centric",
   },
   {
@@ -583,7 +583,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-21.1",
     "line": 34,
     "parent": "Req-21",
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione riconosce la struttura dei documenti dei requisiti",
   },
   {
@@ -597,7 +597,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-21.2",
     "line": 51,
     "parent": "Req-21",
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione legge gli attributi dei requisiti",
   },
   {
@@ -611,7 +611,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-21.3",
     "line": 61,
     "parent": "Req-21",
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione usa l'identificatore e la gerarchia dei requisiti",
   },
   {
@@ -627,7 +627,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-21.4",
     "line": 72,
     "parent": "Req-21",
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione riconosce la struttura degli ADR",
   },
   {
@@ -641,7 +641,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-21.5",
     "line": 94,
     "parent": "Req-21",
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione riconosce le decisioni di un ADR nelle forme previste",
   },
   {
@@ -656,7 +656,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-21.6",
     "line": 105,
     "parent": "Req-21",
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione legge gli attributi degli ADR",
   },
   {
@@ -673,7 +673,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-21.7",
     "line": 114,
     "parent": "Req-21",
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione legge i piani",
   },
   {
@@ -687,7 +687,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-21.8",
     "line": 135,
     "parent": "Req-21",
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione riconosce i riferimenti nelle forme del formato",
   },
   {
@@ -701,7 +701,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-21.9",
     "line": 144,
     "parent": "Req-21",
-    "status": "implementato",
+    "status": "implemented",
     "title": "L'applicazione ricava le relazioni tipizzate dagli attributi",
   },
   {
@@ -715,7 +715,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "Req-22",
     "line": 1,
-    "status": "proposto",
+    "status": "proposed",
     "title": "L'applicazione supporta il formato OpenSpec",
   },
   {
@@ -729,7 +729,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-22.1",
     "line": 25,
     "parent": "Req-22",
-    "status": "implementato",
+    "status": "implemented",
     "title": "Capability, requisiti e cambiamenti sono elementi",
   },
   {
@@ -741,7 +741,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-22.2",
     "line": 52,
     "parent": "Req-22",
-    "status": "implementato",
+    "status": "implemented",
     "title": "Le delta collegano i cambiamenti ai requisiti",
   },
   {
@@ -753,7 +753,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-22.3",
     "line": 65,
     "parent": "Req-22",
-    "status": "proposto",
+    "status": "proposed",
     "title": "Lo stato si ricava dalla posizione dei documenti",
   },
   {
@@ -768,7 +768,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-22.4",
     "line": 77,
     "parent": "Req-22",
-    "status": "proposto",
+    "status": "proposed",
     "title": "Le viste mostrano capability e impatto dei cambiamenti",
   },
   {
@@ -782,7 +782,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-22.5",
     "line": 99,
     "parent": "Req-22",
-    "status": "implementato",
+    "status": "implemented",
     "title": "Il layout sopravvive all'archiviazione",
   },
   {
@@ -798,7 +798,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     "id": "Req-22.6",
     "line": 110,
     "parent": "Req-22",
-    "status": "implementato",
+    "status": "implemented",
     "title": "Le anomalie del formato sono segnalate",
   },
   {
@@ -818,7 +818,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "ADR-001",
     "line": 1,
-    "status": "accettato",
+    "status": "accepted",
     "title": "Posizionamento dei nodi tramite annotazioni",
   },
   {
@@ -886,7 +886,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "ADR-002",
     "line": 1,
-    "status": "accettato",
+    "status": "accepted",
     "title": "L'applicazione è un server locale con l'interfaccia nel browser",
   },
   {
@@ -969,7 +969,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "ADR-003",
     "line": 1,
-    "status": "accettato",
+    "status": "accepted",
     "title": "I diagrammi sono disegnati con JointJS",
   },
   {
@@ -1022,7 +1022,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "ADR-004",
     "line": 1,
-    "status": "accettato",
+    "status": "accepted",
     "title": "I diagrammi si visualizzano e si modificano con archyne incorporato",
   },
   {
@@ -1116,7 +1116,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "ADR-005",
     "line": 1,
-    "status": "accettato",
+    "status": "accepted",
     "title": "TypeScript con Node nel server, Angular nel client",
   },
   {
@@ -1172,7 +1172,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "ADR-006",
     "line": 1,
-    "status": "accettato",
+    "status": "accepted",
     "title": "I documenti sono letti solo nel server, con markdown-it",
   },
   {
@@ -1264,7 +1264,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "ADR-007",
     "line": 1,
-    "status": "accettato",
+    "status": "accepted",
     "title": "Layout automatico con ELK nel client, e viste fissate alla prima modifica",
   },
   {
@@ -1330,7 +1330,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "ADR-008",
     "line": 1,
-    "status": "accettato",
+    "status": "accepted",
     "title": "Aggiornamento automatico con chokidar e WebSocket",
   },
   {
@@ -1397,7 +1397,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "ADR-009",
     "line": 1,
-    "status": "accettato",
+    "status": "accepted",
     "title": "Distribuzione come pacchetto npm autosufficiente",
   },
   {
@@ -1459,7 +1459,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "ADR-010",
     "line": 1,
-    "status": "accettato",
+    "status": "accepted",
     "title": "Il repository è un workspace npm con quattro pacchetti",
   },
   {
@@ -1544,7 +1544,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "ADR-011",
     "line": 1,
-    "status": "accettato",
+    "status": "accepted",
     "title": "I componenti del client vengono da Spartan UI e da Angular CDK, con Tailwind",
   },
   {
@@ -1628,7 +1628,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "ADR-012",
     "line": 1,
-    "status": "accettato",
+    "status": "accepted",
     "title": "I formati di documentazione sono letti da adattatori interni, uno per progetto",
   },
   {
@@ -1739,7 +1739,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "ADR-013",
     "line": 1,
-    "status": "accettato",
+    "status": "accepted",
     "title": "Il formato architecture-centric è un adattatore come gli altri",
   },
   {
@@ -1824,7 +1824,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "ADR-014",
     "line": 1,
-    "status": "accettato",
+    "status": "accepted",
     "title": "OpenSpec è letto da un adattatore",
   },
   {
@@ -1947,7 +1947,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "ADR-015",
     "line": 1,
-    "status": "accettato",
+    "status": "accepted",
     "title": "Il nucleo è una pipeline funzionale, e il formato è una strategia",
   },
   {
@@ -2087,7 +2087,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "PLAN-1",
     "line": 1,
-    "status": "in corso",
+    "status": "in-progress",
     "title": "Prima versione pubblicabile",
   },
   {
@@ -2181,7 +2181,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "PLAN-2",
     "line": 1,
-    "status": "in corso",
+    "status": "in-progress",
     "title": "Più formati di documentazione",
   },
   {
@@ -2226,7 +2226,7 @@ exports[`i documenti di spec/ > il risultato della lettura non cambia senza che 
     ],
     "id": "PLAN-3",
     "line": 1,
-    "status": "proposto",
+    "status": "proposed",
     "title": "Un formato per progetto, viste dei contenitori",
   },
 ]
@@ -2268,22 +2268,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > il dettaglio di un
       },
     ],
     "date": "2026-11-07",
-    "decisions": [
-      "ADR-004/D1",
-      "ADR-004/D2",
-      "ADR-004/D3",
-      "ADR-004/D4",
-      "ADR-004/D5",
-      "ADR-004/D6",
-    ],
     "diagrams": [],
-    "formatType": {
-      "id": "adr",
-      "label": {
-        "en": "ADR",
-        "it": "ADR",
-      },
-    },
     "header": "ADR-004",
     "html": "<h2>Contesto</h2>
 <p>Oltre ai requisiti e agli ADR, l'applicazione mostra e fa modificare i diagrammi del progetto (<a href="#" class="vs-ref" data-ref="Req-15">Requisito 15</a>):
@@ -2415,12 +2400,11 @@ sbagliato.</li>
         "element": {
           "header": "ADR-002/D5",
           "id": "ADR-002/D5",
-          "role": "decision",
           "title": "Le risorse sono locali quando possibile",
+          "type": "decision",
           "view": "ADR-002",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 82,
@@ -2433,12 +2417,11 @@ sbagliato.</li>
         "element": {
           "header": "ADR-003",
           "id": "ADR-003",
-          "role": "record",
           "title": "I diagrammi sono disegnati con JointJS",
+          "type": "adr",
           "view": "ADR-003",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 20,
@@ -2451,12 +2434,11 @@ sbagliato.</li>
         "element": {
           "header": "ADR-003/D1",
           "id": "ADR-003/D1",
-          "role": "decision",
           "title": "La vista grafica usa JointJS core",
+          "type": "decision",
           "view": "ADR-003",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 80,
@@ -2469,12 +2451,11 @@ sbagliato.</li>
         "element": {
           "header": "ADR-005",
           "id": "ADR-005",
-          "role": "record",
           "title": "TypeScript con Node nel server, Angular nel client",
+          "type": "adr",
           "view": "ADR-005",
         },
-        "label": "Presuppone",
-        "role": "depends-on",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Presuppone",
@@ -2488,12 +2469,11 @@ sbagliato.</li>
         "element": {
           "header": "ADR-005",
           "id": "ADR-005",
-          "role": "record",
           "title": "TypeScript con Node nel server, Angular nel client",
+          "type": "adr",
           "view": "ADR-005",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 19,
@@ -2514,12 +2494,11 @@ sbagliato.</li>
         "element": {
           "header": "ADR-006",
           "id": "ADR-006",
-          "role": "record",
           "title": "I documenti sono letti solo nel server, con markdown-it",
+          "type": "adr",
           "view": "ADR-006",
         },
-        "label": "Presuppone",
-        "role": "depends-on",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Presuppone",
@@ -2533,12 +2512,11 @@ sbagliato.</li>
         "element": {
           "header": "ADR-008",
           "id": "ADR-008",
-          "role": "record",
           "title": "Aggiornamento automatico con chokidar e WebSocket",
+          "type": "adr",
           "view": "ADR-008",
         },
-        "label": "Presuppone",
-        "role": "depends-on",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Presuppone",
@@ -2552,12 +2530,11 @@ sbagliato.</li>
         "element": {
           "header": "ADR-009",
           "id": "ADR-009",
-          "role": "record",
           "title": "Distribuzione come pacchetto npm autosufficiente",
+          "type": "adr",
           "view": "ADR-009",
         },
-        "label": "Presuppone",
-        "role": "depends-on",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Presuppone",
@@ -2571,12 +2548,11 @@ sbagliato.</li>
         "element": {
           "header": "ADR-010",
           "id": "ADR-010",
-          "role": "record",
           "title": "Il repository è un workspace npm con quattro pacchetti",
+          "type": "adr",
           "view": "ADR-010",
         },
-        "label": "Presuppone",
-        "role": "depends-on",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Presuppone",
@@ -2590,12 +2566,11 @@ sbagliato.</li>
         "element": {
           "header": "PLAN-1",
           "id": "PLAN-1",
-          "role": "change",
           "title": "Prima versione pubblicabile",
+          "type": "plan",
           "view": "PLAN-1",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -2609,12 +2584,11 @@ sbagliato.</li>
         "element": {
           "header": "PLAN-1",
           "id": "PLAN-1",
-          "role": "change",
           "title": "Prima versione pubblicabile",
+          "type": "plan",
           "view": "PLAN-1",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 84,
@@ -2634,12 +2608,11 @@ sbagliato.</li>
         "element": {
           "header": "Req-15",
           "id": "Req-15",
-          "role": "requirement",
           "title": "L'utente può visualizzare e modificare i diagrammi",
+          "type": "requirement",
           "view": "Req-15",
         },
-        "label": "Soddisfa",
-        "role": "satisfies",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Soddisfa",
@@ -2653,12 +2626,11 @@ sbagliato.</li>
         "element": {
           "header": "Req-4",
           "id": "Req-4",
-          "role": "requirement",
           "title": "Ogni cartella e ogni documento del progetto ha una vista dedicata, scelta da un elenco dei file",
+          "type": "requirement",
           "view": "Req-4",
         },
-        "label": "Correlato",
-        "role": "related",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Correlato",
@@ -2672,12 +2644,11 @@ sbagliato.</li>
         "element": {
           "header": "Req-4.3",
           "id": "Req-4.3",
-          "role": "requirement",
           "title": "La vista documento mostra un file markdown con i suoi diagrammi",
+          "type": "requirement",
           "view": "Req-4",
         },
-        "label": "Correlato",
-        "role": "related",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Correlato",
@@ -2691,12 +2662,11 @@ sbagliato.</li>
         "element": {
           "header": "Req-12",
           "id": "Req-12",
-          "role": "requirement",
           "title": "L'applicazione non modifica i requisiti e le decisioni architetturali",
+          "type": "requirement",
           "view": "Req-12",
         },
-        "label": "Correlato",
-        "role": "related",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Correlato",
@@ -2710,12 +2680,11 @@ sbagliato.</li>
         "element": {
           "header": "Req-13",
           "id": "Req-13",
-          "role": "requirement",
           "title": "La vista si aggiorna quando i documenti cambiano",
+          "type": "requirement",
           "view": "Req-13",
         },
-        "label": "Correlato",
-        "role": "related",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Correlato",
@@ -2729,12 +2698,11 @@ sbagliato.</li>
         "element": {
           "header": "ADR-003",
           "id": "ADR-003",
-          "role": "record",
           "title": "I diagrammi sono disegnati con JointJS",
+          "type": "adr",
           "view": "ADR-003",
         },
-        "label": "Correlato",
-        "role": "related",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Correlato",
@@ -2748,12 +2716,11 @@ sbagliato.</li>
         "element": {
           "header": "ADR-002",
           "id": "ADR-002",
-          "role": "record",
           "title": "L'applicazione è un server locale con l'interfaccia nel browser",
+          "type": "adr",
           "view": "ADR-002",
         },
-        "label": "Presuppone",
-        "role": "depends-on",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Presuppone",
@@ -2767,12 +2734,11 @@ sbagliato.</li>
         "element": {
           "header": "Req-15",
           "id": "Req-15",
-          "role": "requirement",
           "title": "L'utente può visualizzare e modificare i diagrammi",
+          "type": "requirement",
           "view": "Req-15",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 12,
@@ -2785,12 +2751,11 @@ sbagliato.</li>
         "element": {
           "header": "Req-4",
           "id": "Req-4",
-          "role": "requirement",
           "title": "Ogni cartella e ogni documento del progetto ha una vista dedicata, scelta da un elenco dei file",
+          "type": "requirement",
           "view": "Req-4",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 27,
@@ -2803,12 +2768,11 @@ sbagliato.</li>
         "element": {
           "header": "ADR-002/D5",
           "id": "ADR-002/D5",
-          "role": "decision",
           "title": "Le risorse sono locali quando possibile",
+          "type": "decision",
           "view": "ADR-002",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 130,
@@ -2821,12 +2785,11 @@ sbagliato.</li>
         "element": {
           "header": "ADR-004/D6",
           "id": "ADR-004/D6",
-          "role": "decision",
           "title": "Archyne viene dal fork del PO, dai pacchetti della sua release",
+          "type": "decision",
           "view": "ADR-004",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 142,
@@ -2839,12 +2802,11 @@ sbagliato.</li>
         "element": {
           "header": "ADR-004/D3",
           "id": "ADR-004/D3",
-          "role": "decision",
           "title": "Il server legge e scrive i diagrammi",
+          "type": "decision",
           "view": "ADR-004",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 144,
@@ -2854,76 +2816,41 @@ sbagliato.</li>
         "type": "citation",
       },
     ],
+    "parts": [
+      "ADR-004/D1",
+      "ADR-004/D2",
+      "ADR-004/D3",
+      "ADR-004/D4",
+      "ADR-004/D5",
+      "ADR-004/D6",
+    ],
     "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
     "related": {
       "ADR-004/D1": {
-        "formatType": {
-          "id": "decision",
-          "label": {
-            "en": "Decision",
-            "it": "Decisione",
-          },
-        },
         "header": "D1",
-        "role": "decision",
+        "type": "decision",
       },
       "ADR-004/D2": {
-        "formatType": {
-          "id": "decision",
-          "label": {
-            "en": "Decision",
-            "it": "Decisione",
-          },
-        },
         "header": "D2",
-        "role": "decision",
+        "type": "decision",
       },
       "ADR-004/D3": {
-        "formatType": {
-          "id": "decision",
-          "label": {
-            "en": "Decision",
-            "it": "Decisione",
-          },
-        },
         "header": "D3",
-        "role": "decision",
+        "type": "decision",
       },
       "ADR-004/D4": {
-        "formatType": {
-          "id": "decision",
-          "label": {
-            "en": "Decision",
-            "it": "Decisione",
-          },
-        },
         "header": "D4",
-        "role": "decision",
+        "type": "decision",
       },
       "ADR-004/D5": {
-        "formatType": {
-          "id": "decision",
-          "label": {
-            "en": "Decision",
-            "it": "Decisione",
-          },
-        },
         "header": "D5",
-        "role": "decision",
+        "type": "decision",
       },
       "ADR-004/D6": {
-        "formatType": {
-          "id": "decision",
-          "label": {
-            "en": "Decision",
-            "it": "Decisione",
-          },
-        },
         "header": "D6",
-        "role": "decision",
+        "type": "decision",
       },
     },
-    "role": "record",
     "sections": [
       {
         "line": 10,
@@ -2946,23 +2873,16 @@ sbagliato.</li>
         "type": "conseguenze",
       },
     ],
-    "status": "accettato",
+    "status": "accepted",
     "title": "I diagrammi si visualizzano e si modificano con archyne incorporato",
+    "type": "adr",
     "unresolved": [],
     "view": "ADR-004",
     "warnings": [],
   },
   "ADR-004/D3": {
-    "adr": "ADR-004",
     "attributes": [],
     "diagrams": [],
-    "formatType": {
-      "id": "decision",
-      "label": {
-        "en": "Decision",
-        "it": "Decisione",
-      },
-    },
     "header": "D3",
     "html": "<p>I diagrammi sono i file <code>*.mermaid</code> della cartella delle specifiche e delle sue sottocartelle, e i blocchi
 <code>\`\`\`mermaid</code> dei documenti markdown delle stesse cartelle (<a href="../format-archcentric.md" data-path="spec/format-archcentric.md">format-archcentric.md</a>, sezioni 1 e 2.1).</p>
@@ -2992,12 +2912,11 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
         "element": {
           "header": "ADR-002/D3",
           "id": "ADR-002/D3",
-          "role": "decision",
           "title": "Il server è raggiungibile solo dal client che ha avviato",
+          "type": "decision",
           "view": "ADR-002",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 70,
@@ -3010,12 +2929,11 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
         "element": {
           "header": "ADR-004",
           "id": "ADR-004",
-          "role": "record",
           "title": "I diagrammi si visualizzano e si modificano con archyne incorporato",
+          "type": "adr",
           "view": "ADR-004",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 144,
@@ -3028,12 +2946,11 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
         "element": {
           "header": "ADR-006",
           "id": "ADR-006",
-          "role": "record",
           "title": "I documenti sono letti solo nel server, con markdown-it",
+          "type": "adr",
           "view": "ADR-006",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 19,
@@ -3046,12 +2963,11 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
         "element": {
           "header": "ADR-006/D2",
           "id": "ADR-006/D2",
-          "role": "decision",
           "title": "Il server invia viste come JSON e documenti come HTML",
+          "type": "decision",
           "view": "ADR-006",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 88,
@@ -3064,12 +2980,11 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
         "element": {
           "header": "ADR-006/D4",
           "id": "ADR-006/D4",
-          "role": "decision",
           "title": "Testo, codifica e fine riga",
+          "type": "decision",
           "view": "ADR-006",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 110,
@@ -3082,12 +2997,11 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
         "element": {
           "header": "ADR-008",
           "id": "ADR-008",
-          "role": "record",
           "title": "Aggiornamento automatico con chokidar e WebSocket",
+          "type": "adr",
           "view": "ADR-008",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 18,
@@ -3100,12 +3014,11 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
         "element": {
           "header": "ADR-008/D4",
           "id": "ADR-008/D4",
-          "role": "decision",
           "title": "Il client richiede di nuovo solo ciò che sta mostrando",
+          "type": "decision",
           "view": "ADR-008",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 96,
@@ -3118,12 +3031,11 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
         "element": {
           "header": "ADR-012/D6",
           "id": "ADR-012/D6",
-          "role": "decision",
           "title": "Cosa resta fuori",
+          "type": "decision",
           "view": "ADR-012",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 303,
@@ -3136,12 +3048,11 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
         "element": {
           "header": "PLAN-1",
           "id": "PLAN-1",
-          "role": "change",
           "title": "Prima versione pubblicabile",
+          "type": "plan",
           "view": "PLAN-1",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 209,
@@ -3157,12 +3068,11 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
         "element": {
           "header": "Req-13",
           "id": "Req-13",
-          "role": "requirement",
           "title": "La vista si aggiorna quando i documenti cambiano",
+          "type": "requirement",
           "view": "Req-13",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 85,
@@ -3179,12 +3089,11 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
         "element": {
           "header": "ADR-002/D6",
           "id": "ADR-002/D6",
-          "role": "decision",
           "title": "Il client e il server comunicano con richieste HTTP e un canale di notifiche",
+          "type": "decision",
           "view": "ADR-002",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 86,
@@ -3197,12 +3106,11 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
         "element": {
           "header": "Req-12",
           "id": "Req-12",
-          "role": "requirement",
           "title": "L'applicazione non modifica i requisiti e le decisioni architetturali",
+          "type": "requirement",
           "view": "Req-12",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 90,
@@ -3215,12 +3123,11 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
         "element": {
           "header": "ADR-002/D3",
           "id": "ADR-002/D3",
-          "role": "decision",
           "title": "Il server è raggiungibile solo dal client che ha avviato",
+          "type": "decision",
           "view": "ADR-002",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 92,
@@ -3230,22 +3137,16 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
         "type": "citation",
       },
     ],
+    "parent": "ADR-004",
     "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
     "related": {
       "ADR-004": {
-        "formatType": {
-          "id": "adr",
-          "label": {
-            "en": "ADR",
-            "it": "ADR",
-          },
-        },
         "header": "ADR-004",
-        "role": "record",
+        "type": "adr",
       },
     },
-    "role": "decision",
     "title": "Il server legge e scrive i diagrammi",
+    "type": "decision",
     "unresolved": [],
     "view": "ADR-004",
     "warnings": [],
@@ -3270,13 +3171,6 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
     ],
     "date": "2026-11-07",
     "diagrams": [],
-    "formatType": {
-      "id": "plan",
-      "label": {
-        "en": "Plan",
-        "it": "Piano",
-      },
-    },
     "header": "PLAN-1",
     "html": "<p>Questo piano ordina il lavoro per passare dallo scheletro del repository (<a href="#" class="vs-ref" data-ref="ADR-010">ADR-010</a>) a una prima versione pubblicabile.
 Le tappe seguono le dipendenze tra le parti: prima il nucleo, che non dipende da nient'altro, poi il server che lo
@@ -3569,12 +3463,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "PLAN-2",
           "id": "PLAN-2",
-          "role": "change",
           "title": "Più formati di documentazione",
+          "type": "plan",
           "view": "PLAN-2",
         },
-        "label": "Presuppone",
-        "role": "depends-on",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Presuppone",
@@ -3588,12 +3481,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "PLAN-2",
           "id": "PLAN-2",
-          "role": "change",
           "title": "Più formati di documentazione",
+          "type": "plan",
           "view": "PLAN-2",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 25,
@@ -3621,12 +3513,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-1",
           "id": "Req-1",
-          "role": "requirement",
           "title": "L'applicazione è in grado di leggere e visualizzare graficamente un documento dei requisiti",
+          "type": "requirement",
           "view": "Req-1",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -3641,12 +3532,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-1.1",
           "id": "Req-1.1",
-          "role": "requirement",
           "title": "L'applicazione riconosce la struttura dei documenti dei requisiti",
+          "type": "requirement",
           "view": "Req-1",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -3661,12 +3551,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-1.2",
           "id": "Req-1.2",
-          "role": "requirement",
           "title": "L'applicazione mostra gli attributi dei requisiti",
+          "type": "requirement",
           "view": "Req-1",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -3681,12 +3570,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-1.3",
           "id": "Req-1.3",
-          "role": "requirement",
           "title": "L'applicazione usa l'identificatore e la gerarchia dei requisiti",
+          "type": "requirement",
           "view": "Req-1",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -3701,12 +3589,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-2",
           "id": "Req-2",
-          "role": "requirement",
           "title": "L'applicazione è in grado di leggere e visualizzare graficamente le decisioni architetturali",
+          "type": "requirement",
           "view": "Req-2",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -3721,12 +3608,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-2.1",
           "id": "Req-2.1",
-          "role": "requirement",
           "title": "L'applicazione riconosce la struttura dei registri di decisioni",
+          "type": "requirement",
           "view": "Req-2",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -3741,12 +3627,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-2.2",
           "id": "Req-2.2",
-          "role": "requirement",
           "title": "L'applicazione riconosce le decisioni di un registro",
+          "type": "requirement",
           "view": "Req-2",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -3761,12 +3646,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-2.3",
           "id": "Req-2.3",
-          "role": "requirement",
           "title": "L'applicazione mostra gli attributi dei registri di decisioni",
+          "type": "requirement",
           "view": "Req-2",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -3781,12 +3665,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-3",
           "id": "Req-3",
-          "role": "requirement",
           "title": "Una vista d'insieme visualizza tutti gli elementi del progetto",
+          "type": "requirement",
           "view": "Req-3",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -3801,12 +3684,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-3.1",
           "id": "Req-3.1",
-          "role": "requirement",
           "title": "I nodi mostrano come l'elemento viene citato e i suoi attributi principali",
+          "type": "requirement",
           "view": "Req-3",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -3821,12 +3703,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-3.2",
           "id": "Req-3.2",
-          "role": "requirement",
           "title": "La gerarchia degli elementi è visibile",
+          "type": "requirement",
           "view": "Req-3",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -3841,12 +3722,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-4",
           "id": "Req-4",
-          "role": "requirement",
           "title": "Ogni cartella e ogni documento del progetto ha una vista dedicata, scelta da un elenco dei file",
+          "type": "requirement",
           "view": "Req-4",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -3861,12 +3741,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-4.1",
           "id": "Req-4.1",
-          "role": "requirement",
           "title": "La vista di un elemento mostra l'elemento e ciò che contiene",
+          "type": "requirement",
           "view": "Req-4",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -3881,12 +3760,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-4.2",
           "id": "Req-4.2",
-          "role": "requirement",
           "title": "La vista di una cartella o di un documento riunisce i suoi elementi",
+          "type": "requirement",
           "view": "Req-4",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -3901,12 +3779,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-4.3",
           "id": "Req-4.3",
-          "role": "requirement",
           "title": "La vista documento mostra un file markdown con i suoi diagrammi",
+          "type": "requirement",
           "view": "Req-4",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -3921,12 +3798,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-4.4",
           "id": "Req-4.4",
-          "role": "requirement",
           "title": "I nodi esterni mostrano con chi la vista è in relazione",
+          "type": "requirement",
           "view": "Req-4",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -3941,12 +3817,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-5",
           "id": "Req-5",
-          "role": "requirement",
           "title": "Il posizionamento dei nodi nella vista grafica è deciso dall'utente",
+          "type": "requirement",
           "view": "Req-5",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -3961,12 +3836,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-5.1",
           "id": "Req-5.1",
-          "role": "requirement",
           "title": "Il layout salvato resiste all'evoluzione dei documenti",
+          "type": "requirement",
           "view": "Req-5",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -3981,12 +3855,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-6",
           "id": "Req-6",
-          "role": "requirement",
           "title": "L'applicazione è standalone, non richiede autenticazione",
+          "type": "requirement",
           "view": "Req-6",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4001,12 +3874,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-7",
           "id": "Req-7",
-          "role": "requirement",
           "title": "L'applicazione supporta un progetto alla volta",
+          "type": "requirement",
           "view": "Req-7",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4021,12 +3893,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-8",
           "id": "Req-8",
-          "role": "requirement",
           "title": "Il progetto corrisponde a una cartella",
+          "type": "requirement",
           "view": "Req-8",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4041,12 +3912,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-8.1",
           "id": "Req-8.1",
-          "role": "requirement",
           "title": "L'applicazione trova i documenti nella cartella del progetto",
+          "type": "requirement",
           "view": "Req-8",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4061,12 +3931,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-9",
           "id": "Req-9",
-          "role": "requirement",
           "title": "I riferimenti incrociati tra requisiti, decisioni e cambiamenti sono riconosciuti",
+          "type": "requirement",
           "view": "Req-9",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4081,12 +3950,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-9.1",
           "id": "Req-9.1",
-          "role": "requirement",
           "title": "L'applicazione riconosce i riferimenti nelle forme previste",
+          "type": "requirement",
           "view": "Req-9",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4101,12 +3969,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-9.2",
           "id": "Req-9.2",
-          "role": "requirement",
           "title": "L'applicazione distingue i tipi di relazione",
+          "type": "requirement",
           "view": "Req-9",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4121,12 +3988,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-9.3",
           "id": "Req-9.3",
-          "role": "requirement",
           "title": "I riferimenti non risolti sono segnalati",
+          "type": "requirement",
           "view": "Req-9",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4141,12 +4007,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-10",
           "id": "Req-10",
-          "role": "requirement",
           "title": "L'utente può consultare il contenuto di un elemento e navigare tra gli elementi collegati",
+          "type": "requirement",
           "view": "Req-10",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4161,12 +4026,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-11",
           "id": "Req-11",
-          "role": "requirement",
           "title": "L'utente può cercare e filtrare gli elementi",
+          "type": "requirement",
           "view": "Req-11",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4181,12 +4045,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-12",
           "id": "Req-12",
-          "role": "requirement",
           "title": "L'applicazione non modifica i requisiti e le decisioni architetturali",
+          "type": "requirement",
           "view": "Req-12",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4201,12 +4064,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-13",
           "id": "Req-13",
-          "role": "requirement",
           "title": "La vista si aggiorna quando i documenti cambiano",
+          "type": "requirement",
           "view": "Req-13",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4221,12 +4083,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-14",
           "id": "Req-14",
-          "role": "requirement",
           "title": "I documenti non conformi non bloccano l'applicazione",
+          "type": "requirement",
           "view": "Req-14",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4241,12 +4102,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-15",
           "id": "Req-15",
-          "role": "requirement",
           "title": "L'utente può visualizzare e modificare i diagrammi",
+          "type": "requirement",
           "view": "Req-15",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4261,12 +4121,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-16",
           "id": "Req-16",
-          "role": "requirement",
           "title": "L'applicazione gestisce documenti di grandi dimensioni",
+          "type": "requirement",
           "view": "Req-16",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4281,12 +4140,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-17",
           "id": "Req-17",
-          "role": "requirement",
           "title": "L'applicazione legge i cambiamenti pianificati",
+          "type": "requirement",
           "view": "Req-17",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4301,12 +4159,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-18",
           "id": "Req-18",
-          "role": "requirement",
           "title": "L'interfaccia è in italiano e in inglese",
+          "type": "requirement",
           "view": "Req-18",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4321,12 +4178,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-19",
           "id": "Req-19",
-          "role": "requirement",
           "title": "L'interfaccia ha un tema chiaro e uno scuro",
+          "type": "requirement",
           "view": "Req-19",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4341,12 +4197,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-21.1",
           "id": "Req-21.1",
-          "role": "requirement",
           "title": "L'applicazione riconosce la struttura dei documenti dei requisiti",
+          "type": "requirement",
           "view": "Req-21",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4360,12 +4215,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-21.2",
           "id": "Req-21.2",
-          "role": "requirement",
           "title": "L'applicazione legge gli attributi dei requisiti",
+          "type": "requirement",
           "view": "Req-21",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4379,12 +4233,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-21.3",
           "id": "Req-21.3",
-          "role": "requirement",
           "title": "L'applicazione usa l'identificatore e la gerarchia dei requisiti",
+          "type": "requirement",
           "view": "Req-21",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4398,12 +4251,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-21.4",
           "id": "Req-21.4",
-          "role": "requirement",
           "title": "L'applicazione riconosce la struttura degli ADR",
+          "type": "requirement",
           "view": "Req-21",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4417,12 +4269,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-21.5",
           "id": "Req-21.5",
-          "role": "requirement",
           "title": "L'applicazione riconosce le decisioni di un ADR nelle forme previste",
+          "type": "requirement",
           "view": "Req-21",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4436,12 +4287,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-21.6",
           "id": "Req-21.6",
-          "role": "requirement",
           "title": "L'applicazione legge gli attributi degli ADR",
+          "type": "requirement",
           "view": "Req-21",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4455,12 +4305,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-21.7",
           "id": "Req-21.7",
-          "role": "requirement",
           "title": "L'applicazione legge i piani",
+          "type": "requirement",
           "view": "Req-21",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4474,12 +4323,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-21.8",
           "id": "Req-21.8",
-          "role": "requirement",
           "title": "L'applicazione riconosce i riferimenti nelle forme del formato",
+          "type": "requirement",
           "view": "Req-21",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4493,12 +4341,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-21.9",
           "id": "Req-21.9",
-          "role": "requirement",
           "title": "L'applicazione ricava le relazioni tipizzate dagli attributi",
+          "type": "requirement",
           "view": "Req-21",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4512,12 +4359,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-001",
           "id": "ADR-001",
-          "role": "record",
           "title": "Posizionamento dei nodi tramite annotazioni",
+          "type": "adr",
           "view": "ADR-001",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4531,12 +4377,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-002",
           "id": "ADR-002",
-          "role": "record",
           "title": "L'applicazione è un server locale con l'interfaccia nel browser",
+          "type": "adr",
           "view": "ADR-002",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4550,12 +4395,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-003",
           "id": "ADR-003",
-          "role": "record",
           "title": "I diagrammi sono disegnati con JointJS",
+          "type": "adr",
           "view": "ADR-003",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4569,12 +4413,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-004",
           "id": "ADR-004",
-          "role": "record",
           "title": "I diagrammi si visualizzano e si modificano con archyne incorporato",
+          "type": "adr",
           "view": "ADR-004",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4588,12 +4431,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-005",
           "id": "ADR-005",
-          "role": "record",
           "title": "TypeScript con Node nel server, Angular nel client",
+          "type": "adr",
           "view": "ADR-005",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4607,12 +4449,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-006",
           "id": "ADR-006",
-          "role": "record",
           "title": "I documenti sono letti solo nel server, con markdown-it",
+          "type": "adr",
           "view": "ADR-006",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4626,12 +4467,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-007",
           "id": "ADR-007",
-          "role": "record",
           "title": "Layout automatico con ELK nel client, e viste fissate alla prima modifica",
+          "type": "adr",
           "view": "ADR-007",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4645,12 +4485,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-008",
           "id": "ADR-008",
-          "role": "record",
           "title": "Aggiornamento automatico con chokidar e WebSocket",
+          "type": "adr",
           "view": "ADR-008",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4664,12 +4503,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-009",
           "id": "ADR-009",
-          "role": "record",
           "title": "Distribuzione come pacchetto npm autosufficiente",
+          "type": "adr",
           "view": "ADR-009",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4683,12 +4521,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-010",
           "id": "ADR-010",
-          "role": "record",
           "title": "Il repository è un workspace npm con quattro pacchetti",
+          "type": "adr",
           "view": "ADR-010",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4702,12 +4539,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-011",
           "id": "ADR-011",
-          "role": "record",
           "title": "I componenti del client vengono da Spartan UI e da Angular CDK, con Tailwind",
+          "type": "adr",
           "view": "ADR-011",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -4721,12 +4557,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-010",
           "id": "ADR-010",
-          "role": "record",
           "title": "Il repository è un workspace npm con quattro pacchetti",
+          "type": "adr",
           "view": "ADR-010",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 8,
@@ -4743,12 +4578,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-20",
           "id": "Req-20",
-          "role": "requirement",
           "title": "L'applicazione supporta formati di documentazione diversi",
+          "type": "requirement",
           "view": "Req-20",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 13,
@@ -4761,12 +4595,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-001",
           "id": "ADR-001",
-          "role": "record",
           "title": "Posizionamento dei nodi tramite annotazioni",
+          "type": "adr",
           "view": "ADR-001",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 26,
@@ -4783,12 +4616,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-004/D6",
           "id": "ADR-004/D6",
-          "role": "decision",
           "title": "Archyne viene dal fork del PO, dai pacchetti della sua release",
+          "type": "decision",
           "view": "ADR-004",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 27,
@@ -4813,12 +4645,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-8.1",
           "id": "Req-8.1",
-          "role": "requirement",
           "title": "L'applicazione trova i documenti nella cartella del progetto",
+          "type": "requirement",
           "view": "Req-8",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 43,
@@ -4831,12 +4662,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-17",
           "id": "Req-17",
-          "role": "requirement",
           "title": "L'applicazione legge i cambiamenti pianificati",
+          "type": "requirement",
           "view": "Req-17",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 52,
@@ -4849,12 +4679,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-006/D1",
           "id": "ADR-006/D1",
-          "role": "decision",
           "title": "Il markdown si legge solo nel server, con markdown-it",
+          "type": "decision",
           "view": "ADR-006",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 56,
@@ -4871,12 +4700,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-14",
           "id": "Req-14",
-          "role": "requirement",
           "title": "I documenti non conformi non bloccano l'applicazione",
+          "type": "requirement",
           "view": "Req-14",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 57,
@@ -4889,12 +4717,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-006/D3",
           "id": "ADR-006/D3",
-          "role": "decision",
           "title": "La lettura è per documento, la risoluzione è sull'intero progetto",
+          "type": "decision",
           "view": "ADR-006",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 57,
@@ -4907,12 +4734,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-006/D5",
           "id": "ADR-006/D5",
-          "role": "decision",
           "title": "I documenti di spec/ e gli esempi della proposal sono i casi di prova",
+          "type": "decision",
           "view": "ADR-006",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 61,
@@ -4925,12 +4751,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-11",
           "id": "Req-11",
-          "role": "requirement",
           "title": "L'utente può cercare e filtrare gli elementi",
+          "type": "requirement",
           "view": "Req-11",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 80,
@@ -4947,12 +4772,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-004",
           "id": "ADR-004",
-          "role": "record",
           "title": "I diagrammi si visualizzano e si modificano con archyne incorporato",
+          "type": "adr",
           "view": "ADR-004",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 84,
@@ -4969,12 +4793,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-16",
           "id": "Req-16",
-          "role": "requirement",
           "title": "L'applicazione gestisce documenti di grandi dimensioni",
+          "type": "requirement",
           "view": "Req-16",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 85,
@@ -4991,12 +4814,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-006/D2",
           "id": "ADR-006/D2",
-          "role": "decision",
           "title": "Il server invia viste come JSON e documenti come HTML",
+          "type": "decision",
           "view": "ADR-006",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 93,
@@ -5009,12 +4831,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-006/D4",
           "id": "ADR-006/D4",
-          "role": "decision",
           "title": "Testo, codifica e fine riga",
+          "type": "decision",
           "view": "ADR-006",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 95,
@@ -5031,12 +4852,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-002/D3",
           "id": "ADR-002/D3",
-          "role": "decision",
           "title": "Il server è raggiungibile solo dal client che ha avviato",
+          "type": "decision",
           "view": "ADR-002",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 96,
@@ -5049,12 +4869,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-002/D2",
           "id": "ADR-002/D2",
-          "role": "decision",
           "title": "La cartella del progetto si sceglie da riga di comando oppure dall'interfaccia",
+          "type": "decision",
           "view": "ADR-002",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 97,
@@ -5067,12 +4886,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-18",
           "id": "Req-18",
-          "role": "requirement",
           "title": "L'interfaccia è in italiano e in inglese",
+          "type": "requirement",
           "view": "Req-18",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 116,
@@ -5089,12 +4907,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-011",
           "id": "ADR-011",
-          "role": "record",
           "title": "I componenti del client vengono da Spartan UI e da Angular CDK, con Tailwind",
+          "type": "adr",
           "view": "ADR-011",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 124,
@@ -5111,12 +4928,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-4",
           "id": "Req-4",
-          "role": "requirement",
           "title": "Ogni cartella e ogni documento del progetto ha una vista dedicata, scelta da un elenco dei file",
+          "type": "requirement",
           "view": "Req-4",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 124,
@@ -5129,12 +4945,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-003/D3",
           "id": "ADR-003/D3",
-          "role": "decision",
           "title": "La libreria resta dietro un confine",
+          "type": "decision",
           "view": "ADR-003",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 126,
@@ -5147,12 +4962,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-3.1",
           "id": "Req-3.1",
-          "role": "requirement",
           "title": "I nodi mostrano come l'elemento viene citato e i suoi attributi principali",
+          "type": "requirement",
           "view": "Req-3",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 127,
@@ -5165,12 +4979,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-9.2",
           "id": "Req-9.2",
-          "role": "requirement",
           "title": "L'applicazione distingue i tipi di relazione",
+          "type": "requirement",
           "view": "Req-9",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 128,
@@ -5183,12 +4996,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-007/D1",
           "id": "ADR-007/D1",
-          "role": "decision",
           "title": "Il layout automatico si calcola nel client, con ELK in un web worker",
+          "type": "decision",
           "view": "ADR-007",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 129,
@@ -5201,12 +5013,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-003/D2",
           "id": "ADR-003/D2",
-          "role": "decision",
           "title": "Il router manhattan si usa solo dove serve",
+          "type": "decision",
           "view": "ADR-003",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 135,
@@ -5227,12 +5038,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-005/D3",
           "id": "ADR-005/D3",
-          "role": "decision",
           "title": "Gli eventi di JointJS stanno fuori dal rilevamento dei cambiamenti di Angular",
+          "type": "decision",
           "view": "ADR-005",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 136,
@@ -5253,12 +5063,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-005",
           "id": "ADR-005",
-          "role": "record",
           "title": "TypeScript con Node nel server, Angular nel client",
+          "type": "adr",
           "view": "ADR-005",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 154,
@@ -5275,12 +5084,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-4.3",
           "id": "Req-4.3",
-          "role": "requirement",
           "title": "La vista documento mostra un file markdown con i suoi diagrammi",
+          "type": "requirement",
           "view": "Req-4",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 155,
@@ -5293,12 +5101,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-001/D2",
           "id": "ADR-001/D2",
-          "role": "decision",
           "title": "Ogni annotazione occupa una riga e descrive un solo elemento di una vista",
+          "type": "decision",
           "view": "ADR-001",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 174,
@@ -5311,12 +5118,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-5.1",
           "id": "Req-5.1",
-          "role": "requirement",
           "title": "Il layout salvato resiste all'evoluzione dei documenti",
+          "type": "requirement",
           "view": "Req-5",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 179,
@@ -5329,12 +5135,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-007/D2",
           "id": "ADR-007/D2",
-          "role": "decision",
           "title": "Una vista resta automatica finché l'utente non la modifica, poi viene fissata per intero",
+          "type": "decision",
           "view": "ADR-007",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 180,
@@ -5347,12 +5152,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-007/D3",
           "id": "ADR-007/D3",
-          "role": "decision",
           "title": "In una vista fissata gli elementi nuovi si posizionano senza spostare gli altri",
+          "type": "decision",
           "view": "ADR-007",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 181,
@@ -5365,12 +5169,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-007/D4",
           "id": "ADR-007/D4",
-          "role": "decision",
           "title": "I collegamenti hanno sempre una forma, calcolata o salvata",
+          "type": "decision",
           "view": "ADR-007",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 183,
@@ -5383,12 +5186,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-5",
           "id": "Req-5",
-          "role": "requirement",
           "title": "Il posizionamento dei nodi nella vista grafica è deciso dall'utente",
+          "type": "requirement",
           "view": "Req-5",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 183,
@@ -5401,12 +5203,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-008",
           "id": "ADR-008",
-          "role": "record",
           "title": "Aggiornamento automatico con chokidar e WebSocket",
+          "type": "adr",
           "view": "ADR-008",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 199,
@@ -5419,12 +5220,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-13",
           "id": "Req-13",
-          "role": "requirement",
           "title": "La vista si aggiorna quando i documenti cambiano",
+          "type": "requirement",
           "view": "Req-13",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 203,
@@ -5437,12 +5237,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-15",
           "id": "Req-15",
-          "role": "requirement",
           "title": "L'utente può visualizzare e modificare i diagrammi",
+          "type": "requirement",
           "view": "Req-15",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 205,
@@ -5455,12 +5254,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-004/D3",
           "id": "ADR-004/D3",
-          "role": "decision",
           "title": "Il server legge e scrive i diagrammi",
+          "type": "decision",
           "view": "ADR-004",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 209,
@@ -5473,12 +5271,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-004/D5",
           "id": "ADR-004/D5",
-          "role": "decision",
           "title": "La vista documento disegna i diagrammi con archyne-render",
+          "type": "decision",
           "view": "ADR-004",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 210,
@@ -5491,12 +5288,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "PLAN-2",
           "id": "PLAN-2",
-          "role": "change",
           "title": "Più formati di documentazione",
+          "type": "plan",
           "view": "PLAN-2",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 226,
@@ -5513,12 +5309,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "Req-19",
           "id": "Req-19",
-          "role": "requirement",
           "title": "L'interfaccia ha un tema chiaro e uno scuro",
+          "type": "requirement",
           "view": "Req-19",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 228,
@@ -5535,12 +5330,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-009/D2",
           "id": "ADR-009/D2",
-          "role": "decision",
           "title": "Il pacchetto è autosufficiente: nessuna dipendenza da installare",
+          "type": "decision",
           "view": "ADR-009",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 238,
@@ -5553,12 +5347,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-009/D3",
           "id": "ADR-009/D3",
-          "role": "decision",
           "title": "La pubblicazione avviene da GitHub Actions a ogni tag di versione",
+          "type": "decision",
           "view": "ADR-009",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 243,
@@ -5569,9 +5362,9 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
     ],
     "path": "spec/plans/PLAN-1-prima-versione.md",
-    "role": "change",
-    "status": "in corso",
+    "status": "in-progress",
     "title": "Prima versione pubblicabile",
+    "type": "plan",
     "unresolved": [],
     "view": "PLAN-1",
     "warnings": [],
@@ -5596,13 +5389,6 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       "Req-4.4",
     ],
     "diagrams": [],
-    "formatType": {
-      "id": "requirement",
-      "label": {
-        "en": "Requirement",
-        "it": "Requisito",
-      },
-    },
     "header": "Req-4",
     "html": "<p>Un progetto può avere molti documenti, anche lunghi: per questo la navigazione è organizzata per file.</p>
 <ul>
@@ -5646,12 +5432,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "Req-10",
           "id": "Req-10",
-          "role": "requirement",
           "title": "L'utente può consultare il contenuto di un elemento e navigare tra gli elementi collegati",
+          "type": "requirement",
           "view": "Req-10",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 12,
@@ -5668,12 +5453,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "Req-15",
           "id": "Req-15",
-          "role": "requirement",
           "title": "L'utente può visualizzare e modificare i diagrammi",
+          "type": "requirement",
           "view": "Req-15",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 10,
@@ -5686,12 +5470,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "Req-20.2",
           "id": "Req-20.2",
-          "role": "requirement",
           "title": "Un progetto usa un solo formato",
+          "type": "requirement",
           "view": "Req-20",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 44,
@@ -5704,12 +5487,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "ADR-003",
           "id": "ADR-003",
-          "role": "record",
           "title": "I diagrammi sono disegnati con JointJS",
+          "type": "adr",
           "view": "ADR-003",
         },
-        "label": "Correlato",
-        "role": "related",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Correlato",
@@ -5723,12 +5505,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "ADR-003",
           "id": "ADR-003",
-          "role": "record",
           "title": "I diagrammi sono disegnati con JointJS",
+          "type": "adr",
           "view": "ADR-003",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 27,
@@ -5741,12 +5522,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "ADR-004",
           "id": "ADR-004",
-          "role": "record",
           "title": "I diagrammi si visualizzano e si modificano con archyne incorporato",
+          "type": "adr",
           "view": "ADR-004",
         },
-        "label": "Correlato",
-        "role": "related",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Correlato",
@@ -5760,12 +5540,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "ADR-004",
           "id": "ADR-004",
-          "role": "record",
           "title": "I diagrammi si visualizzano e si modificano con archyne incorporato",
+          "type": "adr",
           "view": "ADR-004",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 27,
@@ -5778,12 +5557,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "ADR-004/D1",
           "id": "ADR-004/D1",
-          "role": "decision",
           "title": "L'interfaccia è di VisualSpec; archyne è usato solo per modificare i diagrammi",
+          "type": "decision",
           "view": "ADR-004",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 48,
@@ -5796,12 +5574,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "ADR-005",
           "id": "ADR-005",
-          "role": "record",
           "title": "TypeScript con Node nel server, Angular nel client",
+          "type": "adr",
           "view": "ADR-005",
         },
-        "label": "Correlato",
-        "role": "related",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Correlato",
@@ -5815,12 +5592,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "ADR-007",
           "id": "ADR-007",
-          "role": "record",
           "title": "Layout automatico con ELK nel client, e viste fissate alla prima modifica",
+          "type": "adr",
           "view": "ADR-007",
         },
-        "label": "Correlato",
-        "role": "related",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Correlato",
@@ -5834,12 +5610,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "ADR-011",
           "id": "ADR-011",
-          "role": "record",
           "title": "I componenti del client vengono da Spartan UI e da Angular CDK, con Tailwind",
+          "type": "adr",
           "view": "ADR-011",
         },
-        "label": "Correlato",
-        "role": "related",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Correlato",
@@ -5853,12 +5628,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "ADR-012",
           "id": "ADR-012",
-          "role": "record",
           "title": "I formati di documentazione sono letti da adattatori interni, uno per progetto",
+          "type": "adr",
           "view": "ADR-012",
         },
-        "label": "Correlato",
-        "role": "related",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Correlato",
@@ -5872,12 +5646,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "ADR-012/D5",
           "id": "ADR-012/D5",
-          "role": "decision",
           "title": "Ogni contenitore ha la sua vista",
+          "type": "decision",
           "view": "ADR-012",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 296,
@@ -5890,12 +5663,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "PLAN-1",
           "id": "PLAN-1",
-          "role": "change",
           "title": "Prima versione pubblicabile",
+          "type": "plan",
           "view": "PLAN-1",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -5910,12 +5682,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "PLAN-1",
           "id": "PLAN-1",
-          "role": "change",
           "title": "Prima versione pubblicabile",
+          "type": "plan",
           "view": "PLAN-1",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 124,
@@ -5928,12 +5699,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "PLAN-2",
           "id": "PLAN-2",
-          "role": "change",
           "title": "Più formati di documentazione",
+          "type": "plan",
           "view": "PLAN-2",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -5948,12 +5718,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "PLAN-2",
           "id": "PLAN-2",
-          "role": "change",
           "title": "Più formati di documentazione",
+          "type": "plan",
           "view": "PLAN-2",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 166,
@@ -5970,12 +5739,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "PLAN-3",
           "id": "PLAN-3",
-          "role": "change",
           "title": "Un formato per progetto, viste dei contenitori",
+          "type": "plan",
           "view": "PLAN-3",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -5993,12 +5761,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "Req-20",
           "id": "Req-20",
-          "role": "requirement",
           "title": "L'applicazione supporta formati di documentazione diversi",
+          "type": "requirement",
           "view": "Req-20",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 7,
@@ -6011,12 +5778,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "Req-3",
           "id": "Req-3",
-          "role": "requirement",
           "title": "Una vista d'insieme visualizza tutti gli elementi del progetto",
+          "type": "requirement",
           "view": "Req-3",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 9,
@@ -6029,12 +5795,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "Req-14",
           "id": "Req-14",
-          "role": "requirement",
           "title": "I documenti non conformi non bloccano l'applicazione",
+          "type": "requirement",
           "view": "Req-14",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 16,
@@ -6047,12 +5812,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "Req-4.2",
           "id": "Req-4.2",
-          "role": "requirement",
           "title": "La vista di una cartella o di un documento riunisce i suoi elementi",
+          "type": "requirement",
           "view": "Req-4",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 18,
@@ -6065,12 +5829,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "Req-4.3",
           "id": "Req-4.3",
-          "role": "requirement",
           "title": "La vista documento mostra un file markdown con i suoi diagrammi",
+          "type": "requirement",
           "view": "Req-4",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 21,
@@ -6083,12 +5846,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "Req-15",
           "id": "Req-15",
-          "role": "requirement",
           "title": "L'utente può visualizzare e modificare i diagrammi",
+          "type": "requirement",
           "view": "Req-15",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 23,
@@ -6101,12 +5863,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "Req-4.4",
           "id": "Req-4.4",
-          "role": "requirement",
           "title": "I nodi esterni mostrano con chi la vista è in relazione",
+          "type": "requirement",
           "view": "Req-4",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 26,
@@ -6119,12 +5880,11 @@ disegnano e cambiano l'altezza della pagina.</li>
         "element": {
           "header": "Req-5",
           "id": "Req-5",
-          "role": "requirement",
           "title": "Il posizionamento dei nodi nella vista grafica è deciso dall'utente",
+          "type": "requirement",
           "view": "Req-5",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 28,
@@ -6135,57 +5895,31 @@ disegnano e cambiano l'altezza della pagina.</li>
       },
     ],
     "path": "spec/requirements/REQ-04-viste-dei-documenti.md",
-    "priority": "alta",
     "related": {
       "Req-4.1": {
-        "formatType": {
-          "id": "requirement",
-          "label": {
-            "en": "Requirement",
-            "it": "Requisito",
-          },
-        },
         "header": "Req-4.1",
-        "role": "requirement",
+        "type": "requirement",
       },
       "Req-4.2": {
-        "formatType": {
-          "id": "requirement",
-          "label": {
-            "en": "Requirement",
-            "it": "Requisito",
-          },
-        },
         "header": "Req-4.2",
-        "role": "requirement",
+        "type": "requirement",
       },
       "Req-4.3": {
-        "formatType": {
-          "id": "requirement",
-          "label": {
-            "en": "Requirement",
-            "it": "Requisito",
-          },
-        },
         "header": "Req-4.3",
-        "role": "requirement",
+        "type": "requirement",
       },
       "Req-4.4": {
-        "formatType": {
-          "id": "requirement",
-          "label": {
-            "en": "Requirement",
-            "it": "Requisito",
-          },
-        },
         "header": "Req-4.4",
-        "role": "requirement",
+        "type": "requirement",
       },
     },
-    "role": "requirement",
-    "status": "proposto",
+    "status": "proposed",
     "title": "Ogni cartella e ogni documento del progetto ha una vista dedicata, scelta da un elenco dei file",
+    "type": "requirement",
     "unresolved": [],
+    "values": {
+      "priority": "high",
+    },
     "view": "Req-4",
     "warnings": [],
   },
@@ -6203,13 +5937,6 @@ disegnano e cambiano l'altezza della pagina.</li>
       },
     ],
     "diagrams": [],
-    "formatType": {
-      "id": "requirement",
-      "label": {
-        "en": "Requirement",
-        "it": "Requisito",
-      },
-    },
     "header": "Req-4.3",
     "html": "<p>La vista documento mostra il file markdown reso come testo formattato, nell'ordine del file.</p>
 <ul>
@@ -6227,12 +5954,11 @@ vista grafica, e viceversa.</li>
         "element": {
           "header": "Req-1.1",
           "id": "Req-1.1",
-          "role": "requirement",
           "title": "L'applicazione riconosce la struttura dei documenti dei requisiti",
+          "type": "requirement",
           "view": "Req-1",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 23,
@@ -6245,12 +5971,11 @@ vista grafica, e viceversa.</li>
         "element": {
           "header": "Req-2.1",
           "id": "Req-2.1",
-          "role": "requirement",
           "title": "L'applicazione riconosce la struttura dei registri di decisioni",
+          "type": "requirement",
           "view": "Req-2",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 22,
@@ -6263,12 +5988,11 @@ vista grafica, e viceversa.</li>
         "element": {
           "header": "Req-4",
           "id": "Req-4",
-          "role": "requirement",
           "title": "Ogni cartella e ogni documento del progetto ha una vista dedicata, scelta da un elenco dei file",
+          "type": "requirement",
           "view": "Req-4",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 21,
@@ -6281,12 +6005,11 @@ vista grafica, e viceversa.</li>
         "element": {
           "header": "Req-15",
           "id": "Req-15",
-          "role": "requirement",
           "title": "L'utente può visualizzare e modificare i diagrammi",
+          "type": "requirement",
           "view": "Req-15",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 11,
@@ -6299,12 +6022,11 @@ vista grafica, e viceversa.</li>
         "element": {
           "header": "Req-17",
           "id": "Req-17",
-          "role": "requirement",
           "title": "L'applicazione legge i cambiamenti pianificati",
+          "type": "requirement",
           "view": "Req-17",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 10,
@@ -6317,12 +6039,11 @@ vista grafica, e viceversa.</li>
         "element": {
           "header": "Req-20.2",
           "id": "Req-20.2",
-          "role": "requirement",
           "title": "Un progetto usa un solo formato",
+          "type": "requirement",
           "view": "Req-20",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 46,
@@ -6335,12 +6056,11 @@ vista grafica, e viceversa.</li>
         "element": {
           "header": "Req-21.4",
           "id": "Req-21.4",
-          "role": "requirement",
           "title": "L'applicazione riconosce la struttura degli ADR",
+          "type": "requirement",
           "view": "Req-21",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 80,
@@ -6353,12 +6073,11 @@ vista grafica, e viceversa.</li>
         "element": {
           "header": "Req-21.7",
           "id": "Req-21.7",
-          "role": "requirement",
           "title": "L'applicazione legge i piani",
+          "type": "requirement",
           "view": "Req-21",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 124,
@@ -6371,12 +6090,11 @@ vista grafica, e viceversa.</li>
         "element": {
           "header": "ADR-004",
           "id": "ADR-004",
-          "role": "record",
           "title": "I diagrammi si visualizzano e si modificano con archyne incorporato",
+          "type": "adr",
           "view": "ADR-004",
         },
-        "label": "Correlato",
-        "role": "related",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Correlato",
@@ -6390,12 +6108,11 @@ vista grafica, e viceversa.</li>
         "element": {
           "header": "ADR-004/D1",
           "id": "ADR-004/D1",
-          "role": "decision",
           "title": "L'interfaccia è di VisualSpec; archyne è usato solo per modificare i diagrammi",
+          "type": "decision",
           "view": "ADR-004",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 51,
@@ -6408,12 +6125,11 @@ vista grafica, e viceversa.</li>
         "element": {
           "header": "ADR-004/D5",
           "id": "ADR-004/D5",
-          "role": "decision",
           "title": "La vista documento disegna i diagrammi con archyne-render",
+          "type": "decision",
           "view": "ADR-004",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 102,
@@ -6426,12 +6142,11 @@ vista grafica, e viceversa.</li>
         "element": {
           "header": "ADR-005",
           "id": "ADR-005",
-          "role": "record",
           "title": "TypeScript con Node nel server, Angular nel client",
+          "type": "adr",
           "view": "ADR-005",
         },
-        "label": "Correlato",
-        "role": "related",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Correlato",
@@ -6445,12 +6160,11 @@ vista grafica, e viceversa.</li>
         "element": {
           "header": "ADR-005",
           "id": "ADR-005",
-          "role": "record",
           "title": "TypeScript con Node nel server, Angular nel client",
+          "type": "adr",
           "view": "ADR-005",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 19,
@@ -6463,12 +6177,11 @@ vista grafica, e viceversa.</li>
         "element": {
           "header": "ADR-006",
           "id": "ADR-006",
-          "role": "record",
           "title": "I documenti sono letti solo nel server, con markdown-it",
+          "type": "adr",
           "view": "ADR-006",
         },
-        "label": "Correlato",
-        "role": "related",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Correlato",
@@ -6482,12 +6195,11 @@ vista grafica, e viceversa.</li>
         "element": {
           "header": "ADR-006",
           "id": "ADR-006",
-          "role": "record",
           "title": "I documenti sono letti solo nel server, con markdown-it",
+          "type": "adr",
           "view": "ADR-006",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 17,
@@ -6500,12 +6212,11 @@ vista grafica, e viceversa.</li>
         "element": {
           "header": "PLAN-1",
           "id": "PLAN-1",
-          "role": "change",
           "title": "Prima versione pubblicabile",
+          "type": "plan",
           "view": "PLAN-1",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -6520,12 +6231,11 @@ vista grafica, e viceversa.</li>
         "element": {
           "header": "PLAN-1",
           "id": "PLAN-1",
-          "role": "change",
           "title": "Prima versione pubblicabile",
+          "type": "plan",
           "view": "PLAN-1",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 155,
@@ -6538,12 +6248,11 @@ vista grafica, e viceversa.</li>
         "element": {
           "header": "PLAN-2",
           "id": "PLAN-2",
-          "role": "change",
           "title": "Più formati di documentazione",
+          "type": "plan",
           "view": "PLAN-2",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -6558,12 +6267,11 @@ vista grafica, e viceversa.</li>
         "element": {
           "header": "PLAN-3",
           "id": "PLAN-3",
-          "role": "change",
           "title": "Un formato per progetto, viste dei contenitori",
+          "type": "plan",
           "view": "PLAN-3",
         },
-        "label": "Realizza",
-        "role": "implements",
+        "kind": "typed",
         "sources": [
           {
             "attribute": "Realizza",
@@ -6581,12 +6289,11 @@ vista grafica, e viceversa.</li>
         "element": {
           "header": "Req-15",
           "id": "Req-15",
-          "role": "requirement",
           "title": "L'utente può visualizzare e modificare i diagrammi",
+          "type": "requirement",
           "view": "Req-15",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 74,
@@ -6599,12 +6306,11 @@ vista grafica, e viceversa.</li>
         "element": {
           "header": "Req-9.1",
           "id": "Req-9.1",
-          "role": "requirement",
           "title": "L'applicazione riconosce i riferimenti nelle forme previste",
+          "type": "requirement",
           "view": "Req-9",
         },
-        "label": "citation",
-        "role": "citation",
+        "kind": "citation",
         "sources": [
           {
             "line": 75,
@@ -6616,24 +6322,19 @@ vista grafica, e viceversa.</li>
     ],
     "parent": "Req-4",
     "path": "spec/requirements/REQ-04-viste-dei-documenti.md",
-    "priority": "alta",
     "related": {
       "Req-4": {
-        "formatType": {
-          "id": "requirement",
-          "label": {
-            "en": "Requirement",
-            "it": "Requisito",
-          },
-        },
         "header": "Req-4",
-        "role": "requirement",
+        "type": "requirement",
       },
     },
-    "role": "requirement",
-    "status": "implementato",
+    "status": "implemented",
     "title": "La vista documento mostra un file markdown con i suoi diagrammi",
+    "type": "requirement",
     "unresolved": [],
+    "values": {
+      "priority": "high",
+    },
     "view": "Req-4",
     "warnings": [],
   },
@@ -6648,8 +6349,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "en": "Decisions",
         "it": "Decisioni",
       },
-      "roles": [
-        "record",
+      "types": [
+        "adr",
         "decision",
       ],
     },
@@ -6658,8 +6359,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "en": "Plans",
         "it": "Piani",
       },
-      "roles": [
-        "change",
+      "types": [
+        "plan",
       ],
     },
     "requirements": {
@@ -6667,7 +6368,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "en": "Requirements",
         "it": "Requisiti",
       },
-      "roles": [
+      "types": [
         "requirement",
       ],
     },
@@ -6678,14 +6379,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "ADR-001",
         "id": "ADR-001",
         "line": 1,
-        "status": "accettato",
+        "status": "accepted",
         "title": "Posizionamento dei nodi tramite annotazioni",
+        "type": "adr",
         "view": "ADR-001",
       },
       "kind": "adr-file",
       "path": "spec/decisions/ADR-001-posizionamento-nodi-tramite-annotazioni.md",
-      "role": "record",
       "title": "Posizionamento dei nodi tramite annotazioni",
+      "type": "adr",
       "view": "ADR-001",
       "warnings": [],
     },
@@ -6694,14 +6396,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "ADR-002",
         "id": "ADR-002",
         "line": 1,
-        "status": "accettato",
+        "status": "accepted",
         "title": "L'applicazione è un server locale con l'interfaccia nel browser",
+        "type": "adr",
         "view": "ADR-002",
       },
       "kind": "adr-file",
       "path": "spec/decisions/ADR-002-server-locale-e-browser.md",
-      "role": "record",
       "title": "L'applicazione è un server locale con l'interfaccia nel browser",
+      "type": "adr",
       "view": "ADR-002",
       "warnings": [],
     },
@@ -6710,14 +6413,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "ADR-003",
         "id": "ADR-003",
         "line": 1,
-        "status": "accettato",
+        "status": "accepted",
         "title": "I diagrammi sono disegnati con JointJS",
+        "type": "adr",
         "view": "ADR-003",
       },
       "kind": "adr-file",
       "path": "spec/decisions/ADR-003-libreria-diagrammi-jointjs.md",
-      "role": "record",
       "title": "I diagrammi sono disegnati con JointJS",
+      "type": "adr",
       "view": "ADR-003",
       "warnings": [],
     },
@@ -6726,14 +6430,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "ADR-004",
         "id": "ADR-004",
         "line": 1,
-        "status": "accettato",
+        "status": "accepted",
         "title": "I diagrammi si visualizzano e si modificano con archyne incorporato",
+        "type": "adr",
         "view": "ADR-004",
       },
       "kind": "adr-file",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
-      "role": "record",
       "title": "I diagrammi si visualizzano e si modificano con archyne incorporato",
+      "type": "adr",
       "view": "ADR-004",
       "warnings": [],
     },
@@ -6742,14 +6447,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "ADR-005",
         "id": "ADR-005",
         "line": 1,
-        "status": "accettato",
+        "status": "accepted",
         "title": "TypeScript con Node nel server, Angular nel client",
+        "type": "adr",
         "view": "ADR-005",
       },
       "kind": "adr-file",
       "path": "spec/decisions/ADR-005-typescript-node-angular.md",
-      "role": "record",
       "title": "TypeScript con Node nel server, Angular nel client",
+      "type": "adr",
       "view": "ADR-005",
       "warnings": [],
     },
@@ -6758,14 +6464,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "ADR-006",
         "id": "ADR-006",
         "line": 1,
-        "status": "accettato",
+        "status": "accepted",
         "title": "I documenti sono letti solo nel server, con markdown-it",
+        "type": "adr",
         "view": "ADR-006",
       },
       "kind": "adr-file",
       "path": "spec/decisions/ADR-006-lettura-dei-documenti.md",
-      "role": "record",
       "title": "I documenti sono letti solo nel server, con markdown-it",
+      "type": "adr",
       "view": "ADR-006",
       "warnings": [],
     },
@@ -6774,14 +6481,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "ADR-007",
         "id": "ADR-007",
         "line": 1,
-        "status": "accettato",
+        "status": "accepted",
         "title": "Layout automatico con ELK nel client, e viste fissate alla prima modifica",
+        "type": "adr",
         "view": "ADR-007",
       },
       "kind": "adr-file",
       "path": "spec/decisions/ADR-007-layout-automatico.md",
-      "role": "record",
       "title": "Layout automatico con ELK nel client, e viste fissate alla prima modifica",
+      "type": "adr",
       "view": "ADR-007",
       "warnings": [],
     },
@@ -6790,14 +6498,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "ADR-008",
         "id": "ADR-008",
         "line": 1,
-        "status": "accettato",
+        "status": "accepted",
         "title": "Aggiornamento automatico con chokidar e WebSocket",
+        "type": "adr",
         "view": "ADR-008",
       },
       "kind": "adr-file",
       "path": "spec/decisions/ADR-008-aggiornamento-automatico.md",
-      "role": "record",
       "title": "Aggiornamento automatico con chokidar e WebSocket",
+      "type": "adr",
       "view": "ADR-008",
       "warnings": [],
     },
@@ -6806,14 +6515,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "ADR-009",
         "id": "ADR-009",
         "line": 1,
-        "status": "accettato",
+        "status": "accepted",
         "title": "Distribuzione come pacchetto npm autosufficiente",
+        "type": "adr",
         "view": "ADR-009",
       },
       "kind": "adr-file",
       "path": "spec/decisions/ADR-009-distribuzione.md",
-      "role": "record",
       "title": "Distribuzione come pacchetto npm autosufficiente",
+      "type": "adr",
       "view": "ADR-009",
       "warnings": [],
     },
@@ -6822,14 +6532,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "ADR-010",
         "id": "ADR-010",
         "line": 1,
-        "status": "accettato",
+        "status": "accepted",
         "title": "Il repository è un workspace npm con quattro pacchetti",
+        "type": "adr",
         "view": "ADR-010",
       },
       "kind": "adr-file",
       "path": "spec/decisions/ADR-010-struttura-del-repository.md",
-      "role": "record",
       "title": "Il repository è un workspace npm con quattro pacchetti",
+      "type": "adr",
       "view": "ADR-010",
       "warnings": [],
     },
@@ -6838,14 +6549,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "ADR-011",
         "id": "ADR-011",
         "line": 1,
-        "status": "accettato",
+        "status": "accepted",
         "title": "I componenti del client vengono da Spartan UI e da Angular CDK, con Tailwind",
+        "type": "adr",
         "view": "ADR-011",
       },
       "kind": "adr-file",
       "path": "spec/decisions/ADR-011-componenti-del-client.md",
-      "role": "record",
       "title": "I componenti del client vengono da Spartan UI e da Angular CDK, con Tailwind",
+      "type": "adr",
       "view": "ADR-011",
       "warnings": [],
     },
@@ -6854,14 +6566,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "ADR-012",
         "id": "ADR-012",
         "line": 1,
-        "status": "accettato",
+        "status": "accepted",
         "title": "I formati di documentazione sono letti da adattatori interni, uno per progetto",
+        "type": "adr",
         "view": "ADR-012",
       },
       "kind": "adr-file",
       "path": "spec/decisions/ADR-012-formati-di-documentazione.md",
-      "role": "record",
       "title": "I formati di documentazione sono letti da adattatori interni, uno per progetto",
+      "type": "adr",
       "view": "ADR-012",
       "warnings": [],
     },
@@ -6870,14 +6583,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "ADR-013",
         "id": "ADR-013",
         "line": 1,
-        "status": "accettato",
+        "status": "accepted",
         "title": "Il formato architecture-centric è un adattatore come gli altri",
+        "type": "adr",
         "view": "ADR-013",
       },
       "kind": "adr-file",
       "path": "spec/decisions/ADR-013-adattatore-architecture-centric.md",
-      "role": "record",
       "title": "Il formato architecture-centric è un adattatore come gli altri",
+      "type": "adr",
       "view": "ADR-013",
       "warnings": [],
     },
@@ -6886,14 +6600,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "ADR-014",
         "id": "ADR-014",
         "line": 1,
-        "status": "accettato",
+        "status": "accepted",
         "title": "OpenSpec è letto da un adattatore",
+        "type": "adr",
         "view": "ADR-014",
       },
       "kind": "adr-file",
       "path": "spec/decisions/ADR-014-adattatore-openspec.md",
-      "role": "record",
       "title": "OpenSpec è letto da un adattatore",
+      "type": "adr",
       "view": "ADR-014",
       "warnings": [],
     },
@@ -6902,14 +6617,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "ADR-015",
         "id": "ADR-015",
         "line": 1,
-        "status": "accettato",
+        "status": "accepted",
         "title": "Il nucleo è una pipeline funzionale, e il formato è una strategia",
+        "type": "adr",
         "view": "ADR-015",
       },
       "kind": "adr-file",
       "path": "spec/decisions/ADR-015-struttura-del-nucleo.md",
-      "role": "record",
       "title": "Il nucleo è una pipeline funzionale, e il formato è una strategia",
+      "type": "adr",
       "view": "ADR-015",
       "warnings": [],
     },
@@ -6936,14 +6652,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "PLAN-1",
         "id": "PLAN-1",
         "line": 1,
-        "status": "in corso",
+        "status": "in-progress",
         "title": "Prima versione pubblicabile",
+        "type": "plan",
         "view": "PLAN-1",
       },
       "kind": "plan-file",
       "path": "spec/plans/PLAN-1-prima-versione.md",
-      "role": "change",
       "title": "Prima versione pubblicabile",
+      "type": "plan",
       "view": "PLAN-1",
       "warnings": [],
     },
@@ -6952,14 +6669,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "PLAN-2",
         "id": "PLAN-2",
         "line": 1,
-        "status": "in corso",
+        "status": "in-progress",
         "title": "Più formati di documentazione",
+        "type": "plan",
         "view": "PLAN-2",
       },
       "kind": "plan-file",
       "path": "spec/plans/PLAN-2-formati-di-documentazione.md",
-      "role": "change",
       "title": "Più formati di documentazione",
+      "type": "plan",
       "view": "PLAN-2",
       "warnings": [],
     },
@@ -6968,14 +6686,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "PLAN-3",
         "id": "PLAN-3",
         "line": 1,
-        "status": "proposto",
+        "status": "proposed",
         "title": "Un formato per progetto, viste dei contenitori",
+        "type": "plan",
         "view": "PLAN-3",
       },
       "kind": "plan-file",
       "path": "spec/plans/PLAN-3-un-formato-per-progetto.md",
-      "role": "change",
       "title": "Un formato per progetto, viste dei contenitori",
+      "type": "plan",
       "view": "PLAN-3",
       "warnings": [],
     },
@@ -6990,14 +6709,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-1",
         "id": "Req-1",
         "line": 1,
-        "status": "implementato",
+        "status": "implemented",
         "title": "L'applicazione è in grado di leggere e visualizzare graficamente un documento dei requisiti",
+        "type": "requirement",
         "view": "Req-1",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-01-lettura-dei-requisiti.md",
-      "role": "requirement",
       "title": "L'applicazione è in grado di leggere e visualizzare graficamente un documento dei requisiti",
+      "type": "requirement",
       "view": "Req-1",
       "warnings": [],
     },
@@ -7006,14 +6726,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-2",
         "id": "Req-2",
         "line": 1,
-        "status": "implementato",
+        "status": "implemented",
         "title": "L'applicazione è in grado di leggere e visualizzare graficamente le decisioni architetturali",
+        "type": "requirement",
         "view": "Req-2",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-02-lettura-delle-decisioni-architetturali.md",
-      "role": "requirement",
       "title": "L'applicazione è in grado di leggere e visualizzare graficamente le decisioni architetturali",
+      "type": "requirement",
       "view": "Req-2",
       "warnings": [],
     },
@@ -7022,14 +6743,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-3",
         "id": "Req-3",
         "line": 1,
-        "status": "proposto",
+        "status": "proposed",
         "title": "Una vista d'insieme visualizza tutti gli elementi del progetto",
+        "type": "requirement",
         "view": "Req-3",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-03-vista-d-insieme.md",
-      "role": "requirement",
       "title": "Una vista d'insieme visualizza tutti gli elementi del progetto",
+      "type": "requirement",
       "view": "Req-3",
       "warnings": [],
     },
@@ -7038,14 +6760,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-4",
         "id": "Req-4",
         "line": 1,
-        "status": "proposto",
+        "status": "proposed",
         "title": "Ogni cartella e ogni documento del progetto ha una vista dedicata, scelta da un elenco dei file",
+        "type": "requirement",
         "view": "Req-4",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-04-viste-dei-documenti.md",
-      "role": "requirement",
       "title": "Ogni cartella e ogni documento del progetto ha una vista dedicata, scelta da un elenco dei file",
+      "type": "requirement",
       "view": "Req-4",
       "warnings": [],
     },
@@ -7054,14 +6777,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-5",
         "id": "Req-5",
         "line": 1,
-        "status": "implementato",
+        "status": "implemented",
         "title": "Il posizionamento dei nodi nella vista grafica è deciso dall'utente",
+        "type": "requirement",
         "view": "Req-5",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-05-posizionamento-dei-nodi.md",
-      "role": "requirement",
       "title": "Il posizionamento dei nodi nella vista grafica è deciso dall'utente",
+      "type": "requirement",
       "view": "Req-5",
       "warnings": [],
     },
@@ -7070,14 +6794,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-6",
         "id": "Req-6",
         "line": 1,
-        "status": "implementato",
+        "status": "implemented",
         "title": "L'applicazione è standalone, non richiede autenticazione",
+        "type": "requirement",
         "view": "Req-6",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-06-standalone.md",
-      "role": "requirement",
       "title": "L'applicazione è standalone, non richiede autenticazione",
+      "type": "requirement",
       "view": "Req-6",
       "warnings": [],
     },
@@ -7086,14 +6811,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-7",
         "id": "Req-7",
         "line": 1,
-        "status": "implementato",
+        "status": "implemented",
         "title": "L'applicazione supporta un progetto alla volta",
+        "type": "requirement",
         "view": "Req-7",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-07-un-progetto-alla-volta.md",
-      "role": "requirement",
       "title": "L'applicazione supporta un progetto alla volta",
+      "type": "requirement",
       "view": "Req-7",
       "warnings": [],
     },
@@ -7102,14 +6828,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-8",
         "id": "Req-8",
         "line": 1,
-        "status": "implementato",
+        "status": "implemented",
         "title": "Il progetto corrisponde a una cartella",
+        "type": "requirement",
         "view": "Req-8",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-08-cartella-del-progetto.md",
-      "role": "requirement",
       "title": "Il progetto corrisponde a una cartella",
+      "type": "requirement",
       "view": "Req-8",
       "warnings": [],
     },
@@ -7118,14 +6845,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-9",
         "id": "Req-9",
         "line": 1,
-        "status": "implementato",
+        "status": "implemented",
         "title": "I riferimenti incrociati tra requisiti, decisioni e cambiamenti sono riconosciuti",
+        "type": "requirement",
         "view": "Req-9",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-09-riferimenti-incrociati.md",
-      "role": "requirement",
       "title": "I riferimenti incrociati tra requisiti, decisioni e cambiamenti sono riconosciuti",
+      "type": "requirement",
       "view": "Req-9",
       "warnings": [],
     },
@@ -7134,14 +6862,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-10",
         "id": "Req-10",
         "line": 1,
-        "status": "implementato",
+        "status": "implemented",
         "title": "L'utente può consultare il contenuto di un elemento e navigare tra gli elementi collegati",
+        "type": "requirement",
         "view": "Req-10",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-10-consultazione-e-navigazione.md",
-      "role": "requirement",
       "title": "L'utente può consultare il contenuto di un elemento e navigare tra gli elementi collegati",
+      "type": "requirement",
       "view": "Req-10",
       "warnings": [],
     },
@@ -7150,14 +6879,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-11",
         "id": "Req-11",
         "line": 1,
-        "status": "proposto",
+        "status": "proposed",
         "title": "L'utente può cercare e filtrare gli elementi",
+        "type": "requirement",
         "view": "Req-11",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-11-ricerca-e-filtri.md",
-      "role": "requirement",
       "title": "L'utente può cercare e filtrare gli elementi",
+      "type": "requirement",
       "view": "Req-11",
       "warnings": [],
     },
@@ -7166,14 +6896,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-12",
         "id": "Req-12",
         "line": 1,
-        "status": "proposto",
+        "status": "proposed",
         "title": "L'applicazione non modifica i requisiti e le decisioni architetturali",
+        "type": "requirement",
         "view": "Req-12",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-12-documenti-non-modificati.md",
-      "role": "requirement",
       "title": "L'applicazione non modifica i requisiti e le decisioni architetturali",
+      "type": "requirement",
       "view": "Req-12",
       "warnings": [],
     },
@@ -7182,14 +6913,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-13",
         "id": "Req-13",
         "line": 1,
-        "status": "implementato",
+        "status": "implemented",
         "title": "La vista si aggiorna quando i documenti cambiano",
+        "type": "requirement",
         "view": "Req-13",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-13-aggiornamento-automatico.md",
-      "role": "requirement",
       "title": "La vista si aggiorna quando i documenti cambiano",
+      "type": "requirement",
       "view": "Req-13",
       "warnings": [],
     },
@@ -7198,14 +6930,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-14",
         "id": "Req-14",
         "line": 1,
-        "status": "implementato",
+        "status": "implemented",
         "title": "I documenti non conformi non bloccano l'applicazione",
+        "type": "requirement",
         "view": "Req-14",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-14-documenti-non-conformi.md",
-      "role": "requirement",
       "title": "I documenti non conformi non bloccano l'applicazione",
+      "type": "requirement",
       "view": "Req-14",
       "warnings": [],
     },
@@ -7214,14 +6947,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-15",
         "id": "Req-15",
         "line": 1,
-        "status": "implementato",
+        "status": "implemented",
         "title": "L'utente può visualizzare e modificare i diagrammi",
+        "type": "requirement",
         "view": "Req-15",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-15-diagrammi.md",
-      "role": "requirement",
       "title": "L'utente può visualizzare e modificare i diagrammi",
+      "type": "requirement",
       "view": "Req-15",
       "warnings": [],
     },
@@ -7230,14 +6964,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-16",
         "id": "Req-16",
         "line": 1,
-        "status": "implementato",
+        "status": "implemented",
         "title": "L'applicazione gestisce documenti di grandi dimensioni",
+        "type": "requirement",
         "view": "Req-16",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-16-documenti-di-grandi-dimensioni.md",
-      "role": "requirement",
       "title": "L'applicazione gestisce documenti di grandi dimensioni",
+      "type": "requirement",
       "view": "Req-16",
       "warnings": [],
     },
@@ -7246,14 +6981,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-17",
         "id": "Req-17",
         "line": 1,
-        "status": "implementato",
+        "status": "implemented",
         "title": "L'applicazione legge i cambiamenti pianificati",
+        "type": "requirement",
         "view": "Req-17",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-17-cambiamenti.md",
-      "role": "requirement",
       "title": "L'applicazione legge i cambiamenti pianificati",
+      "type": "requirement",
       "view": "Req-17",
       "warnings": [],
     },
@@ -7262,14 +6998,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-18",
         "id": "Req-18",
         "line": 1,
-        "status": "proposto",
+        "status": "proposed",
         "title": "L'interfaccia è in italiano e in inglese",
+        "type": "requirement",
         "view": "Req-18",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-18-lingua-dell-interfaccia.md",
-      "role": "requirement",
       "title": "L'interfaccia è in italiano e in inglese",
+      "type": "requirement",
       "view": "Req-18",
       "warnings": [],
     },
@@ -7278,14 +7015,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-19",
         "id": "Req-19",
         "line": 1,
-        "status": "accettato",
+        "status": "accepted",
         "title": "L'interfaccia ha un tema chiaro e uno scuro",
+        "type": "requirement",
         "view": "Req-19",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-19-tema-dell-interfaccia.md",
-      "role": "requirement",
       "title": "L'interfaccia ha un tema chiaro e uno scuro",
+      "type": "requirement",
       "view": "Req-19",
       "warnings": [],
     },
@@ -7294,14 +7032,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-20",
         "id": "Req-20",
         "line": 1,
-        "status": "proposto",
+        "status": "proposed",
         "title": "L'applicazione supporta formati di documentazione diversi",
+        "type": "requirement",
         "view": "Req-20",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-20-formati-di-documentazione.md",
-      "role": "requirement",
       "title": "L'applicazione supporta formati di documentazione diversi",
+      "type": "requirement",
       "view": "Req-20",
       "warnings": [],
     },
@@ -7310,14 +7049,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-21",
         "id": "Req-21",
         "line": 1,
-        "status": "proposto",
+        "status": "proposed",
         "title": "L'applicazione supporta il formato architecture-centric",
+        "type": "requirement",
         "view": "Req-21",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-21-formato-architecture-centric.md",
-      "role": "requirement",
       "title": "L'applicazione supporta il formato architecture-centric",
+      "type": "requirement",
       "view": "Req-21",
       "warnings": [],
     },
@@ -7326,14 +7066,15 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
         "header": "Req-22",
         "id": "Req-22",
         "line": 1,
-        "status": "proposto",
+        "status": "proposed",
         "title": "L'applicazione supporta il formato OpenSpec",
+        "type": "requirement",
         "view": "Req-22",
       },
       "kind": "requirement-file",
       "path": "spec/requirements/REQ-22-formato-openspec.md",
-      "role": "requirement",
       "title": "L'applicazione supporta il formato OpenSpec",
+      "type": "requirement",
       "view": "Req-22",
       "warnings": [],
     },
@@ -7347,28 +7088,18 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > l'elenco dei file 
   "layoutOrphans": 0,
   "relationTypes": [
     {
-      "label": "Correlato",
-      "role": "related",
       "type": "related",
     },
     {
-      "label": "Presuppone",
-      "role": "depends-on",
       "type": "depends-on",
     },
     {
-      "label": "Soddisfa",
-      "role": "satisfies",
       "type": "satisfies",
     },
     {
-      "label": "Realizza",
-      "role": "implements",
       "type": "implements",
     },
     {
-      "label": "Deriva da",
-      "role": "derives-from",
       "type": "derives-from",
     },
   ],
@@ -7440,8 +7171,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "Req-20",
       "id": "Req-20",
       "path": "spec/requirements/REQ-20-formati-di-documentazione.md",
-      "role": "requirement",
       "title": "L'applicazione supporta formati di documentazione diversi",
+      "type": "requirement",
       "view": "Req-20",
     },
   ],
@@ -7451,8 +7182,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-004",
       "id": "ADR-004",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
-      "role": "record",
       "title": "I diagrammi si visualizzano e si modificano con archyne incorporato",
+      "type": "adr",
       "view": "ADR-004",
     },
     {
@@ -7460,8 +7191,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-001/D4",
       "id": "ADR-001/D4",
       "path": "spec/decisions/ADR-001-posizionamento-nodi-tramite-annotazioni.md",
-      "role": "decision",
       "title": "Le annotazioni di elementi che non esistono più vengono conservate",
+      "type": "decision",
       "view": "ADR-001",
     },
     {
@@ -7469,8 +7200,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-002/D4",
       "id": "ADR-002/D4",
       "path": "spec/decisions/ADR-002-server-locale-e-browser.md",
-      "role": "decision",
       "title": "Porta e browser",
+      "type": "decision",
       "view": "ADR-002",
     },
     {
@@ -7478,8 +7209,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-004/D1",
       "id": "ADR-004/D1",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
-      "role": "decision",
       "title": "L'interfaccia è di VisualSpec; archyne è usato solo per modificare i diagrammi",
+      "type": "decision",
       "view": "ADR-004",
     },
     {
@@ -7487,8 +7218,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-004/D2",
       "id": "ADR-004/D2",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
-      "role": "decision",
       "title": "Archyne è incorporato in un iframe nel suo modo incorporato",
+      "type": "decision",
       "view": "ADR-004",
     },
     {
@@ -7496,8 +7227,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-004/D3",
       "id": "ADR-004/D3",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
-      "role": "decision",
       "title": "Il server legge e scrive i diagrammi",
+      "type": "decision",
       "view": "ADR-004",
     },
     {
@@ -7505,8 +7236,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-004/D4",
       "id": "ADR-004/D4",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
-      "role": "decision",
       "title": "Il contratto con archyne è solo il protocollo e il testo del diagramma",
+      "type": "decision",
       "view": "ADR-004",
     },
     {
@@ -7514,8 +7245,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-004/D5",
       "id": "ADR-004/D5",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
-      "role": "decision",
       "title": "La vista documento disegna i diagrammi con archyne-render",
+      "type": "decision",
       "view": "ADR-004",
     },
     {
@@ -7523,8 +7254,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-004/D6",
       "id": "ADR-004/D6",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
-      "role": "decision",
       "title": "Archyne viene dal fork del PO, dai pacchetti della sua release",
+      "type": "decision",
       "view": "ADR-004",
     },
     {
@@ -7532,8 +7263,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-006/D4",
       "id": "ADR-006/D4",
       "path": "spec/decisions/ADR-006-lettura-dei-documenti.md",
-      "role": "decision",
       "title": "Testo, codifica e fine riga",
+      "type": "decision",
       "view": "ADR-006",
     },
     {
@@ -7541,8 +7272,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-007/D4",
       "id": "ADR-007/D4",
       "path": "spec/decisions/ADR-007-layout-automatico.md",
-      "role": "decision",
       "title": "I collegamenti hanno sempre una forma, calcolata o salvata",
+      "type": "decision",
       "view": "ADR-007",
     },
     {
@@ -7550,8 +7281,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-008/D4",
       "id": "ADR-008/D4",
       "path": "spec/decisions/ADR-008-aggiornamento-automatico.md",
-      "role": "decision",
       "title": "Il client richiede di nuovo solo ciò che sta mostrando",
+      "type": "decision",
       "view": "ADR-008",
     },
     {
@@ -7559,8 +7290,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-009/D4",
       "id": "ADR-009/D4",
       "path": "spec/decisions/ADR-009-distribuzione.md",
-      "role": "decision",
       "title": "Il pacchetto si pubblica sul registro pubblico di npm come visualspec, con licenza MIT",
+      "type": "decision",
       "view": "ADR-009",
     },
     {
@@ -7568,8 +7299,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-010/D4",
       "id": "ADR-010/D4",
       "path": "spec/decisions/ADR-010-struttura-del-repository.md",
-      "role": "decision",
       "title": "Strumenti di build e di prova",
+      "type": "decision",
       "view": "ADR-010",
     },
     {
@@ -7577,8 +7308,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-011/D4",
       "id": "ADR-011/D4",
       "path": "spec/decisions/ADR-011-componenti-del-client.md",
-      "role": "decision",
       "title": "Il codice helm è nostro; il generatore di Spartan non è una dipendenza del progetto",
+      "type": "decision",
       "view": "ADR-011",
     },
     {
@@ -7586,8 +7317,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-012/D4",
       "id": "ADR-012/D4",
       "path": "spec/decisions/ADR-012-formati-di-documentazione.md",
-      "role": "decision",
       "title": "Un formato per progetto, riconosciuto dai percorsi e dal contenuto",
+      "type": "decision",
       "view": "ADR-012",
     },
     {
@@ -7595,8 +7326,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-013/D4",
       "id": "ADR-013/D4",
       "path": "spec/decisions/ADR-013-adattatore-architecture-centric.md",
-      "role": "decision",
       "title": "Riconoscimento",
+      "type": "decision",
       "view": "ADR-013",
     },
     {
@@ -7604,8 +7335,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-014",
       "id": "ADR-014",
       "path": "spec/decisions/ADR-014-adattatore-openspec.md",
-      "role": "record",
       "title": "OpenSpec è letto da un adattatore",
+      "type": "adr",
       "view": "ADR-014",
     },
     {
@@ -7613,8 +7344,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-014/D1",
       "id": "ADR-014/D1",
       "path": "spec/decisions/ADR-014-adattatore-openspec.md",
-      "role": "decision",
       "title": "File rivendicati e riconoscimento",
+      "type": "decision",
       "view": "ADR-014",
     },
     {
@@ -7622,8 +7353,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-014/D2",
       "id": "ADR-014/D2",
       "path": "spec/decisions/ADR-014-adattatore-openspec.md",
-      "role": "decision",
       "title": "Tipi e struttura",
+      "type": "decision",
       "view": "ADR-014",
     },
   ],
@@ -7633,8 +7364,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-004",
       "id": "ADR-004",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
-      "role": "record",
       "title": "I diagrammi si visualizzano e si modificano con archyne incorporato",
+      "type": "adr",
       "view": "ADR-004",
     },
     {
@@ -7642,8 +7373,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-004/D1",
       "id": "ADR-004/D1",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
-      "role": "decision",
       "title": "L'interfaccia è di VisualSpec; archyne è usato solo per modificare i diagrammi",
+      "type": "decision",
       "view": "ADR-004",
     },
     {
@@ -7651,8 +7382,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-004/D5",
       "id": "ADR-004/D5",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
-      "role": "decision",
       "title": "La vista documento disegna i diagrammi con archyne-render",
+      "type": "decision",
       "view": "ADR-004",
     },
     {
@@ -7661,8 +7392,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-003",
       "id": "ADR-003",
       "path": "spec/decisions/ADR-003-libreria-diagrammi-jointjs.md",
-      "role": "record",
       "title": "I diagrammi sono disegnati con JointJS",
+      "type": "adr",
       "view": "ADR-003",
     },
     {
@@ -7671,8 +7402,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-004/D3",
       "id": "ADR-004/D3",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
-      "role": "decision",
       "title": "Il server legge e scrive i diagrammi",
+      "type": "decision",
       "view": "ADR-004",
     },
     {
@@ -7681,8 +7412,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-004/D6",
       "id": "ADR-004/D6",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
-      "role": "decision",
       "title": "Archyne viene dal fork del PO, dai pacchetti della sua release",
+      "type": "decision",
       "view": "ADR-004",
     },
     {
@@ -7691,8 +7422,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-005",
       "id": "ADR-005",
       "path": "spec/decisions/ADR-005-typescript-node-angular.md",
-      "role": "record",
       "title": "TypeScript con Node nel server, Angular nel client",
+      "type": "adr",
       "view": "ADR-005",
     },
     {
@@ -7701,8 +7432,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-006",
       "id": "ADR-006",
       "path": "spec/decisions/ADR-006-lettura-dei-documenti.md",
-      "role": "record",
       "title": "I documenti sono letti solo nel server, con markdown-it",
+      "type": "adr",
       "view": "ADR-006",
     },
     {
@@ -7711,8 +7442,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-006/D2",
       "id": "ADR-006/D2",
       "path": "spec/decisions/ADR-006-lettura-dei-documenti.md",
-      "role": "decision",
       "title": "Il server invia viste come JSON e documenti come HTML",
+      "type": "decision",
       "view": "ADR-006",
     },
     {
@@ -7721,8 +7452,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-008",
       "id": "ADR-008",
       "path": "spec/decisions/ADR-008-aggiornamento-automatico.md",
-      "role": "record",
       "title": "Aggiornamento automatico con chokidar e WebSocket",
+      "type": "adr",
       "view": "ADR-008",
     },
     {
@@ -7731,8 +7462,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-009",
       "id": "ADR-009",
       "path": "spec/decisions/ADR-009-distribuzione.md",
-      "role": "record",
       "title": "Distribuzione come pacchetto npm autosufficiente",
+      "type": "adr",
       "view": "ADR-009",
     },
     {
@@ -7741,8 +7472,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-010",
       "id": "ADR-010",
       "path": "spec/decisions/ADR-010-struttura-del-repository.md",
-      "role": "record",
       "title": "Il repository è un workspace npm con quattro pacchetti",
+      "type": "adr",
       "view": "ADR-010",
     },
     {
@@ -7751,8 +7482,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "PLAN-1",
       "id": "PLAN-1",
       "path": "spec/plans/PLAN-1-prima-versione.md",
-      "role": "change",
       "title": "Prima versione pubblicabile",
+      "type": "plan",
       "view": "PLAN-1",
     },
   ],
@@ -7762,8 +7493,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "Req-5.1",
       "id": "Req-5.1",
       "path": "spec/requirements/REQ-05-posizionamento-dei-nodi.md",
-      "role": "requirement",
       "title": "Il layout salvato resiste all'evoluzione dei documenti",
+      "type": "requirement",
       "view": "Req-5",
     },
     {
@@ -7771,8 +7502,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "Req-22.5",
       "id": "Req-22.5",
       "path": "spec/requirements/REQ-22-formato-openspec.md",
-      "role": "requirement",
       "title": "Il layout sopravvive all'archiviazione",
+      "type": "requirement",
       "view": "Req-22",
     },
     {
@@ -7780,8 +7511,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-001/D1",
       "id": "ADR-001/D1",
       "path": "spec/decisions/ADR-001-posizionamento-nodi-tramite-annotazioni.md",
-      "role": "decision",
       "title": "Il layout è salvato come annotazioni in un file di testo dedicato nella cartella del progetto",
+      "type": "decision",
       "view": "ADR-001",
     },
     {
@@ -7789,8 +7520,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-007",
       "id": "ADR-007",
       "path": "spec/decisions/ADR-007-layout-automatico.md",
-      "role": "record",
       "title": "Layout automatico con ELK nel client, e viste fissate alla prima modifica",
+      "type": "adr",
       "view": "ADR-007",
     },
     {
@@ -7798,8 +7529,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-007/D1",
       "id": "ADR-007/D1",
       "path": "spec/decisions/ADR-007-layout-automatico.md",
-      "role": "decision",
       "title": "Il layout automatico si calcola nel client, con ELK in un web worker",
+      "type": "decision",
       "view": "ADR-007",
     },
     {
@@ -7808,8 +7539,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "Req-1.3",
       "id": "Req-1.3",
       "path": "spec/requirements/REQ-01-lettura-dei-requisiti.md",
-      "role": "requirement",
       "title": "L'applicazione usa l'identificatore e la gerarchia dei requisiti",
+      "type": "requirement",
       "view": "Req-1",
     },
     {
@@ -7818,8 +7549,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "Req-5",
       "id": "Req-5",
       "path": "spec/requirements/REQ-05-posizionamento-dei-nodi.md",
-      "role": "requirement",
       "title": "Il posizionamento dei nodi nella vista grafica è deciso dall'utente",
+      "type": "requirement",
       "view": "Req-5",
     },
     {
@@ -7828,8 +7559,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "Req-11",
       "id": "Req-11",
       "path": "spec/requirements/REQ-11-ricerca-e-filtri.md",
-      "role": "requirement",
       "title": "L'utente può cercare e filtrare gli elementi",
+      "type": "requirement",
       "view": "Req-11",
     },
     {
@@ -7838,8 +7569,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "Req-12",
       "id": "Req-12",
       "path": "spec/requirements/REQ-12-documenti-non-modificati.md",
-      "role": "requirement",
       "title": "L'applicazione non modifica i requisiti e le decisioni architetturali",
+      "type": "requirement",
       "view": "Req-12",
     },
     {
@@ -7848,8 +7579,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "Req-13",
       "id": "Req-13",
       "path": "spec/requirements/REQ-13-aggiornamento-automatico.md",
-      "role": "requirement",
       "title": "La vista si aggiorna quando i documenti cambiano",
+      "type": "requirement",
       "view": "Req-13",
     },
     {
@@ -7858,8 +7589,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "Req-19",
       "id": "Req-19",
       "path": "spec/requirements/REQ-19-tema-dell-interfaccia.md",
-      "role": "requirement",
       "title": "L'interfaccia ha un tema chiaro e uno scuro",
+      "type": "requirement",
       "view": "Req-19",
     },
     {
@@ -7868,8 +7599,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "Req-20",
       "id": "Req-20",
       "path": "spec/requirements/REQ-20-formati-di-documentazione.md",
-      "role": "requirement",
       "title": "L'applicazione supporta formati di documentazione diversi",
+      "type": "requirement",
       "view": "Req-20",
     },
     {
@@ -7878,8 +7609,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "Req-21",
       "id": "Req-21",
       "path": "spec/requirements/REQ-21-formato-architecture-centric.md",
-      "role": "requirement",
       "title": "L'applicazione supporta il formato architecture-centric",
+      "type": "requirement",
       "view": "Req-21",
     },
     {
@@ -7888,8 +7619,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-001",
       "id": "ADR-001",
       "path": "spec/decisions/ADR-001-posizionamento-nodi-tramite-annotazioni.md",
-      "role": "record",
       "title": "Posizionamento dei nodi tramite annotazioni",
+      "type": "adr",
       "view": "ADR-001",
     },
     {
@@ -7898,8 +7629,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-001/D2",
       "id": "ADR-001/D2",
       "path": "spec/decisions/ADR-001-posizionamento-nodi-tramite-annotazioni.md",
-      "role": "decision",
       "title": "Ogni annotazione occupa una riga e descrive un solo elemento di una vista",
+      "type": "decision",
       "view": "ADR-001",
     },
     {
@@ -7908,8 +7639,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-001/D3",
       "id": "ADR-001/D3",
       "path": "spec/decisions/ADR-001-posizionamento-nodi-tramite-annotazioni.md",
-      "role": "decision",
       "title": "Il file è scritto in modo deterministico",
+      "type": "decision",
       "view": "ADR-001",
     },
     {
@@ -7918,8 +7649,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-002",
       "id": "ADR-002",
       "path": "spec/decisions/ADR-002-server-locale-e-browser.md",
-      "role": "record",
       "title": "L'applicazione è un server locale con l'interfaccia nel browser",
+      "type": "adr",
       "view": "ADR-002",
     },
     {
@@ -7928,8 +7659,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-002/D1",
       "id": "ADR-002/D1",
       "path": "spec/decisions/ADR-002-server-locale-e-browser.md",
-      "role": "decision",
       "title": "Un processo locale accede al file system e serve l'interfaccia web",
+      "type": "decision",
       "view": "ADR-002",
     },
     {
@@ -7938,8 +7669,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-002/D3",
       "id": "ADR-002/D3",
       "path": "spec/decisions/ADR-002-server-locale-e-browser.md",
-      "role": "decision",
       "title": "Il server è raggiungibile solo dal client che ha avviato",
+      "type": "decision",
       "view": "ADR-002",
     },
     {
@@ -7948,8 +7679,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-002/D6",
       "id": "ADR-002/D6",
       "path": "spec/decisions/ADR-002-server-locale-e-browser.md",
-      "role": "decision",
       "title": "Il client e il server comunicano con richieste HTTP e un canale di notifiche",
+      "type": "decision",
       "view": "ADR-002",
     },
   ],
@@ -7959,8 +7690,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "Req-4.3",
       "id": "Req-4.3",
       "path": "spec/requirements/REQ-04-viste-dei-documenti.md",
-      "role": "requirement",
       "title": "La vista documento mostra un file markdown con i suoi diagrammi",
+      "type": "requirement",
       "view": "Req-4",
     },
     {
@@ -7969,8 +7700,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "Req-1.1",
       "id": "Req-1.1",
       "path": "spec/requirements/REQ-01-lettura-dei-requisiti.md",
-      "role": "requirement",
       "title": "L'applicazione riconosce la struttura dei documenti dei requisiti",
+      "type": "requirement",
       "view": "Req-1",
     },
     {
@@ -7979,8 +7710,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "Req-2.1",
       "id": "Req-2.1",
       "path": "spec/requirements/REQ-02-lettura-delle-decisioni-architetturali.md",
-      "role": "requirement",
       "title": "L'applicazione riconosce la struttura dei registri di decisioni",
+      "type": "requirement",
       "view": "Req-2",
     },
     {
@@ -7989,8 +7720,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "Req-4",
       "id": "Req-4",
       "path": "spec/requirements/REQ-04-viste-dei-documenti.md",
-      "role": "requirement",
       "title": "Ogni cartella e ogni documento del progetto ha una vista dedicata, scelta da un elenco dei file",
+      "type": "requirement",
       "view": "Req-4",
     },
     {
@@ -7999,8 +7730,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "Req-15",
       "id": "Req-15",
       "path": "spec/requirements/REQ-15-diagrammi.md",
-      "role": "requirement",
       "title": "L'utente può visualizzare e modificare i diagrammi",
+      "type": "requirement",
       "view": "Req-15",
     },
     {
@@ -8009,8 +7740,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "Req-17",
       "id": "Req-17",
       "path": "spec/requirements/REQ-17-cambiamenti.md",
-      "role": "requirement",
       "title": "L'applicazione legge i cambiamenti pianificati",
+      "type": "requirement",
       "view": "Req-17",
     },
     {
@@ -8019,8 +7750,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "Req-20.2",
       "id": "Req-20.2",
       "path": "spec/requirements/REQ-20-formati-di-documentazione.md",
-      "role": "requirement",
       "title": "Un progetto usa un solo formato",
+      "type": "requirement",
       "view": "Req-20",
     },
     {
@@ -8029,8 +7760,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "Req-21.4",
       "id": "Req-21.4",
       "path": "spec/requirements/REQ-21-formato-architecture-centric.md",
-      "role": "requirement",
       "title": "L'applicazione riconosce la struttura degli ADR",
+      "type": "requirement",
       "view": "Req-21",
     },
     {
@@ -8039,8 +7770,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "Req-21.7",
       "id": "Req-21.7",
       "path": "spec/requirements/REQ-21-formato-architecture-centric.md",
-      "role": "requirement",
       "title": "L'applicazione legge i piani",
+      "type": "requirement",
       "view": "Req-21",
     },
     {
@@ -8049,8 +7780,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-003",
       "id": "ADR-003",
       "path": "spec/decisions/ADR-003-libreria-diagrammi-jointjs.md",
-      "role": "record",
       "title": "I diagrammi sono disegnati con JointJS",
+      "type": "adr",
       "view": "ADR-003",
     },
     {
@@ -8059,8 +7790,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-004",
       "id": "ADR-004",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
-      "role": "record",
       "title": "I diagrammi si visualizzano e si modificano con archyne incorporato",
+      "type": "adr",
       "view": "ADR-004",
     },
     {
@@ -8069,8 +7800,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-004/D1",
       "id": "ADR-004/D1",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
-      "role": "decision",
       "title": "L'interfaccia è di VisualSpec; archyne è usato solo per modificare i diagrammi",
+      "type": "decision",
       "view": "ADR-004",
     },
     {
@@ -8079,8 +7810,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-004/D5",
       "id": "ADR-004/D5",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
-      "role": "decision",
       "title": "La vista documento disegna i diagrammi con archyne-render",
+      "type": "decision",
       "view": "ADR-004",
     },
     {
@@ -8089,8 +7820,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-005",
       "id": "ADR-005",
       "path": "spec/decisions/ADR-005-typescript-node-angular.md",
-      "role": "record",
       "title": "TypeScript con Node nel server, Angular nel client",
+      "type": "adr",
       "view": "ADR-005",
     },
     {
@@ -8099,8 +7830,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-006",
       "id": "ADR-006",
       "path": "spec/decisions/ADR-006-lettura-dei-documenti.md",
-      "role": "record",
       "title": "I documenti sono letti solo nel server, con markdown-it",
+      "type": "adr",
       "view": "ADR-006",
     },
     {
@@ -8109,8 +7840,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "PLAN-1",
       "id": "PLAN-1",
       "path": "spec/plans/PLAN-1-prima-versione.md",
-      "role": "change",
       "title": "Prima versione pubblicabile",
+      "type": "plan",
       "view": "PLAN-1",
     },
   ],
@@ -8120,8 +7851,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-008",
       "id": "ADR-008",
       "path": "spec/decisions/ADR-008-aggiornamento-automatico.md",
-      "role": "record",
       "title": "Aggiornamento automatico con chokidar e WebSocket",
+      "type": "adr",
       "view": "ADR-008",
     },
     {
@@ -8129,8 +7860,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-008/D3",
       "id": "ADR-008/D3",
       "path": "spec/decisions/ADR-008-aggiornamento-automatico.md",
-      "role": "decision",
       "title": "Il server avvisa i client con un WebSocket",
+      "type": "decision",
       "view": "ADR-008",
     },
     {
@@ -8139,8 +7870,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-002",
       "id": "ADR-002",
       "path": "spec/decisions/ADR-002-server-locale-e-browser.md",
-      "role": "record",
       "title": "L'applicazione è un server locale con l'interfaccia nel browser",
+      "type": "adr",
       "view": "ADR-002",
     },
     {
@@ -8149,8 +7880,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-002/D6",
       "id": "ADR-002/D6",
       "path": "spec/decisions/ADR-002-server-locale-e-browser.md",
-      "role": "decision",
       "title": "Il client e il server comunicano con richieste HTTP e un canale di notifiche",
+      "type": "decision",
       "view": "ADR-002",
     },
     {
@@ -8159,8 +7890,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-010",
       "id": "ADR-010",
       "path": "spec/decisions/ADR-010-struttura-del-repository.md",
-      "role": "record",
       "title": "Il repository è un workspace npm con quattro pacchetti",
+      "type": "adr",
       "view": "ADR-010",
     },
     {
@@ -8169,8 +7900,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "ADR-010/D1",
       "id": "ADR-010/D1",
       "path": "spec/decisions/ADR-010-struttura-del-repository.md",
-      "role": "decision",
       "title": "Workspace npm con quattro pacchetti",
+      "type": "decision",
       "view": "ADR-010",
     },
     {
@@ -8179,8 +7910,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > la ricerca non cam
       "header": "PLAN-1",
       "id": "PLAN-1",
       "path": "spec/plans/PLAN-1-prima-versione.md",
-      "role": "change",
       "title": "Prima versione pubblicabile",
+      "type": "plan",
       "view": "PLAN-1",
     },
   ],
@@ -10137,8 +9868,8 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > ogni vista non cam
       "ADR-001>satisfies>Req-5.1",
       "ADR-001>related>Req-12",
       "ADR-001>citation>Req-13",
-      "ADR-001>citation>Req-8.1 [ADR-001/D1]",
-      "ADR-001>citation>Req-14 x2 [ADR-001/D2 ADR-001/D4]",
+      "ADR-001>citation>Req-8.1 [D1]",
+      "ADR-001>citation>Req-14 x2 [D2 D4]",
       "ADR-002>satisfies>Req-6",
       "ADR-002>satisfies>Req-7",
       "ADR-002>satisfies>Req-8",
@@ -10169,7 +9900,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > ogni vista non cam
       "ADR-005>depends-on>ADR-002",
       "ADR-005>depends-on>ADR-003",
       "ADR-005>depends-on>ADR-004",
-      "ADR-005>citation>ADR-001 [ADR-005/D3 ADR-001/D3]",
+      "ADR-005>citation>ADR-001 [D3 D3]",
       "ADR-006>satisfies>Req-14",
       "ADR-006>related>Req-1",
       "ADR-006>related>Req-2",
@@ -10182,7 +9913,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > ogni vista non cam
       "ADR-006>depends-on>ADR-002",
       "ADR-006>depends-on>ADR-004",
       "ADR-006>depends-on>ADR-005",
-      "ADR-006>citation>ADR-001 [ADR-006/D2]",
+      "ADR-006>citation>ADR-001 [D2]",
       "ADR-007>satisfies>Req-5",
       "ADR-007>satisfies>Req-5.1",
       "ADR-007>related>Req-3",
@@ -10191,7 +9922,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > ogni vista non cam
       "ADR-007>depends-on>ADR-001",
       "ADR-007>depends-on>ADR-003",
       "ADR-007>depends-on>ADR-006",
-      "ADR-007>citation>ADR-012 [ADR-007/D1 ADR-012/D2]",
+      "ADR-007>citation>ADR-012 [D1 D2]",
       "ADR-008>satisfies>Req-13",
       "ADR-008>related>Req-14",
       "ADR-008>related>Req-16",
@@ -10199,23 +9930,23 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > ogni vista non cam
       "ADR-008>depends-on>ADR-004",
       "ADR-008>depends-on>ADR-006",
       "ADR-008>depends-on>ADR-007",
-      "ADR-008>citation>ADR-001 x2 [ADR-008/D4]",
-      "ADR-008>citation>Req-7 [ADR-008/D3]",
-      "ADR-008>citation>ADR-005 [ADR-008/D4 ADR-005/D3]",
+      "ADR-008>citation>ADR-001 x2 [D4]",
+      "ADR-008>citation>Req-7 [D3]",
+      "ADR-008>citation>ADR-005 [D4 D3]",
       "ADR-009>related>Req-6",
       "ADR-009>related>Req-8",
       "ADR-009>depends-on>ADR-002",
       "ADR-009>depends-on>ADR-004",
       "ADR-009>depends-on>ADR-005",
-      "ADR-009>citation>ADR-008 x2 [ADR-008/D1 ADR-009/D1]",
-      "ADR-009>citation>ADR-001 [ADR-009/D3]",
+      "ADR-009>citation>ADR-008 x2 [D1 D1]",
+      "ADR-009>citation>ADR-001 [D3]",
       "ADR-010>depends-on>ADR-004",
       "ADR-010>depends-on>ADR-005",
       "ADR-010>depends-on>ADR-006",
       "ADR-010>depends-on>ADR-009",
-      "ADR-010>citation>ADR-008 x2 [ADR-010/D4 ADR-008/D1]",
-      "ADR-010>citation>ADR-002 [ADR-010/D4 ADR-002/D3]",
-      "ADR-010>citation>ADR-003 [ADR-010/D4 ADR-003/D2]",
+      "ADR-010>citation>ADR-008 x2 [D4 D1]",
+      "ADR-010>citation>ADR-002 [D4 D3]",
+      "ADR-010>citation>ADR-003 [D4 D2]",
       "ADR-011>related>Req-4",
       "ADR-011>related>Req-16",
       "ADR-011>related>Req-18",
@@ -10237,13 +9968,13 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > ogni vista non cam
       "ADR-012>depends-on>ADR-010",
       "ADR-012>citation>Req-21",
       "ADR-012>citation>Req-22",
-      "ADR-012>citation>Req-19 x2 [ADR-012/D3]",
-      "ADR-012>citation>Req-3.1 [ADR-012/D3]",
-      "ADR-012>citation>Req-20.3 [ADR-012/D4]",
-      "ADR-012>citation>ADR-008 [ADR-012/D4]",
-      "ADR-012>citation>ADR-001 [ADR-012/D4]",
-      "ADR-012>citation>ADR-007 [ADR-012/D5 ADR-007/D1]",
-      "ADR-012>citation>ADR-004 [ADR-012/D6 ADR-004/D3]",
+      "ADR-012>citation>Req-19 x2 [D3]",
+      "ADR-012>citation>Req-3.1 [D3]",
+      "ADR-012>citation>Req-20.3 [D4]",
+      "ADR-012>citation>ADR-008 [D4]",
+      "ADR-012>citation>ADR-001 [D4]",
+      "ADR-012>citation>ADR-007 [D5 D1]",
+      "ADR-012>citation>ADR-004 [D6 D3]",
       "ADR-013>satisfies>Req-21",
       "ADR-013>related>Req-1",
       "ADR-013>related>Req-2",
@@ -10252,19 +9983,19 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > ogni vista non cam
       "ADR-013>depends-on>ADR-001",
       "ADR-013>depends-on>ADR-006",
       "ADR-013>depends-on>ADR-012",
-      "ADR-013>citation>Req-20 [ADR-013/D4]",
+      "ADR-013>citation>Req-20 [D4]",
       "ADR-014>satisfies>Req-22",
       "ADR-014>related>Req-5",
       "ADR-014>related>Req-9",
       "ADR-014>depends-on>ADR-001",
       "ADR-014>depends-on>ADR-012",
-      "ADR-014>citation>Req-22.6 x3 [ADR-014/D2 ADR-014/D3]",
-      "ADR-014>citation>ADR-015 [ADR-015/D4]",
+      "ADR-014>citation>Req-22.6 x3 [D2 D3]",
+      "ADR-014>citation>ADR-015 [D4]",
       "ADR-014>citation>Req-22.2",
-      "ADR-014>citation>Req-22.1 [ADR-014/D3]",
-      "ADR-014>citation>Req-22.5 x2 [ADR-014/D3 ADR-014/D4]",
-      "ADR-014>citation>ADR-007 x2 [ADR-014/D4 ADR-014/D7 ADR-007/D1]",
-      "ADR-014>citation>Req-9.3 [ADR-014/D5]",
+      "ADR-014>citation>Req-22.1 [D3]",
+      "ADR-014>citation>Req-22.5 x2 [D3 D4]",
+      "ADR-014>citation>ADR-007 x2 [D4 D7 D1]",
+      "ADR-014>citation>Req-9.3 [D5]",
       "ADR-015>related>Req-20",
       "ADR-015>related>Req-21",
       "ADR-015>related>Req-22",
@@ -10272,9 +10003,9 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > ogni vista non cam
       "ADR-015>depends-on>ADR-006",
       "ADR-015>depends-on>ADR-010",
       "ADR-015>depends-on>ADR-012",
-      "ADR-015>citation>ADR-014 x2 [ADR-015/D4 ADR-014/D5]",
-      "ADR-015>citation>ADR-013 [ADR-015/D4 ADR-013/D2]",
-      "ADR-015>citation>Req-22.1 [ADR-015/D4]",
+      "ADR-015>citation>ADR-014 x2 [D4 D5]",
+      "ADR-015>citation>ADR-013 [D4 D2]",
+      "ADR-015>citation>Req-22.1 [D4]",
       "PLAN-1>implements>Req-1",
       "PLAN-1>implements>Req-1.1",
       "PLAN-1>implements>Req-1.2",
@@ -10375,7 +10106,7 @@ exports[`le risposte su spec/ (rete di sicurezza di PLAN-2) > ogni vista non cam
       "PLAN-2>implements>ADR-015",
       "PLAN-2>depends-on>PLAN-1",
       "PLAN-2>citation>ADR-008",
-      "PLAN-2>citation>ADR-007 [ADR-007/D1]",
+      "PLAN-2>citation>ADR-007 [D1]",
       "PLAN-2>citation>ADR-009",
       "PLAN-3>implements>Req-3",
       "PLAN-3>implements>Req-3.1",
@@ -11246,7 +10977,7 @@ exports[`le viste di spec/ > non cambiano senza che lo si voglia (test di non re
       "ADR-004>containment>ADR-004/D4",
       "ADR-004>containment>ADR-004/D5",
       "ADR-004>containment>ADR-004/D6",
-      "ADR-002>citation>ADR-004/D3 [ADR-002/D3]",
+      "ADR-002>citation>ADR-004/D3 [D3]",
       "ADR-004>satisfies>Req-15",
       "ADR-004>related>Req-4",
       "ADR-004>related>Req-4.3",
@@ -11261,9 +10992,9 @@ exports[`le viste di spec/ > non cambiano senza che lo si voglia (test di non re
       "ADR-004/D1>citation>Req-4.3",
       "ADR-004/D1>citation>ADR-003",
       "ADR-004/D2>citation>ADR-004/D6",
-      "ADR-004/D2>citation>ADR-002 [ADR-002/D3]",
+      "ADR-004/D2>citation>ADR-002 [D3]",
       "ADR-004/D3>citation>Req-13",
-      "ADR-004/D3>citation>ADR-002 x2 [ADR-002/D6 ADR-002/D3]",
+      "ADR-004/D3>citation>ADR-002 x2 [D6 D3]",
       "ADR-004/D3>citation>Req-12",
       "ADR-004/D4>citation>ADR-004/D2",
       "ADR-004/D5>citation>Req-4.3",
@@ -11272,15 +11003,15 @@ exports[`le viste di spec/ > non cambiano senza che lo si voglia (test di non re
       "ADR-004/D6>citation>ADR-004/D2",
       "ADR-005>depends-on>ADR-004",
       "ADR-006>depends-on>ADR-004",
-      "ADR-006>citation>ADR-004/D3 x3 [ADR-006/D2 ADR-006/D4]",
-      "ADR-006>citation>ADR-004/D5 [ADR-006/D2]",
+      "ADR-006>citation>ADR-004/D3 x3 [D2 D4]",
+      "ADR-006>citation>ADR-004/D5 [D2]",
       "ADR-008>depends-on>ADR-004",
-      "ADR-008>citation>ADR-004/D3 x2 [ADR-008/D4]",
+      "ADR-008>citation>ADR-004/D3 x2 [D4]",
       "ADR-009>depends-on>ADR-004",
-      "ADR-009>citation>ADR-004/D6 x2 [ADR-009/D2]",
+      "ADR-009>citation>ADR-004/D6 x2 [D2]",
       "ADR-010>depends-on>ADR-004",
-      "ADR-010>citation>ADR-004/D6 x2 [ADR-010/D5]",
-      "ADR-012>citation>ADR-004/D3 [ADR-012/D6]",
+      "ADR-010>citation>ADR-004/D6 x2 [D5]",
+      "ADR-012>citation>ADR-004/D3 [D6]",
       "PLAN-1>implements>ADR-004",
       "PLAN-1>citation>ADR-004/D6",
       "PLAN-1>citation>ADR-004/D3",

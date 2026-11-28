@@ -11,15 +11,6 @@ describe("lingua dell'interfaccia (Requisito 18)", () => {
     expect(initialLang(null, [])).toBe('en');
   });
 
-  it('i due dizionari nominano gli stessi stati e tipi di relazione', () => {
-    expect(Object.keys(MESSAGES.en.notation.status)).toEqual(
-      Object.keys(MESSAGES.it.notation.status),
-    );
-    expect(Object.keys(MESSAGES.en.notation.relation)).toEqual(
-      Object.keys(MESSAGES.it.notation.relation),
-    );
-  });
-
   it('cambiando lingua aggiorna i testi, <html lang> e la scelta salvata', () => {
     localStorage.setItem('visualspec.lang', 'it');
     const i18n = TestBed.inject(I18n);

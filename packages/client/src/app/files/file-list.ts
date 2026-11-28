@@ -1,7 +1,7 @@
 import { CdkNestedTreeNode, CdkTree, CdkTreeNodeDef, CdkTreeNodeOutlet } from '@angular/cdk/tree';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import type { Status } from '@visualspec/protocol';
-import { STATUS_COLOR } from '../graph/notation';
+import { Format } from '../format/format';
+import { TONE_COLOR } from '../graph/notation';
 import { I18n } from '../i18n';
 import type { Place } from '../navigation';
 import { CategoryIcon } from './category-icon';
@@ -79,7 +79,7 @@ import { filterNodes, type FileItem, type FileNode } from './file-tree';
             }
             <span class="entry flex min-w-0 items-baseline gap-1.5" [attr.data-key]="node.key">
               @if (item.category) {
-                <app-category-icon [category]="item.category" />
+                <app-category-icon [category]="item.category" [type]="item.type" />
               }
               <span
                 class="whitespace-nowrap"
@@ -214,12 +214,15 @@ export class FileList {
     return item.kind === 'file' && !!item.place?.path && m.paths.has(item.place.path);
   }
 
-  protected statusLabel(status: Status): string {
-    return this.t().notation.status[status];
+  private readonly format = inject(Format).notation;
+
+  protected statusLabel(status: string): string {
+    return this.format().status(status)?.label ?? status;
   }
 
-  protected color(status: Status): string {
-    return STATUS_COLOR[status];
+  protected color(status: string): string | null {
+    const tone = this.format().status(status)?.tone;
+    return tone ? TONE_COLOR[tone] : null;
   }
 }
 

@@ -28,7 +28,7 @@ test('con spec/ come progetto le API rispondono in sola lettura', async ({ page 
   expect(files.views).toEqual(['all', 'requirements', 'decisions', 'plans']);
   expect(
     files.files.find((f) => f.path.endsWith('ADR-004-diagrammi-con-archyne-incorporato.md')),
-  ).toMatchObject({ view: 'ADR-004', element: { id: 'ADR-004', status: 'accettato' } });
+  ).toMatchObject({ view: 'ADR-004', element: { id: 'ADR-004', status: 'accepted' } });
   expect(files.files.every((f) => f.warnings.length === 0)).toBe(true);
 
   const view = await api<View>('/api/view?id=ADR-004');
@@ -42,7 +42,7 @@ test('con spec/ come progetto le API rispondono in sola lettura', async ({ page 
   expect(doc.html).toContain('class="vs-diagram"');
 
   const detail = await api<ElementDetail>(`/api/element?id=${encodeURIComponent('ADR-004/D3')}`);
-  expect(detail.adr).toBe('ADR-004');
+  expect([detail.type, detail.parent]).toEqual(['decision', 'ADR-004']);
 
   const found = await api<SearchResponse>('/api/search?q=archyne');
   expect(found.results.some((r) => r.id === 'ADR-004')).toBe(true);

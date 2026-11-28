@@ -1,15 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import type {
-  Language,
-  Priority,
-  RelationRole,
-  Status,
-  Warning,
-  WarningKind,
-  WarningParams,
-} from '@visualspec/protocol';
-import type { KindOption } from './filters/filters';
+import type { Language, Warning, WarningKind, WarningParams } from '@visualspec/protocol';
 
 /**
  * Le lingue dell'interfaccia (Requisito 18). I testi sono in un dizionario letto tramite un signal, così si cambia
@@ -19,20 +10,14 @@ export type Lang = Language;
 
 export const LANGS: readonly Lang[] = ['it', 'en'];
 
-/** I testi delle etichette dei nodi e dei collegamenti, usati da `notation.ts`. */
+/**
+ * I testi dell'applicazione nelle etichette dei nodi e dei collegamenti, usati da `notation.ts`. I nomi dei tipi, degli
+ * stati e delle relazioni sono del formato: vengono dalla sua descrizione (ADR-012 D3).
+ */
 export interface NotationText {
-  /** La lingua dei testi: sceglie il nome di una relazione che il formato dà nelle due lingue. */
   lang: Lang;
-  status: Record<Status, string>;
-  /** Il contrassegno della priorità di un requisito, es. "priorità alta". */
-  priority(p: Priority): string;
-  decisions(n: number): string;
+  /** I discendenti raccolti sul nodo di un elemento da un riferimento a un sottoalbero (`+ 4 figli`). */
   children(n: number): string;
-  /**
-   * Il nome di ogni ruolo di relazione (ADR-012 D2), per le relazioni con un nome noto; per le altre si usa il nome che
-   * dà il formato nelle due lingue, o il nome scritto (`relationLabel` in `notation.ts`).
-   */
-  relation: Record<RelationRole, string>;
 }
 
 export interface Messages {
@@ -90,11 +75,8 @@ export interface Messages {
     openView: string;
     notFound: string;
     date: string;
-    superseded: string;
-    parent: string;
-    children: string;
-    decisions: string;
-    adr: string;
+    /** Il tipo di una relazione che è una citazione (Requisito 9.2). */
+    citation: string;
     attributes: string;
     outgoing: string;
     incoming: string;
@@ -119,11 +101,8 @@ export interface Messages {
     button: string;
     label: string;
     kinds: string;
-    kind: Record<KindOption, string>;
-    priority: string;
-    priorities: Record<Priority, string>;
     status: string;
-    /** Il valore "non indicato" dei filtri per priorità e per stato (Requisito 11). */
+    /** Il valore "non indicato" dei filtri per stato e per attributo (Requisito 11). */
     unset: string;
     relations: string;
     citations: string;
@@ -267,11 +246,7 @@ const IT: Messages = {
     openView: 'Apri la sua vista',
     notFound: 'Elemento non trovato',
     date: 'Data',
-    superseded: 'superato',
-    parent: 'Requisito padre',
-    children: 'Requisiti figli',
-    decisions: 'Decisioni',
-    adr: 'ADR',
+    citation: 'Citazione',
     attributes: 'Attributi',
     outgoing: 'Relazioni in uscita',
     incoming: 'Relazioni in ingresso',
@@ -293,9 +268,6 @@ const IT: Messages = {
     button: 'Filtri',
     label: 'Filtri della vista',
     kinds: 'Tipo di elemento',
-    kind: { requirement: 'Requisito', decision: 'Decisione', change: 'Piano' },
-    priority: 'Priorità',
-    priorities: { alta: 'alta', media: 'media', bassa: 'bassa' },
     status: 'Stato',
     unset: 'non indicato',
     relations: 'Tipo di relazione',
@@ -465,31 +437,7 @@ const IT: Messages = {
   },
   notation: {
     lang: 'it',
-    status: {
-      proposto: 'proposto',
-      accettato: 'accettato',
-      'in corso': 'in corso',
-      implementato: 'implementato',
-      rifiutato: 'rifiutato',
-      deprecato: 'deprecato',
-      superato: 'superato',
-    },
-    priority: (p) => `priorità ${p}`,
-    decisions: (n) => (n === 1 ? '1 decisione' : `${n} decisioni`),
     children: (n) => `+ ${n} ${n === 1 ? 'figlio' : 'figli'}`,
-    relation: {
-      related: 'Correlato',
-      'depends-on': 'Presuppone',
-      satisfies: 'Soddisfa',
-      implements: 'Realizza',
-      'derives-from': 'Deriva da',
-      refines: 'Raffina',
-      supersedes: 'Sostituisce',
-      'superseded-by': 'Sostituito da',
-      citation: 'Citazione',
-      containment: 'Contenimento',
-      modifies: 'Modifica',
-    },
   },
 };
 
@@ -504,8 +452,6 @@ function duplicateEn(id: string, first: WarningParams['adr-duplicato']['first'])
     ? `${id} is already defined in ${first.path} (line ${first.line}): that one applies`
     : `${id} appears more than once in the file: the first one applies`;
 }
-
-const PRIORITY_EN: Record<Priority, string> = { alta: 'high', media: 'medium', bassa: 'low' };
 
 const EN: Messages = {
   langName: 'English',
@@ -553,11 +499,7 @@ const EN: Messages = {
     openView: 'Open its view',
     notFound: 'Element not found',
     date: 'Date',
-    superseded: 'superseded',
-    parent: 'Parent requirement',
-    children: 'Child requirements',
-    decisions: 'Decisions',
-    adr: 'ADR',
+    citation: 'Citation',
     attributes: 'Attributes',
     outgoing: 'Outgoing relations',
     incoming: 'Incoming relations',
@@ -579,9 +521,6 @@ const EN: Messages = {
     button: 'Filters',
     label: 'View filters',
     kinds: 'Element type',
-    kind: { requirement: 'Requirement', decision: 'Decision', change: 'Plan' },
-    priority: 'Priority',
-    priorities: PRIORITY_EN,
     status: 'Status',
     unset: 'not set',
     relations: 'Relation type',
@@ -750,31 +689,7 @@ const EN: Messages = {
   },
   notation: {
     lang: 'en',
-    status: {
-      proposto: 'proposed',
-      accettato: 'accepted',
-      'in corso': 'in progress',
-      implementato: 'implemented',
-      rifiutato: 'rejected',
-      deprecato: 'deprecated',
-      superato: 'superseded',
-    },
-    priority: (p) => `${PRIORITY_EN[p]} priority`,
-    decisions: (n) => (n === 1 ? '1 decision' : `${n} decisions`),
     children: (n) => `+ ${n} ${n === 1 ? 'child' : 'children'}`,
-    relation: {
-      related: 'Related',
-      'depends-on': 'Depends on',
-      satisfies: 'Satisfies',
-      implements: 'Implements',
-      'derives-from': 'Derives from',
-      refines: 'Refines',
-      supersedes: 'Supersedes',
-      'superseded-by': 'Superseded by',
-      citation: 'Citation',
-      containment: 'Containment',
-      modifies: 'Modifies',
-    },
   },
 };
 

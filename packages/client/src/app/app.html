@@ -198,7 +198,7 @@
                     <hlm-checkbox
                       [inputId]="'overview-' + o.key"
                       [checked]="o.checked"
-                      (checkedChange)="setOverview(o.roles, $event)"
+                      (checkedChange)="setOverview(o.types, $event)"
                     />
                     <label [for]="'overview-' + o.key">{{ o.label }}</label>
                   </span>

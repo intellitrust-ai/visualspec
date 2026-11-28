@@ -170,7 +170,9 @@ test.describe('su spec/', () => {
     // Il nodo più a destra della vista: il pannello, che si apre a destra, lo coprirebbe.
     const id = await page.evaluate(() => {
       const nodes = [
-        ...document.querySelectorAll('[data-testid=graph] [data-role]:not([data-external])'),
+        ...document.querySelectorAll(
+          '[data-testid=graph] [data-element-type]:not([data-external])',
+        ),
       ];
       const right = (e: Element) => e.getBoundingClientRect().right;
       const canvas = document.querySelector('[data-testid=graph]')!.getBoundingClientRect();
@@ -193,7 +195,9 @@ test.describe('su spec/', () => {
       ({ id, limit }) => {
         const canvas = document.querySelector('[data-testid=graph]')!.getBoundingClientRect();
         return [
-          ...document.querySelectorAll('[data-testid=graph] [data-role]:not([data-external])'),
+          ...document.querySelectorAll(
+            '[data-testid=graph] [data-element-type]:not([data-external])',
+          ),
         ]
           .find((e) => {
             const b = e.getBoundingClientRect();
@@ -220,7 +224,11 @@ test.describe('su spec/', () => {
     const id = await page.evaluate(() => {
       const canvas = document.querySelector('[data-testid=graph]')!.getBoundingClientRect();
       const right = (e: Element) => e.getBoundingClientRect().right;
-      return [...document.querySelectorAll('[data-testid=graph] [data-role]:not([data-external])')]
+      return [
+        ...document.querySelectorAll(
+          '[data-testid=graph] [data-element-type]:not([data-external])',
+        ),
+      ]
         .filter((e) => right(e) <= canvas.right)
         .sort((a, b) => right(b) - right(a))[0]!
         .getAttribute('model-id')!;
@@ -313,7 +321,7 @@ test.describe('su spec/', () => {
     await ready(page, 'ADR-004');
     await expect(citations.first()).toBeAttached();
 
-    await page.getByRole('checkbox', { name: 'Requisito', exact: true }).click();
+    await page.getByRole('checkbox', { name: 'Requisiti', exact: true }).click();
     await ready(page, 'ADR-004');
     await expect(node(page, 'Req-15')).toHaveAttribute('opacity', '0.3');
     await expect(node(page, 'ADR-004')).not.toHaveAttribute('opacity', '0.3');

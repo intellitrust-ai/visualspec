@@ -37,7 +37,9 @@ import type {
   DiagramConflict,
   DiagramSource,
   DiagramWrite,
+  FormatDescription,
   FormatId,
+  Language,
   ProjectFormat,
   Warning,
 } from '@visualspec/protocol';
@@ -91,6 +93,11 @@ export class Project {
   /** Il formato del progetto, per `/api/project` (Requisito 20.3). */
   get format(): ProjectFormat {
     return { ...this.detection.format, available: availableFormats() };
+  }
+
+  /** La descrizione del formato del progetto nella lingua chiesta; assente mentre il progetto aspetta la scelta. */
+  describe(language: Language): FormatDescription | undefined {
+    return this.detection.adapter?.describe(language);
   }
 
   /** Il riconoscimento è ambiguo e non c'è una scelta salvata: il progetto aspetta l'utente (ADR-012 D4). */

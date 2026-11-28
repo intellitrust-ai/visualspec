@@ -14,6 +14,7 @@ import {
 import type { LinkRoute, View, ViewNode } from '@visualspec/protocol';
 import { HlmAlert } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
+import { Format } from '../format/format';
 import { I18n, type NotationText } from '../i18n';
 import { Theme } from '../theme';
 import {
@@ -27,7 +28,7 @@ import {
 import { defaultDirection, type Direction } from './layout';
 import { LAYOUT_ENGINE } from './layout-engine';
 import { LayoutStore, errorReason, type SaveFailure } from './layout-store';
-import { canvasMeasure, type NotationColors } from './notation';
+import { canvasMeasure, type FormatNotation, type NotationColors } from './notation';
 
 /**
  * Il componente che ospita la vista grafica. JointJS resta dentro `Diagram` (ADR-003 D3), e questo componente non
@@ -222,6 +223,9 @@ export class GraphView {
   private readonly colors = inject(Theme).colors;
   /** I testi della notazione. */
   private readonly notation = computed<NotationText>(() => this.t().notation);
+  /** Ciò che la notazione sa del formato, dalla sua descrizione (ADR-012 D3). */
+  private readonly format = inject(Format).notation;
+  private shownFormat: FormatNotation | undefined;
 
   private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
   private readonly engine = inject(LAYOUT_ENGINE);
@@ -237,8 +241,14 @@ export class GraphView {
       const place = this.place();
       const text = this.notation();
       const colors = this.colors();
+      const format = this.format();
       const diagram = this.create();
-      if (view === this.shown && text === this.shownText && colors === this.shownColors) {
+      if (
+        view === this.shown &&
+        text === this.shownText &&
+        colors === this.shownColors &&
+        format === this.shownFormat
+      ) {
         // Stessa vista, altro luogo: senza ricalcolare il layout.
         if (place !== this.shownPlace) diagram.apply(place);
         this.shownPlace = place;
@@ -260,9 +270,10 @@ export class GraphView {
       this.shown = view;
       this.shownText = text;
       this.shownColors = colors;
+      this.shownFormat = format;
       this.shownPlace = place;
       this.layoutError.set(false);
-      diagram.show(view, options, text, colors).catch((e: unknown) => {
+      diagram.show(view, options, text, colors, format).catch((e: unknown) => {
         console.error('Layout della vista non riuscito', e);
         if (this.shown === view) this.layoutError.set(true);
       });
@@ -367,7 +378,10 @@ export class GraphView {
     if (!this.saving) this.saveState.set('idle');
     try {
       // La direzione predefinita non si scrive nel file (ADR-001 D2).
-      await this.store.reset(view.id, direction === defaultDirection(view) ? undefined : direction);
+      await this.store.reset(
+        view.id,
+        direction === defaultDirection(view, this.format()) ? undefined : direction,
+      );
       this.saveError.set(null);
     } catch (e) {
       // La vista resta com'era sul server: fissata, o automatica nella direzione di prima; il modo non è cambiato.
@@ -379,7 +393,7 @@ export class GraphView {
     // La disposizione cambia: si inquadra la vista intera, o l'elemento selezionato.
     const focus = diagram.selection();
     diagram
-      .show(view, focus ? { focus } : {}, this.notation(), this.colors())
+      .show(view, focus ? { focus } : {}, this.notation(), this.colors(), this.format())
       .catch((e: unknown) => {
         console.error('Layout della vista non riuscito', e);
         if (this.shown === view) this.layoutError.set(true);

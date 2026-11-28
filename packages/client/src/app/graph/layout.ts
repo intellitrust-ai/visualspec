@@ -1,4 +1,5 @@
-import type { ElementRole, LayoutDirection, RelationRole, View } from '@visualspec/protocol';
+import type { LayoutDirection, RelationKindName, View } from '@visualspec/protocol';
+import type { FormatNotation } from './notation';
 import type { ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk-api';
 
 /**
@@ -20,22 +21,27 @@ export interface Layout {
 
 export type Direction = LayoutDirection;
 
-/** I ruoli dei nodi interni che dispongono una vista da sinistra a destra: un registro o un cambiamento a sinistra. */
-const SIDEWAYS: ReadonlySet<ElementRole> = new Set(['record', 'change']);
-
 /**
- * La direzione predefinita (ADR-007 D1), dai ruoli dei nodi, non dal formato: la vista d'insieme e le viste di
- * requisiti e gruppi dall'alto in basso; le viste con un registro o un cambiamento tra i nodi interni (un ADR e le
- * decisioni, un piano e i piani, le change di OpenSpec) da sinistra a destra, come la vista di un ADR.
+ * La direzione predefinita (ADR-007 D1), dalla struttura dei nodi interni, non dal formato: la vista d'insieme
+ * dall'alto in basso; da sinistra a destra una vista con un contenitore di parti (un ADR e le sue decisioni, una change),
+ * così le parti stanno in colonna; dall'alto in basso una vista con un elemento il cui tipo contiene elementi autonomi
+ * (i requisiti, una capability), così la gerarchia scende; da sinistra a destra le altre (i piani).
  */
-export const defaultDirection = (view: Pick<View, 'id' | 'nodes'>): Direction =>
-  view.id !== 'all' && view.nodes.some((n) => !n.external && SIDEWAYS.has(n.role))
-    ? 'right'
-    : 'down';
+export function defaultDirection(
+  view: Pick<View, 'id' | 'nodes'>,
+  format: FormatNotation,
+): Direction {
+  if (view.id === 'all') return 'down';
+  const internal = view.nodes.filter((n) => !n.external && !n.part);
+  if (internal.some((n) => n.parts !== undefined)) return 'right';
+  return internal.some((n) => format.hasAutonomous(n.type)) ? 'down' : 'right';
+}
 
 /** La direzione in cui si dispone una vista: quella scelta dall'utente, o la predefinita. */
-export const directionOf = (view: Pick<View, 'id' | 'nodes' | 'direction'>): Direction =>
-  view.direction ?? defaultDirection(view);
+export const directionOf = (
+  view: Pick<View, 'id' | 'nodes' | 'direction'>,
+  format: FormatNotation,
+): Direction => view.direction ?? defaultDirection(view, format);
 
 const ELK_DIRECTION: Record<Direction, string> = { down: 'DOWN', right: 'RIGHT', up: 'UP' };
 
@@ -44,7 +50,7 @@ export const byId = (a: string, b: string) =>
   a.localeCompare(b, 'en', { numeric: true }) || (a < b ? -1 : a > b ? 1 : 0);
 
 /** I collegamenti che contano per il layout: relazioni tipizzate e contenimenti, non le citazioni (ADR-007 D1). */
-export const shapesLayout = (role: RelationRole) => role !== 'citation';
+export const shapesLayout = (kind: RelationKindName) => kind !== 'citation';
 
 /**
  * Il grafo per ELK. Nodi e collegamenti sono ordinati per identificatore e per chiave, così gli stessi dati danno
@@ -55,18 +61,18 @@ export const shapesLayout = (role: RelationRole) => role !== 'citation';
 export function elkGraph(
   view: View,
   sizes: Map<string, { width: number; height: number }>,
-  direction: Direction = directionOf(view),
+  direction: Direction,
 ): ElkNode {
   const external = new Set(view.nodes.filter((n) => n.external).map((n) => n.id));
   const children: ElkNode[] = view.nodes
     .map((n) => ({ id: n.id, ...(sizes.get(n.id) ?? { width: 200, height: 60 }) }))
     .sort((a, b) => byId(a.id, b.id));
   const edges: ElkExtendedEdge[] = view.links
-    .filter((l) => shapesLayout(l.role) && l.from !== l.to && sizes.has(l.from) && sizes.has(l.to))
+    .filter((l) => shapesLayout(l.kind) && l.from !== l.to && sizes.has(l.from) && sizes.has(l.to))
     .sort((a, b) => byId(a.key, b.key))
     .map((l) => {
       const reverse =
-        direction === 'up' ? l.role === 'containment' : external.has(l.from) && !external.has(l.to);
+        direction === 'up' ? l.kind === 'containment' : external.has(l.from) && !external.has(l.to);
       return { id: l.key, sources: [reverse ? l.to : l.from], targets: [reverse ? l.from : l.to] };
     });
   return {

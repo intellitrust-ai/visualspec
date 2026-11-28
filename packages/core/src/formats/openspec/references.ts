@@ -56,7 +56,7 @@ export function resolveTarget(anchors: Anchors | undefined, target: string): str
  */
 export function anchorIndex(elements: Iterable<Element>): Anchors {
   const requirements = [...elements].filter(
-    (e) => e.role === 'requirement' && e.parent?.startsWith('cap:'),
+    (e) => e.type === 'requirement' && e.parent?.startsWith('cap:'),
   );
   const index = new Map<string, Map<string, string>>();
   const forms = [

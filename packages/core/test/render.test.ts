@@ -222,7 +222,7 @@ describe('dettaglio di un elemento (Requisito 10)', () => {
     expect(d.html).not.toContain('Priorità');
     expect(d.html).not.toContain('<h2');
     expect(d.html).toContain('data-ref="ADR-001/D2"');
-    expect(d.priority).toBe('alta');
+    expect(d.values).toEqual({ priority: 'high' });
     expect(d.children).toEqual(['Req-1.1']);
     expect(d.view).toBe('requirements');
     expect(d.outgoing.map((r) => `${r.type}>${r.element.id}`)).toEqual([
@@ -239,7 +239,7 @@ describe('dettaglio di un elemento (Requisito 10)', () => {
 
   it('una decisione: il suo ADR, i diagrammi numerati come nel documento', () => {
     const d = elementDetail(project, 'ADR-001/D2', text('spec/adr/ADR-001-token.md'))!;
-    expect(d.adr).toBe('ADR-001');
+    expect([d.parent, d.parts, d.children]).toEqual(['ADR-001', undefined, undefined]);
     expect(d.view).toBe('ADR-001');
     expect(d.diagrams.map((x) => x.index)).toEqual([1]);
     expect(d.html).toContain('data-diagram="1"');
@@ -267,9 +267,9 @@ describe('dettaglio di un elemento (Requisito 10)', () => {
 
   it('un ADR: decisioni, sezioni e stato', () => {
     const d = elementDetail(project, 'ADR-001', text('spec/adr/ADR-001-token.md'))!;
-    expect(d.decisions).toEqual(['ADR-001/D1', 'ADR-001/D2']);
+    expect(d.parts).toEqual(['ADR-001/D1', 'ADR-001/D2']);
     expect(d.sections?.map((s) => s.type)).toEqual(['decisioni']);
-    expect(d.status).toBe('accettato');
+    expect(d.status).toBe('accepted');
   });
 
   it('un elemento che non esiste non ha dettaglio', () => {
@@ -291,9 +291,9 @@ describe('elenco dei file (Requisito 4)', () => {
       ]),
     );
     expect(fileList(p).relationTypes).toEqual([
-      { type: 'related', label: 'Correlato', role: 'related' },
-      { type: 'derives-from', label: 'Deriva da', role: 'derives-from' },
-      { type: 'verifica', label: 'Verifica', role: 'related' },
+      { type: 'related' },
+      { type: 'derives-from' },
+      { type: 'verifica', label: 'Verifica' },
     ]);
   });
 
@@ -311,11 +311,12 @@ describe('elenco dei file (Requisito 4)', () => {
       kind: 'adr-file',
       title: 'Token',
       view: 'ADR-001',
-      element: { id: 'ADR-001', status: 'accettato', line: 1 },
+      type: 'adr',
+      element: { id: 'ADR-001', type: 'adr', status: 'accepted', line: 1 },
     });
     expect(entry('spec/requirements/REQ-2-ricerca.md')).toMatchObject({
       view: 'Req-2',
-      element: { id: 'Req-2', status: 'proposto' },
+      element: { id: 'Req-2', status: 'proposed' },
     });
     expect(entry('spec/requirements.md').view).toBe('requirements');
     expect(entry('spec/model.md')).toEqual({

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readProject, relationType, resolveProject, type ProjectFile } from '../src';
+import { readProject, relationType, resolveProject, statusOf, type ProjectFile } from '../src';
 
 const resolve = (files: ProjectFile[]) => resolveProject(readProject(files));
 const rels = (p: ReturnType<typeof resolve>) =>
@@ -24,28 +24,29 @@ Cita Req-1 due volte: Req-1. Cita anche se stesso: Req-2.
 };
 
 describe('tipi di relazione (format-archcentric.md, sezione 6.3)', () => {
-  // Il ruolo è il tipo noto omonimo; un nome non riconosciuto ha il ruolo `related` (ADR-013 D2).
+  // Un tipo noto ha il suo identificatore; un nome non riconosciuto è un tipo a sé, con il nome scritto come etichetta
+  // (ADR-013 D2).
   it.each([
-    ['Correlato', 'related', 'Correlato', 'related'],
-    ['Related', 'related', 'Correlato', 'related'],
-    ['Depends on', 'depends-on', 'Presuppone', 'depends-on'],
-    ['Implements', 'implements', 'Realizza', 'implements'],
-    ['Derived from', 'derives-from', 'Deriva da', 'derives-from'],
-    ['Supera', 'supersedes', 'Sostituisce', 'supersedes'],
-    ['Supersede', 'supersedes', 'Sostituisce', 'supersedes'],
-    ['Superata da', 'superseded-by', 'Sostituito da', 'superseded-by'],
-    ['Superato in parte da', 'superato-in-parte-da', 'Superato in parte da', 'related'],
-    ['Priorità', 'priorita', 'Priorità', 'related'],
-    ['Citation', 'attribute-citation', 'Citation', 'related'],
-    ['containment', 'attribute-containment', 'containment', 'related'],
+    ['Correlato', 'related', undefined],
+    ['Related', 'related', undefined],
+    ['Depends on', 'depends-on', undefined],
+    ['Implements', 'implements', undefined],
+    ['Derived from', 'derives-from', undefined],
+    ['Supera', 'supersedes', undefined],
+    ['Supersede', 'supersedes', undefined],
+    ['Superata da', 'superseded-by', undefined],
+    ['Superato in parte da', 'superato-in-parte-da', 'Superato in parte da'],
+    ['Priorità', 'priorita', 'Priorità'],
+    ['Citation', 'attribute-citation', 'Citation'],
+    ['containment', 'attribute-containment', 'containment'],
     // Un nome scritto con il trattino non è il tipo noto, e non deve diventarlo.
-    ['Superseded-by', 'attribute-superseded-by', 'Superseded-by', 'related'],
-    ['Depends-on', 'attribute-depends-on', 'Depends-on', 'related'],
+    ['Superseded-by', 'attribute-superseded-by', 'Superseded-by'],
+    ['Depends-on', 'attribute-depends-on', 'Depends-on'],
     // Né le operazioni delle delta di OpenSpec (ADR-014 D5).
-    ['Adds', 'attribute-adds', 'Adds', 'related'],
-    ['Modifies', 'attribute-modifies', 'Modifies', 'related'],
-  ])('%s → %s', (name, type, label, role) => {
-    expect(relationType(name)).toEqual({ type, label, role });
+    ['Adds', 'attribute-adds', 'Adds'],
+    ['Modifies', 'attribute-modifies', 'Modifies'],
+  ])('%s → %s', (name, type, label) => {
+    expect(relationType(name)).toEqual({ kind: 'typed', type, ...(label ? { label } : {}) });
   });
 });
 
@@ -152,7 +153,14 @@ describe('risoluzione (model.md, sezione 4)', () => {
       adr(5, '- **Sostituisce:** ADR-2'),
       adr(6, '- **Superato in parte da:** ADR-5'),
     ]);
-    expect([...p.superseded].sort()).toEqual(['ADR-001', 'ADR-002', 'ADR-003']);
+    const status = (id: string) => statusOf(p, p.elements.get(id)!);
+    expect(['ADR-001', 'ADR-002', 'ADR-003', 'ADR-004', 'ADR-006'].map(status)).toEqual([
+      'superseded',
+      'superseded',
+      'superseded',
+      undefined,
+      undefined,
+    ]);
   });
 
   it('stato, priorità e data non sono attributi di relazione; lo stato superato indica chi sostituisce', () => {
@@ -172,9 +180,10 @@ describe('risoluzione (model.md, sezione 4)', () => {
       'ADR-002>citation>ADR-003',
       'ADR-002>citation>ADR-001',
     ]);
-    expect(p.relations[0]!.label).toBe('Sostituito da');
+    expect(p.relations[0]!.label).toBeUndefined();
     expect(p.relations[0]!.sources[0]!.attribute).toBe('Stato');
-    expect([...p.superseded]).toEqual(['ADR-001']);
+    expect(statusOf(p, p.elements.get('ADR-001')!)).toBe('superseded');
+    expect(statusOf(p, p.elements.get('ADR-002')!)).toBe('accepted');
   });
 
   it('raccoglie gli avvisi della lettura e quelli della risoluzione', () => {

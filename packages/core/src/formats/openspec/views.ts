@@ -1,50 +1,51 @@
-import type { ElementRole, ViewId } from '@visualspec/protocol';
+import type { ViewId } from '@visualspec/protocol';
 import type { DocumentContent, Element, FileClaim, ResolvedProject } from '../../model/types';
 import type { Collection, FileView, Representative, ViewCatalog } from '../adapter';
 import { folderKey } from './discover';
 import { capabilityId, changeId, deltaViewId } from './ids';
+import { DELTA_TYPES } from './link';
 import { os, type OsClaim } from './types';
 
 /**
- * Le viste di raccolta (ADR-014 D7), nell'ordine in cima all'elenco dei file, con i ruoli dei loro elementi: il primo
- * ne dà l'icona, e la vista c'è se il progetto ha elementi di quel ruolo.
+ * Le viste di raccolta (ADR-014 D7), nell'ordine in cima all'elenco dei file, con i tipi dei loro elementi: il primo
+ * ne dà l'icona, e la vista c'è se il progetto ha elementi di quel tipo.
  */
 const COLLECTED: Record<string, Collection> = {
   capabilities: {
     label: { it: 'Capability', en: 'Capabilities' },
-    roles: ['group', 'requirement'],
+    types: ['capability', 'requirement'],
   },
-  changes: { label: { it: 'Change', en: 'Changes' }, roles: ['change', 'decision'] },
+  changes: { label: { it: 'Change', en: 'Changes' }, types: ['change', 'design-decision'] },
 };
 
 /** Le viste del formato (ADR-014 D7). */
 export function views(project: ResolvedProject): ViewCatalog {
   const els = [...project.elements.values()];
-  const has = (roles: readonly ElementRole[]) => els.some((e) => roles.includes(e.role));
+  const has = (types: readonly string[]) => els.some((e) => types.includes(e.type));
   const set = (pred: (e: Element) => boolean) => new Set(els.filter(pred).map((e) => e.id));
 
   /** Un requisito e una decisione si aprono nella vista del loro contenitore. */
   const viewOf = (e: Element): ViewId =>
-    (e.role === 'requirement' || e.role === 'decision') && e.parent ? e.parent : e.id;
+    (e.type === 'requirement' || e.type === 'design-decision') && e.parent ? e.parent : e.id;
 
-  const collections = Object.keys(COLLECTED).filter((v) => has(COLLECTED[v]!.roles.slice(0, 1)));
+  const collections = Object.keys(COLLECTED).filter((v) => has(COLLECTED[v]!.types.slice(0, 1)));
   const deltas = deltaViews(project);
   const deltasOf = (change: string) => [...deltas.values()].filter((d) => d.change === change);
   const ids: ViewId[] = [
     ...collections,
-    ...els.filter((e) => e.role === 'group').map((e) => e.id),
+    ...els.filter((e) => e.type === 'capability').map((e) => e.id),
     ...els
-      .filter((e) => e.role === 'change')
+      .filter((e) => e.type === 'change')
       .flatMap((e) => [e.id, ...deltasOf(e.id).map((d) => d.id)]),
   ];
 
   const internal = (id: ViewId): Set<string> | undefined => {
-    const roles = COLLECTED[id]?.roles;
-    if (roles) return has(roles.slice(0, 1)) ? set((e) => roles.includes(e.role)) : undefined;
+    const types = COLLECTED[id]?.types;
+    if (types) return has(types.slice(0, 1)) ? set((e) => types.includes(e.type)) : undefined;
     const delta = deltas.get(id);
     if (delta) return new Set(delta.internal);
     const e = project.elements.get(id);
-    if (!e || (e.role !== 'group' && e.role !== 'change')) return undefined;
+    if (!e || (e.type !== 'capability' && e.type !== 'change')) return undefined;
     return set((x) => x.id === id || x.parent === id);
   };
 
@@ -53,10 +54,10 @@ export function views(project: ResolvedProject): ViewCatalog {
    * che, per una sola change, apre la vista della sua delta.
    */
   const represent = (view: ViewId, e: Element): Representative | undefined => {
-    if (e.role !== 'requirement' || !e.parent || project.elements.get(e.id) !== e) return undefined;
+    if (e.type !== 'requirement' || !e.parent || project.elements.get(e.id) !== e) return undefined;
     if (view === 'changes') return { node: e.parent };
     const change = deltas.get(view)?.change ?? view;
-    if (project.elements.get(change)?.role !== 'change') return undefined;
+    if (project.elements.get(change)?.type !== 'change') return undefined;
     const delta = deltasOf(change).find((d) => d.capability === e.parent);
     return { node: e.parent, ...(delta ? { view: delta.id } : {}) };
   };
@@ -69,7 +70,7 @@ export function views(project: ResolvedProject): ViewCatalog {
     const c = claim as OsClaim;
     if (c.kind !== 'document') return {};
     const delta = [...deltas.values()].find((d) => d.path === c.path);
-    if (delta) return { view: delta.id };
+    if (delta) return { view: delta.id, type: 'change' };
     const winning = (e: Element | undefined) => !!e && project.elements.get(e.id) === e;
     if (c.type === 'capability' || c.type === 'proposal') {
       const main = doc?.elements[0];
@@ -78,7 +79,7 @@ export function views(project: ResolvedProject): ViewCatalog {
     const change = project.elements.get(changeId(c.change!.name));
     const own = change && os(change).change;
     const same = !!own && folderKey(own) === folderKey(c.change!);
-    return same ? { view: change.id } : {};
+    return same ? { view: change.id, type: 'change' } : { type: 'change' };
   };
 
   return {
@@ -111,7 +112,7 @@ interface DeltaView {
 function deltaViews(project: ResolvedProject): Map<ViewId, DeltaView> {
   const touched = new Map<string, string[]>();
   for (const r of project.relations) {
-    if (r.role !== 'modifies') continue;
+    if (!DELTA_TYPES.has(r.type)) continue;
     for (const s of r.sources) {
       const list = touched.get(s.path) ?? [];
       if (!list.includes(r.to)) list.push(r.to);

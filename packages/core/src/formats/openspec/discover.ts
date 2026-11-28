@@ -53,7 +53,7 @@ export function claim(relative: string): Omit<OsClaim, 'path' | 'format'> | unde
   if (parts[0] === 'specs') {
     const capability = parts.slice(1, -1).join('/');
     if (!capability || parts[parts.length - 1] !== 'spec.md') return undefined;
-    return { kind: 'document', type: 'capability', role: 'group', capability };
+    return { kind: 'document', type: 'capability', capability };
   }
   if (parts[0] !== 'changes') return undefined;
   const archived = parts[1] === 'archive';
@@ -67,7 +67,7 @@ export function claim(relative: string): Omit<OsClaim, 'path' | 'format'> | unde
     archived,
     ...(dated ? { date: dated[1]! } : {}),
   };
-  const base = { kind: 'document', role: 'change', change } as const;
+  const base = { kind: 'document', change } as const;
   if (inner.length === 1) {
     const type = CHANGE_FILES.get(inner[0]!);
     return type ? { ...base, type } : undefined;

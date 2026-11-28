@@ -7,6 +7,7 @@ export {
   type LocatedDiagramBlock,
 } from './diagrams';
 export type * from './model/types';
+export { statusOf } from './model/types';
 export * from './formats/architecture-centric';
 export * from './pipeline';
 export * from './render';

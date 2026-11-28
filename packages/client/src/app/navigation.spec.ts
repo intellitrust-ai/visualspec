@@ -23,13 +23,14 @@ describe("luoghi nell'indirizzo", () => {
 });
 
 describe("opzioni della vista d'insieme", () => {
-  it('diventano un parametro solo con ruoli esclusi', () => {
+  it('diventano un parametro solo con tipi esclusi, identificatori del formato', () => {
     expect(overviewParams(ALL_OVERVIEW)).toEqual({});
-    expect(overviewParams({ without: ['requirement', 'change'] })).toEqual({
-      without: 'requirement,change',
+    expect(overviewParams({ without: ['requirement', 'plan'] })).toEqual({
+      without: 'requirement,plan',
     });
-    expect(decodePlace('view=all&without=record,altro')!.overview).toEqual({
-      without: ['record'],
+    // Il client non conosce i tipi: un tipo che il formato non ha non esclude niente nel server.
+    expect(decodePlace('view=all&without=adr,altro,adr,')!.overview).toEqual({
+      without: ['adr', 'altro'],
     });
   });
 });

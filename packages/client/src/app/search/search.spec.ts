@@ -5,7 +5,7 @@ describe('ricerca (Requisito 11)', () => {
     const m = matchedPlaces([
       {
         id: 'Req-1',
-        role: 'requirement',
+        type: 'requirement',
         header: 'Req-1',
         title: 'A',
         path: 'requirements.md',
@@ -14,7 +14,8 @@ describe('ricerca (Requisito 11)', () => {
       },
       {
         id: 'ADR-004/D2',
-        role: 'decision',
+        type: 'decision',
+        part: 'ADR-004',
         header: 'D2',
         title: 'D',
         path: 'decisions.md',
@@ -23,7 +24,7 @@ describe('ricerca (Requisito 11)', () => {
       },
       {
         id: 'ADR-007',
-        role: 'record',
+        type: 'adr',
         header: 'ADR-007',
         title: 'E',
         path: 'decisions.md',
@@ -32,6 +33,7 @@ describe('ricerca (Requisito 11)', () => {
       },
     ]);
     expect([...m.paths]).toEqual(['requirements.md', 'decisions.md']);
-    expect([...m.adrs]).toEqual(['ADR-004', 'ADR-007']);
+    // Le voci segnate sono gli elementi trovati, e il contenitore di una parte.
+    expect([...m.adrs]).toEqual(['Req-1', 'ADR-004', 'ADR-007']);
   });
 });

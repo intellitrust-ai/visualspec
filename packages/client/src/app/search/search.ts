@@ -75,8 +75,7 @@ export function matchedPlaces(results: readonly SearchResult[]): {
   const adrs = new Set<string>();
   for (const r of results) {
     paths.add(r.path);
-    if (r.role === 'record') adrs.add(r.id);
-    if (r.role === 'decision') adrs.add(r.id.slice(0, r.id.indexOf('/')));
+    adrs.add(r.part ?? r.id);
   }
   return { paths, adrs };
 }

@@ -4,11 +4,19 @@ import { viewOptions } from '../src/http/options';
 const parse = (query: string) => viewOptions(new URLSearchParams(query));
 
 describe('opzioni della vista', () => {
-  it("legge i ruoli esclusi dalla vista d'insieme, ignorando quelli sconosciuti", () => {
-    expect(parse('without=record,change,altro')).toEqual({
-      without: ['record', 'change'],
-    });
+  it("legge i tipi esclusi dalla vista d'insieme, come identificatori del formato", () => {
+    expect(parse('without=adr,plan')).toEqual({ without: ['adr', 'plan'] });
     expect(parse('without=')).toEqual({ without: [] });
+  });
+
+  it('legge i filtri per tipo, per stato e per attributo', () => {
+    expect(parse('types=requirement&statuses=accepted,none')).toEqual({
+      types: ['requirement'],
+      statuses: ['accepted', 'none'],
+    });
+    expect(parse('attribute.priority=high,none&attribute.rischio=')).toEqual({
+      attributes: { priority: ['high', 'none'], rischio: [] },
+    });
   });
 
   it('legge i tipi di relazione mostrati e quelli nascosti', () => {

@@ -30,10 +30,7 @@ describe("tema dell'interfaccia (Requisito 19)", () => {
     expect(localStorage.getItem('visualspec.theme')).toBe('dark');
   });
 
-  it('le due tavolozze colorano gli stessi tipi di relazione e di nodo', () => {
-    expect(Object.keys(DARK_COLORS.relation).sort()).toEqual(
-      Object.keys(LIGHT_COLORS.relation).sort(),
-    );
-    expect(Object.keys(DARK_COLORS.role).sort()).toEqual(Object.keys(LIGHT_COLORS.role).sort());
+  it('le due tavolozze hanno gli stessi accenti', () => {
+    expect(Object.keys(DARK_COLORS.accent).sort()).toEqual(Object.keys(LIGHT_COLORS.accent).sort());
   });
 });

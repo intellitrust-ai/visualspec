@@ -1,18 +1,21 @@
-import type { FileElement, FileEntry, FilesResponse, Status, ViewId } from '@visualspec/protocol';
+import type { FileElement, FileEntry, FilesResponse, ViewId } from '@visualspec/protocol';
 import { MESSAGES, type Lang } from '../i18n';
 import { ALL_OVERVIEW, type Place } from '../navigation';
-import { ROLE_CATEGORY, type Category } from './category-icon';
+import type { Category } from './category-icon';
 
 /** I dati di una voce dell'elenco dei file (Requisito 4). */
 export interface FileItem {
   kind: 'view' | 'folder' | 'file' | 'adr';
-  /** La categoria, mostrata con un'icona; le cartelle non ne hanno (Requisito 4). */
+  /** Il genere, mostrato con un'icona; le cartelle non ne hanno (Requisito 4). */
   category?: Category;
+  /** Il tipo dell'elemento principale, che dà il colore all'icona. */
+  type?: string;
   /** Testo principale: identificatore dell'elemento, nome della vista o del file. */
   name: string;
   /** Titolo dell'elemento o del documento. */
   title?: string;
-  status?: Status;
+  /** Lo stato, uno della descrizione del formato. */
+  status?: string;
   /** Numero degli avvisi del file (Requisito 14). */
   warnings: number;
   /** Il luogo che si apre selezionando la voce; le cartelle non ne hanno. */
@@ -41,20 +44,18 @@ export interface FileNode {
   styleClass?: string;
 }
 
-/** La categoria di una vista di raccolta: dal ruolo dei suoi elementi; la vista d'insieme ha la sua. */
-function viewCategory(files: FilesResponse, view: ViewId): Category | undefined {
-  if (view === 'all') return 'overview';
-  const role = files.collections[view]?.roles[0];
-  return role ? ROLE_CATEGORY[role] : undefined;
+/** Il genere e il tipo di una vista di raccolta: dal tipo dei suoi elementi; la vista d'insieme ha il suo. */
+function viewCategory(files: FilesResponse, view: ViewId): Pick<FileItem, 'category' | 'type'> {
+  if (view === 'all') return { category: 'overview' };
+  const type = files.collections[view]?.types[0];
+  return type ? { category: 'elements', type } : {};
 }
 
-const withCategory = (category: Category | undefined) => (category ? { category } : {});
-
-/** La categoria di un file: dal ruolo dei suoi elementi, altrimenti documento o diagramma. */
-function fileCategory(f: FileEntry): Category | undefined {
-  if (f.role) return ROLE_CATEGORY[f.role];
-  if (f.kind === 'diagram') return 'diagram';
-  return f.kind === 'layout' ? undefined : 'document';
+/** Il genere e il tipo di un file: dal tipo del suo elemento principale, altrimenti documento o diagramma. */
+function fileCategory(f: FileEntry): Pick<FileItem, 'category' | 'type'> {
+  if (f.type) return { category: 'elements', type: f.type };
+  if (f.kind === 'diagram') return { category: 'diagram' };
+  return f.kind === 'layout' ? {} : { category: 'document' };
 }
 
 /** La classe dell'ultima vista in cima, che la separa dai file (lo stile è in `file-list.ts`). */
@@ -87,7 +88,7 @@ export function fileTree(
     data: {
       kind: 'view',
       name: nameOf(v),
-      ...withCategory(viewCategory(files, v)),
+      ...viewCategory(files, v),
       warnings: 0,
       place: {
         mode: 'graph',
@@ -134,7 +135,7 @@ function fileNode(f: FileEntry, name: string): FileNode {
   const item: FileItem = {
     kind: 'file',
     name: e?.header ?? name,
-    ...withCategory(fileCategory(f)),
+    ...fileCategory(f),
     warnings: f.warnings.length,
     place: f.view
       ? { mode: 'graph', view: f.view, path: f.path }
@@ -166,7 +167,8 @@ function adrNode(a: FileElement, path: string, index: number): FileNode {
     data: {
       kind: 'adr',
       name: a.header,
-      category: ROLE_CATEGORY.record,
+      category: 'elements',
+      type: a.type,
       title: a.title,
       ...(a.status ? { status: a.status } : {}),
       warnings: 0,

@@ -86,7 +86,7 @@ describe('le viste di spec/', () => {
           (l) =>
             l.key +
             (l.count > 1 ? ` x${l.count}` : '') +
-            (l.decisions ? ` [${l.decisions.join(' ')}]` : '') +
+            (l.parts ? ` [${l.parts.join(' ')}]` : '') +
             (l.descendants ? ` +${l.descendants}` : ''),
         ),
       };
@@ -120,7 +120,7 @@ describe('le risposte su spec/ (rete di sicurezza di PLAN-2)', () => {
           (l) =>
             l.key +
             (l.count > 1 ? ` x${l.count}` : '') +
-            (l.decisions ? ` [${l.decisions.join(' ')}]` : '') +
+            (l.parts ? ` [${l.parts.join(' ')}]` : '') +
             (l.descendants ? ` +${l.descendants}` : ''),
         ),
       };

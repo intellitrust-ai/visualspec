@@ -1,31 +1,49 @@
 import type { ViewLink, ViewNode } from '@visualspec/protocol';
+import { FAKE_FORMAT } from '../../testing/fake-format';
 import { MESSAGES } from '../i18n';
-import { DARK_COLORS, LIGHT_COLORS, linkStyle, nodeShape, wrap, type Measure } from './notation';
+import {
+  CHIP_COLOR,
+  DARK_COLORS,
+  LIGHT_COLORS,
+  TONE_COLOR,
+  formatNotation,
+  linkStyle,
+  nodeShape,
+  wrap,
+  type Measure,
+} from './notation';
 
 // Ogni carattere è largo 6 pixel: le misure sono prevedibili.
 const measure: Measure = (text) => text.length * 6;
+const format = formatNotation(FAKE_FORMAT);
 const texts = (n: ViewNode) =>
-  nodeShape(n, measure).prims.flatMap((p) => (p.t === 'text' || p.t === 'chip' ? [p.text] : []));
+  nodeShape(n, measure, format).prims.flatMap((p) =>
+    p.t === 'text' || p.t === 'chip' ? [p.text] : [],
+  );
 
-const REQ_TYPE = { id: 'requirement', label: { it: 'Requisito', en: 'Requirement' } };
-const ADR = {
-  role: 'record',
-  formatType: { id: 'adr', label: { it: 'ADR', en: 'ADR' } },
-} as const;
-
-const req: ViewNode = {
-  id: 'Req-3.1',
-  role: 'requirement',
-  formatType: REQ_TYPE,
-  header: 'Req-3.1',
-  title: 'I nodi mostrano identificatore, titolo e attributi principali',
-  status: 'proposto',
-  priority: 'alta',
+const recipe: ViewNode = {
+  id: 'r:pane',
+  type: 'ricetta',
+  header: 'Pane',
+  title: 'Pane casereccio con lievito madre',
+  status: 'bozza',
+  values: { difficolta: 'facile' },
+  parts: 3,
   external: false,
-  view: 'requirements',
+  view: 'r:pane',
+};
+const step: ViewNode = {
+  id: 'r:pane/2',
+  type: 'passo',
+  part: true,
+  header: '2',
+  title: '',
+  summary: 'Impastare a lungo',
+  external: false,
+  view: 'r:pane',
 };
 
-describe('notazione dei nodi (Requisito 3.1)', () => {
+describe('notazione dei nodi dalla descrizione del formato (Requisito 3.1; ADR-012 D3)', () => {
   it("spezza il testo in righe e accorcia l'ultima", () => {
     expect(wrap('uno due tre quattro', 60, 12, measure, 3)).toEqual(['uno due', 'tre', 'quattro']);
     const two = wrap('uno due tre quattro cinque sei', 60, 12, measure, 2);
@@ -34,211 +52,128 @@ describe('notazione dei nodi (Requisito 3.1)', () => {
     expect(wrap('parolalunghissimasenzaspazi', 60, 12, measure, 2)[0]).toMatch(/^parolalun…$/);
   });
 
-  it('un requisito mostra identificatore in testa, titolo, stato e priorità', () => {
-    const t = texts(req);
-    expect(t[0]).toBe('Req-3.1');
-    expect(t).toContain('proposto');
-    expect(t).toContain('priorità alta');
-    expect(t.join(' ')).toContain('I nodi mostrano');
+  it("l'intestazione in testa, poi lo stato, gli attributi del nodo e il numero delle parti, con i nomi del formato", () => {
+    const t = texts(recipe);
+    expect(t[0]).toBe('Pane');
+    expect(t).toContain('in bozza');
+    expect(t).toContain('si fa in fretta');
+    expect(t).toContain('3 passi');
+    expect(texts({ ...recipe, parts: 1 })).toContain('1 passo');
+    expect(texts({ ...recipe, parts: 0 })).toContain('0 passi');
   });
 
-  it("un ADR mostra stato e numero di decisioni; una decisione il suo Dn e l'inizio del testo", () => {
-    const adr = texts({
-      ...req,
-      id: 'ADR-004',
-      ...ADR,
-      header: 'ADR-004',
-      status: 'accettato',
-      decisions: 6,
-      view: 'ADR-004',
+  it('stato, attributi e parti hanno i colori del tono e dell’accento', () => {
+    const chips = nodeShape(recipe, measure, format).prims.filter((p) => p.t === 'chip');
+    expect(chips.map((c) => c.fill)).toEqual([TONE_COLOR.proposed, CHIP_COLOR.steel]);
+  });
+
+  it("una parte è un nodo più stretto, con la sua intestazione e l'inizio del testo", () => {
+    expect(texts(step)).toEqual(['2', 'Impastare a lungo']);
+    expect(nodeShape(step, measure, format).width).toBeLessThan(
+      nodeShape(recipe, measure, format).width,
+    );
+  });
+
+  it('la forma viene dalla struttura, il colore dall’accento del tipo', () => {
+    const shape = nodeShape(recipe, measure, format);
+    expect(shape.body).toMatchObject({
+      fill: LIGHT_COLORS.accent.orange.fill,
+      stroke: LIGHT_COLORS.accent.orange.stroke,
     });
-    expect(adr).toContain('accettato');
-    expect(adr).toContain('6 decisioni');
-    const d = texts({
-      id: 'ADR-004/D2',
-      role: 'decision',
-      formatType: { id: 'decision', label: { it: 'Decisione', en: 'Decision' } },
-      header: 'D2',
-      title: '',
-      summary: 'Archyne è incorporato',
-      external: false,
-      view: 'ADR-004',
-    });
-    expect(d).toEqual(['D2', 'Archyne è incorporato']);
+    // Due tipi con la stessa struttura hanno la stessa forma: cambia solo il colore.
+    const pantry = nodeShape({ ...recipe, type: 'dispensa' }, measure, format);
+    expect([pantry.width, pantry.height]).toEqual([shape.width, shape.height]);
+    expect(pantry.body.stroke).toBe(LIGHT_COLORS.accent.violet.stroke);
+    // Un valore di attributo che il formato non mostra nel nodo, o uno stato sconosciuto, non si mostra.
+    expect(texts({ ...recipe, status: 'altro', values: {} })).not.toContain('in bozza');
   });
 
-  it('una change mostra il numero delle sue decisioni, se ne ha; un piano no', () => {
-    const change = {
-      ...req,
-      id: 'change:add-2fa',
-      role: 'change' as const,
-      formatType: { id: 'change', label: { it: 'Change', en: 'Change' } },
-      header: 'add-2fa',
-      title: 'Add two-factor authentication',
-      priority: undefined,
-      view: 'change:add-2fa',
-    };
-    expect(texts({ ...change, decisions: 2 })).toContain('2 decisioni');
-    expect(texts(change).some((t) => t.includes('decision'))).toBe(false);
-  });
-
-  it('un nodo esterno è attenuato e senza attributi', () => {
-    const s = nodeShape({ ...req, external: true }, measure);
-    expect(s.body.dash).toBeDefined();
-    expect(texts({ ...req, external: true })).not.toContain('proposto');
-  });
-
-  it("i requisiti rifiutati e gli ADR superati si riconoscono a colpo d'occhio", () => {
-    const s = nodeShape({ ...req, status: 'rifiutato' }, measure);
-    expect(s.prims[0]).toMatchObject({ t: 'text', strike: true });
-    const adr = texts({
-      ...req,
-      id: 'ADR-001',
-      ...ADR,
-      header: 'ADR-001',
-      status: 'accettato',
-      superseded: true,
-    });
-    expect(adr).toContain('superato');
+  it("un nodo esterno è attenuato e senza attributi; un elemento scartato si riconosce a colpo d'occhio", () => {
+    const ext = nodeShape({ ...recipe, external: true }, measure, format);
+    expect(ext.body.dash).toBeDefined();
+    expect(texts({ ...recipe, external: true })).not.toContain('in bozza');
+    const rejected = nodeShape({ ...recipe, status: 'scartata' }, measure, format);
+    expect(rejected.prims[0]).toMatchObject({ t: 'text', strike: true });
+    expect(rejected.body.fill).toBe(LIGHT_COLORS.retired.fill);
   });
 
   it("l'altezza cresce con le righe del titolo", () => {
-    const short = nodeShape({ ...req, title: 'Breve' }, measure).height;
-    expect(nodeShape(req, measure).height).toBeGreaterThan(short);
-  });
-});
-
-describe('notazione per ruolo (ADR-012 D2)', () => {
-  it("l'intestazione è in testa al posto dell'identificatore", () => {
-    expect(texts({ ...req, id: 'cap:auth#login', header: 'Login' })[0]).toBe('Login');
+    const short = nodeShape({ ...recipe, title: 'Breve' }, measure, format).height;
+    const long = {
+      ...recipe,
+      title: 'Pane casereccio con lievito madre, farina di grano duro e semi',
+    };
+    expect(nodeShape(long, measure, format).height).toBeGreaterThan(short);
   });
 
-  it('forma e colori vengono dal ruolo, non dal tipo del formato né dal tipo di elemento', () => {
-    const other = { id: 'capability', label: { it: 'Capability', en: 'Capability' } };
-    const group = nodeShape({ ...req, role: 'group', formatType: other }, measure);
-    expect(group.body).toMatchObject(LIGHT_COLORS.role.group);
-    expect(nodeShape({ ...req, formatType: other }, measure)).toEqual(nodeShape(req, measure));
-    // Il numero di decisioni è del ruolo registro, la priorità del ruolo requisito.
-    expect(texts({ ...req, role: 'record', decisions: 2 })).toContain('2 decisioni');
-    expect(texts({ ...req, role: 'record', decisions: 2 })).not.toContain('priorità alta');
+  it('senza descrizione il nodo ha intestazione, titolo e numero delle parti, senza stato né attributi', () => {
+    const shape = nodeShape(recipe, measure, formatNotation(undefined));
+    expect(shape.prims.map((p) => (p.t === 'text' || p.t === 'chip' ? p.text : ''))).toEqual([
+      'Pane',
+      'Pane casereccio con lievito madre',
+      '3',
+    ]);
   });
 });
 
 describe('collegamenti (Requisiti 3, 4 e 9.2)', () => {
   const link = (l: Partial<ViewLink>): ViewLink => ({
-    key: 'a>related>b',
+    key: 'a>usa>b',
     from: 'a',
     to: 'b',
-    type: 'related',
-    label: 'Correlato',
-    role: 'related',
+    kind: 'typed',
+    type: 'usa',
     count: 1,
     ...l,
   });
 
-  it('ogni tipo ha colore ed etichetta; i contenimenti non hanno freccia né etichetta', () => {
-    expect(linkStyle(link({})).label).toBe('Correlato');
-    expect(
-      linkStyle(link({ type: 'satisfies', label: 'Soddisfa', role: 'satisfies' })).color,
-    ).not.toBe(linkStyle(link({})).color);
-    expect(
-      linkStyle(link({ type: 'containment', label: 'containment', role: 'containment' })),
-    ).toMatchObject({ arrow: false, label: '' });
-    expect(linkStyle(link({ type: 'citation', label: 'citation', role: 'citation' })).label).toBe(
-      '',
-    );
+  it('un tipo del formato ha il suo nome, colore e tratto; contenimenti e citazioni hanno il loro stile', () => {
+    expect(linkStyle(link({}), format)).toMatchObject({
+      label: 'Usa',
+      color: LIGHT_COLORS.accent.green.line,
+      dash: '6 3',
+      arrow: true,
+    });
+    expect(linkStyle(link({ kind: 'containment', type: 'containment' }), format)).toMatchObject({
+      arrow: false,
+      label: '',
+    });
+    expect(linkStyle(link({ kind: 'citation', type: 'citation' }), format)).toMatchObject({
+      label: '',
+      color: LIGHT_COLORS.citation,
+    });
   });
 
-  it('un nome non riconosciuto ha lo stile di Correlato e mantiene il suo nome (ADR-013 D2)', () => {
-    const named = linkStyle(link({ type: 'implementa', label: 'Implementa' }));
-    expect(named).toMatchObject({ color: linkStyle(link({})).color, label: 'Implementa' });
+  it('un tipo che il formato non riconosce ha il nome scritto e l’accento degli altri (ADR-013 D2)', () => {
+    const named = linkStyle(link({ type: 'sostituisce', label: 'Sostituisce' }), format);
+    expect(named).toMatchObject({ color: LIGHT_COLORS.accent.steel.line, label: 'Sostituisce' });
     expect(named.dash).toBeUndefined();
   });
 
-  it('il nome che il formato dà nelle due lingue vale su quello scritto (ADR-014 D5)', () => {
-    const adds = link({
-      type: 'adds',
-      label: 'adds',
-      role: 'modifies',
-      names: { it: 'Aggiunge', en: 'Adds' },
-    });
-    expect(linkStyle(adds).label).toBe('Aggiunge');
-    expect(linkStyle(adds, MESSAGES.en.notation).label).toBe('Adds');
-    expect(linkStyle(adds).color).toBe(
-      linkStyle(link({ type: 'modifies', role: 'modifies' })).color,
+  it('riporta le parti, i discendenti e il numero delle relazioni unite', () => {
+    expect(linkStyle(link({ parts: ['2', '5'], count: 2 }), format).label).toBe('Usa · 2, 5');
+    expect(linkStyle(link({ descendants: 4 }), format).label).toBe('Usa · + 4 figli');
+    expect(linkStyle(link({ count: 3 }), format).label).toBe('Usa · ×3');
+    expect(linkStyle(link({ descendants: 2 }), format, MESSAGES.en.notation).label).toBe(
+      'Usa · + 2 children',
     );
-  });
-
-  it('riporta decisioni, discendenti e numero delle relazioni unite', () => {
-    expect(linkStyle(link({ decisions: ['ADR-004/D2', 'ADR-004/D5'], count: 2 })).label).toBe(
-      'Correlato · D2, D5',
-    );
-    expect(linkStyle(link({ descendants: 4 })).label).toBe('Correlato · + 4 figli');
-    expect(linkStyle(link({ count: 3 })).label).toBe('Correlato · ×3');
-  });
-});
-
-describe('etichette in inglese (Requisito 18)', () => {
-  const en = MESSAGES.en.notation;
-  it('stati, priorità, decisioni, tipi di relazione noti e figli', () => {
-    const t = nodeShape(req, measure, en).prims.flatMap((p) =>
-      p.t === 'text' || p.t === 'chip' ? [p.text] : [],
-    );
-    expect(t).toContain('proposed');
-    expect(t).toContain('high priority');
-    const adr: ViewNode = {
-      ...req,
-      id: 'ADR-004',
-      ...ADR,
-      header: 'ADR-004',
-      decisions: 1,
-      view: 'ADR-004',
-    };
-    expect(
-      nodeShape(adr, measure, en).prims.some((p) => p.t === 'text' && p.text === '1 decision'),
-    ).toBe(true);
-    const link: ViewLink = {
-      key: 'a>derives-from>b',
-      from: 'a',
-      to: 'b',
-      type: 'derives-from',
-      label: 'Deriva da',
-      role: 'derives-from',
-      count: 1,
-      descendants: 2,
-    };
-    expect(linkStyle(link, en).label).toBe('Derives from · + 2 children');
-    const named = { ...link, type: 'verifica', label: 'Verifica', role: 'related' } as const;
-    expect(linkStyle(named, en).label).toBe('Verifica · + 2 children');
   });
 });
 
 describe('notazione nel tema scuro (Requisito 19)', () => {
-  const link: ViewLink = {
-    key: 'a',
-    from: 'Req-1',
-    to: 'ADR-001',
-    type: 'satisfies',
-    label: 'Soddisfa',
-    role: 'satisfies',
-    count: 1,
-  };
-
   it('nodi e collegamenti prendono i colori del tema; stato e geometria non cambiano', () => {
-    const light = nodeShape(req, measure, MESSAGES.it.notation, LIGHT_COLORS);
-    const dark = nodeShape(req, measure, MESSAGES.it.notation, DARK_COLORS);
-    expect(dark.body.fill).toBe(DARK_COLORS.role.requirement.fill);
+    const light = nodeShape(recipe, measure, format, LIGHT_COLORS);
+    const dark = nodeShape(recipe, measure, format, DARK_COLORS);
+    expect(dark.body.fill).toBe(DARK_COLORS.accent.orange.fill);
     expect(dark.body.fill).not.toBe(light.body.fill);
     expect(dark.prims[0]).toMatchObject({ t: 'text', fill: DARK_COLORS.ink });
     expect(dark.prims.find((p) => p.t === 'chip')?.fill).toBe(
       light.prims.find((p) => p.t === 'chip')?.fill,
     );
     expect([dark.width, dark.height]).toEqual([light.width, light.height]);
-    expect(linkStyle(link, MESSAGES.it.notation, DARK_COLORS).color).toBe(
-      DARK_COLORS.relation['satisfies'],
+    const l: ViewLink = { key: 'k', from: 'a', to: 'b', kind: 'typed', type: 'usa', count: 1 };
+    expect(linkStyle(l, format, MESSAGES.it.notation, DARK_COLORS).color).toBe(
+      DARK_COLORS.accent.green.line,
     );
-    expect(
-      linkStyle({ ...link, type: 'verifica', role: 'related' }, MESSAGES.it.notation, DARK_COLORS),
-    ).toMatchObject({ color: DARK_COLORS.relation.related });
   });
 });

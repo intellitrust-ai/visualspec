@@ -3,8 +3,9 @@
 
 import type {
   Certainty,
-  ElementRole,
+  FormatDescription,
   FormatId,
+  Language,
   LocalizedText,
   ViewId,
   ViewOptions,
@@ -56,8 +57,8 @@ export interface AttributeRelation {
 
 /** Le regole di risoluzione proprie del formato, applicate alle relazioni già risolte. */
 export interface FormatResolution {
-  /** Gli elementi superati (per un ADR: model.md, sezione 3). */
-  superseded: Set<string>;
+  /** Gli stati effettivi che le regole del formato danno ad alcuni elementi (un ADR superato: model.md, sezione 3). */
+  statuses: Map<string, string>;
 }
 
 /** Come un file compare nell'elenco dei file (Requisito 4). */
@@ -70,12 +71,14 @@ export interface FileView {
   entries?: Element[];
   /** La vista grafica del file. */
   view?: ViewId;
+  /** Il tipo che ne dà l'icona, per un file senza elemento principale (i compiti di una change). */
+  type?: string;
 }
 
-/** Una vista di raccolta: il suo nome nelle due lingue e i ruoli dei suoi elementi (il primo ne dà l'icona). */
+/** Una vista di raccolta: il suo nome nelle due lingue e i tipi dei suoi elementi (il primo ne dà l'icona). */
 export interface Collection {
   label: LocalizedText;
-  roles: readonly ElementRole[];
+  types: readonly string[];
 }
 
 /** Il nodo che rappresenta un elemento esterno in una vista, e la vista che apre. */
@@ -114,6 +117,11 @@ export interface FormatAdapter {
    * cartelle che il progetto ha in cima (`has`).
    */
   root(specRoot: string, has: (folder: string) => boolean): string;
+  /**
+   * La descrizione del formato nella lingua chiesta (ADR-012 D3): tipi con il loro contenuto e il loro aspetto, tipi di
+   * relazione, stati, attributi, testi degli avvisi del formato. Non dipende dal progetto.
+   */
+  describe(language: Language): FormatDescription;
   /** Quanto è certo che il progetto sia nel suo formato (ADR-012 D4); `undefined` se non lo è. */
   detect(input: DetectInput): Certainty | undefined;
   /**

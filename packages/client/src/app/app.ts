@@ -16,7 +16,6 @@ import {
 } from '@angular/core';
 import type {
   CreateDiagramRequest,
-  ElementRole,
   DiagramSource,
   ElementDetail,
   FilesResponse,
@@ -42,7 +41,9 @@ import { FileList } from './files/file-list';
 import { Resizer } from './content/resizer';
 import { documentOf, fileTree, nodeForPlace } from './files/file-tree';
 import { FilterPanel } from './filters/filter-panel';
-import { ViewFilters, filterParams } from './filters/filters';
+import { ViewFilters, filterParams, filterTypes } from './filters/filters';
+import { Format, heading } from './format/format';
+import type { FormatNotation } from './graph/notation';
 import { DiagramEditor } from './diagram/diagram-editor';
 import { GraphView } from './graph/graph-view';
 import { LayoutStore } from './graph/layout-store';
@@ -121,6 +122,8 @@ export class App {
   protected readonly i18n = inject(I18n);
   protected readonly search = inject(Search);
   private readonly filters = inject(ViewFilters);
+  /** La descrizione del formato del progetto, per tutti i componenti che la mostrano (ADR-012 D3). */
+  private readonly description = inject(Format);
   private readonly http = inject(HttpClient);
   private readonly title = inject(Title);
   protected readonly t = this.i18n.t;
@@ -138,7 +141,11 @@ export class App {
 
   protected readonly health = httpResource<HealthResponse>(() => '/api/health');
   protected readonly version = valueOf(this.health);
-  protected readonly project = httpResource<ProjectInfo>(() => '/api/project');
+  /** Il progetto, con la descrizione del formato nella lingua dell'interfaccia: si rilegge quando cambia (ADR-012 D3). */
+  protected readonly project = httpResource<ProjectInfo>(() => ({
+    url: '/api/project',
+    params: { lang: this.i18n.lang() },
+  }));
   protected readonly info = valueOf(this.project);
   /** L'elenco dei file; non c'è finché il progetto aspetta la scelta del formato (Requisito 20.3). */
   protected readonly files = httpResource<FilesResponse>(() =>
@@ -206,7 +213,7 @@ export class App {
       if (!p || p.mode !== 'graph' || !p.view || !this.info()?.folder || this.format()?.choose)
         return undefined;
       const overview = p.view === 'all' ? overviewParams(p.overview ?? ALL_OVERVIEW) : {};
-      const filters = filterParams(this.filters.state());
+      const filters = filterParams(this.filters.state(), this.description.description());
       return { url: '/api/view', params: { id: p.view, ...overview, ...filters } };
     },
     { equal: sameRequest },
@@ -276,21 +283,19 @@ export class App {
   ]);
 
   /**
-   * Le opzioni della vista d'insieme (ADR-015 D4): una per vista di raccolta dei formati attivi, con il suo nome; ognuna
-   * esclude i ruoli dei suoi elementi, tranne le decisioni, che seguono il loro contenitore.
+   * Le opzioni della vista d'insieme (Requisito 3): una per tipo di elemento del formato che non è una parte, con il suo
+   * nome; le parti seguono il loro contenitore.
    */
   protected readonly overviewOptions = computed(() => {
-    const files = this.filesValue();
+    const d = this.description.description();
+    const notation = this.description.notation();
     const without = this.place()?.overview?.without ?? [];
-    return Object.entries(files?.collections ?? {}).map(([key, c]) => {
-      const roles = c!.roles.filter((r) => r !== 'decision');
-      return {
-        key,
-        roles,
-        label: c!.label[this.i18n.lang()],
-        checked: !roles.every((r) => without.includes(r)),
-      };
-    });
+    return filterTypes(d).map((type) => ({
+      key: type,
+      types: [type],
+      label: heading(notation.type(type)?.plural ?? type),
+      checked: !without.includes(type),
+    }));
   });
 
   private readonly graph = viewChild(GraphView);
@@ -309,6 +314,12 @@ export class App {
   private noticePlace: Place | undefined;
 
   constructor() {
+    // La descrizione arriva con il progetto, nella lingua dell'interfaccia; mentre il progetto si rilegge resta quella
+    // di prima, così le viste non perdono nomi e colori.
+    effect(() => {
+      const info = this.info();
+      if (info) this.description.description.set(info.description);
+    });
     // Lasciando un luogo se ne ricorda il punto del documento o l'inquadratura della vista grafica, se è quella del
     // luogo (mentre arriva un'altra vista, quella disegnata è ancora la vecchia).
     this.nav.snapshot = () => {
@@ -407,7 +418,7 @@ export class App {
       )
         return;
       // Se manca la vista iniziale stessa resta il messaggio di errore: tornarci non servirebbe.
-      if (view === homeView(files)) return;
+      if (view === homeView(files, this.description.notation())) return;
       untracked(() => {
         this.removed.set({ kind: 'view', name: view });
         this.goHome(files);
@@ -417,7 +428,7 @@ export class App {
 
   /** La vista iniziale: quella dei requisiti, o la prima vista di raccolta; senza viste, nessun luogo. */
   private goHome(files: FilesResponse): void {
-    const view = homeView(files);
+    const view = homeView(files, this.description.notation());
     if (!view) return this.nav.clear();
     this.nav.replace({
       mode: 'graph',
@@ -639,14 +650,14 @@ export class App {
     return view === 'all' || !!this.filesValue()?.collections[view];
   }
 
-  /** Mostra o esclude dalla vista d'insieme gli elementi dei ruoli di una vista di raccolta. */
-  protected setOverview(roles: ElementRole[], shown: boolean): void {
+  /** Mostra o esclude dalla vista d'insieme gli elementi di alcuni tipi. */
+  protected setOverview(types: string[], shown: boolean): void {
     const p = this.place();
     if (!p) return;
     const before = (p.overview ?? ALL_OVERVIEW).without;
     const without: OverviewOptions['without'] = shown
-      ? before.filter((r) => !roles.includes(r))
-      : [...before, ...roles.filter((r) => !before.includes(r))];
+      ? before.filter((r) => !types.includes(r))
+      : [...before, ...types.filter((r) => !before.includes(r))];
     this.nav.replace({ ...p, overview: { without } });
   }
 
@@ -719,8 +730,13 @@ export function parentFolder(folder: string): string | undefined {
   return parent === '' || /^[A-Za-z]:$/.test(parent) ? trimmed.slice(0, i + 1) : parent;
 }
 
-/** La vista iniziale di un progetto: la prima vista di raccolta con requisiti, o la prima vista. */
-function homeView(files: FilesResponse): string | undefined {
-  const requirements = files.views.find((v) => files.collections[v]?.roles.includes('requirement'));
-  return requirements ?? files.views[0];
+/**
+ * La vista iniziale di un progetto: la prima vista di raccolta con una gerarchia (i requisiti, le capability), o la
+ * prima vista.
+ */
+function homeView(files: FilesResponse, format: FormatNotation): string | undefined {
+  const hierarchy = files.views.find((v) =>
+    files.collections[v]?.types.some((t) => format.hasAutonomous(t)),
+  );
+  return hierarchy ?? files.views[0];
 }

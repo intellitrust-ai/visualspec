@@ -8,37 +8,21 @@ import type {
 import type { FormatContent } from '../adapter';
 import { folderKey } from './discover';
 import { capabilityId, changeId, shownId } from './ids';
-import { FORMAT_TYPES } from './read';
 import { anchorIndex, resolveTarget } from './references';
 import { os, type Operation, type OsDocument, type OsElement, type Purpose } from './types';
 
-/** Le relazioni delle delta (ADR-014 D5), di ruolo `modifies`, con il nome nelle due lingue. */
+/** Le relazioni delle delta (ADR-014 D5): relazioni tipizzate, con i nomi nel dizionario del formato. */
 export const DELTA_RELATIONS: Record<Operation, RelationKind> = {
-  ADDED: {
-    type: 'adds',
-    label: 'adds',
-    names: { it: 'Aggiunge', en: 'Adds' },
-    role: 'modifies',
-  },
-  MODIFIED: {
-    type: 'modifies',
-    label: 'modifies',
-    names: { it: 'Modifica', en: 'Modifies' },
-    role: 'modifies',
-  },
-  REMOVED: {
-    type: 'removes',
-    label: 'removes',
-    names: { it: 'Rimuove', en: 'Removes' },
-    role: 'modifies',
-  },
-  RENAMED: {
-    type: 'renames',
-    label: 'renames',
-    names: { it: 'Rinomina', en: 'Renames' },
-    role: 'modifies',
-  },
+  ADDED: { kind: 'typed', type: 'adds' },
+  MODIFIED: { kind: 'typed', type: 'modifies' },
+  REMOVED: { kind: 'typed', type: 'removes' },
+  RENAMED: { kind: 'typed', type: 'renames' },
 };
+
+/** I tipi delle relazioni delle delta. */
+export const DELTA_TYPES: ReadonlySet<string> = new Set(
+  Object.values(DELTA_RELATIONS).map((r) => r.type),
+);
 
 /** Ordine dei documenti: le spec, poi le change in corso, poi quelle archiviate (ADR-014 D3). */
 const rank = (d: OsDocument) => (d.type === 'capability' ? 0 : d.change?.archived ? 2 : 1);
@@ -71,7 +55,7 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
     // Due requisiti con lo stesso nome nella stessa capability (Requisito 22.6). Le capability e le change hanno un
     // solo documento ciascuna, e una change si scarta prima, con tutta la sua cartella. Due change in corso che
     // aggiungono lo stesso requisito lo propongono entrambe: è un solo elemento, senza avviso (ADR-014 D3).
-    if (e.role !== 'requirement') return;
+    if (e.type !== 'requirement') return;
     const by = addedBy.get(e.id);
     if (change && by && by !== change) return;
     warnings.push({
@@ -139,7 +123,7 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
     changes.push({ change, docs: list });
     for (const d of list) {
       for (const e of d.elements) {
-        if (e.role === 'requirement' && !elements.has(e.parent!)) {
+        if (e.type === 'requirement' && !elements.has(e.parent!)) {
           add(newCapability(d, purposeOf(list, e.parent!)));
         }
         add(e, d.type === 'delta' ? d.change!.name : undefined);
@@ -189,7 +173,7 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
     const progress = list.find((d) => d.type === 'tasks')?.progress;
     if (progress && progress.total > 0) change.progress = progress;
     else delete change.progress;
-    change.status = archived ? 'implementato' : progress?.done ? 'in corso' : 'proposto';
+    change.status = archived ? 'archived' : progress?.done ? 'in-progress' : 'proposed';
   }
   return { elements, warnings };
 }
@@ -202,8 +186,7 @@ function changeElement(list: OsDocument[]): OsElement {
   const change = d.change!;
   return {
     id: changeId(change.name),
-    role: 'change',
-    formatType: FORMAT_TYPES.change,
+    type: 'change',
     header: change.name,
     title: '',
     path: d.path,
@@ -234,13 +217,12 @@ function newCapability(d: OsDocument, written?: { doc: OsDocument; purpose: Purp
     : { path: d.path, line: 1, lineStart: 0, lineEnd: 0, text: '' };
   return {
     id: capabilityId(d.capability!),
-    role: 'group',
-    formatType: FORMAT_TYPES.capability,
+    type: 'capability',
     header: d.capability!,
     title: '',
     ...at,
     attributes: [],
     references: [],
-    status: 'proposto',
+    status: 'proposed',
   };
 }

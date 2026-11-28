@@ -63,9 +63,9 @@ test("la vista d'insieme sceglie quali elementi contiene", async ({ page }) => {
   await ready(page, 'all');
   await expect(node(page, 'ADR-004')).toBeAttached();
   await expect(node(page, 'ADR-004/D1')).toHaveCount(0); // niente decisioni nella vista d'insieme
-  // Le opzioni sono le viste di raccolta, con il nome che dà loro il formato (ADR-015 D4).
-  await page.getByRole('checkbox', { name: 'Decisioni', exact: true }).click();
-  await expect(page).toHaveURL(/without=record/);
+  // Le opzioni sono i tipi del formato che non sono parti, con il nome che dà loro il formato (Requisito 3).
+  await page.getByRole('checkbox', { name: 'ADR', exact: true }).click();
+  await expect(page).toHaveURL(/without=adr/);
   await expect(node(page, 'ADR-004')).toHaveCount(0);
   await expect(node(page, 'Req-1')).toBeAttached();
 });
@@ -335,13 +335,14 @@ test('in cima, separate dai file, le viste di tutti i requisiti, di tutte le dec
   const views = page.locator('[role=treeitem] .entry[data-key^="view:"]');
   await expect(views).toHaveText([/Vista d'insieme/, /Requisiti/, /Decisioni/, /Piani/]);
   await expect(page.locator('[role=treeitem].vs-last-view [data-key="view:plans"]')).toBeAttached();
-  // Lo stesso contrassegno sulla vista e sui file della sua categoria.
-  await expect(page.locator('[data-key="view:decisions"] [data-category=decisions]')).toBeVisible();
-  await expect(
-    page.locator(
-      '[data-key="file:decisions/ADR-004-diagrammi-con-archyne-incorporato.md"] [data-category=decisions]',
-    ),
-  ).toBeVisible();
+  // Lo stesso contrassegno, con il colore del tipo, sulla vista e sui file dei suoi elementi.
+  const icon = (key: string) => page.locator(`[data-key="${key}"] app-category-icon`);
+  const adrFile = 'file:decisions/ADR-004-diagrammi-con-archyne-incorporato.md';
+  await expect(icon('view:decisions').locator('[data-category=elements]')).toBeVisible();
+  await expect(icon(adrFile).locator('[data-category=elements]')).toBeVisible();
+  const color = (key: string) => icon(key).evaluate((e) => getComputedStyle(e).color);
+  expect(await color(adrFile)).toBe(await color('view:decisions'));
+  expect(await color(adrFile)).not.toBe(await color('view:requirements'));
   await expect(
     page.locator('[data-key="file:proposal.md"] [data-category=document]'),
   ).toBeVisible();

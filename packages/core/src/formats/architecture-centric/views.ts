@@ -12,14 +12,14 @@ const COLLECTED: Record<string, { kind: AcKind } & Collection> = {
   requirements: {
     kind: 'requirement',
     label: { it: 'Requisiti', en: 'Requirements' },
-    roles: ['requirement'],
+    types: ['requirement'],
   },
   decisions: {
     kind: 'adr',
     label: { it: 'Decisioni', en: 'Decisions' },
-    roles: ['record', 'decision'],
+    types: ['adr', 'decision'],
   },
-  plans: { kind: 'plan', label: { it: 'Piani', en: 'Plans' }, roles: ['change'] },
+  plans: { kind: 'plan', label: { it: 'Piani', en: 'Plans' }, types: ['plan'] },
 };
 
 /** Le viste del formato (model.md, sezione 5). */
@@ -122,7 +122,7 @@ export function views(project: ResolvedProject): ViewCatalog {
   return {
     ids,
     collections: new Map(
-      collections.map((v) => [v, { label: COLLECTED[v]!.label, roles: COLLECTED[v]!.roles }]),
+      collections.map((v) => [v, { label: COLLECTED[v]!.label, types: COLLECTED[v]!.types }]),
     ),
     internal,
     viewOf,

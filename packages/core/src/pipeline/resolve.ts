@@ -95,7 +95,7 @@ export function resolveProject(content: ProjectContent): ResolvedProject {
     incoming,
     unresolved,
     children,
-    superseded: adapterOf(content)?.resolve(content, list).superseded ?? new Set(),
+    statuses: adapterOf(content)?.resolve(content, list).statuses ?? new Map(),
     warnings: [...allWarnings(content), ...warnings],
   };
 }

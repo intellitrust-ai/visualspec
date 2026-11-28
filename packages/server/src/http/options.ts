@@ -1,19 +1,9 @@
-import type { FilterKind, PriorityFilter, StatusFilter, ViewOptions } from '@visualspec/protocol';
+import type { ViewOptions } from '@visualspec/protocol';
 
-/** Le opzioni di una vista dai parametri dell'indirizzo, come descritto in `ViewResponse` (`@visualspec/protocol`). */
-
-const KINDS: readonly FilterKind[] = ['group', 'requirement', 'record', 'decision', 'change'];
-const PRIORITIES: readonly PriorityFilter[] = ['alta', 'media', 'bassa', 'nessuna'];
-const STATUSES: readonly StatusFilter[] = [
-  'proposto',
-  'accettato',
-  'in corso',
-  'implementato',
-  'rifiutato',
-  'deprecato',
-  'superato',
-  'nessuno',
-];
+/**
+ * Le opzioni di una vista dai parametri dell'indirizzo, come descritto in `ViewResponse` (`@visualspec/protocol`). Tipi,
+ * stati e valori sono identificatori del formato: uno che il formato non conosce non sceglie niente.
+ */
 
 export function viewOptions(params: URLSearchParams): ViewOptions {
   const options: ViewOptions = {};
@@ -32,24 +22,24 @@ export function viewOptions(params: URLSearchParams): ViewOptions {
           .map((s) => s.trim())
           .filter(Boolean);
   };
-  const known = <T extends string>(name: string, values: readonly T[]) =>
-    list(name)?.filter((s): s is T => (values as readonly string[]).includes(s));
-
   for (const name of ['citations', 'external', 'incoming'] as const) {
     const v = flag(name);
     if (v !== undefined) options[name] = v;
   }
-  const without = known('without', KINDS);
-  if (without) options.without = without;
-  const relationTypes = list('relationTypes');
-  if (relationTypes) options.relationTypes = relationTypes;
-  const hiddenRelationTypes = list('hiddenRelationTypes');
-  if (hiddenRelationTypes) options.hiddenRelationTypes = hiddenRelationTypes;
-  const kinds = known('kinds', KINDS);
-  if (kinds) options.kinds = kinds;
-  const priorities = known('priorities', PRIORITIES);
-  if (priorities) options.priorities = priorities;
-  const statuses = known('statuses', STATUSES);
-  if (statuses) options.statuses = statuses;
+  for (const name of [
+    'without',
+    'relationTypes',
+    'hiddenRelationTypes',
+    'types',
+    'statuses',
+  ] as const) {
+    const v = list(name);
+    if (v) options[name] = v;
+  }
+  for (const [name] of params) {
+    if (!name.startsWith('attribute.')) continue;
+    const attribute = name.slice('attribute.'.length);
+    if (attribute) (options.attributes ??= {})[attribute] = list(name) ?? [];
+  }
   return options;
 }

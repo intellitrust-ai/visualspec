@@ -1,5 +1,6 @@
 import type { FileElement, FileEntry, FilesResponse, Warning } from '@visualspec/protocol';
-import { CITATION_KIND, RELATION_ROLES, type Element, type ResolvedProject } from '../model/types';
+import { statusOf, type Element, type ResolvedProject } from '../model/types';
+import { structureOf } from './structure';
 import { catalogOf, OVERVIEW } from './views';
 
 /**
@@ -24,9 +25,10 @@ export function fileList(
   }
   const entry = (e: Element): FileElement => ({
     id: e.id,
+    type: e.type,
     header: e.header,
     title: e.title,
-    ...(e.status ? { status: e.status } : {}),
+    ...(statusOf(project, e) ? { status: statusOf(project, e)! } : {}),
     view: catalog.viewOf(e),
     line: e.line,
   });
@@ -36,8 +38,10 @@ export function fileList(
     if (f.kind === 'layout') continue;
     const doc = documents.get(f.path);
     const file: FileEntry = { path: f.path, kind: f.kind, warnings: warningsOf.get(f.path) ?? [] };
-    if (f.role) file.role = f.role;
     const shown = catalog.file(doc, f);
+    const main = shown.element ?? shown.entries?.[0] ?? (f.format ? doc?.elements[0] : undefined);
+    const type = main?.type ?? shown.type;
+    if (type) file.type = type;
     const title = shown.title ?? doc?.title;
     if (title !== undefined) file.title = title;
     if (shown.element) file.element = entry(shown.element);
@@ -47,7 +51,7 @@ export function fileList(
   }
   const collections: FilesResponse['collections'] = {};
   for (const [v, c] of catalog.collections)
-    collections[v] = { label: c.label, roles: [...c.roles] };
+    collections[v] = { label: c.label, types: [...c.types] };
   return {
     views: [OVERVIEW, ...catalog.collections.keys()],
     collections,
@@ -60,24 +64,19 @@ export function fileList(
 }
 
 /**
- * I tipi delle relazioni del progetto, citazioni escluse: prima quelli con il nome del loro ruolo, nell'ordine dei
- * ruoli, poi gli altri per nome.
+ * I tipi delle relazioni del progetto, citazioni escluse: prima quelli che il formato riconosce, nell'ordine della sua
+ * descrizione, poi gli altri per nome.
  */
 function relationTypes(project: ResolvedProject): FilesResponse['relationTypes'] {
-  const order = new Map(RELATION_ROLES.map((t, i) => [t, i]));
-  const rank = (r: { type: string; role: string }) =>
-    r.type === r.role ? (order.get(r.role as never) ?? order.size) : order.size;
+  const known = structureOf(project).description?.relationTypes ?? [];
+  const order = new Map(known.map((t, i) => [t.id, i]));
+  const rank = (r: { type: string }) => order.get(r.type) ?? order.size;
   const types = new Map<string, FilesResponse['relationTypes'][number]>();
   for (const r of project.relations) {
-    if (r.type !== CITATION_KIND.type)
-      types.set(r.type, {
-        type: r.type,
-        label: r.label,
-        ...(r.names ? { names: r.names } : {}),
-        role: r.role,
-      });
+    if (r.kind === 'typed')
+      types.set(r.type, { type: r.type, ...(r.label !== undefined ? { label: r.label } : {}) });
   }
   return [...types.values()].sort(
-    (a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label, 'it'),
+    (a, b) => rank(a) - rank(b) || (a.label ?? a.type).localeCompare(b.label ?? b.type, 'it'),
   );
 }

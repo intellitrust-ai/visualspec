@@ -10,12 +10,38 @@ const project: ProjectInfo = {
   name: 'progetto',
   subfolder: 'spec',
   specRoot: 'spec',
+  // La descrizione del formato decide la vista iniziale: la prima raccolta con una gerarchia.
+  description: {
+    name: 'architecture-centric',
+    types: [
+      {
+        id: 'requirement',
+        label: 'requisito',
+        plural: 'requisiti',
+        contains: [{ type: 'requirement', bond: 'autonomous' }],
+        accent: 'blue',
+      },
+      {
+        id: 'adr',
+        label: 'ADR',
+        plural: 'ADR',
+        contains: [{ type: 'decision', bond: 'part' }],
+        accent: 'brown',
+      },
+      { id: 'decision', label: 'decisione', plural: 'decisioni', accent: 'tan' },
+    ],
+    relationTypes: [],
+    otherRelation: { accent: 'blue' },
+    statuses: [{ id: 'accepted', label: 'accettato', tone: 'accepted' }],
+    attributes: [],
+    warnings: {},
+  },
 };
 const files: FilesResponse = {
   views: ['all', 'requirements', 'decisions'],
   collections: {
-    requirements: { label: { it: 'Requisiti', en: 'Requirements' }, roles: ['requirement'] },
-    decisions: { label: { it: 'Decisioni', en: 'Decisions' }, roles: ['record', 'decision'] },
+    requirements: { label: { it: 'Requisiti', en: 'Requirements' }, types: ['requirement'] },
+    decisions: { label: { it: 'Decisioni', en: 'Decisions' }, types: ['adr', 'decision'] },
   },
   root: 'spec',
   warnings: [],
@@ -28,9 +54,10 @@ const files: FilesResponse = {
       title: 'Layout',
       element: {
         id: 'ADR-001',
+        type: 'adr',
         header: 'ADR-001',
         title: 'Layout',
-        status: 'accettato',
+        status: 'accepted',
         view: 'ADR-001',
         line: 1,
       },
@@ -66,7 +93,7 @@ describe('App', () => {
 
   it('mostra la versione e, senza progetto, il selettore delle cartelle (ADR-002 D2)', async () => {
     http.expectOne('/api/health').flush(health);
-    http.expectOne('/api/project').flush({ folder: null } satisfies ProjectInfo);
+    http.expectOne((r) => r.url === '/api/project').flush({ folder: null } satisfies ProjectInfo);
     await settle();
     http
       .expectOne((r) => r.url === '/api/folders')
@@ -83,7 +110,7 @@ describe('App', () => {
 
   it("con un progetto mostra l'elenco dei file e apre la vista dei requisiti", async () => {
     http.expectOne('/api/health').flush(health);
-    http.expectOne('/api/project').flush(project);
+    http.expectOne((r) => r.url === '/api/project').flush(project);
     await settle();
     http.expectOne('/api/files').flush(files);
     await settle();
@@ -104,7 +131,9 @@ describe('App', () => {
 
   it('segnala se il server non risponde', async () => {
     http.expectOne('/api/health').flush('', { status: 500, statusText: 'Errore' });
-    http.expectOne('/api/project').flush('', { status: 500, statusText: 'Errore' });
+    http
+      .expectOne((r) => r.url === '/api/project')
+      .flush('', { status: 500, statusText: 'Errore' });
     await settle();
     expect(text()).toContain('server non raggiungibile');
     expect(text()).toContain('Il server non risponde');

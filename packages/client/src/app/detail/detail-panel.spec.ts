@@ -2,67 +2,87 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { ElementDetail } from '@visualspec/protocol';
+import { FAKE_FORMAT } from '../../testing/fake-format';
+import { Format } from '../format/format';
 import { DetailPanel, type DetailTarget } from './detail-panel';
 
+// Un formato finto, descritto solo dai dati di prova: il pannello ne mostra i nomi senza voci nel suo dizionario
+// (ADR-012 D3).
 const detail: ElementDetail = {
-  id: 'Req-1',
-  role: 'requirement',
-  formatType: { id: 'requirement', label: { it: 'Requisito', en: 'Requirement' } },
-  header: 'Req-1',
-  title: 'Accesso',
-  status: 'accettato',
-  priority: 'alta',
-  path: 'requirements.md',
+  id: 'r:pane',
+  type: 'ricetta',
+  header: 'Pane',
+  title: 'Casereccio',
+  status: 'collaudata',
+  values: { difficolta: 'facile' },
+  path: 'ricette/pane.md',
   line: 3,
-  view: 'requirements',
-  children: ['Req-1.1'],
+  view: 'r:pane',
+  parent: 'd:forno',
+  parts: ['r:pane/1', 'r:pane/2'],
+  related: {
+    'd:forno': { header: 'Forno', type: 'dispensa' },
+    'r:pane/1': { header: '1', type: 'passo' },
+    'r:pane/2': { header: '2', type: 'passo' },
+  },
   attributes: [
     {
-      name: 'Correlato',
-      value: 'ADR-001',
-      html: '<a href="#" class="vs-ref" data-ref="ADR-001">ADR-001</a>',
+      name: 'Usa',
+      value: 'i:farina',
+      html: '<a href="#" class="vs-ref" data-ref="i:farina">farina</a>',
     },
   ],
   html: '<p>Il testo.</p>',
   diagrams: [],
   outgoing: [
     {
-      type: 'related',
-      role: 'related',
-      label: 'Correlato',
+      kind: 'typed',
+      type: 'usa',
       element: {
-        id: 'ADR-001',
-        role: 'record',
-        header: 'ADR-001',
-        title: 'Token',
-        view: 'ADR-001',
+        id: 'i:farina',
+        type: 'ingrediente',
+        header: 'farina',
+        title: '',
+        view: 'd:forno',
       },
-      sources: [{ path: 'requirements.md', line: 5, attribute: 'Correlato' }],
+      sources: [{ path: 'ricette/pane.md', line: 5, attribute: 'Usa' }],
+    },
+    {
+      kind: 'typed',
+      type: 'ispirata-da',
+      label: 'Ispirata da',
+      element: {
+        id: 'r:focaccia',
+        type: 'ricetta',
+        header: 'Focaccia',
+        title: '',
+        view: 'r:focaccia',
+      },
+      sources: [{ path: 'ricette/pane.md', line: 6, attribute: 'Ispirata da' }],
     },
   ],
   incoming: [
     {
+      kind: 'citation',
       type: 'citation',
-      role: 'citation',
-      label: 'citation',
       element: {
-        id: 'ADR-002',
-        role: 'record',
-        header: 'ADR-002',
-        title: 'Server',
-        view: 'ADR-002',
+        id: 'r:pizza',
+        type: 'ricetta',
+        header: 'Pizza',
+        title: 'Margherita',
+        view: 'r:pizza',
       },
-      sources: [{ path: 'decisions.md', line: 9 }],
+      sources: [{ path: 'ricette/pizza.md', line: 9 }],
     },
   ],
-  unresolved: [{ target: 'Req-9', path: 'requirements.md', line: 5, attribute: 'Correlato' }],
+  unresolved: [{ target: 'i:lievito', path: 'ricette/pane.md', line: 5, attribute: 'Usa' }],
   warnings: [
     {
       kind: 'riferimento-non-risolto',
-      params: { target: 'Req-9' },
-      path: 'requirements.md',
+      params: { target: 'i:lievito' },
+      path: 'ricette/pane.md',
       line: 5,
-      element: 'Req-1',
+      element: 'r:pane',
     },
   ],
 };
@@ -79,12 +99,15 @@ describe('pannello di dettaglio (Requisito 10)', () => {
       imports: [DetailPanel],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
+    TestBed.inject(Format).description.set(FAKE_FORMAT);
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(DetailPanel);
-    fixture.componentRef.setInput('element', 'Req-1');
-    fixture.componentRef.setInput('currentView', 'requirements');
+    fixture.componentRef.setInput('element', 'r:pane');
+    fixture.componentRef.setInput('currentView', 'r:pane');
     fixture.detectChanges();
-    http.expectOne((r) => r.url === '/api/element' && r.params.get('id') === 'Req-1').flush(detail);
+    http
+      .expectOne((r) => r.url === '/api/element' && r.params.get('id') === 'r:pane')
+      .flush(detail);
     await fixture.whenStable();
     fixture.detectChanges();
   });
@@ -92,18 +115,23 @@ describe('pannello di dettaglio (Requisito 10)', () => {
   afterEach(() => http.verify());
 
   it('mostra testo, attributi, relazioni con il tipo (citazioni comprese), non risolti e avvisi', () => {
-    expect(text()).toContain('Req-1');
-    expect(text()).toContain('accettato');
-    expect(text()).toContain('priorità alta');
+    // Il tipo, lo stato, i valori, il contenitore e le parti con i nomi del formato.
+    expect(host().querySelector('.head span')!.textContent!.trim()).toBe('Ricetta');
+    expect(text()).toContain('collaudata');
+    expect(text()).toContain('si fa in fretta');
+    expect([...host().querySelectorAll('.links dt')].map((d) => d.textContent!.trim())).toEqual([
+      'Dispensa',
+      'Passi',
+    ]);
     expect(text()).toContain('Il testo.');
-    expect(host().querySelector('[data-testid=relations-outgoing]')?.textContent).toContain(
-      'Correlato',
-    );
+    const outgoing = host().querySelector('[data-testid=relations-outgoing]')!.textContent!;
+    expect(outgoing).toContain('Usa');
+    // Un tipo che il formato non riconosce ha il nome scritto, testo dell'autore.
+    expect(outgoing).toContain('Ispirata da');
     expect(host().querySelector('[data-testid=relations-incoming]')?.textContent).toContain(
       'Citazione',
     );
-    expect(text()).toContain('Req-9');
-    expect(text()).toContain('Req-9 non esiste: il riferimento non è risolto');
+    expect(text()).toContain('i:lievito non esiste: il riferimento non è risolto');
     // La vista dell'elemento è quella aperta: niente comando per aprirla.
     expect(text()).not.toContain('Apri la sua vista');
   });
@@ -115,49 +143,63 @@ describe('pannello di dettaglio (Requisito 10)', () => {
       [...host().querySelectorAll<HTMLButtonElement>('button')].find(
         (b) => b.textContent?.trim() === label,
       )!;
-    button('ADR-001').click();
-    button('Req-1.1').click();
-    host().querySelector<HTMLElement>('[data-ref="ADR-001"]')!.click();
+    button('farina').click();
+    button('Forno').click();
+    button('2').click();
+    host().querySelector<HTMLElement>('[data-ref="i:farina"]')!.click();
     expect(went).toEqual([
-      { id: 'ADR-001', view: 'ADR-001' },
-      { id: 'Req-1.1' },
-      { id: 'ADR-001' },
+      { id: 'i:farina', view: 'd:forno' },
+      { id: 'd:forno' },
+      { id: 'r:pane/2' },
+      { id: 'i:farina' },
     ]);
+  });
+
+  it('una parte si nomina con il suo contenitore', async () => {
+    fixture.componentRef.setInput('element', 'r:pane/2');
+    fixture.detectChanges();
+    http
+      .expectOne((r) => r.url === '/api/element')
+      .flush({
+        ...detail,
+        id: 'r:pane/2',
+        type: 'passo',
+        header: '2',
+        title: 'Impastare',
+        parent: 'r:pane',
+        parts: undefined,
+        related: { 'r:pane': { header: 'Pane', type: 'ricetta' } },
+      } satisfies ElementDetail);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(host().querySelector('h2 .id')!.textContent).toBe('Pane/2');
   });
 });
 
-describe('pannello di dettaglio di un requisito di OpenSpec (Requisito 22)', () => {
+describe('pannello di dettaglio di un testo proposto (Requisito 22.2)', () => {
   const openspec: ElementDetail = {
     ...detail,
     id: 'cap:auth#user-login',
-    formatType: { id: 'requirement', label: { it: 'Requisito', en: 'Requirement' } },
+    type: 'ingrediente',
     header: 'User login',
     title: '',
-    priority: undefined,
-    status: 'implementato',
+    status: 'bozza',
+    values: undefined,
     path: 'openspec/specs/auth/spec.md',
     view: 'cap:auth',
     parent: 'cap:auth',
-    children: undefined,
-    related: {
-      'cap:auth': {
-        header: 'auth',
-        role: 'group',
-        formatType: { id: 'capability', label: { it: 'Capability', en: 'Capability' } },
-      },
-    },
+    parts: undefined,
+    related: { 'cap:auth': { header: 'auth', type: 'dispensa' } },
     attributes: [],
     html: '<p>The system SHALL authenticate users.</p>',
     outgoing: [],
     incoming: [
       {
-        type: 'modifies',
-        role: 'modifies',
-        label: 'modifies',
-        names: { it: 'Modifica', en: 'Modifies' },
+        kind: 'typed',
+        type: 'usa',
         element: {
           id: 'change:add-2fa',
-          role: 'change',
+          type: 'ricetta',
           header: 'add-2fa',
           title: 'Add two-factor authentication',
           view: 'change:add-2fa',
@@ -193,6 +235,7 @@ describe('pannello di dettaglio di un requisito di OpenSpec (Requisito 22)', () 
       imports: [DetailPanel],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
+    TestBed.inject(Format).description.set(FAKE_FORMAT);
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(DetailPanel);
     fixture.componentRef.setInput('element', openspec.id);
@@ -210,10 +253,8 @@ describe('pannello di dettaglio di un requisito di OpenSpec (Requisito 22)', () 
     expect(text()).not.toContain('cap:auth');
     expect(text()).not.toContain('change:add-2fa');
     // Il contenitore si nomina con il tipo del formato.
-    expect(text()).toContain('Capability');
-    expect(host().querySelector('[data-testid=relations-incoming]')!.textContent).toContain(
-      'Modifica',
-    );
+    expect(text()).toContain('Dispensa');
+    expect(host().querySelector('[data-testid=relations-incoming]')!.textContent).toContain('Usa');
     expect(host().querySelector('[data-testid=proposed]')!.textContent).toContain(
       'Testo proposto da',
     );

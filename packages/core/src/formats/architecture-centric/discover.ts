@@ -26,18 +26,17 @@ export function claim(relative: string): Omit<AcClaim, 'path' | 'format'> | unde
   if (!lower.endsWith('.md')) return undefined;
   const stem = name.slice(0, -3);
 
-  if (dir === '' && lower === 'requirements.md')
-    return { kind: 'requirements', role: 'requirement' };
-  if (dir === '' && lower === 'decisions.md') return { kind: 'decisions', role: 'record' };
+  if (dir === '' && lower === 'requirements.md') return { kind: 'requirements' };
+  if (dir === '' && lower === 'decisions.md') return { kind: 'decisions' };
   let m: RegExpExecArray | null;
   if (isIn(REQUIREMENT_FOLDERS, dir) && (m = REQ_FILE.exec(stem))) {
-    return { kind: 'requirement-file', role: 'requirement', number: parseNumber(m[1]!) };
+    return { kind: 'requirement-file', number: parseNumber(m[1]!) };
   }
   if (isIn(ADR_FOLDERS, dir) && (m = ADR_FILE.exec(stem))) {
-    return { kind: 'adr-file', role: 'record', number: [Number.parseInt(m[1]!, 10)] };
+    return { kind: 'adr-file', number: [Number.parseInt(m[1]!, 10)] };
   }
   if (isIn(PLAN_FOLDERS, dir) && (m = PLAN_FILE.exec(stem))) {
-    return { kind: 'plan-file', role: 'change', number: [Number.parseInt(m[1]!, 10)] };
+    return { kind: 'plan-file', number: [Number.parseInt(m[1]!, 10)] };
   }
   return undefined;
 }

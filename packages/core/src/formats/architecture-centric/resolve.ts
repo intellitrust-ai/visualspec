@@ -12,7 +12,7 @@ import { ac } from './types';
  */
 export function attributeRelation(attribute: string, e: Element): AttributeRelation {
   if (isStatusAttr(attribute)) {
-    const superseded = ac(e).kind !== 'decision' && e.status === 'superato';
+    const superseded = ac(e).kind !== 'decision' && e.status === 'superseded';
     return { kind: superseded ? relationType('Sostituito da') : CITATION_KIND, subtrees: false };
   }
   if (isPriorityAttr(attribute) || isDateAttr(attribute)) {
@@ -22,8 +22,8 @@ export function attributeRelation(attribute: string, e: Element): AttributeRelat
 }
 
 /**
- * Un ADR è superato se il suo stato è `superato`, se è la destinazione di `Sostituisce` o se è l'origine di
- * `Sostituito da` (model.md, sezione 3; format-archcentric.md, sezione 6.3).
+ * Un ADR è superato se è la destinazione di `Sostituisce` o l'origine di `Sostituito da`, qualunque stato abbia scritto
+ * (model.md, sezione 3; format-archcentric.md, sezione 6.3; ADR-013 D2). Uno stato `superato` scritto vale già.
  */
 export function resolve(content: ProjectContent, relations: readonly Relation[]): FormatResolution {
   const { elements } = content;
@@ -31,12 +31,10 @@ export function resolve(content: ProjectContent, relations: readonly Relation[])
     const e = elements.get(id);
     return !!e && ac(e).kind === 'adr';
   };
-  const superseded = new Set<string>();
-  for (const e of elements.values())
-    if (isAdr(e.id) && e.status === 'superato') superseded.add(e.id);
+  const statuses = new Map<string, string>();
   for (const r of relations) {
-    if (r.type === 'supersedes' && isAdr(r.to)) superseded.add(r.to);
-    if (r.type === 'superseded-by' && isAdr(r.from)) superseded.add(r.from);
+    if (r.type === 'supersedes' && isAdr(r.to)) statuses.set(r.to, 'superseded');
+    if (r.type === 'superseded-by' && isAdr(r.from)) statuses.set(r.from, 'superseded');
   }
-  return { superseded };
+  return { statuses };
 }

@@ -2,6 +2,7 @@
 
 import { CITATION_KIND } from '../../model/types';
 import type { FormatAdapter } from '../adapter';
+import { describe } from './describe';
 import { claim, detect, root } from './discover';
 import { link } from './link';
 import { read } from './read';
@@ -13,6 +14,7 @@ export const openspec: FormatAdapter = {
   id: 'openspec',
   name: 'OpenSpec',
   root,
+  describe,
   detect,
   claim,
   read: (file, parsed, warnings) => read(file as OsClaim, parsed, warnings),
@@ -22,6 +24,6 @@ export const openspec: FormatAdapter = {
   identifiers: () => [],
   // Niente attributi: le relazioni vengono dalle delta (ADR-014 D5).
   relation: () => ({ kind: CITATION_KIND, subtrees: false }),
-  resolve: () => ({ superseded: new Set() }),
+  resolve: () => ({ statuses: new Map() }),
   views,
 };

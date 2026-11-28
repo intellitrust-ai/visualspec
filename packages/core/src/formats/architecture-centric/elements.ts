@@ -10,14 +10,16 @@ import {
   recognizePriority,
   recognizeStatus,
 } from './text';
-import type { Attribute, Priority, RawReference, Status, Warning } from '../../model/types';
+import type { Attribute, RawReference, Warning } from '../../model/types';
 
 /** Attributi, stato, priorità, data e citazioni di un elemento che inizia con `heading` e finisce a `end`. */
 export interface Body {
   attributes: Attribute[];
   references: RawReference[];
-  status?: Status;
-  priority?: Priority;
+  /** Uno stato della descrizione del formato (`describe.ts`). */
+  status?: string;
+  /** Una priorità della descrizione del formato. */
+  priority?: string;
   date?: string;
 }
 
