@@ -65,8 +65,19 @@ describe('notazione dei nodi dalla descrizione del formato (Requisito 3.1; ADR-0
   it("mostra l'avanzamento accanto al numero delle parti, nella lingua dell'interfaccia (Requisito 3.1)", () => {
     const done = { ...recipe, progress: { done: 1, total: 3 } };
     expect(texts(done)).toContain('3 passi · 1 di 3 fatti');
-    const en = nodeShape(done, measure, format, undefined, MESSAGES.en.notation).prims;
-    expect(en.some((p) => p.t === 'text' && p.text === '3 passi · 1 of 3 done')).toBe(true);
+    // In inglese anche la descrizione del formato, che il guscio chiede nella lingua dell'interfaccia.
+    const english = formatNotation({
+      ...FAKE_FORMAT,
+      types: FAKE_FORMAT.types.map((t) =>
+        t.id === 'passo' ? { ...t, label: 'step', plural: 'steps' } : t,
+      ),
+    });
+    const en = nodeShape(done, measure, english, MESSAGES.en.notation).prims;
+    expect(en.some((p) => p.t === 'text' && p.text === '3 steps · 1 of 3 done')).toBe(true);
+    // Una riga troppo lunga per il nodo si accorcia.
+    const long = nodeShape({ ...done, progress: { done: 120, total: 135 }, parts: 2400 }, (t) => t.length * 9, format);
+    const line = long.prims.find((p) => p.t === 'text' && p.text.includes('passi'));
+    expect(line && line.t === 'text' && line.text.endsWith('…')).toBe(true);
   });
 
   it('stato, attributi e parti hanno i colori del tono e dell’accento', () => {
@@ -173,8 +184,8 @@ describe('collegamenti (Requisiti 3, 4 e 9.2)', () => {
 
 describe('notazione nel tema scuro (Requisito 19)', () => {
   it('nodi e collegamenti prendono i colori del tema; stato e geometria non cambiano', () => {
-    const light = nodeShape(recipe, measure, format, LIGHT_COLORS);
-    const dark = nodeShape(recipe, measure, format, DARK_COLORS);
+    const light = nodeShape(recipe, measure, format, undefined, LIGHT_COLORS);
+    const dark = nodeShape(recipe, measure, format, undefined, DARK_COLORS);
     expect(dark.body.fill).toBe(DARK_COLORS.accent.orange.fill);
     expect(dark.body.fill).not.toBe(light.body.fill);
     expect(dark.prims[0]).toMatchObject({ t: 'text', fill: DARK_COLORS.ink });

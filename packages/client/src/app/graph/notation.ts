@@ -264,8 +264,8 @@ export function nodeShape(
   n: ViewNode,
   measure: Measure,
   format: FormatNotation,
-  colors: NotationColors = LIGHT_COLORS,
   text: NotationText = MESSAGES.it.notation,
+  colors: NotationColors = LIGHT_COLORS,
 ): NodeShape {
   const GRAY = colors.gray;
   const width = n.part ? WIDTH.part : WIDTH.other;
@@ -350,7 +350,8 @@ export function nodeShape(
           t: 'text',
           x: PAD,
           y: y + 11,
-          text: facts.join(' · '),
+          // Una riga sola, accorciata se non sta nel nodo.
+          text: wrap(facts.join(' · '), width - PAD * 2, 11, measure, 1)[0] ?? '',
           size: 11,
           fill: retired ? GRAY : colors.secondary,
         });
