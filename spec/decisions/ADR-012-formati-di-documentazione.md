@@ -282,21 +282,31 @@ Le viste sono le stesse in ogni formato, e le costruisce la pipeline dalla strut
 |---|---|---|
 | la cartella del formato | `all` | tutti gli elementi: è la vista d'insieme (Requisito 3) |
 | un'altra cartella con elementi | `dir:<percorso>` | gli elementi dei documenti della cartella e delle sue sottocartelle |
-| un documento con più elementi | `doc:<percorso>` | gli elementi che il documento definisce |
-| un documento senza elementi, con relazioni | `doc:<percorso>` | gli elementi verso cui vanno le relazioni scritte nel documento; da cui partono sono esterni |
-| un elemento | il suo identificatore | l'elemento e i suoi discendenti |
+| un documento con più elementi principali | `doc:<percorso>` | gli elementi che il documento definisce |
+| un documento con relazioni scritte per elementi di altri documenti | `doc:<percorso>` | gli elementi che il documento definisce e quelli verso cui vanno le relazioni; da cui partono sono esterni |
+| un elemento che non è una parte | il suo identificatore | l'elemento e i suoi discendenti |
 
-- Un documento che definisce un solo elemento apre la vista dell'elemento; uno senza elementi né relazioni apre quella
-  del contenitore della sua cartella, se è un elemento. Una cartella che è un elemento apre la vista dell'elemento. Una
-  cartella senza elementi non ha vista.
+- Il percorso è relativo alla cartella del formato, codificato come in un indirizzo (`dir:decisions/note%20di%20progetto`):
+  il file di layout separa i campi con gli spazi (ADR-001 D2).
+- Gli elementi principali di un documento sono quelli che non sono parti né contenuti da un altro elemento del
+  documento: un requisito con i suoi figli, un ADR con le sue decisioni. Un documento con un solo elemento principale,
+  e nessuna relazione per elementi di altri documenti, apre la vista dell'elemento; uno senza elementi né relazioni apre
+  quella della cartella più vicina che è un elemento, se c'è. Una cartella che è un elemento apre la vista
+  dell'elemento. Una cartella senza elementi non ha vista. Una parte non ha una vista propria: esiste solo nel suo
+  contenitore.
+- Un elemento sta nella cartella del suo contenitore più esterno: un requisito di OpenSpec con la sua capability, anche
+  se lo aggiunge una delta che sta sotto `changes/`. Un elemento che è una cartella sta nella sua cartella, non nel
+  documento che lo descrive: la vista della delta che crea una capability mostra i requisiti che aggiunge, non la
+  capability.
 - Le parti di un elemento interno sono interne, tranne nella vista d'insieme, dove le rappresenta il loro contenitore.
 - Gli elementi collegati agli elementi interni, in un verso o nell'altro, sono **nodi esterni**, in grigio, che aprono
-  la loro vista. Una parte esterna è rappresentata dal suo contenitore, con l'intestazione della parte sul
+  la vista del loro contenitore più esterno, in cui sono interni. Una parte esterna è rappresentata dal suo contenitore, con l'intestazione della parte sul
   collegamento. Un elemento esterno è rappresentato dal suo contenitore anche quando la descrizione lo chiede per il
   tipo di un elemento interno (D3): nelle viste in cui una change è interna, i requisiti che tocca si mostrano sulla
   loro capability. I collegamenti dello stesso tipo verso un nodo che ne rappresenta altri si uniscono, con il loro
   numero. Il nodo che rappresenta apre la vista del documento in cui sono scritte le relazioni rappresentate, se sono
-  tutte in uno, altrimenti la sua.
+  tutte in uno, altrimenti la sua: nella vista di `changes/` una capability toccata da una sola change apre la delta di
+  quella change, una toccata da più change la sua vista.
 - La vista d'insieme ha le opzioni per escludere tipi di elementi; le altre viste hanno i filtri (D3).
 - La direzione predefinita del layout viene dalla struttura (ADR-007 D1).
 

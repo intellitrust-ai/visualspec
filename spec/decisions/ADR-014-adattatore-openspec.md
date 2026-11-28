@@ -200,12 +200,15 @@ stesso tipo verso i requisiti di una capability diventano uno solo, con il loro 
 filtro sugli elementi solo se lo sono tutti i requisiti che rappresenta. Un requisito interno alla vista non si
 raccoglie.
 
-I requisiti si leggono nella vista di ciascuna delta: un documento che non definisce elementi ha come elementi interni
-quelli verso cui vanno le sue relazioni (ADR-012 D5). Dal nodo di una capability nella vista di una change si apre la
-vista della delta di quella change sulla capability, il documento in cui le relazioni sono scritte; nella vista
-`dir:changes`, dove la capability può essere toccata da più change, si apre la vista della capability. Le delta delle
-change archiviate non creano relazioni (D4), quindi aprono la vista della change; così anche `proposal.md`,
-`design.md` e `tasks.md`, che non hanno relazioni, o definiscono la change e le sue parti.
+I requisiti si leggono nella vista di ciascuna delta: un documento con relazioni scritte per elementi di altri
+documenti ha come elementi interni quelli verso cui vanno (ADR-012 D5), qui i requisiti che la delta tocca, compresi
+quelli che aggiunge. La capability non è nella vista, nemmeno quella che la delta crea: una capability è una cartella, e
+sta nella sua. Dal nodo di una capability nella vista di una change si apre la vista della delta di quella change sulla
+capability, il documento in cui le relazioni sono scritte; nella vista `dir:changes` la capability toccata da una sola
+change apre la delta di quella change, quella toccata da più change la sua vista. Le delta delle change archiviate non
+creano relazioni (D4), quindi aprono la vista della change; così anche `proposal.md`, `design.md` e `tasks.md`, che
+non hanno relazioni, o definiscono la change e le sue parti. La cartella della change ne mostra intestazione, titolo e
+stato nell'elenco dei file, e la proposta vi compare con il nome del file.
 
 La direzione del layout segue la struttura (ADR-007 D1): le viste delle capability e di `specs/` dall'alto in basso,
 come quelle dei requisiti, perché una capability contiene requisiti autonomi; quelle delle change, di `changes/` e

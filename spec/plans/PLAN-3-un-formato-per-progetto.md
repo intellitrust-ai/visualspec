@@ -112,11 +112,13 @@ Obiettivo: le viste sono quelle dei contenitori, costruite dalla pipeline per og
   vista d'insieme con le opzioni per tipo.
 - Prove: un progetto architecture-centric di esempio con ADR in sottocartelle; le viste delle cartelle di `spec/`
   (`dir:requirements`, `dir:decisions`, `dir:plans`) con gli stessi nodi delle raccolte di prima; le viste delle
-  change e delle delta di OpenSpec con gli stessi nodi di prima; e2e per la vista di una cartella dall'elenco dei file.
+  change di OpenSpec con gli stessi nodi di prima, e quelle delle delta con gli stessi requisiti, con la change esterna
+  e senza la capability (ADR-014 D7); e2e per la vista di una cartella dall'elenco dei file.
 
 Verifica: le viste degli elementi e la vista d'insieme di `spec/` uguali a prima, con il loro layout salvato; le viste
-delle raccolte sostituite da quelle delle cartelle; `OPENSPEC_DOCS` con ogni vista, documento e dettaglio; misure non
-peggiori di quelle della tappa 0 di PLAN-2.
+delle raccolte sostituite da quelle delle cartelle; `OPENSPEC_DOCS` con ogni vista, documento e dettaglio, e il
+confronto nodo per nodo delle viste di prima con quelle dei contenitori; misure non peggiori di quelle della tappa 0
+di PLAN-2.
 
 ## Tappa 5 - Chiusura · S
 

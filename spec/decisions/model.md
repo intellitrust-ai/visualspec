@@ -915,8 +915,8 @@ dalla cartella del progetto. `hasSpec` dice se la cartella ha una sottocartella 
 `GET /api/files`: la gerarchia delle cartelle e dei file della cartella del formato, relativa al progetto; per ogni
 cartella la sua vista, se ha elementi, e l'elemento che è, se lo è; per ogni file titolo, avvisi, l'elemento
 principale (con tipo, intestazione, titolo e stato), la vista che apre e, per un documento con più elementi
-principali, le loro voci; gli avvisi del progetto, compresi quelli sul formato; i tipi di relazione usati (per i
-filtri); il numero delle voci orfane del layout.
+principali, le loro voci (`entries`); gli avvisi del progetto, compresi quelli sul formato; i tipi di relazione usati
+(per i filtri); il numero delle voci orfane del layout.
 
 ```json
 {
