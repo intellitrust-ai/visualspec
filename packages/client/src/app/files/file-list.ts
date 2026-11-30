@@ -1,5 +1,14 @@
 import { CdkNestedTreeNode, CdkTree, CdkTreeNodeDef, CdkTreeNodeOutlet } from '@angular/cdk/tree';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  afterRenderEffect,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { Format } from '../format/format';
 import { TONE_COLOR } from '../graph/notation';
 import { I18n } from '../i18n';
@@ -28,7 +37,7 @@ import { filterNodes, type FileItem, type FileNode } from './file-tree';
     @if (shown().length) {
       <cdk-tree
         class="block px-2 pb-2"
-        [dataSource]="shown()"
+        [dataSource]="source()"
         [childrenAccessor]="childrenOf"
         [trackBy]="trackByKey"
         [expansionKey]="keyOf"
@@ -159,10 +168,27 @@ export class FileList {
 
   protected readonly query = signal('');
   protected readonly shown = computed(() => filterNodes(this.nodes(), this.query()));
+  /**
+   * I dati dell'albero del CDK, dati di nuovo dopo ogni disegno. Aprendo le voci mentre le disegna, il CDK ricalcola le
+   * voci raggiungibili da tastiera e poi le sostituisce con quelle di prima, le sole voci in cima: dandogli di nuovo gli
+   * stessi dati, con le voci già aperte, l'elenco è giusto. Le voci disegnate restano (`trackByKey`).
+   */
+  private readonly drawn = signal(0);
+  protected readonly source = computed(() => {
+    this.drawn();
+    return [...this.shown()];
+  });
   protected readonly selectedKey = computed(() => this.selected()?.key ?? null);
 
   /** Le voci chiuse dall'utente: all'inizio, e ogni volta che cambia il filtro, tutte le voci con figli sono aperte. */
   private readonly collapsed = signal<ReadonlySet<string>>(new Set());
+
+  constructor() {
+    afterRenderEffect(() => {
+      this.shown();
+      untracked(() => this.drawn.update((n) => n + 1));
+    });
+  }
 
   protected readonly childrenOf = (n: FileNode) => n.children ?? [];
   protected readonly keyOf = (n: FileNode) => n.key;

@@ -378,7 +378,17 @@ test("l'elenco dei file si usa da tastiera e si filtra", async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   await expect(adr).toHaveAttribute('aria-expanded', 'true');
 
-  // Freccia giù e Invio aprono la vista della cartella successiva.
+  // Freccia destra entra nella cartella aperta, e Invio apre il suo primo ADR; freccia sinistra torna alla cartella.
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await ready(page, 'ADR-001');
+  await expect(selected).toHaveAttribute('data-key', /^file:decisions\/ADR-001-/);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await ready(page, 'ADR-002');
+  await page.keyboard.press('ArrowLeft');
+
+  // Chiusa la cartella, freccia giù e Invio aprono la vista della cartella successiva.
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');

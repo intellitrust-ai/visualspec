@@ -75,4 +75,72 @@ describe("l'elenco dei file", () => {
     expect(folder().getAttribute('aria-expanded')).toBe('false');
     expect(opened).toHaveLength(1);
   });
+
+  describe('da tastiera', () => {
+    const focused = () =>
+      document.activeElement?.querySelector(':scope > div > .entry')?.getAttribute('data-key');
+    const CODES = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };
+    const press = async (key: keyof typeof CODES) => {
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', { key, keyCode: CODES[key], bubbles: true }),
+      );
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+    /** Il nodo `key` prende il focus, come con un clic. */
+    const focus = async (key: string) => {
+      const entry = host().querySelector(`[data-key="${key}"]`)!;
+      entry.closest<HTMLElement>('[role=treeitem]')!.focus();
+      entry.closest<HTMLElement>('[role=treeitem]')!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+    beforeEach(() => document.body.appendChild(host()));
+    afterEach(() => host().remove());
+
+    it('le frecce entrano nelle cartelle aperte e ne escono', async () => {
+      await focus('dir:adr');
+      await press('ArrowRight');
+      expect(focused()).toBe('file:adr/ADR-001-a.md');
+      await press('ArrowLeft');
+      expect(focused()).toBe('dir:adr');
+      await press('ArrowDown');
+      expect(focused()).toBe('file:adr/ADR-001-a.md');
+      await press('ArrowDown');
+      expect(focused()).toBe('file:decisions.md');
+      await press('ArrowDown');
+      expect(focused()).toBe('entry:decisions.md#ADR-020#0');
+      // Una cartella chiusa si salta.
+      await focus('dir:adr');
+      await press('ArrowLeft');
+      await press('ArrowDown');
+      expect(focused()).toBe('file:decisions.md');
+    });
+
+    it('anche dopo un cambiamento dei file e con il filtro', async () => {
+      fixture.componentRef.setInput(
+        'nodes',
+        fileTree({
+          ...files,
+          files: files.files.map((f) =>
+            f.path === 'adr/ADR-001-a.md' ? { ...f, title: 'Titolo nuovo' } : f,
+          ),
+        }),
+      );
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await focus('dir:adr');
+      await press('ArrowDown');
+      expect(focused()).toBe('file:adr/ADR-001-a.md');
+
+      const box = host().querySelector<HTMLInputElement>('input[type=search]')!;
+      box.value = 'ADR-001';
+      box.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await focus('dir:adr');
+      await press('ArrowDown');
+      expect(focused()).toBe('file:adr/ADR-001-a.md');
+    });
+  });
 });
