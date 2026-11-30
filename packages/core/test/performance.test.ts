@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { projectView, readProject, resolveProject, viewIds } from '../src';
 import { syntheticProject } from './synthetic';
+import { ac } from '../src/formats/architecture-centric/types';
 
 /** Il tempo migliore su alcune esecuzioni, in millisecondi: misura il codice, non i disturbi della macchina. */
 function best<T>(f: () => T, runs = 5): { ms: number; result: T } {
@@ -26,7 +27,7 @@ describe('grafo sintetico (Requisito 16)', () => {
   const every = best(() => viewIds(project).map((id) => projectView(project, id)!));
 
   it('ha le dimensioni del grafo dei prototipi', () => {
-    const els = [...project.elements.values()];
+    const els = [...project.elements.values()].map(ac);
     expect(els.filter((e) => e.kind === 'requirement')).toHaveLength(300);
     expect(els.filter((e) => e.kind === 'adr')).toHaveLength(50);
     expect(els.filter((e) => e.kind === 'decision').length).toBeGreaterThan(150);

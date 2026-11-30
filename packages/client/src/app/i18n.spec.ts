@@ -23,10 +23,10 @@ describe("lingua dell'interfaccia (Requisito 18)", () => {
   it('cambiando lingua aggiorna i testi, <html lang> e la scelta salvata', () => {
     localStorage.setItem('visualspec.lang', 'it');
     const i18n = TestBed.inject(I18n);
-    expect(i18n.t().views['requirements']).toBe('Requisiti');
+    expect(i18n.t().views['all']).toBe("Vista d'insieme");
     i18n.lang.set('en');
     TestBed.tick();
-    expect(i18n.t().views['requirements']).toBe('Requirements');
+    expect(i18n.t().views['all']).toBe('Overview');
     expect(document.documentElement.lang).toBe('en');
     expect(localStorage.getItem('visualspec.lang')).toBe('en');
   });
@@ -84,5 +84,58 @@ describe("avvisi nella lingua dell'interfaccia (Requisiti 14 e 18)", () => {
   it.each(cases)('compone il testo dal tipo e dai parametri: %#', (w, it, en) => {
     expect(warningText(w, MESSAGES.it)).toBe(it);
     expect(warningText(w, MESSAGES.en)).toBe(en);
+  });
+
+  it('compone gli avvisi del formato OpenSpec (Requisito 22.6)', () => {
+    const w = (kind: Warning['kind'], params: object) =>
+      ({ path: 'openspec/changes/x/specs/a/spec.md', kind, params }) as Warning;
+    expect(
+      warningText(w('rinomina-incompleta', { missing: 'to', name: 'Login' }), MESSAGES.it),
+    ).toBe('La rinomina di "Login" non ha il TO con il nome nuovo: è ignorata');
+    expect(
+      warningText(w('scenario-livello-errato', { name: 'Valid code', level: 3 }), MESSAGES.en),
+    ).toBe(
+      'The scenario "Valid code" has a level-3 heading: OpenSpec only recognises #### Scenario:',
+    );
+    expect(
+      warningText(
+        w('cambiamento-duplicato', {
+          name: 'add-2fa',
+          first: { path: 'openspec/changes/add-2fa/proposal.md', line: 1 },
+        }),
+        MESSAGES.it,
+      ),
+    ).toBe("La change add-2fa c'è già in openspec/changes/add-2fa/proposal.md: vale quella");
+    expect(
+      warningText(w('requisito-fuori-da-operazione', { name: 'Credit notes' }), MESSAGES.en),
+    ).toBe(
+      'The requirement "Credit notes" is not in an ADDED, MODIFIED, REMOVED or RENAMED section: it is ignored',
+    );
+  });
+
+  it('nomina i formati con il loro nome (Requisito 20.3)', () => {
+    const names = { openspec: 'OpenSpec', 'architecture-centric': 'architecture-centric' };
+    const w: Warning = {
+      path: '',
+      kind: 'formato-diverso',
+      params: { format: 'architecture-centric', saved: true, candidates: ['openspec'] },
+    };
+    expect(warningText(w, MESSAGES.it, names)).toBe(
+      'I documenti sono riconosciuti da OpenSpec, ma resta in uso architecture-centric, salvato nelle impostazioni: scegli per cambiare',
+    );
+    const empty: Warning = {
+      path: '',
+      kind: 'formato-diverso',
+      params: { saved: false, candidates: ['architecture-centric', 'openspec'] },
+    };
+    expect(warningText(empty, MESSAGES.en, names)).toBe(
+      'The documents are recognised by more than one format (architecture-centric, OpenSpec): choose which one to use',
+    );
+    expect(
+      warningText(
+        { path: 'spec/visualspec.settings', kind: 'impostazioni-non-valide', params: {} },
+        MESSAGES.it,
+      ),
+    ).toBe('visualspec.settings non è valido: i documenti sono riconosciuti da soli');
   });
 });

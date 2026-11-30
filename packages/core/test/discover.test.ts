@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { discoverFiles } from '../src';
+import type { AcClaim } from '../src/formats/architecture-centric/types';
 
-describe('discoverFiles (format.md, sezione 1)', () => {
+describe('discoverFiles (format-archcentric.md, sezione 1)', () => {
   it('usa spec/ come cartella delle specifiche e riconosce tutte le forme', () => {
     const { specRoot, files } = discoverFiles([
       'README.md',
@@ -22,7 +23,7 @@ describe('discoverFiles (format.md, sezione 1)', () => {
       'spec/immagine.png',
     ]);
     expect(specRoot).toBe('spec');
-    expect(files.map((f) => [f.path, f.kind, f.number])).toEqual([
+    expect(files.map((f) => [f.path, f.kind, (f as AcClaim).number])).toEqual([
       ['spec/adr/0002-due-fattori.md', 'adr-file', [2]],
       ['spec/adr/registro.md', 'markdown', undefined],
       ['spec/decisions.md', 'decisions', undefined],
@@ -53,7 +54,7 @@ describe('discoverFiles (format.md, sezione 1)', () => {
       'spec/tasks/PLAN-2-e.md',
       'spec/tasks/note.md',
     ]);
-    expect(files.map((f) => [f.path, f.kind, f.number])).toEqual([
+    expect(files.map((f) => [f.path, f.kind, (f as AcClaim).number])).toEqual([
       ['spec/Intents/REQ-2-b.md', 'requirement-file', [2]],
       ['spec/analysis/REQ-1-a.md', 'requirement-file', [1]],
       ['spec/design/0003-c.md', 'adr-file', [3]],

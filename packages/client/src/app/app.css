@@ -26,7 +26,8 @@ h1 {
 .spacer {
   flex: 1;
 }
-/* Il selettore del tema (Requisito 19): tre icone. */
+/* Il selettore del tema (Requisito 19): tre icone; l'icona della cartella su "Cambia progetto". */
+.change-project svg,
 .theme svg {
   width: 1rem;
   height: 1rem;

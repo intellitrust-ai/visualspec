@@ -55,14 +55,54 @@ export interface CreateDiagramRequest {
 
 // ---------- Elementi e viste (model.md, sezioni 3 e 5; ADR-006 D2)
 
-/** Stato riconosciuto di un requisito, di un ADR o di un piano (format.md, sezione 2.4). */
+/** Stato riconosciuto di un requisito, di un ADR o di un piano (format-archcentric.md, sezione 2.4). */
 export type Status =
   'proposto' | 'accettato' | 'in corso' | 'implementato' | 'rifiutato' | 'deprecato' | 'superato';
 
-/** Priorità riconosciuta di un requisito (format.md, sezione 3.3). */
+/** Priorità riconosciuta di un requisito (format-archcentric.md, sezione 3.3). */
 export type Priority = 'alta' | 'media' | 'bassa';
 
-export type ElementKind = 'requirement' | 'adr' | 'decision' | 'plan';
+/** Le lingue dell'interfaccia (Requisito 18). */
+export type Language = 'it' | 'en';
+
+/** Un testo in ogni lingua dell'interfaccia: il compilatore controlla che ci siano tutte. */
+export type LocalizedText = Record<Language, string>;
+
+/**
+ * Ruolo di un elemento, da un insieme chiuso (ADR-012 D2): notazione, colori, filtri e icone dipendono da questo,
+ * non dal formato.
+ */
+export type ElementRole = 'group' | 'requirement' | 'record' | 'decision' | 'change';
+
+/** Tipo di un elemento nel suo formato, aperto: un identificatore e l'etichetta che l'adattatore dà nelle due lingue. */
+export interface FormatType {
+  id: string;
+  label: LocalizedText;
+}
+
+/**
+ * Ruolo di una relazione, da un insieme chiuso (ADR-012 D2): i tipi noti di format-archcentric.md, sezione 6.3, più il
+ * contenimento, le citazioni e `modifies` (un cambiamento che modifica un elemento). Il colore dipende dal ruolo,
+ * l'etichetta dal nome; una relazione con un nome non riconosciuto ha il ruolo `related` (ADR-013 D2).
+ */
+export type RelationRole =
+  | 'related'
+  | 'depends-on'
+  | 'satisfies'
+  | 'implements'
+  | 'derives-from'
+  | 'refines'
+  | 'supersedes'
+  | 'superseded-by'
+  | 'containment'
+  | 'citation'
+  | 'modifies';
+
+/** Avanzamento di un cambiamento: compiti completati su quelli previsti, mostrato come `n/m` (ADR-012 D2). */
+export interface Progress {
+  done: number;
+  total: number;
+}
 
 /**
  * Identificatore di una vista: `requirements`, `Req-N` (un file di requisito), `ADR-NNN`, `decisions`, `PLAN-N`,
@@ -74,13 +114,18 @@ export type ViewId = string;
 export interface ViewNode {
   /** Identificatore dell'elemento: è anche la chiave del nodo nel layout. */
   id: string;
-  kind: ElementKind;
+  role: ElementRole;
+  formatType: FormatType;
+  /** Ciò che il nodo mostra in testa per riconoscere e citare l'elemento (Requisito 3.1). */
+  header: string;
   title: string;
   /** Inizio del testo, per le decisioni senza titolo. */
   summary?: string;
   status?: Status;
   priority?: Priority;
-  /** Numero delle decisioni, per un ADR. */
+  /** Avanzamento, per un cambiamento il cui formato lo prevede. */
+  progress?: Progress;
+  /** Numero delle decisioni contenute: per un registro sempre, per un cambiamento se ne ha. */
   decisions?: number;
   /** ADR superato: per stato o per una relazione di sostituzione (model.md, sezione 3). */
   superseded?: boolean;
@@ -98,10 +143,17 @@ export interface ViewLink {
   key: string;
   from: string;
   to: string;
-  /** Tipo normalizzato, senza spazi: `correlato`, `deriva-da`, ..., `citazione`, `contenimento` (model.md, sezione 5). */
+  /** Tipo normalizzato, senza spazi: `related`, `derives-from`, ..., `citation`, `containment` (model.md, sezione 5). */
   type: string;
   /** Nome del tipo da mostrare: il nome italiano per i tipi noti, il nome dell'attributo per gli altri. */
   label: string;
+  /**
+   * Il nome della relazione nelle due lingue, per i tipi che il formato nomina (le operazioni delle delta di OpenSpec,
+   * ADR-014 D5): il client lo preferisce a `label`.
+   */
+  names?: LocalizedText;
+  /** Ruolo della relazione: ne decide lo stile. */
+  role: RelationRole;
   /** Numero delle relazioni rappresentate. */
   count: number;
   /** Decisioni di un ADR senza nodo nella vista, rappresentate dal nodo dell'ADR (es. `ADR-004/D2`). */
@@ -207,10 +259,11 @@ export interface OrphansResponse {
 
 /** Opzioni e filtri di una vista (Requisiti 3 e 11; model.md, sezione 5). */
 export interface ViewOptions {
-  /** Vista d'insieme: quali elementi contiene. Per impostazione predefinita tutti. */
-  requirements?: boolean;
-  adrs?: boolean;
-  plans?: boolean;
+  /**
+   * Vista d'insieme: i ruoli che esclude (ADR-015 D4). Per impostazione predefinita contiene gli elementi di tutti i
+   * ruoli; una decisione segue il suo contenitore.
+   */
+  without?: ElementRole[];
   /** Mostra le citazioni (predefinito: no). */
   citations?: boolean;
   /** Mostra i nodi esterni (predefinito: sì). */
@@ -222,8 +275,8 @@ export interface ViewOptions {
   /** Nasconde i collegamenti di questi tipi (filtro del client: un tipo che non conosce resta visibile). */
   hiddenRelationTypes?: string[];
   /**
-   * Filtri sugli elementi (Requisito 11): i nodi che non li rispettano sono marcati con `filteredOut`. Una decisione
-   * vale come il suo ADR per lo stato, e ADR e decisioni sono un tipo solo; la priorità riguarda solo i requisiti.
+   * Filtri sugli elementi (Requisito 11): i nodi che non li rispettano sono marcati con `filteredOut`. `kinds` sono
+   * ruoli; una decisione vale come il suo registro per lo stato; la priorità riguarda solo i requisiti.
    */
   kinds?: FilterKind[];
   priorities?: PriorityFilter[];
@@ -231,10 +284,10 @@ export interface ViewOptions {
 }
 
 /**
- * I tipi di elemento del filtro (Requisito 11): `decision` comprende gli ADR e le loro decisioni, che nel filtro
- * sono un tipo solo.
+ * I tipi di elemento del filtro (Requisito 11), per ruolo. Il client propone `record` e `decision` come una voce
+ * sola.
  */
-export type FilterKind = 'requirement' | 'decision' | 'plan';
+export type FilterKind = ElementRole;
 
 /** Valori del filtro per priorità; `nessuna` è "non indicato": requisiti senza una priorità riconosciuta. */
 export type PriorityFilter = Priority | 'nessuna';
@@ -244,7 +297,9 @@ export type StatusFilter = Status | 'nessuno';
 /** Un risultato della ricerca testuale (Requisito 11). */
 export interface SearchResult {
   id: string;
-  kind: ElementKind;
+  role: ElementRole;
+  /** Come si mostra: l'intestazione, preceduta da quella del contenitore per una decisione (`ADR-004/D2`). */
+  header: string;
   title: string;
   path: string;
   view: ViewId;
@@ -256,13 +311,75 @@ export interface SearchResult {
 
 // ---------- Avvisi e file (Requisiti 4 e 14)
 
-/** Come un file è stato riconosciuto (format.md, sezione 1). */
+// ---------- Formati di documentazione (Requisito 20; ADR-012)
+
+/** Le categorie dei documenti, ciascuna servita da al più un formato (ADR-012 D3). Non si mostrano all'utente. */
+export type FormatCategory = 'specifications' | 'adrs';
+
+/** Quanto un formato è certo che il progetto contenga documenti suoi, per una categoria (ADR-012 D4). */
+export type Certainty = 'certo' | 'possibile';
+
+/** Identificatore di un formato (`architecture-centric`, `openspec`), quello di `visualspec.settings`. */
+export type FormatId = string;
+
+/** Un formato che l'applicazione sa leggere. */
+export interface FormatInfo {
+  id: FormatId;
+  /** Il nome da mostrare, uguale nelle due lingue. */
+  name: string;
+  categories: FormatCategory[];
+}
+
+/** Il formato di una categoria del progetto aperto (ADR-012 D4). */
+export interface CategoryFormat {
+  /** Il formato attivo; assente se la categoria è vuota o aspetta la scelta dell'utente. */
+  format?: FormatId;
+  /**
+   * Da dove viene: `impostazioni` (scelto dall'utente, in `visualspec.settings`), `riconoscimento` (l'unica
+   * candidata, o il formato già in uso durante un aggiornamento), `predefinito` (nessuna candidata: lo serve il formato
+   * dell'altra categoria o, se nessuna categoria ne ha, il primo formato; ADR-012 D4).
+   */
+  source?: 'impostazioni' | 'riconoscimento' | 'predefinito';
+  /** Le candidate del riconoscimento: i formati certi, oppure, se non ce ne sono, quelli possibili. */
+  candidates: FormatId[];
+}
+
+/** Una combinazione di formati, al più uno per categoria: quella attiva, una da proporre o la scelta dell'utente. */
+export type FormatChoice = Partial<Record<FormatCategory, FormatId>>;
+
+/** I formati del progetto aperto (Requisito 20.3). */
+export interface ProjectFormats {
+  /** I formati che l'applicazione sa leggere, nell'ordine in cui si propongono. */
+  available: FormatInfo[];
+  categories: Record<FormatCategory, CategoryFormat>;
+  /**
+   * Il riconoscimento è ambiguo e non c'è una scelta salvata: il progetto non è stato letto, e il client chiede
+   * all'utente quale combinazione usare prima di mostrarlo.
+   */
+  choose: boolean;
+  /**
+   * Le combinazioni da proporre: con `choose`, una candidata per categoria; altrimenti, per il comando che cambia i
+   * formati, ogni formato che riconosce qualcosa del progetto. La prima è quella attiva, se c'è.
+   */
+  choices: FormatChoice[];
+}
+
+/**
+ * Corpo di `PUT /api/formats`: la combinazione di formati scelta dall'utente, che il server salva in
+ * `visualspec.settings` e con cui rilegge il progetto. Risponde con `ProjectInfo`.
+ */
+export interface FormatChoiceRequest {
+  formats: FormatChoice;
+}
+
+/** Come un file è stato riconosciuto (format-archcentric.md, sezione 1). */
 export type FileKind =
   | 'requirements' // requirements.md
   | 'requirement-file' // requirements/REQ-N-*.md
   | 'decisions' // decisions.md
   | 'adr-file' // decisions/ (o design/, adr/), un ADR per file
   | 'plan-file' // plans/PLAN-N-*.md (o implementation/, tasks/)
+  | 'document' // documento di un altro formato, che ne conosce il tipo (es. la spec di una capability OpenSpec)
   | 'markdown' // altro documento markdown
   | 'diagram' // *.mermaid
   | 'layout'; // visualspec.layout
@@ -290,7 +407,10 @@ export interface WarningParams {
   'figlio-fuori-dal-file': { id: string; file: string };
   /** Il valore di uno stato o di una priorità non è tra quelli riconosciuti. */
   'valore-non-riconosciuto': { attribute: 'status' | 'priority'; value: string };
-  /** Un elemento definito due volte; senza `first`, due volte nello stesso file, e vale il primo. */
+  /**
+   * Un elemento definito due volte; senza `first`, due volte nello stesso file, e vale il primo. `id` è
+   * l'intestazione dell'elemento, se il formato non ha identificatori da mostrare (il nome di un requisito di OpenSpec).
+   */
   'requisito-duplicato': { id: string; first?: FirstDefinition };
   'adr-duplicato': { id: string; first?: FirstDefinition };
   'piano-duplicato': { id: string; first?: FirstDefinition };
@@ -299,7 +419,10 @@ export interface WarningParams {
   'elenco-non-continuo': { after: number };
   'requisiti-mancanti': Record<string, never>;
   'adr-mancanti': Record<string, never>;
-  /** Un riferimento a un elemento che non esiste (Requisito 9.3). */
+  /**
+   * Un riferimento a un elemento che non esiste (Requisito 9.3): `target` è la destinazione come si mostra,
+   * l'identificatore oppure, in un formato senza identificatori, il nome scritto.
+   */
   'riferimento-non-risolto': { target: string };
   'codifica-non-valida': Record<string, never>;
   /** Il file non si può leggere: `reason` è il codice dell'errore del sistema (es. `EACCES`) o il suo messaggio. */
@@ -314,6 +437,32 @@ export interface WarningParams {
    * il codice dell'errore del sistema (es. `EMFILE`) o il suo messaggio.
    */
   'osservazione-non-riuscita': { reason: string };
+  /** Un elemento con lo stesso identificatore in due formati (ADR-012 D3): vale il primo. */
+  'elemento-duplicato': { id: string; first: FirstDefinition };
+  /** Un file rivendicato da due formati attivi (ADR-012 D3): vale `first`. */
+  'file-di-due-formati': { first: FormatId; second: FormatId };
+  /**
+   * `visualspec.settings` non vale: non è JSON nella forma attesa, oppure indica un formato (`format`) sconosciuto o
+   * che non serve quella categoria; la categoria si riconosce come se il file non lo indicasse (ADR-012 D4).
+   */
+  'impostazioni-non-valide': { format?: string };
+  /**
+   * Il riconoscimento trova formati (`candidates`) diversi da quello in uso (`format`), che resta: salvato nelle
+   * impostazioni (`saved`) o attivo da prima. Senza `format` la categoria è vuota e ha più candidate. L'utente può
+   * scegliere di nuovo (Requisito 20.3).
+   */
+  'formato-diverso': { format?: FormatId; saved: boolean; candidates: FormatId[] };
+  /**
+   * Un cambiamento di OpenSpec (`name`) presente due volte, in corso e in archivio o in due archivi: vale `first`, in
+   * corso prima che in archivio (Requisito 22.6).
+   */
+  'cambiamento-duplicato': { name: string; first: FirstDefinition };
+  /** Una rinomina di una delta di OpenSpec senza `FROM` o senza `TO` (`missing`): `name` è il nome scritto. */
+  'rinomina-incompleta': { missing: 'from' | 'to'; name: string };
+  /** Un requisito di una delta di OpenSpec fuori dalle sezioni delle operazioni (`## ADDED Requirements`, ...). */
+  'requisito-fuori-da-operazione': { name: string };
+  /** Uno scenario di OpenSpec con un titolo di livello `level` invece di 4, che OpenSpec non riconoscerebbe. */
+  'scenario-livello-errato': { name: string; level: number };
 }
 
 export type WarningKind = keyof WarningParams;
@@ -335,6 +484,7 @@ export type Warning = {
 /** Un elemento come voce dell'elenco dei file: numero (nell'identificatore), titolo e stato (Requisito 4). */
 export interface FileElement {
   id: string;
+  header: string;
   title: string;
   status?: Status;
   /** Vista grafica che si apre selezionando la voce. */
@@ -343,11 +493,20 @@ export interface FileElement {
   line: number;
 }
 
+/** Una vista di raccolta (Requisito 4): il nome che le dà il suo formato e i ruoli dei suoi elementi. */
+export interface FileCollection {
+  label: LocalizedText;
+  /** I ruoli dei suoi elementi: il primo ne dà l'icona; tutti, tranne `decision`, sono un'opzione della vista d'insieme. */
+  roles: ElementRole[];
+}
+
 /** Un file dell'elenco a sinistra (Requisito 4). */
 export interface FileEntry {
   /** Percorso relativo alla cartella del progetto, con `/`. */
   path: string;
   kind: FileKind;
+  /** Ruolo degli elementi del file, se è un documento di elementi: ne decide l'icona. */
+  role?: ElementRole;
   /** Titolo del documento: quello dell'elemento principale, oppure il titolo di livello 1. */
   title?: string;
   /** L'elemento del file (file di requisito, di ADR, di piano), se è stato letto. */
@@ -361,16 +520,26 @@ export interface FileEntry {
 
 /** Risposta di `GET /api/files`. */
 export interface FilesResponse {
-  /** Le viste in cima all'elenco, in quest'ordine: `all`, poi `requirements`, `decisions` e `plans` se il progetto ha elementi di quel tipo (Requisito 4). */
+  /**
+   * Le viste in cima all'elenco, in quest'ordine: `all`, poi le viste di raccolta dei formati attivi che hanno
+   * elementi (per il formato architecture-centric `requirements`, `decisions` e `plans`; Requisito 4).
+   */
   views: ViewId[];
+  /** Le viste di raccolta in `views`, tranne `all`. */
+  collections: Partial<Record<ViewId, FileCollection>>;
+  /**
+   * Le cartelle dei formati attivi e la cartella delle specifiche, relative al progetto (`''` è il progetto stesso):
+   * l'elenco ha una radice per ciascuna, se sono più di una (ADR-012 D3).
+   */
+  roots: string[];
   files: FileEntry[];
   /** Avvisi che riguardano il progetto intero, non un file. */
   warnings: Warning[];
   /**
    * I tipi di relazione presenti nel progetto, citazioni escluse, per il filtro per tipo di relazione (Requisito 11):
-   * prima i tipi noti nell'ordine di format.md, sezione 6.3, poi gli altri. `type` e `label` come in `ViewLink`.
+   * prima i tipi noti nell'ordine di format-archcentric.md, sezione 6.3, poi gli altri. `type` e `label` come in `ViewLink`.
    */
-  relationTypes: { type: string; label: string }[];
+  relationTypes: { type: string; label: string; names?: LocalizedText; role: RelationRole }[];
   /** Numero delle voci orfane di `visualspec.layout`, che il comando dedicato elimina (ADR-001 D4). */
   layoutOrphans: number;
 }
@@ -385,8 +554,10 @@ export interface ProjectInfo {
   name?: string;
   /** `folder` relativa al repository (es. `spec`), con `/`; assente se coincidono o se non c'è un repository. */
   subfolder?: string;
-  /** Cartella delle specifiche, relativa al progetto: `spec` oppure `''` (format.md, sezione 1). */
+  /** Cartella delle specifiche, relativa al progetto: `spec` oppure `''` (format-archcentric.md, sezione 1). */
   specRoot?: string;
+  /** I formati del progetto (Requisito 20.3). */
+  formats?: ProjectFormats;
 }
 
 /** Corpo di `POST /api/project`: apre il progetto nella cartella indicata (Requisito 7). */
@@ -435,14 +606,25 @@ export interface DocumentResponse {
 
 /** Una relazione nel pannello di dettaglio: l'altro elemento, il tipo e dove è scritta (Requisito 10). */
 export interface DetailRelation {
-  /** Tipo normalizzato (`correlato`, ..., `citazione`) e nome da mostrare, come in `ViewLink`. */
+  /** Tipo normalizzato (`related`, ..., `citation`) e nome da mostrare, come in `ViewLink`. */
   type: string;
   label: string;
-  /** L'altro elemento della relazione: la destinazione per quelle in uscita, l'origine per quelle in ingresso. */
-  element: { id: string; kind: ElementKind; title: string; view: ViewId };
+  names?: LocalizedText;
+  role: RelationRole;
+  /**
+   * L'altro elemento della relazione: la destinazione per quelle in uscita, l'origine per quelle in ingresso. `header`
+   * è come in `SearchResult`.
+   */
+  element: {
+    id: string;
+    role: ElementRole;
+    header: string;
+    title: string;
+    view: ViewId;
+  };
   /** I punti dei documenti in cui la relazione è scritta. */
   sources: { path: string; line: number; attribute?: string }[];
-  /** La relazione nasce da `Req-N.*`: l'identificatore di `Req-N` (format.md, sezione 6.3). */
+  /** La relazione nasce da `Req-N.*`: l'identificatore di `Req-N` (format-archcentric.md, sezione 6.3). */
   subtree?: string;
 }
 
@@ -458,11 +640,16 @@ export interface DetailAttribute {
 /** Risposta di `GET /api/element?id=...`: il dettaglio di un elemento (Requisito 10). */
 export interface ElementDetail {
   id: string;
-  kind: ElementKind;
+  role: ElementRole;
+  formatType: FormatType;
+  /** Il formato dell'elemento (ADR-012 D2). */
+  format: FormatInfo;
+  header: string;
   title: string;
   summary?: string;
   status?: Status;
   priority?: Priority;
+  progress?: Progress;
   date?: string;
   superseded?: boolean;
   path: string;
@@ -470,11 +657,16 @@ export interface ElementDetail {
   line: number;
   /** La vista grafica del documento che contiene l'elemento. */
   view: ViewId;
-  /** Requisito padre, figli diretti, ADR di una decisione, decisioni di un ADR. */
+  /**
+   * Il contenitore e gli elementi contenuti: requisito padre (o la capability di un requisito di OpenSpec), figli
+   * diretti, registro o cambiamento di una decisione (`adr`), decisioni di un registro o di un cambiamento.
+   */
   parent?: string;
   children?: string[];
   adr?: string;
   decisions?: string[];
+  /** Gli elementi nominati in `parent`, `children`, `adr` e `decisions`: come si mostrano e di che tipo sono. */
+  related?: Record<string, { header: string; role: ElementRole; formatType: FormatType }>;
   /** Sezioni di un ADR, nell'ordine del documento. */
   sections?: { type: string; title: string; line: number }[];
   attributes: DetailAttribute[];
@@ -484,9 +676,27 @@ export interface ElementDetail {
   /** Relazioni in uscita e in ingresso, citazioni comprese (Requisito 11). */
   outgoing: DetailRelation[];
   incoming: DetailRelation[];
-  /** Riferimenti scritti nell'elemento verso elementi che non esistono (Requisito 9.3). */
+  /**
+   * Riferimenti scritti nell'elemento verso elementi che non esistono (Requisito 9.3): `target` è la destinazione da
+   * mostrare, come è scritta.
+   */
   unresolved: { target: string; path: string; line: number; attribute?: string }[];
+  /**
+   * I testi che i cambiamenti in corso propongono per l'elemento (Requisito 22.2: un `MODIFIED` di OpenSpec), da
+   * mostrare accanto al testo corrente.
+   */
+  proposed?: ProposedText[];
   warnings: Warning[];
+}
+
+/** Il testo che un cambiamento propone per un elemento, in HTML come `ElementDetail.html`, e dove è scritto. */
+export interface ProposedText {
+  change: { id: string; header: string; title: string; view: ViewId };
+  path: string;
+  /** Riga da 1 in cui inizia il testo proposto. */
+  line: number;
+  html: string;
+  diagrams: DiagramBlock[];
 }
 
 /** Risposta di `GET /api/search?q=...` (Requisito 11). */
@@ -497,10 +707,9 @@ export interface SearchResponse {
 
 /**
  * `GET /api/view?id=...` restituisce una `View`. Le opzioni (`ViewOptions`) sono parametri dell'indirizzo:
- * - booleani `requirements`, `adrs`, `plans`, `citations`, `external`, `incoming` con valore `1` o `0`;
- *   `decisions` è un sinonimo di `adrs` (se compaiono entrambi vale `adrs`);
- * - elenchi `relationTypes`, `hiddenRelationTypes`, `kinds`, `priorities`, `statuses` con i valori separati da
- *   virgole; un elenco vuoto
+ * - booleani `citations`, `external`, `incoming` con valore `1` o `0`;
+ * - elenchi `without`, `relationTypes`, `hiddenRelationTypes`, `kinds`, `priorities`, `statuses` con i valori separati
+ *   da virgole; un elenco vuoto
  *   (`kinds=`) non sceglie niente, un parametro assente non filtra.
  */
 export type ViewResponse = View;

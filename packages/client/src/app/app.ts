@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import type {
   CreateDiagramRequest,
+  ElementRole,
   DiagramSource,
   ElementDetail,
   FilesResponse,
@@ -47,16 +48,18 @@ import { GraphView } from './graph/graph-view';
 import { LayoutStore } from './graph/layout-store';
 import { I18n, LANGS, type Lang } from './i18n';
 import { THEMES, Theme, type ThemeChoice } from './theme';
-import { Live, onNotice } from './live/live';
+import { Live, onNotice, reloader } from './live/live';
 import type { ShowOptions } from './graph/diagram';
 import {
   ALL_OVERVIEW,
+  encodePlace,
   Navigation,
   overviewParams,
   type OverviewOptions,
   type Place,
 } from './navigation';
 import { FolderPicker } from './project/folder-picker';
+import { activeChoice, choiceName, FormatChooser } from './project/format-chooser';
 import { Search } from './search/search';
 import { SearchBox } from './search/search-box';
 import { WarningList } from './warnings/warning-list';
@@ -65,15 +68,13 @@ import { WarningList } from './warnings/warning-list';
 export const valueOf = <T>(r: HttpResourceRef<T | undefined>) =>
   computed(() => (r.hasValue() ? r.value() : undefined));
 
-/** Le viste di raccolta: le altre viste hanno l'identificatore dell'elemento principale del loro documento. */
-const COLLECTIONS = new Set(['all', 'requirements', 'decisions', 'plans']);
-
 /** Gli avvisi che indicano un duplicato: l'elemento che nominano è l'altro, quello che vale. */
 const DUPLICATES = new Set<Warning['kind']>([
   'requisito-duplicato',
   'adr-duplicato',
   'piano-duplicato',
   'decisione-duplicata',
+  'elemento-duplicato',
 ]);
 
 interface ViewRequest {
@@ -83,6 +84,10 @@ interface ViewRequest {
 
 const sameRequest = (a: ViewRequest | undefined, b: ViewRequest | undefined) =>
   a === b || (!!a && !!b && JSON.stringify(a) === JSON.stringify(b));
+
+/** Lo stesso luogo, a parte l'elemento selezionato: selezionare un nodo non porta altrove. */
+const sameSpot = (a: Place | undefined, b: Place | undefined) =>
+  a === b || (!!a && !!b && encodePlace({ ...a, focus: '' }) === encodePlace({ ...b, focus: '' }));
 
 /**
  * Il guscio dell'applicazione (Requisito 4): ricerca e avvisi in alto, elenco dei file a sinistra, vista scelta al
@@ -98,6 +103,7 @@ const sameRequest = (a: ViewRequest | undefined, b: ViewRequest | undefined) =>
     Resizer,
     FilterPanel,
     FolderPicker,
+    FormatChooser,
     GraphView,
     HlmAlert,
     HlmBadge,
@@ -135,14 +141,41 @@ export class App {
   protected readonly version = valueOf(this.health);
   protected readonly project = httpResource<ProjectInfo>(() => '/api/project');
   protected readonly info = valueOf(this.project);
+  /** L'elenco dei file; non c'è finché il progetto aspetta la scelta dei formati (Requisito 20.3). */
   protected readonly files = httpResource<FilesResponse>(() =>
-    this.info()?.folder ? '/api/files' : undefined,
+    this.info()?.folder && !this.info()?.formats?.choose ? '/api/files' : undefined,
   );
   protected readonly filesValue = valueOf(this.files);
+  /** Dopo una notifica (ADR-008 D4) si rileggono progetto, file e vista, anche se una loro richiesta è in corso. */
+  private readonly projectReload = reloader(this.project);
+  private readonly filesReload = reloader(this.files);
   protected readonly tree = computed(() => {
     const files = this.filesValue();
-    return files ? fileTree(files, this.info()?.specRoot ?? '', this.t().views) : [];
+    return files ? fileTree(files, this.t().views, this.i18n.lang()) : [];
   });
+
+  /** I formati del progetto (Requisito 20.3). */
+  protected readonly formats = computed(() => this.info()?.formats);
+  /** I nomi dei formati, per gli avvisi che li nominano. */
+  protected readonly formatNames = computed(() =>
+    Object.fromEntries((this.formats()?.available ?? []).map((f) => [f.id, f.name])),
+  );
+  /** I formati in uso, come si mostrano nell'intestazione. */
+  protected readonly activeFormats = computed(() => {
+    const f = this.formats();
+    return f && !f.choose ? choiceName(activeChoice(f), f) : '';
+  });
+  /** Il progetto usa più formati: nodi e dettaglio mostrano tipo del formato e formato (ADR-012 D2). */
+  protected readonly multiFormat = computed(() => {
+    const f = this.formats();
+    return !!f && new Set(Object.values(activeChoice(f))).size > 1;
+  });
+  /** La scelta dei formati aperta dal comando dell'intestazione o da un avviso. */
+  protected readonly choosingFormats = signal(false);
+  /** Si mostra la scelta dei formati al posto del progetto: richiesta dall'utente, o necessaria (riconoscimento ambiguo). */
+  protected readonly showChooser = computed(
+    () => !!this.formats()?.choose || (this.choosingFormats() && !!this.formats()),
+  );
 
   protected readonly place = this.nav.place;
   /** La voce dell'elenco dei file del luogo attuale. */
@@ -154,10 +187,15 @@ export class App {
     return p?.path ?? (p?.view ? documentOf(this.tree(), p.view) : undefined);
   });
   protected readonly isDiagram = computed(() => !!this.documentPath()?.endsWith('.mermaid'));
-  /** Dove portare la vista documento: cambia solo con il luogo, così ogni visita si raggiunge una volta. */
+  /**
+   * Dove portare la vista documento: cambia solo con il luogo, così ogni visita si raggiunge una volta. Tornando a un
+   * documento con Indietro / Avanti, il punto in cui lo si stava leggendo.
+   */
   protected readonly documentPlace = computed<DocumentPlace>(() => {
     const p = this.place();
+    const reading = this.nav.reading();
     return {
+      ...(reading ? { reading } : {}),
       ...(p?.focus ? { focus: p.focus } : {}),
       ...(p?.line ? { line: p.line } : {}),
       ...(p?.diagram !== undefined ? { diagram: p.diagram } : {}),
@@ -171,7 +209,8 @@ export class App {
   private readonly viewRequest = computed<ViewRequest | undefined>(
     () => {
       const p = this.place();
-      if (!p || p.mode !== 'graph' || !p.view || !this.info()?.folder) return undefined;
+      if (!p || p.mode !== 'graph' || !p.view || !this.info()?.folder || this.formats()?.choose)
+        return undefined;
       const overview = p.view === 'all' ? overviewParams(p.overview ?? ALL_OVERVIEW) : {};
       const filters = filterParams(this.filters.state());
       return { url: '/api/view', params: { id: p.view, ...overview, ...filters } };
@@ -179,6 +218,7 @@ export class App {
     { equal: sameRequest },
   );
   private readonly viewResource = httpResource<View>(() => this.viewRequest());
+  private readonly viewReload = reloader(this.viewResource);
   private readonly viewValue = valueOf(this.viewResource);
   /**
    * L'ultima vista ricevuta: resta disegnata mentre arriva la successiva, ma non se la richiesta fallisce (si vedrebbe
@@ -220,11 +260,19 @@ export class App {
   protected readonly viewError = computed(() => (this.viewResource.error() ? true : false));
 
   /**
+   * La vista grafica del luogo. È un `computed` perché notifica solo quando la vista cambia: `linkedSignal` ricalcola
+   * a ogni notifica della sorgente, e selezionare un nodo cambia il luogo ma non la vista.
+   */
+  private readonly graphViewId = computed(() =>
+    this.place()?.mode === 'graph' ? this.place()?.view : undefined,
+  );
+
+  /**
    * L'elemento selezionato nella vista grafica, di cui si mostra il dettaglio (Requisito 10). Si azzera cambiando
    * vista: la vista nuova, una volta disegnata, comunica la sua selezione.
    */
   protected readonly selected = linkedSignal<ViewId | undefined, string | null>({
-    source: () => (this.place()?.mode === 'graph' ? this.place()?.view : undefined),
+    source: this.graphViewId,
     computation: () => null,
   });
 
@@ -233,13 +281,23 @@ export class App {
     { label: this.t().modes.document, value: 'document' },
   ]);
 
-  protected readonly overviewOptions = computed(() =>
-    (['requirements', 'adrs', 'plans'] as const).map((key) => ({
-      key,
-      label: this.t().overview[key],
-    })),
-  );
-  protected readonly allOverview = ALL_OVERVIEW;
+  /**
+   * Le opzioni della vista d'insieme (ADR-015 D4): una per vista di raccolta dei formati attivi, con il suo nome; ognuna
+   * esclude i ruoli dei suoi elementi, tranne le decisioni, che seguono il loro contenitore.
+   */
+  protected readonly overviewOptions = computed(() => {
+    const files = this.filesValue();
+    const without = this.place()?.overview?.without ?? [];
+    return Object.entries(files?.collections ?? {}).map(([key, c]) => {
+      const roles = c!.roles.filter((r) => r !== 'decision');
+      return {
+        key,
+        roles,
+        label: c!.label[this.i18n.lang()],
+        checked: !roles.every((r) => without.includes(r)),
+      };
+    });
+  });
 
   private readonly graph = viewChild(GraphView);
   private readonly diagramEditor = viewChild(DiagramEditor);
@@ -257,6 +315,17 @@ export class App {
   private noticePlace: Place | undefined;
 
   constructor() {
+    // Lasciando un luogo se ne ricorda il punto del documento o l'inquadratura della vista grafica, se è quella del
+    // luogo (mentre arriva un'altra vista, quella disegnata è ancora la vecchia).
+    this.nav.snapshot = () => {
+      const p = this.place();
+      if (p?.mode === 'document') {
+        const reading = this.documentView()?.reading();
+        return reading ? { reading } : {};
+      }
+      const viewport = this.view()?.id === p?.view ? this.graph()?.currentViewport() : undefined;
+      return viewport ? { viewport } : {};
+    };
     // Il nome del progetto nel titolo della scheda, per distinguere più progetti aperti in più schede.
     effect(() => {
       const name = this.info()?.name;
@@ -271,12 +340,13 @@ export class App {
 
     // Aggiornamento automatico (ADR-008 D4): si richiede di nuovo solo ciò che si mostra; vista, inquadratura e
     // selezione restano, perché il luogo non cambia.
-    onNotice(this.live.documents, (change) => {
+    onNotice(this.live.documents, () => {
       this.noticePlace = this.place();
-      // Dopo una riconnessione può essere stato aperto un altro progetto: lo dice il progetto riletto (sotto).
-      if (change.paths === null) this.project.reload();
-      this.files.reload();
-      if (this.viewRequest()) this.viewResource.reload();
+      // Il progetto riletto dice i formati (cambiano con i documenti) e, dopo una riconnessione, se è stato aperto un
+      // altro progetto (sotto).
+      this.projectReload.reload();
+      this.filesReload.reload();
+      if (this.viewRequest()) this.viewReload.reload();
     });
     onNotice(this.live.layout, (change) => {
       this.files.reload(); // il numero delle voci orfane
@@ -291,7 +361,7 @@ export class App {
     onNotice(this.live.opening, () => {
       this.nav.clear();
       this.project.reload();
-      this.files.reload(); // stesso indirizzo, altro progetto
+      this.reloadFiles(); // stesso indirizzo, altro progetto
     });
 
     // Il progetto aperto è diverso da quello mostrato (es. cambiato mentre la connessione era caduta): il luogo
@@ -311,7 +381,15 @@ export class App {
       const place = this.place();
       const path = place?.path;
       if (!files || !path || files.files.some((f) => f.path === path)) return;
-      if (place !== untracked(() => this.noticePlace)) return;
+      // Un elenco arrivato dopo la notifica può essere di prima (vedi sotto per la vista).
+      if (this.filesReload.stale()) return;
+      if (
+        !sameSpot(
+          place,
+          untracked(() => this.noticePlace),
+        )
+      )
+        return;
       untracked(() => {
         this.removed.set({ kind: 'document', name: path });
         this.goHome(files);
@@ -324,7 +402,16 @@ export class App {
       const view = place?.view;
       const files = this.filesValue();
       if (!(error instanceof HttpErrorResponse) || error.status !== 404 || !view || !files) return;
-      if (place !== untracked(() => this.noticePlace)) return;
+      // Un 404 arrivato dopo la notifica può essere la risposta a una richiesta partita prima, quando la vista non
+      // esisteva ancora (es. appena creata sul disco): decide la risposta alla richiesta nuova.
+      if (this.viewReload.stale()) return;
+      if (
+        !sameSpot(
+          place,
+          untracked(() => this.noticePlace),
+        )
+      )
+        return;
       // Se manca la vista iniziale stessa resta il messaggio di errore: tornarci non servirebbe.
       if (view === homeView(files)) return;
       untracked(() => {
@@ -347,7 +434,7 @@ export class App {
 
   protected open(place: Place): void {
     this.removed.set(null);
-    const go = () => this.nav.go(place, this.graph()?.currentViewport());
+    const go = () => this.nav.go(place);
     // Lasciando l'editor dei diagrammi si salva prima il testo che mostra (ADR-004 D2); se non si è potuto salvare si
     // resta nell'editor, che lo dice (una seconda richiesta di uscire le abbandona).
     const editor = this.diagramEditor();
@@ -375,7 +462,8 @@ export class App {
     if (!p) return;
     const next: Place = { ...p };
     delete next.edit;
-    this.nav.replace(next);
+    // Al blocco appena modificato, non a un punto di lettura che la voce ricordasse.
+    this.nav.replace(next, null);
   }
 
   /** Il percorso proposto per un diagramma nuovo, relativo alla cartella delle specifiche; `null` senza il modulo. */
@@ -459,6 +547,11 @@ export class App {
    * del documento in cui si trova.
    */
   protected async openWarning(w: Warning): Promise<void> {
+    // Gli avvisi sui formati permettono di sceglierli di nuovo (Requisito 20.3).
+    if (w.kind === 'formato-diverso' || w.kind === 'impostazioni-non-valide') {
+      this.choosingFormats.set(true);
+      return;
+    }
     if (w.element && !DUPLICATES.has(w.kind)) {
       if (await this.goToElement(w.element, 'graph')) return;
     }
@@ -487,10 +580,33 @@ export class App {
     return true;
   }
 
+  /**
+   * L'utente ha selezionato un nodo della vista grafica (Requisito 10): il nodo entra nel luogo, con una voce nuova
+   * della cronologia che parte dall'inquadratura attuale, così la vista non si muove e Indietro torna alla selezione
+   * di prima. Togliere la selezione cambia solo l'indirizzo.
+   */
+  protected choose(id: string | null): void {
+    const p = this.place();
+    if (!p || p.mode !== 'graph') return;
+    // Mentre arriva un'altra vista, il clic è su un nodo della vista vecchia ancora disegnata: non è del luogo.
+    if (this.view()?.id !== p.view) return;
+    const next: Place = { ...p };
+    delete next.focus;
+    delete next.line;
+    if (id) next.focus = id;
+    const viewport = this.graph()?.currentViewport();
+    const kept = viewport ? { viewport } : {};
+    if (id) this.nav.go(next, kept);
+    // Si era partiti da lì: ci si torna, invece di lasciare due voci uguali una dopo l'altra.
+    else if (this.nav.cameFrom(next)) this.nav.retreat(kept);
+    else this.nav.replace(next, kept);
+  }
+
   /** Chiudendo il pannello di dettaglio si toglie la selezione, anche se la vista grafica non ne ha una. */
   protected closeDetail(): void {
     this.selected.set(null);
     this.graph()?.select(null);
+    this.choose(null);
   }
 
   /**
@@ -504,7 +620,7 @@ export class App {
     if (!p || p.mode === mode) return;
     const focus =
       mode === 'document'
-        ? (this.selected() ?? (p.view && !COLLECTIONS.has(p.view) ? p.view : undefined))
+        ? (this.selected() ?? (p.view && !this.isCollection(p.view) ? p.view : undefined))
         : this.documentView()?.currentElement();
     if (focus) {
       void this.goToElement(focus, mode).then((ok) => {
@@ -523,9 +639,37 @@ export class App {
     this.open(next);
   }
 
-  protected setOverview(key: keyof OverviewOptions, value: boolean): void {
+  /** Le viste di raccolta: le altre viste hanno l'identificatore dell'elemento principale del loro documento. */
+  private isCollection(view: ViewId): boolean {
+    return view === 'all' || !!this.filesValue()?.collections[view];
+  }
+
+  /** Mostra o esclude dalla vista d'insieme gli elementi dei ruoli di una vista di raccolta. */
+  protected setOverview(roles: ElementRole[], shown: boolean): void {
     const p = this.place();
-    if (p) this.nav.replace({ ...p, overview: { ...(p.overview ?? ALL_OVERVIEW), [key]: value } });
+    if (!p) return;
+    const before = (p.overview ?? ALL_OVERVIEW).without;
+    const without: OverviewOptions['without'] = shown
+      ? before.filter((r) => !roles.includes(r))
+      : [...before, ...roles.filter((r) => !before.includes(r))];
+    this.nav.replace({ ...p, overview: { without } });
+  }
+
+  /** I formati scelti sono salvati: il progetto riletto si mostra dalla vista iniziale. */
+  protected formatsChosen(info: ProjectInfo): void {
+    this.choosingFormats.set(false);
+    this.project.set(info);
+    this.nav.clear();
+    this.reloadFiles();
+  }
+
+  /**
+   * Rilegge l'elenco dei file di un progetto riaperto, anche con altri formati: quello vecchio non resta mentre arriva
+   * il nuovo, perché sceglierebbe la vista iniziale tra viste che non ci sono più.
+   */
+  private reloadFiles(): void {
+    this.files.set(undefined);
+    this.files.reload();
   }
 
   protected setTheme(choice: unknown): void {
@@ -580,7 +724,8 @@ export function parentFolder(folder: string): string | undefined {
   return parent === '' || /^[A-Za-z]:$/.test(parent) ? trimmed.slice(0, i + 1) : parent;
 }
 
-/** La vista iniziale di un progetto: quella dei requisiti, o la prima vista di raccolta. */
+/** La vista iniziale di un progetto: la prima vista di raccolta con requisiti, o la prima vista. */
 function homeView(files: FilesResponse): string | undefined {
-  return files.views.includes('requirements') ? 'requirements' : files.views[0];
+  const requirements = files.views.find((v) => files.collections[v]?.roles.includes('requirement'));
+  return requirements ?? files.views[0];
 }

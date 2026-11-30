@@ -70,8 +70,9 @@ to the requirements, its changes or additions to the decisions, and a plan to im
 
 ## Your documents
 
-VisualSpec reads the `spec/` folder of a project. Requirements and ADRs can live in a single file or one per file,
-in any mix:
+VisualSpec was born with its own format, *architecture-centric*, and also reads OpenSpec ([below](#other-formats-openspec)).
+In the architecture-centric format the documents live in the `spec/` folder of a project, and requirements and ADRs
+can live in a single file or one per file, in any mix:
 
 ```
 project/
@@ -98,8 +99,23 @@ A plan says what it implements right in its header:
 - **Implements:** Req-11.*, [ADR-6 D2](../adr/ADR-006-reading.md#d2)
 ```
 
-The full format is defined in [`spec/format.md`](spec/format.md) (in Italian). This repository's own `spec/` folder
+The full format is defined in [`spec/format-archcentric.md`](spec/format-archcentric.md) (in Italian). This repository's own `spec/` folder
 is VisualSpec's specification, written in that format: in a clone, `npx visualspec spec` shows it.
+
+### Other formats: OpenSpec
+
+VisualSpec also reads [OpenSpec](https://github.com/Fission-AI/OpenSpec) projects (the `openspec/` folder at the top
+of the project): capabilities and their requirements, changes in progress and archived with their design decisions
+and task progress, and the deltas of each change as links (*adds*, *modifies*, *removes*, *renames*). The status of
+each element is derived from where it lives, and a requirement modified by a change shows the proposed text next to
+the current one. How VisualSpec reads OpenSpec is described in [`spec/format-openspec.md`](spec/format-openspec.md)
+(in Italian).
+
+Formats can be mixed: for instance OpenSpec for the specifications and architecture-centric ADRs in
+`spec/decisions/` that link to OpenSpec requirements. Every format is drawn with the same notation, filters and
+tools. VisualSpec recognises the format of each part of the documentation on its own; only when it can't tell (say,
+both `openspec/` and `spec/requirements/REQ-*` are there) it asks, and saves the answer in `visualspec.settings`,
+next to `visualspec.layout`. You can also write that file by hand, or change formats from the header.
 
 ## Quick start
 

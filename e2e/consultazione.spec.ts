@@ -52,6 +52,56 @@ test.describe('su spec/', () => {
     await expect(element(page, 'ADR-002/D3')).toHaveClass(/vs-target/);
   });
 
+  test("tornando a un documento dall'editor dei diagrammi si ritrova il punto in cui lo si leggeva", async ({
+    page,
+  }) => {
+    await page.goto('/?doc=requirements%2Fmodel.md');
+    const third = page.locator('.vs-diagram').nth(2);
+    await expect(third.locator('.vs-diagram-svg svg')).toBeVisible({ timeout: 15000 });
+    // Il terzo diagramma un po' sotto il bordo alto, come lo si lascerebbe leggendo.
+    await page.locator('app-document-view').evaluate((host) => {
+      const block = host.querySelectorAll('.vs-diagram')[2]!;
+      host.scrollTop += block.getBoundingClientRect().top - host.getBoundingClientRect().top - 150;
+    });
+    const top = async () => (await third.boundingBox())!.y;
+    const before = await top();
+
+    await third.getByRole('button', { name: 'Modifica' }).click();
+    await expect(page).toHaveURL(/diagram=2&edit=1/);
+    await expect(page.locator('app-diagram-editor iframe')).toBeVisible();
+
+    await page.goBack();
+    await expect(page).not.toHaveURL(/edit=1/);
+    await expect(third.locator('.vs-diagram-svg svg')).toBeVisible({ timeout: 15000 });
+    await expect.poll(async () => Math.abs((await top()) - before)).toBeLessThan(2);
+
+    // Ricaricando la pagina i diagrammi si disegnano di nuovo, dopo il testo, e cambiano l'altezza di ciò che precede
+    // il punto: si resta comunque lì.
+    const diagrams = await page.locator('.vs-diagram').count();
+    // Senza la compensazione del browser (scroll anchoring), che non tutti i browser hanno: lo stile c'è prima che
+    // la pagina si disegni.
+    await page.addInitScript(() =>
+      document.addEventListener('DOMContentLoaded', () => {
+        const style = document.createElement('style');
+        style.textContent = 'app-document-view { overflow-anchor: none; }';
+        document.head.append(style);
+      }),
+    );
+    await page.reload();
+    await expect(page.locator('.vs-diagram-svg svg')).toHaveCount(diagrams, { timeout: 15000 });
+    await expect.poll(async () => Math.abs((await top()) - before)).toBeLessThan(2);
+
+    // Uno scorrimento senza rotella, clic o tasti (es. la ricerca del browser) è dell'utente: ridisegnando i
+    // diagrammi in un altro tema, il documento non torna al punto di prima.
+    const host = page.locator('app-document-view');
+    await host.evaluate((h) => (h.scrollTop = 0));
+    await page.getByTitle('Tema scuro', { exact: true }).click();
+    await expect(page.locator('.vs-diagram[data-drawn^="dark"].vs-drawn')).toHaveCount(diagrams);
+    await expect(page.locator('.vs-diagram-svg svg')).toHaveCount(diagrams, { timeout: 15000 });
+    await page.waitForTimeout(300);
+    expect(await host.evaluate((h) => h.scrollTop)).toBe(0);
+  });
+
   test("dal documento al grafo si arriva sull'elemento che si sta leggendo", async ({ page }) => {
     await page.goto('/?view=ADR-004&mode=document&focus=ADR-004%2FD5');
     await expect(element(page, 'ADR-004/D5')).toBeInViewport();
@@ -112,6 +162,87 @@ test.describe('su spec/', () => {
     const after = await center();
     expect(Math.abs(after.x - before.x)).toBeLessThan(1);
     expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+  });
+
+  test('un nodo che il pannello coprirebbe resta visibile, anche dopo Indietro', async ({
+    page,
+  }) => {
+    // Il nodo più a destra della vista: il pannello, che si apre a destra, lo coprirebbe.
+    const id = await page.evaluate(() => {
+      const nodes = [
+        ...document.querySelectorAll('[data-testid=graph] [data-role]:not([data-external])'),
+      ];
+      const right = (e: Element) => e.getBoundingClientRect().right;
+      const canvas = document.querySelector('[data-testid=graph]')!.getBoundingClientRect();
+      return nodes
+        .filter((e) => right(e) <= canvas.right)
+        .sort((a, b) => right(b) - right(a))[0]!
+        .getAttribute('model-id')!;
+    });
+    const target = node(page, id);
+    await target.click();
+    await expect(detail(page)).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`focus=${encodeURIComponent(id)}`));
+    const panel = (await detail(page).boundingBox())!;
+    await expect
+      .poll(async () => (await target.boundingBox())!.x + (await target.boundingBox())!.width)
+      .toBeLessThanOrEqual(panel.x);
+
+    // Un altro nodo visibile, poi Indietro.
+    const other = await page.evaluate(
+      ({ id, limit }) => {
+        const canvas = document.querySelector('[data-testid=graph]')!.getBoundingClientRect();
+        return [
+          ...document.querySelectorAll('[data-testid=graph] [data-role]:not([data-external])'),
+        ]
+          .find((e) => {
+            const b = e.getBoundingClientRect();
+            return e.getAttribute('model-id') !== id && b.left > canvas.left && b.right < limit;
+          })!
+          .getAttribute('model-id')!;
+      },
+      { id, limit: panel.x },
+    );
+    await node(page, other).click();
+    await expect(page).toHaveURL(new RegExp(`focus=${encodeURIComponent(other)}`));
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`focus=${encodeURIComponent(id)}`));
+    await expect(target).toHaveClass(/vs-selected/);
+    expect(
+      (await target.boundingBox())!.x + (await target.boundingBox())!.width,
+    ).toBeLessThanOrEqual(panel.x);
+  });
+
+  test("tornando a un nodo con un'inquadratura in cui il pannello lo coprirebbe, la vista scorre", async ({
+    page,
+  }) => {
+    // Il nodo più a destra della vista, che il pannello aperto coprirebbe.
+    const id = await page.evaluate(() => {
+      const canvas = document.querySelector('[data-testid=graph]')!.getBoundingClientRect();
+      const right = (e: Element) => e.getBoundingClientRect().right;
+      return [...document.querySelectorAll('[data-testid=graph] [data-role]:not([data-external])')]
+        .filter((e) => right(e) <= canvas.right)
+        .sort((a, b) => right(b) - right(a))[0]!
+        .getAttribute('model-id')!;
+    });
+    await node(page, 'Req-1').click();
+    const panel = (await detail(page).boundingBox())!;
+    const target = node(page, id);
+    const right = async () => (await target.boundingBox())!.x + (await target.boundingBox())!.width;
+    expect(await right()).toBeGreaterThan(panel.x);
+
+    // Una voce della cronologia con il nodo e l'inquadratura di adesso, come la ritroverebbero Indietro o Avanti.
+    await page.evaluate((id) => {
+      const state = history.state as { depth: number; viewport?: unknown };
+      history.pushState(
+        { depth: state.depth + 1, viewport: state.viewport },
+        '',
+        `?view=requirements&focus=${encodeURIComponent(id)}`,
+      );
+      dispatchEvent(new PopStateEvent('popstate'));
+    }, id);
+    await expect(target).toHaveClass(/vs-selected/);
+    expect(await right()).toBeLessThanOrEqual(panel.x);
   });
 
   test('il pannello di dettaglio si allarga con la maniglia, e la larghezza resta', async ({
@@ -175,7 +306,7 @@ test.describe('su spec/', () => {
   }) => {
     await page.goto('/?view=ADR-004');
     await ready(page, 'ADR-004');
-    const citations = page.locator('[data-testid=graph] [data-type="citazione"]');
+    const citations = page.locator('[data-testid=graph] [data-type="citation"]');
     await expect(citations).toHaveCount(0);
     await page.getByRole('button', { name: 'Filtri' }).click();
     await page.getByRole('checkbox', { name: 'Citazioni' }).click();
@@ -232,6 +363,54 @@ test.describe('su un progetto con avvisi', () => {
     await list.getByRole('button', { name: /"Note libere" non è il titolo/ }).click();
     await expect(page).toHaveURL(/mode=document.*line=9/);
     await expect(documentView(page).locator('[data-line="9"]')).toHaveClass(/vs-target/);
+  });
+
+  test('tornando a un documento si ritrova il punto anche vicino o dentro una sezione a scomparsa', async ({
+    page,
+  }) => {
+    await page.goto(`${WARNINGS}/?doc=spec%2Flettura.md`);
+    const host = page.locator('app-document-view');
+    const details = documentView(page).locator('details');
+    const away = async () => {
+      await page
+        .getByRole('treeitem', { name: /Requisiti/ })
+        .locator('.entry')
+        .first()
+        .click();
+      await ready(page, 'requirements');
+      await page.goBack();
+      await expect(documentView(page)).toBeVisible();
+    };
+    /** Porta un blocco a `at` pixel dal bordo alto della vista. */
+    const scrollTo = (selector: string, at: number) =>
+      host.evaluate(
+        (h, { selector, at }) => {
+          const el = h.querySelector(selector)!;
+          h.scrollTop += el.getBoundingClientRect().top - h.getBoundingClientRect().top - at;
+        },
+        { selector, at },
+      );
+    const y = async (text: string) => (await documentView(page).getByText(text).boundingBox())!.y;
+
+    // La sezione chiusa appena sotto il bordo alto: il punto non è un paragrafo nascosto nella sezione.
+    await expect(details).toBeVisible();
+    await scrollTo('details', -5);
+    const summary = details.locator('summary');
+    const before = (await summary.boundingBox())!.y;
+    await away();
+    await expect(details).not.toHaveAttribute('open');
+    await expect
+      .poll(async () => Math.abs((await summary.boundingBox())!.y - before))
+      .toBeLessThan(2);
+
+    // Dentro la sezione aperta: tornandoci, la sezione (chiusa nel documento disegnato di nuovo) si riapre.
+    await summary.click();
+    await expect(details).toHaveAttribute('open');
+    await scrollTo('details p:nth-of-type(5)', 30);
+    const inside = await y('Dentro 5:');
+    await away();
+    await expect(details).toHaveAttribute('open');
+    await expect.poll(async () => Math.abs((await y('Dentro 5:')) - inside)).toBeLessThan(2);
   });
 
   test("gli avvisi sono nella lingua dell'interfaccia", async ({ page }) => {

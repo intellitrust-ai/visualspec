@@ -93,7 +93,7 @@ describe('progetto', () => {
     expect(p.folder).toBe(root);
     expect([...p.resolved.elements.keys()]).toEqual(['Req-1', 'ADR-001']);
     expect(p.resolved.relations.map((r) => `${r.from}>${r.type}>${r.to}`)).toEqual([
-      'Req-1>correlato>ADR-001',
+      'Req-1>related>ADR-001',
     ]);
     expect(p.text('spec/adr/ADR-001-x.md')).toBe('# ADR 001 - X\n');
   });
@@ -108,7 +108,7 @@ describe('progetto', () => {
       chmodSync(join(root, 'spec/adr/ADR-001-x.md'), 0o000);
       const p = await Project.open(root);
       expect([...p.resolved.elements.keys()]).toEqual(['Req-1']);
-      const doc = p.resolved.read.documents.find((d) => d.path === 'spec/adr/ADR-001-x.md')!;
+      const doc = p.resolved.content.documents.find((d) => d.path === 'spec/adr/ADR-001-x.md')!;
       expect(doc.warnings).toEqual([
         {
           kind: 'file-non-leggibile',

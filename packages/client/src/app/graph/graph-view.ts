@@ -3,6 +3,7 @@ import {
   DestroyRef,
   ElementRef,
   afterRenderEffect,
+  computed,
   inject,
   input,
   output,
@@ -191,9 +192,13 @@ export class GraphView {
    * usare, anche se è la stessa vista già disegnata. Il guscio la fa crescere prima di richiedere la vista.
    */
   readonly layoutRevision = input(0);
+  /** Il progetto usa più formati: i nodi mostrano il tipo del formato (ADR-012 D2). */
+  readonly formatTypes = input(false);
   private shownLayoutRevision = 0;
 
   readonly selected = output<string | null>();
+  /** L'utente ha selezionato un nodo con un clic, o ha tolto la selezione: il guscio lo porta nella cronologia. */
+  readonly chosen = output<string | null>();
   readonly openNode = output<ViewNode>();
   /** Il layout è cambiato per un comando (ripristino, voci orfane): l'elenco dei file va riletto. */
   readonly layoutChanged = output<void>();
@@ -215,7 +220,14 @@ export class GraphView {
   protected readonly routes: readonly LinkRoute[] = ['straight', 'orthogonal'];
   private readonly store = inject(LayoutStore);
   protected readonly t = inject(I18n).t;
+  private readonly lang = inject(I18n).lang;
   private readonly colors = inject(Theme).colors;
+  /** I testi della notazione, con il tipo del formato dei nodi se il progetto usa più formati (ADR-012 D2). */
+  private readonly notation = computed<NotationText>(() =>
+    this.formatTypes()
+      ? { ...this.t().notation, formatType: (f) => f.label[this.lang()] }
+      : this.t().notation,
+  );
 
   private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
   private readonly engine = inject(LAYOUT_ENGINE);
@@ -229,7 +241,7 @@ export class GraphView {
     afterRenderEffect(() => {
       const view = this.view();
       const place = this.place();
-      const text = this.t().notation;
+      const text = this.notation();
       const colors = this.colors();
       const diagram = this.create();
       if (view === this.shown && text === this.shownText && colors === this.shownColors) {
@@ -283,7 +295,10 @@ export class GraphView {
       this.canvas().nativeElement,
       this.engine,
       {
-        select: (id) => this.selected.emit(id),
+        select: (id, user) => {
+          this.selected.emit(id);
+          if (user) this.chosen.emit(id);
+        },
         open: (n) => this.openNode.emit(n),
         layout: (change) => this.save(change),
         mode: (mode) => this.mode.set(mode),
@@ -358,10 +373,7 @@ export class GraphView {
     if (!this.saving) this.saveState.set('idle');
     try {
       // La direzione predefinita non si scrive nel file (ADR-001 D2).
-      await this.store.reset(
-        view.id,
-        direction === defaultDirection(view.id) ? undefined : direction,
-      );
+      await this.store.reset(view.id, direction === defaultDirection(view) ? undefined : direction);
       this.saveError.set(null);
     } catch (e) {
       // La vista resta com'era sul server: fissata, o automatica nella direzione di prima; il modo non è cambiato.
@@ -373,7 +385,7 @@ export class GraphView {
     // La disposizione cambia: si inquadra la vista intera, o l'elemento selezionato.
     const focus = diagram.selection();
     diagram
-      .show(view, focus ? { focus } : {}, this.t().notation, this.colors())
+      .show(view, focus ? { focus } : {}, this.notation(), this.colors())
       .catch((e: unknown) => {
         console.error('Layout della vista non riuscito', e);
         if (this.shown === view) this.layoutError.set(true);

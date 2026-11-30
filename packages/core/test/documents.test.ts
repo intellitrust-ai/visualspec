@@ -1,23 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import {
-  readDocument,
-  type AdrElement,
-  type DecisionElement,
-  type DiscoveredFile,
-  type Element,
-  type RequirementElement,
-} from '../src';
+import { readDocument, type Element, type FileClaim } from '../src';
+import type {
+  AdrElement,
+  DecisionElement,
+  RequirementElement,
+} from '../src/formats/architecture-centric/types';
 
-const doc = (
-  kind: DiscoveredFile['kind'],
-  text: string,
-  number?: number[],
-  path = `spec/${kind}.md`,
-) => readDocument({ path, kind, ...(number ? { number } : {}) }, text);
+const doc = (kind: FileClaim['kind'], text: string, number?: number[], path = `spec/${kind}.md`) =>
+  readDocument({ path, kind, ...(number ? { number } : {}) }, text);
 const ids = (els: Element[]) => els.map((e) => e.id);
 const kinds = (d: ReturnType<typeof doc>) => d.warnings.map((w) => w.kind);
 
-describe('blocco di attributi (format.md, sezione 2.2)', () => {
+describe('blocco di attributi (format-archcentric.md, sezione 2.2)', () => {
   const text = `# Requisiti
 
 ## Requisito 1 - Accesso
@@ -42,7 +36,7 @@ Altro testo con Req-4.
     ]);
   });
 
-  it('riconosce stato e priorità ignorando emoji e formattazione (format.md, sezione 2.4)', () => {
+  it('riconosce stato e priorità ignorando emoji e formattazione (format-archcentric.md, sezione 2.4)', () => {
     expect([r.status, r.priority]).toEqual(['accettato', 'alta']);
   });
 
@@ -86,7 +80,7 @@ Altro testo con Req-4.
   });
 });
 
-describe('requirements.md (format.md, sezioni 3.1-3.5)', () => {
+describe('requirements.md (format-archcentric.md, sezioni 3.1-3.5)', () => {
   it('legge titolo del documento, requisiti e titoli con separatori ed emoji', () => {
     const d = doc(
       'requirements',
@@ -110,7 +104,7 @@ describe('requirements.md (format.md, sezioni 3.1-3.5)', () => {
   });
 });
 
-describe('file di requisito con i suoi figli (format.md, sezione 3.6)', () => {
+describe('file di requisito con i suoi figli (format-archcentric.md, sezione 3.6)', () => {
   const text = `# Requisito 1 - Accesso
 - **Stato:** proposto
 
@@ -155,11 +149,11 @@ Testo del figlio.
   });
 });
 
-describe('file di ADR (format.md, sezioni 4.1-4.4)', () => {
+describe('file di ADR (format-archcentric.md, sezioni 4.1-4.4)', () => {
   const adr = (text: string, n = 5) => doc('adr-file', text, [n], `spec/adr/ADR-00${n}-x.md`);
   const decisions = (d: ReturnType<typeof adr>) =>
     d.elements
-      .filter((e): e is DecisionElement => e.kind === 'decision')
+      .filter((e): e is DecisionElement => (e as DecisionElement).kind === 'decision')
       .map((e) => [e.id, e.title || e.summary]);
 
   it('testo libero: la sezione intera è D1', () => {
@@ -176,7 +170,7 @@ describe('file di ADR (format.md, sezioni 4.1-4.4)', () => {
     expect(decisions(d)).toEqual([['ADR-005/D1', 'Si usano i token.']]);
   });
 
-  it('elenco numerato interrotto: continua solo se riprende la numerazione (format.md, sezione 4.4)', () => {
+  it('elenco numerato interrotto: continua solo se riprende la numerazione (format-archcentric.md, sezione 4.4)', () => {
     const d = adr(
       '# T\n\n## Decisioni\n1. Primo.\n\n```ts\ncodice\n```\n\n2. Secondo.\n3. Terzo.\n\n```ts\nx\n```\n\n1. Altro elenco.\n',
     );
@@ -188,11 +182,13 @@ describe('file di ADR (format.md, sezioni 4.1-4.4)', () => {
     expect(d.warnings.map((w) => [w.kind, w.line])).toEqual([['elenco-non-continuo', 17]]);
   });
 
-  it('le decisioni scritte come titolo possono avere attributi (format.md, sezioni 2.2 e 4.4)', () => {
+  it('le decisioni scritte come titolo possono avere attributi (format-archcentric.md, sezioni 2.2 e 4.4)', () => {
     const d = adr(
       '# T\n\n## Decisioni\n\n### D1 - Uno\n- **Soddisfa:** [Req-1](../requirements.md#req-1)\n\nVedi Req-2.\n\n### D2 - Due\n- **Etichetta**: non è un attributo, cita Req-3\n',
     );
-    const [d1, d2] = d.elements.filter((e): e is DecisionElement => e.kind === 'decision');
+    const [d1, d2] = d.elements.filter(
+      (e): e is DecisionElement => (e as DecisionElement).kind === 'decision',
+    );
     expect(d1!.attributes.map((a) => [a.name, a.references.map((r) => r.target)])).toEqual([
       ['Soddisfa', ['Req-1']],
     ]);
@@ -235,11 +231,16 @@ describe('file di ADR (format.md, sezioni 4.1-4.4)', () => {
     ]);
   });
 
-  it('un link a `./NNNN-...md` scritto in un ADR di `adr/` indica un ADR (format.md, sezione 6.1)', () => {
+  it('un link a `./NNNN-...md` scritto in un ADR di `adr/` indica un ADR (format-archcentric.md, sezione 6.1)', () => {
     const d = adr(
       '# T\n- **Correlato:** [ADR-0018](./0018-ciclo-vita.md), [nota](../docs/0019-x.md)\n',
     );
-    expect(d.elements[0]!.attributes[0]!.references.map((r) => r.target)).toEqual(['ADR-018']);
+    // L'altro link resta per percorso: è un riferimento solo se il file è di un altro formato (ADR-012 D5).
+    const refs = d.elements[0]!.attributes[0]!.references;
+    expect(refs.map((r) => (r.byPath ? `@${r.target}` : r.target))).toEqual([
+      'ADR-018',
+      '@spec/docs/0019-x.md',
+    ]);
   });
 
   it("i riferimenti fuori dalle decisioni appartengono all'ADR", () => {
@@ -264,7 +265,7 @@ describe('file di ADR (format.md, sezioni 4.1-4.4)', () => {
   });
 });
 
-describe('decisions.md (format.md, sezione 4.5)', () => {
+describe('decisions.md (format-archcentric.md, sezione 4.5)', () => {
   const text = `# Decisioni architetturali
 
 Preambolo.
@@ -312,7 +313,7 @@ Si aggiunge un secondo fattore (ADR-001 D1, D1).
   });
 });
 
-describe('piani (format.md, sezione 7)', () => {
+describe('piani (format-archcentric.md, sezione 7)', () => {
   it('legge titolo, stato, data e Realizza con i sottoalberi', () => {
     const d = doc(
       'plan-file',
@@ -347,7 +348,7 @@ describe('piani (format.md, sezione 7)', () => {
     ).toEqual(['Req-1.*', 'Req-2.*', 'Req-3.*', 'Req-4']);
   });
 
-  it("riconosce il sottoalbero con l'asterisco scritto come `\\*` (format.md, sezione 6.3)", () => {
+  it("riconosce il sottoalbero con l'asterisco scritto come `\\*` (format-archcentric.md, sezione 6.3)", () => {
     const d = doc('plan-file', '# PLAN 1 - X\n- **Realizza:** Req-1.\\*, Req-2.\\*\n', [1]);
     expect(
       d.elements[0]!.attributes[0]!.references.map((r) => r.target + (r.subtree ? '.*' : '')),

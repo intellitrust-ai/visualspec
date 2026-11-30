@@ -7,6 +7,26 @@ import tseslint from 'typescript-eslint';
 
 const nodeBuiltins = [...builtinModules, ...builtinModules.map((m) => `node:${m}`)];
 
+/** La regola degli import del nucleo (ADR-010 D2), con i confini di una sua cartella (ADR-015 D5). */
+function coreImports(...folderPatterns) {
+  return [
+    'error',
+    {
+      paths: nodeBuiltins.map((name) => ({
+        name,
+        message: 'Il nucleo non usa le API di Node (ADR-010 D2).',
+      })),
+      patterns: [
+        {
+          group: ['visualspec', '@visualspec/server', '@visualspec/client'],
+          message: 'Il nucleo dipende solo da @visualspec/protocol (ADR-010 D2).',
+        },
+        ...folderPatterns,
+      ],
+    },
+  ];
+}
+
 export default tseslint.config(
   {
     ignores: [
@@ -49,22 +69,72 @@ export default tseslint.config(
   },
   {
     files: ['packages/core/src/**/*.ts'],
+    rules: { 'no-restricted-imports': coreImports() },
+  },
+  // I confini dentro il nucleo (ADR-015 D5): la parte generica non conosce nessun formato, e un formato non conosce
+  // gli altri né la pipeline.
+  {
+    files: ['packages/core/src/model/**/*.ts'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: nodeBuiltins.map((name) => ({
-            name,
-            message: 'Il nucleo non usa le API di Node (ADR-010 D2).',
-          })),
-          patterns: [
-            {
-              group: ['visualspec', '@visualspec/server', '@visualspec/client'],
-              message: 'Il nucleo dipende solo da @visualspec/protocol (ADR-010 D2).',
-            },
-          ],
-        },
-      ],
+      'no-restricted-imports': coreImports({
+        group: ['../**', './../**'],
+        message: 'Il modello usa solo @visualspec/protocol (ADR-015 D5).',
+      }),
+    },
+  },
+  {
+    files: ['packages/core/src/kit/**/*.ts'],
+    rules: {
+      'no-restricted-imports': coreImports({
+        group: ['**/formats', '**/formats/**', '**/pipeline', '**/pipeline/**'],
+        message: 'Il kit di lettura non conosce i formati né la pipeline (ADR-015 D5).',
+      }),
+    },
+  },
+  {
+    files: ['packages/core/src/formats/*/**/*.ts'],
+    rules: {
+      'no-restricted-imports': coreImports({
+        // Espressioni regolari, non glob: un import può nominare una cartella senza percorso dopo (il suo index), e
+        // con i glob `..` escluderebbe anche il modello e il kit.
+        regex: [
+          '^\\.\\.(/index)?$', // l'elenco dei formati
+          '^\\.\\./(?!adapter$|\\.\\.(/|$))', // un altro formato, da formats/<formato>/
+          '(^|/)formats(/(?!adapter$)|$)', // l'elenco o un altro formato, da più in alto
+          '^(\\.\\./)+(pipeline|render|layout)(/|$)',
+        ].join('|'),
+        message:
+          'Un formato usa solo il modello, il kit e formats/adapter.ts: non gli altri formati né la pipeline (ADR-015 D5).',
+      }),
+    },
+  },
+  {
+    files: ['packages/core/src/formats/*.ts'],
+    rules: {
+      'no-restricted-imports': coreImports({
+        group: ['**/pipeline', '**/pipeline/**'],
+        message: "L'elenco e l'interfaccia dei formati non usano la pipeline (ADR-015 D5).",
+      }),
+    },
+  },
+  {
+    files: [
+      'packages/core/src/pipeline/**/*.ts',
+      'packages/core/src/render/**/*.ts',
+      'packages/core/src/layout/**/*.ts',
+    ],
+    rules: {
+      'no-restricted-imports': coreImports({
+        group: [
+          '**/formats/*',
+          '**/formats/*/**',
+          '!**/formats/adapter',
+          '!**/formats/compose',
+          '!**/formats/index',
+        ],
+        message:
+          "La parte generica raggiunge un formato solo attraverso l'interfaccia FormatAdapter (ADR-015 D2, D5).",
+      }),
     },
   },
   {

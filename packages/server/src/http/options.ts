@@ -2,7 +2,7 @@ import type { FilterKind, PriorityFilter, StatusFilter, ViewOptions } from '@vis
 
 /** Le opzioni di una vista dai parametri dell'indirizzo, come descritto in `ViewResponse` (`@visualspec/protocol`). */
 
-const KINDS: readonly FilterKind[] = ['requirement', 'decision', 'plan'];
+const KINDS: readonly FilterKind[] = ['group', 'requirement', 'record', 'decision', 'change'];
 const PRIORITIES: readonly PriorityFilter[] = ['alta', 'media', 'bassa', 'nessuna'];
 const STATUSES: readonly StatusFilter[] = [
   'proposto',
@@ -14,9 +14,6 @@ const STATUSES: readonly StatusFilter[] = [
   'superato',
   'nessuno',
 ];
-
-/** Altri nomi accettati per un parametro; se compaiono entrambi vale il nome principale. */
-const SYNONYMS: Partial<Record<keyof ViewOptions, string>> = { adrs: 'decisions' };
 
 export function viewOptions(params: URLSearchParams): ViewOptions {
   const options: ViewOptions = {};
@@ -38,18 +35,12 @@ export function viewOptions(params: URLSearchParams): ViewOptions {
   const known = <T extends string>(name: string, values: readonly T[]) =>
     list(name)?.filter((s): s is T => (values as readonly string[]).includes(s));
 
-  for (const name of [
-    'requirements',
-    'adrs',
-    'plans',
-    'citations',
-    'external',
-    'incoming',
-  ] as const) {
-    const synonym = SYNONYMS[name];
-    const v = flag(name) ?? (synonym ? flag(synonym) : undefined);
+  for (const name of ['citations', 'external', 'incoming'] as const) {
+    const v = flag(name);
     if (v !== undefined) options[name] = v;
   }
+  const without = known('without', KINDS);
+  if (without) options.without = without;
   const relationTypes = list('relationTypes');
   if (relationTypes) options.relationTypes = relationTypes;
   const hiddenRelationTypes = list('hiddenRelationTypes');

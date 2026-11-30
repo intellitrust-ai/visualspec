@@ -209,7 +209,8 @@ export class FileList {
 
   protected isMatch(item: FileItem): boolean {
     const m = this.matches();
-    if (item.kind === 'adr') return m.adrs.has(item.name);
+    // La vista di un ADR di `decisions.md` è il suo identificatore.
+    if (item.kind === 'adr') return !!item.place?.view && m.adrs.has(item.place.view);
     return item.kind === 'file' && !!item.place?.path && m.paths.has(item.place.path);
   }
 

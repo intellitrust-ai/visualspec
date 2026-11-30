@@ -1,6 +1,6 @@
 {
   "name": "visualspec",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "See your specs: navigate requirements, ADRs, plans and Mermaid models as one living graph, in the browser.",
   "keywords": [
     "requirements",

@@ -1,11 +1,12 @@
 import type { DetailAttribute, DiagramBlock, DocumentResponse } from '@visualspec/protocol';
 import { isDiagramFence } from '../diagrams';
 import { HTML_ENV, type HtmlEnv } from '../html';
-import type { RefContext } from '../read/references';
-import { attributeBlock, parseDocument } from '../read/structure';
-import { READ_KINDS } from '../read/project';
-import type { DiscoveredFile, DocumentRead, Element } from '../read/types';
-import type { ResolvedProject } from '../resolve/types';
+import { attributeBlock } from '../kit/attributes';
+import { parseDocument } from '../kit/parse';
+import type { DocumentContent, Element, ResolvedProject } from '../model/types';
+import type { LineScanner } from '../kit/inline';
+import { fileLink, splitFileLink } from '../kit/links';
+import { adapterAt, adapterFor } from '../pipeline/adapters';
 import { renderInline, renderMarkdown, type RenderOptions } from './html';
 
 /**
@@ -41,24 +42,24 @@ export function renderElement(
   const heading = p.headings.find((h) => h.line === e.lineStart);
   let start = e.lineStart;
   if (heading) {
-    const block = attributeBlock(p, heading, options.ctxAt(heading.line));
+    const block = attributeBlock(p, heading, options.scanAt(heading.line));
     start = Math.max(heading.line, ...block.lines) + 1;
   }
   const lines = p.lines.slice(start, e.lineEnd);
-  // Una decisione scritta come voce di un elenco numerato (format.md, sezione 4.4): il suo testo è il contenuto della
+  // Una decisione scritta come voce di un elenco numerato (format-archcentric.md, sezione 4.4): il suo testo è il contenuto della
   // voce, senza il numero, che il titolo dell'elemento già indica.
-  if (!heading && e.kind === 'decision') unwrapListItem(lines);
+  if (!heading && e.role === 'decision') unwrapListItem(lines);
   const diagramOffset = p.tokens.filter((t) => isDiagramFence(t) && t.map![0] < start).length;
   const body = renderMarkdown(lines.join('\n'), {
     ...options,
-    ctxAt: (line) => options.ctxAt(line + start),
+    scanAt: (line) => options.scanAt(line + start),
     diagramOffset,
     outsideTags: openHtmlTags(p.lines.slice(0, start).join('\n')),
   });
   const attributes = e.attributes.map((a) => ({
     name: a.name,
     value: a.value,
-    html: renderInline(a.value, options.ctxAt(a.line - 1), options),
+    html: renderInline(a.value, options.scanAt(a.line - 1), options),
   }));
   return { ...body, attributes };
 }
@@ -91,9 +92,8 @@ function unwrapListItem(lines: string[]) {
 
 /** Indici di un progetto risolto per il rendering, calcolati una volta per progetto. */
 interface RenderIndex {
-  files: Map<string, DiscoveredFile>;
   paths: ReadonlySet<string>;
-  documents: Map<string, DocumentRead>;
+  documents: Map<string, DocumentContent>;
 }
 
 const indexes = new WeakMap<ResolvedProject, RenderIndex>();
@@ -101,33 +101,44 @@ const indexes = new WeakMap<ResolvedProject, RenderIndex>();
 function indexOf(project: ResolvedProject): RenderIndex {
   let index = indexes.get(project);
   if (!index) {
-    const files = new Map(project.read.files.map((f) => [f.path, f]));
     index = {
-      files,
-      paths: new Set(files.keys()),
-      documents: new Map(project.read.documents.map((d) => [d.path, d])),
+      paths: new Set(project.content.files.map((f) => f.path)),
+      documents: new Map(project.content.documents.map((d) => [d.path, d])),
     };
     indexes.set(project, index);
   }
   return index;
 }
 
-/** Le opzioni di rendering di un documento del progetto; `undefined` se non è un documento markdown. */
+/** Nessun riferimento: un documento fuori dalle cartelle dei formati attivi ha solo i link tra formati. */
+const NO_REFERENCES: LineScanner = { identifiers: () => [], link: () => undefined };
+
+/**
+ * Le opzioni di rendering di un documento del progetto; `undefined` se non è un documento markdown. I riferimenti si
+ * riconoscono come nella lettura: con il formato del documento, e i link ai file di un altro formato con l'indice dei
+ * percorsi (ADR-012 D5).
+ */
 function renderOptions(project: ResolvedProject, path: string): RenderOptions | undefined {
   const index = indexOf(project);
-  const file = index.files.get(path);
-  if (!file || !READ_KINDS.has(file.kind)) return undefined;
-  const fileKind = file.kind as RefContext['fileKind'];
-  // `Dn` si risolve nell'ADR che contiene il testo (format.md, sezione 6.2): in `decisions.md` dipende dalla riga.
-  const adrs = (index.documents.get(path)?.elements ?? []).filter((e) => e.kind === 'adr');
-  const ctxAt = (line: number): RefContext => {
-    if (file.kind === 'adr-file') return { fileKind, adr: file.number![0]!, path };
-    const adr = adrs.find((a) => line >= a.lineStart && line < a.lineEnd);
-    return adr?.kind === 'adr' ? { fileKind, adr: adr.number, path } : { fileKind, path };
+  const document = index.documents.get(path);
+  if (!document) return undefined;
+  const adapter = adapterFor(project, path);
+  const scanner = adapter?.references(document, project.content);
+  const located = (href: string): string | undefined => {
+    const file = fileLink(path, href);
+    if (file === undefined) return undefined;
+    const target = splitFileLink(file);
+    const owner = adapterAt(project, target.path);
+    return owner && owner !== adapter
+      ? owner.locate(target.path, target.anchor, project.content)
+      : undefined;
   };
   return {
     path,
-    ctxAt,
+    scanAt: (line) => {
+      const own = scanner?.at(line) ?? NO_REFERENCES;
+      return { ...own, link: (href) => own.link(href) ?? located(href) };
+    },
     exists: (id) => project.elements.has(id),
     files: index.paths,
   };

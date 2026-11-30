@@ -49,7 +49,7 @@ versionabile, non è condivisibile e si perde cambiando browser o macchina.
 
 ### D1. Il layout è salvato come annotazioni in un file di testo dedicato nella cartella del progetto
 
-Il file si chiama `visualspec.layout` e si trova nella cartella delle specifiche ([format.md](../format.md),
+Il file si chiama `visualspec.layout` e si trova nella cartella delle specifiche ([format-archcentric.md](../format-archcentric.md),
 sezione 1; Requisito 8.1). Se il file non esiste, viene creato al primo salvataggio del layout.
 
 ### D2. Ogni annotazione occupa una riga e descrive un solo elemento di una vista
@@ -62,8 +62,8 @@ vista:
   piano (es. `PLAN-1`) per la vista di un piano, `plans` per la vista di tutti i piani, `all` per la vista
   d'insieme;
 - `<tipo>` è `node` per un nodo, `edge` per un collegamento oppure `view` per la vista stessa, che non ha chiave;
-- `<chiave>` è l'identificatore completo dell'elemento ([format.md](../format.md), sezione 5) per un nodo, oppure
-  `<origine>><relazione>><destinazione>` con gli identificatori dei due nodi per un collegamento (es. `ADR-001>correlato>Req-5`);
+- `<chiave>` è l'identificatore completo dell'elemento ([format-archcentric.md](../format-archcentric.md), sezione 5) per un nodo, oppure
+  `<origine>><relazione>><destinazione>` con gli identificatori dei due nodi per un collegamento (es. `ADR-001>related>Req-5`);
 - `<json>` è un oggetto JSON su una riga: `{"x":..,"y":..}` per un nodo, con la posizione del suo angolo in alto a
   sinistra; per un collegamento, tutti facoltativi:
   - il percorso (`"route"`): `"straight"`, segmenti diritti tra gli snodi, oppure `"orthogonal"`, segmenti
@@ -96,7 +96,7 @@ Esempio:
 %% ADR-001 node Req-5 {"x":400,"y":0}
 %% all node ADR-001 {"x":320,"y":40}
 %% all node Req-1 {"x":0,"y":0}
-%% all edge ADR-001>correlato>Req-5 {"route":"orthogonal","points":[[200,60]],"from":"left 0.25","to":"right"}
+%% all edge ADR-001>related>Req-5 {"route":"orthogonal","points":[[200,60]],"from":"left 0.25","to":"right"}
 %% requirements node Req-1 {"x":0,"y":0}
 ```
 

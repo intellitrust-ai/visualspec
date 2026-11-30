@@ -1,10 +1,11 @@
-# Requisito 9 - I riferimenti incrociati tra requisiti, ADR, decisioni e piani sono riconosciuti
+# Requisito 9 - I riferimenti incrociati tra requisiti, decisioni e cambiamenti sono riconosciuti
 - **Priorità:** alta
 - **Stato:** 🟢 implementato
 
-La proposal chiede di mostrare in modo chiaro i rimandi tra requisiti e ADR, con link e riferimenti incrociati.
-L'applicazione riconosce i riferimenti in tutti i documenti (requisiti, ADR e piani) e li mostra come collegamenti
-tra i nodi. Sono ammessi riferimenti tra qualunque coppia di elementi, in entrambe le direzioni.
+La proposal chiede di mostrare in modo chiaro i rimandi tra requisiti e decisioni architetturali, con link e
+riferimenti incrociati. L'applicazione riconosce i riferimenti in tutti i documenti che contengono elementi, nelle
+forme previste dal loro formato (Requisiti 21 e 22), e li mostra come collegamenti tra i nodi. Sono ammessi
+riferimenti tra qualunque coppia di elementi, in entrambe le direzioni, anche tra formati diversi (Requisito 20.4).
 
 ---
 
@@ -12,8 +13,9 @@ tra i nodi. Sono ammessi riferimenti tra qualunque coppia di elementi, in entram
 - **Priorità:** alta
 - **Stato:** 🟢 implementato
 
-L'applicazione riconosce i riferimenti scritti come link markdown e come identificatori nel testo, secondo
-[format.md](../format.md), sezioni 6.1 e 6.2, ignorando quelli dentro il codice (sezione 2.1).
+L'applicazione riconosce i riferimenti in tutte le forme che il formato del documento prevede (ad esempio link
+markdown e identificatori scritti nel testo), ignorando quelli dentro il codice. Un elemento che cita se stesso non
+crea un riferimento.
 
 ---
 
@@ -21,15 +23,15 @@ L'applicazione riconosce i riferimenti scritti come link markdown e come identif
 - **Priorità:** alta
 - **Stato:** 🟢 implementato
 
-L'applicazione ricava il tipo di ogni relazione dagli attributi di relazione ([format.md](../format.md), sezione 6.3);
-i riferimenti nel testo sono citazioni senza tipo.
+L'applicazione ricava il tipo di ogni relazione da ciò che il formato prevede (ad esempio gli attributi di relazione,
+o la struttura dei documenti); i riferimenti senza un tipo sono citazioni.
 - Il collegamento mostra il tipo della relazione con un'etichetta e uno stile diversi per ogni tipo.
-- Un ADR sostituito da un altro (`Sostituisce`) è mostrato come superato.
+- Un registro di decisioni sostituito da un altro, secondo le relazioni del suo formato, è mostrato come superato.
 - Se tra due elementi esistono sia una relazione tipizzata sia una citazione, viene mostrata solo la relazione
   tipizzata.
-- Un riferimento `Req-N.*` in un attributo di relazione (format.md, sezione 6.3) produce una relazione verso il
-  requisito `Req-N` e una verso ciascuno dei suoi discendenti esistenti: ognuno di essi, nella propria vista, mostra
-  la relazione in ingresso.
+- Un riferimento che il formato fa valere per più elementi insieme (ad esempio un requisito con tutti i suoi
+  discendenti) produce una relazione verso ciascuno di essi: ognuno, nella propria vista, mostra la relazione in
+  ingresso.
 
 ---
 
@@ -37,6 +39,6 @@ i riferimenti nel testo sono citazioni senza tipo.
 - **Priorità:** media
 - **Stato:** 🟢 implementato
 
-Un riferimento a un elemento che non esiste (requisito, ADR o decisione) non genera un collegamento verso un nodo
-inesistente: viene segnalato come avviso (Requisito 14) e mostrato come tale nel dettaglio dell'elemento che lo
-contiene.
+Un riferimento a un elemento che non esiste (requisito, registro di decisioni, decisione, ...) non genera un
+collegamento verso un nodo inesistente: viene segnalato come avviso (Requisito 14) e mostrato come tale nel dettaglio
+dell'elemento che lo contiene.

@@ -5,6 +5,11 @@ import { allNodes, documentOf, fileTree, filterNodes, nodeForPlace } from './fil
 
 const files: FilesResponse = {
   views: ['all', 'requirements', 'decisions'],
+  collections: {
+    requirements: { label: { it: 'Requisiti', en: 'Requirements' }, roles: ['requirement'] },
+    decisions: { label: { it: 'Decisioni', en: 'Decisions' }, roles: ['record', 'decision'] },
+  },
+  roots: [''],
   warnings: [],
   relationTypes: [],
   layoutOrphans: 0,
@@ -12,6 +17,7 @@ const files: FilesResponse = {
     {
       path: 'requirements.md',
       kind: 'requirements',
+      role: 'requirement',
       title: 'Requisiti',
       view: 'requirements',
       warnings: [],
@@ -19,9 +25,11 @@ const files: FilesResponse = {
     {
       path: 'adr/ADR-010-repo.md',
       kind: 'adr-file',
+      role: 'record',
       title: 'Repository',
       element: {
         id: 'ADR-010',
+        header: 'ADR-010',
         title: 'Repository',
         status: 'accettato',
         view: 'ADR-010',
@@ -33,8 +41,9 @@ const files: FilesResponse = {
     {
       path: 'adr/ADR-002-server.md',
       kind: 'adr-file',
+      role: 'record',
       title: 'Server',
-      element: { id: 'ADR-002', title: 'Server', view: 'ADR-002', line: 1 },
+      element: { id: 'ADR-002', header: 'ADR-002', title: 'Server', view: 'ADR-002', line: 1 },
       view: 'ADR-002',
       warnings: [
         {
@@ -48,8 +57,9 @@ const files: FilesResponse = {
     {
       path: 'decisions.md',
       kind: 'decisions',
+      role: 'record',
       title: 'Decisioni',
-      adrs: [{ id: 'ADR-020', title: 'Venti', view: 'ADR-020', line: 3 }],
+      adrs: [{ id: 'ADR-020', header: 'ADR-020', title: 'Venti', view: 'ADR-020', line: 3 }],
       warnings: [],
     },
     { path: 'diagrams/flusso.mermaid', kind: 'diagram', warnings: [] },
@@ -111,9 +121,11 @@ describe("l'elenco dei file (Requisito 4)", () => {
   });
 
   it('dà chiavi diverse a un ADR duplicato, nello stesso file o in file diversi', () => {
-    const adr = { id: 'ADR-003', title: 'Tre', view: 'ADR-003', line: 1 };
+    const adr = { id: 'ADR-003', header: 'ADR-003', title: 'Tre', view: 'ADR-003', line: 1 };
     const t = fileTree({
       views: [],
+      collections: {},
+      roots: [''],
       warnings: [],
       relationTypes: [],
       layoutOrphans: 0,
@@ -130,6 +142,43 @@ describe("l'elenco dei file (Requisito 4)", () => {
     });
     const keys = [...allNodes(t)].map((n) => n.key);
     expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('tra i file di una vista sceglie quello del suo elemento: la proposta di una change, non una delta', () => {
+    const change = {
+      id: 'change:x',
+      header: 'x',
+      title: 'X',
+      view: 'change:x',
+      line: 1,
+    };
+    const t = fileTree({
+      views: [],
+      collections: {},
+      roots: [''],
+      warnings: [],
+      relationTypes: [],
+      layoutOrphans: 0,
+      files: [
+        {
+          path: 'openspec/changes/x/specs/auth/spec.md',
+          kind: 'document',
+          view: 'change:x',
+          warnings: [],
+        },
+        {
+          path: 'openspec/changes/x/proposal.md',
+          kind: 'document',
+          element: change,
+          view: 'change:x',
+          warnings: [],
+        },
+      ],
+    });
+    expect(nodeForPlace(t, { mode: 'graph', view: 'change:x' })!.key).toBe(
+      'file:openspec/changes/x/proposal.md',
+    );
+    expect(documentOf(t, 'change:x')).toBe('openspec/changes/x/proposal.md');
   });
 
   it("la vista d'insieme in cima contiene tutto", () => {
@@ -153,8 +202,8 @@ describe("l'elenco dei file (Requisito 4)", () => {
     expect(category('dir:adr')).toBeNull();
   });
 
-  it('i nomi delle viste seguono la lingua (Requisito 18)', () => {
-    const en = fileTree(files, '', MESSAGES.en.views);
+  it('i nomi delle viste seguono la lingua (Requisito 18), quelli delle raccolte dal loro formato', () => {
+    const en = fileTree(files, MESSAGES.en.views, 'en');
     expect(en.slice(0, 3).map((n) => n.label)).toEqual(['Overview', 'Requirements', 'Decisions']);
   });
 
@@ -172,10 +221,25 @@ describe("l'elenco dei file (Requisito 4)", () => {
   });
 
   it('toglie la cartella delle specifiche dai percorsi', () => {
-    const t = fileTree(
-      { ...files, files: [{ path: 'spec/adr/a.md', kind: 'markdown', warnings: [] }] },
-      'spec',
-    );
+    const t = fileTree({
+      ...files,
+      roots: ['spec'],
+      files: [{ path: 'spec/adr/a.md', kind: 'markdown', warnings: [] }],
+    });
     expect(t[3]!.key).toBe('dir:adr');
+    expect(t[3]!.label).toBe('adr');
+  });
+
+  it('con più radici, ciascuna è una cartella in cima (ADR-012 D3)', () => {
+    const t = fileTree({
+      ...files,
+      roots: ['spec', 'openspec'],
+      files: [
+        { path: 'spec/adr/a.md', kind: 'markdown', warnings: [] },
+        { path: 'openspec/specs/auth/spec.md', kind: 'document', role: 'group', warnings: [] },
+      ],
+    });
+    expect(t.slice(3).map((n) => n.key)).toEqual(['dir:openspec', 'dir:spec']);
+    expect(t[3]!.children![0]!.key).toBe('dir:openspec/specs');
   });
 });

@@ -1,6 +1,6 @@
 # Da fare
 
-Il codice della tappa 8 è pronto: file delle licenze, README per npm, versione `0.1.0`, pacchetto provato da
+Il codice della tappa 8 è pronto: file delle licenze, README per npm, pacchetto provato da
 `npm pack`, prestazioni misurate. Resta la pubblicazione, che dipende da azioni del PO. Il peso del pacchetto (circa 22 MB da
 scaricare, 75 MB installati, quasi tutto archyne) è accettato così com'è (ADR-009).
 
@@ -42,30 +42,31 @@ chiaro vede l'editor scuro.
   (`colorScheme: null`), che forzerebbe la preferenza anche nell'iframe.
 - [ ] Portare il Requisito 19 a 🟢 implementato e togliere la nota nella tappa 8 del piano.
 
-## 2. Pubblicazione della 0.1.0
+## 2. Pubblicazione della 0.2.0
 
-Dopo il punto 1:
+Dopo il punto 1. La `0.1.0` non è mai stata pubblicata: la prima versione è la `0.2.0`, con PLAN-2.
 
+- [ ] Unire il ramo `spec-format-generalisation` in `main`.
 - [ ] Controllare sul `main` aggiornato che la CI sia verde.
 - [ ] Facoltativo: provare la misura sui documenti di SAFE con
   `SAFE_DOCS=/percorso/dei/documenti npm run test:e2e`.
-- [ ] Creare e inviare il tag: `git tag v0.1.0 && git push origin v0.1.0`.
-  - La pipeline controlla che il tag coincida con la versione in `packages/server/package.json` (`0.1.0`), poi esegue
+- [ ] Creare e inviare il tag: `git tag v0.2.0 && git push origin v0.2.0`.
+  - La pipeline controlla che il tag coincida con la versione in `packages/server/package.json` (`0.2.0`), poi esegue
     lint, formato, typecheck, test, build ed end-to-end, e pubblica con `npm publish -w visualspec --provenance
     --access public`.
-- [ ] Se la pipeline fallisce prima di `npm publish`, si corregge, si cancella il tag (`git tag -d v0.1.0`,
-  `git push origin :refs/tags/v0.1.0`) e lo si ricrea. Se fallisce dopo, la versione è già su npm e non si può
-  ripubblicare: si passa a `0.1.1`.
+- [ ] Se la pipeline fallisce prima di `npm publish`, si corregge, si cancella il tag (`git tag -d v0.2.0`,
+  `git push origin :refs/tags/v0.2.0`) e lo si ricrea. Se fallisce dopo, la versione è già su npm e non si può
+  ripubblicare: si passa a `0.2.1`.
 
 ## 3. Dopo la pubblicazione
 
 - [ ] Provare il pacchetto dal registro, in una cartella vuota e senza il workspace:
-  `npx visualspec@0.1.0 --version`, poi `npx visualspec@0.1.0 <cartella con spec/>`. Controllare nel browser la vista
+  `npx visualspec@0.2.0 --version`, poi `npx visualspec@0.2.0 <cartella con spec/>`. Controllare nel browser la vista
   d'insieme, la vista documento con un diagramma disegnato e l'apertura dell'editor dei diagrammi.
 - [ ] Controllare la pagina npm: README leggibile, link funzionanti, provenienza indicata, `THIRD-PARTY-NOTICES.md`
   presente tra i file.
 - [ ] Controllare che il badge npm del README del repository mostri la versione.
-- [ ] Chiudere la tappa 8 nel piano (✅) e portare PLAN-1 a 🟢 implementato; aggiornare lo stato del progetto in
+- [ ] Chiudere la tappa 8 di PLAN-1 e la tappa 6 di PLAN-2 e portare i due piani a 🟢 implementato; aggiornare lo stato del progetto in
   CLAUDE.md.
 - [ ] Eliminare le sezioni 1–3 di questo file; la sezione 4 resta per la versione successiva.
 
@@ -129,7 +130,7 @@ portano: il server resta l'unico a decidere cos'è un riferimento, il client li 
 - [ ] **Editor del testo, non WYSIWYG.** Proposta: CodeMirror 6 (MIT) con l'evidenziazione del markdown, affiancato
   all'anteprima. Un WYSIWYG (ProseMirror, TipTap, Milkdown) riscrive il markdown a modo suo (liste, tabelle, a capo,
   blocchi di attributi `- **Stato:** …`) anche dove l'utente non ha toccato nulla: differenze rumorose in git e
-  documenti che possono non rispettare più `format.md`, contro il principio di ADR-004 D3 (ogni byte non modificato
+  documenti che possono non rispettare più `format-archcentric.md`, contro il principio di ADR-004 D3 (ogni byte non modificato
   resta com'è). Il motivo: questi editor non modificano il testo ma un albero del documento; il markdown è letto
   all'apertura e rigenerato al salvataggio, e tutto ciò che l'albero non rappresenta (a capo dentro i paragrafi, `-`
   o `*`, numerazione, escape, allineamento delle tabelle, HTML) va perso o normalizzato.
@@ -160,6 +161,34 @@ portano: il server resta l'unico a decidere cos'è un riferimento, il client li 
 - [ ] **Aiuti alla scrittura** (facoltativi): completamento dei riferimenti con gli identificatori (da `/api/search`),
   avvisi sulla riga del testo, modelli per un requisito o un ADR nuovo.
 
+### Con più formati (PLAN-2)
+
+I formati non rendono la modifica più difficile: l'editor modifica il testo, non il modello, quindi gli adattatori
+restano di sola lettura. Dopo il salvataggio il server rilegge il file con il suo adattatore, come per un editor
+esterno.
+
+- **Anteprima.** `readDocument` è pura e lavora un file alla volta, e `references(document, project)` riceve il
+  progetto. `/api/render` sostituisce il documento nel progetto in memoria, risolve di nuovo e produce l'HTML con
+  l'adattatore del file (scelto dal percorso, come `claim`). Così l'anteprima mostra anche i riferimenti che dipendono
+  da altri documenti (ancore OpenSpec, link tra formati) e gli avvisi del documento.
+- **Salvataggio.** Il server scrive già solo i documenti riconosciuti dal nucleo, e questi comprendono le cartelle di
+  tutti gli adattatori attivi (es. `openspec/`).
+- **Riconoscimento del formato.** Una modifica può far cambiare categoria a un file (es. togliere il blocco di
+  attributi da un ADR): vale la regola esistente, una candidata nuova durante l'aggiornamento produce un avviso e non
+  cambia formato da sola (ADR-012 D4).
+
+Gli aiuti facoltativi chiedono invece qualcosa agli adattatori. Si aggiungono come campi o metodi facoltativi di
+`FormatAdapter`, come `represent` (ADR-015 D4):
+
+- [ ] **Modificare un solo elemento:** l'intervallo di righe di ogni elemento, non solo l'inizio. In OpenSpec un
+  requisito è una sezione di una spec, una decisione una sezione di `design.md`. Può essere un campo generico del
+  modello, ricavato dai titoli nel kit.
+- [ ] **Identificatori che cambiano:** in OpenSpec l'identificatore di un requisito nasce dal nome (ADR-014 D3), quindi
+  rinominare il titolo lo cambia più spesso che nel formato architecture-centric. Per proporre di aggiornare i
+  riferimenti serve un metodo dell'adattatore che dica come si scrive un riferimento a un elemento.
+- [ ] **Modelli per un elemento nuovo** (requisito, ADR, change): dipendono dal formato, quindi un altro metodo
+  facoltativo dell'adattatore.
+
 ### Cosa toccherebbe
 
 - [ ] Server: `GET` e `PUT` del testo sorgente di un documento, con il controllo del testo di partenza;
@@ -173,3 +202,58 @@ portano: il server resta l'unico a decidere cos'è un riferimento, il client li 
 
 Il filtro dell'HTML nel server (da fare prima) resta valido anche con l'editor: l'anteprima passa dallo stesso
 percorso, e l'autore vede subito quali tag sono ammessi.
+
+## 5. Riprendere da dove si era rimasti: lo stato personale della consultazione
+
+Oggi un documento riaperto dall'elenco dei file riparte dall'inizio, e una vista grafica riaperta perde il nodo
+selezionato: il punto di lettura e la selezione si ritrovano solo con Indietro / Avanti, perché sono nello stato delle
+voci della cronologia. L'inquadratura delle viste (zoom e origine) è invece in `visualspec.layout` (ADR-001), che è
+condiviso e versionato: cambia a ogni spostamento della vista e sporca le differenze in git. Tema, lingua e
+larghezze dei pannelli sono nel `localStorage`, che è legato alla porta: il server ne sceglie una libera a ogni avvio
+(ADR-002), quindi tra un avvio e l'altro si perdono.
+
+Decisioni del PO (2026-11-26):
+- lo stato personale si salva tramite il server in un file del progetto, `visualspec.state` (nome da confermare),
+  accanto a `visualspec.layout` e `visualspec.settings`;
+- contiene: per ogni documento il punto di lettura, per ogni vista grafica l'inquadratura e l'ultimo nodo
+  selezionato, e le preferenze dell'interfaccia (tema, lingua, larghezze dell'elenco dei file e del pannello di
+  dettaglio);
+- zoom e origine escono da `visualspec.layout`.
+
+Prima i documenti (CLAUDE.md: si cambia prima il documento, poi il codice):
+- [ ] Un nuovo ADR-016, lo stato personale della consultazione: cosa contiene, il file, il formato (JSON tollerante
+  come `visualspec.settings`), chi lo scrive (solo il server, con scritture raggruppate come il layout, ADR-001 D3),
+  più schede aperte sullo stesso progetto (il server unisce per chiave: vince l'ultima scrittura di ogni voce), un
+  limite al numero di voci (le meno recenti si tolgono), le voci di documenti e viste che non esistono più.
+  Decidere se si consiglia di escluderlo da git (README, `visualspec init`?): è personale, ma l'applicazione non
+  tocca `.gitignore`.
+- [ ] ADR-001: l'inquadratura esce dalla riga della vista (`"zoom"`, `"origin"`), togliere la conseguenza "è
+  condivisa con chi apre il progetto"; le righe esistenti si leggono senza avvisi e perdono zoom e origine alla
+  prossima scrittura. Controllare anche ADR-007 (D2, la riga della vista con direzione e inquadratura).
+- [ ] ADR-002: tema, lingua e larghezze non dipendono più dalla porta (ricordarlo dove si parla della porta libera).
+- [ ] Requisiti: Req-4 (riaprendo un documento o una vista dall'elenco dei file si riprende da dove la si era
+  lasciata; una destinazione esplicita, come un riferimento, un risultato di ricerca, un avviso o un elemento del
+  pannello di dettaglio, vale più del punto ricordato), Req-5 (l'inquadratura ricordata non è più nel layout),
+  Req-10 (la selezione ricordata), Req-12 (il file nuovo tra quelli che l'applicazione scrive, e quando: aprire un
+  progetto senza toccare niente non lo scrive), Req-18 e Req-19 (lingua e tema ricordati per il progetto).
+- [ ] `requirements/model.md`: lo stato personale accanto a layout e impostazioni.
+
+Poi il codice:
+- [ ] Core: lettura e scrittura tollerante di `visualspec.state` (come `parseSettings`/`serializeSettings`), con
+  prove; `layout/` non scrive più `zoom`/`origin` e li ignora in lettura.
+- [ ] Server: `Project` legge il file all'apertura, `GET /api/state` e `PUT /api/state` (una o più voci, unite per
+  chiave), scrittura raggruppata e atomica, hash delle proprie scritture per l'aggiornamento automatico (ADR-008);
+  `View.frame` non arriva più dal layout. Prove in `server/test`.
+- [ ] Client:
+  - all'apertura di un documento o di una vista senza destinazione esplicita (elenco dei file, selettore Grafo /
+    Documento) si usano il punto di lettura, l'inquadratura e la selezione ricordati; Indietro / Avanti continuano a
+    usare lo stato delle voci della cronologia;
+  - si salvano lasciando un luogo e, con un ritardo, durante la lettura e i gesti sulla vista (come ora l'inquadratura
+    nel layout), non a ogni evento (ADR-005 D3);
+  - tema, lingua e larghezze: il `localStorage` resta come copia per partire subito senza lampi di tema (lo script
+    in `index.html`), ma il valore del progetto vince quando arriva; senza progetto aperto (scelta della cartella)
+    vale il `localStorage`.
+- [ ] Prove end-to-end su una copia della cartella: riaprire un documento dall'elenco dei file e ritrovare il punto;
+  riaprire un ADR e ritrovare la decisione selezionata e l'inquadratura; riavviare il server su un'altra porta e
+  ritrovare tema, lingua, punto e inquadratura; `visualspec.layout` non cambia spostando la vista.
+- [ ] CLAUDE.md e i due README (il file nuovo).

@@ -1,6 +1,6 @@
 import { lstat, readdir, readFile, realpath, stat } from 'node:fs/promises';
 import { join, sep } from 'node:path';
-import type { ProjectFile } from '@visualspec/core';
+import { listingRoots, type ProjectFile } from '@visualspec/core';
 
 /**
  * Adattatore per il file system (ADR-002 D1): elenca e legge i file del progetto per il nucleo, che non accede mai
@@ -8,9 +8,9 @@ import type { ProjectFile } from '@visualspec/core';
  * dentro il progetto.
  */
 
-/** File che il nucleo riconosce (format.md, sezione 1): solo questi si elencano. */
-export const RELEVANT = /\.(md|mermaid)$|^visualspec\.layout$/i;
-/** Cartelle saltate: nascoste e dipendenze (format.md, sezione 1). */
+/** File che il nucleo riconosce (format-archcentric.md, sezione 1; ADR-012 D4): solo questi si elencano. */
+export const RELEVANT = /\.(md|mermaid)$|^visualspec\.(layout|settings)$/i;
+/** Cartelle saltate: nascoste e dipendenze (format-archcentric.md, sezione 1). */
 export const skipDir = (name: string) => name.startsWith('.') || name === 'node_modules';
 
 /** `child` è `root` o sta dentro `root`. */
@@ -26,14 +26,40 @@ export interface ListedFile {
 }
 
 /**
- * I file del progetto, in ordine di percorso. Si percorre solo la cartella delle specifiche: `spec/` se esiste,
- * altrimenti la cartella del progetto. Un file o una cartella raggiunti tramite un collegamento simbolico hanno il
- * percorso del collegamento, così restano dove l'autore li ha messi (format.md, sezione 1).
+ * Le cartelle da elencare e osservare, relative al progetto (ADR-012 D4): la cartella delle specifiche (`spec/` se
+ * esiste, altrimenti il progetto) e quelle dei formati, come `openspec/`, se esistono.
+ */
+export async function projectRoots(folder: string): Promise<{ specRoot: string; roots: string[] }> {
+  const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
+  const dirs: string[] = [];
+  for (const e of entries) {
+    if (e.name.startsWith('.')) continue;
+    const isDir =
+      e.isDirectory() ||
+      (e.isSymbolicLink() &&
+        !!(await stat(join(folder, e.name)).catch(() => undefined))?.isDirectory());
+    if (isDir) dirs.push(e.name);
+  }
+  return listingRoots(dirs);
+}
+
+/**
+ * I file del progetto, in ordine di percorso. Si percorrono solo le cartelle dei formati (`projectRoots`). Un file o
+ * una cartella raggiunti tramite un collegamento simbolico hanno il percorso del collegamento, così restano dove
+ * l'autore li ha messi (format-archcentric.md, sezione 1).
  */
 export async function listFiles(folder: string): Promise<ListedFile[]> {
+  return (await listProject(folder)).files;
+}
+
+/**
+ * I file del progetto (`listFiles`) e la sua cartella delle specifiche: `spec` se la cartella esiste, anche senza
+ * documenti (format-archcentric.md, sezione 1). Il nucleo la riceve così com'è, perché dai soli percorsi non si vede.
+ */
+export async function listProject(
+  folder: string,
+): Promise<{ specRoot: string; files: ListedFile[] }> {
   const root = await realpath(folder);
-  const spec = join(root, 'spec');
-  const start = (await stat(spec).catch(() => undefined))?.isDirectory() ? 'spec' : '';
   const out: ListedFile[] = [];
   const visited = new Set<string>();
 
@@ -60,8 +86,13 @@ export async function listFiles(folder: string): Promise<ListedFile[]> {
       else if (isFile && RELEVANT.test(entry.name)) out.push({ path, disk: real });
     }
   };
-  await walk(start ? spec : root, start);
-  return out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  const { specRoot, roots } = await projectRoots(root);
+  for (const start of roots) {
+    const dir = join(root, ...(start ? start.split('/') : []));
+    const real = await realpath(dir).catch(() => undefined);
+    if (real && inside(root, real)) await walk(real, start);
+  }
+  return { specRoot, files: out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)) };
 }
 
 /**

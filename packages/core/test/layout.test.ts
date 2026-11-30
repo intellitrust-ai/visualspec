@@ -28,7 +28,7 @@ describe('visualspec.layout (ADR-001)', () => {
       '%% ADR-001 node Req-5 {"x":400,"y":0}',
       '%% all node ADR-001 {"x":320,"y":40}',
       '%% all node Req-1 {"x":0,"y":0}',
-      '%% all edge ADR-001>correlato>Req-5 {"route":"orthogonal","points":[[200,60]],"from":"left 0.25","to":"right"}',
+      '%% all edge ADR-001>related>Req-5 {"route":"orthogonal","points":[[200,60]],"from":"left 0.25","to":"right"}',
       '%% requirements node Req-1 {"x":0,"y":0}',
       '',
     ].join('\n');
@@ -37,7 +37,7 @@ describe('visualspec.layout (ADR-001)', () => {
     expect(viewLayout(file, 'all')).toEqual({
       nodes: { 'ADR-001': { x: 320, y: 40 }, 'Req-1': { x: 0, y: 0 } },
       links: {
-        'ADR-001>correlato>Req-5': {
+        'ADR-001>related>Req-5': {
           route: 'orthogonal',
           points: [[200, 60]],
           from: 'left 0.25',
@@ -109,7 +109,7 @@ describe('visualspec.layout (ADR-001)', () => {
     updateView(file, 'requirements', {
       nodes: { 'Req-10': { x: 1.6, y: 2.4 }, 'Req-2': { x: 0, y: 0 } },
       links: {
-        'Req-1>contenimento>Req-10': { to: 'top', from: 'bottom', points: [[1.2, 3.7]] },
+        'Req-1>containment>Req-10': { to: 'top', from: 'bottom', points: [[1.2, 3.7]] },
       },
     });
     updateView(file, 'ADR-001', { nodes: { 'ADR-001': { x: 5, y: 5 } } });
@@ -121,7 +121,7 @@ describe('visualspec.layout (ADR-001)', () => {
         '%% all node Req-1 {"x":0,"y":0}',
         '%% requirements node Req-2 {"x":0,"y":0}',
         '%% requirements node Req-10 {"x":2,"y":2}',
-        '%% requirements edge Req-1>contenimento>Req-10 {"points":[[1,4]],"from":"bottom","to":"top"}',
+        '%% requirements edge Req-1>containment>Req-10 {"points":[[1,4]],"from":"bottom","to":"top"}',
         '',
       ].join('\n'),
     );
@@ -249,10 +249,10 @@ describe('visualspec.layout (ADR-001)', () => {
         '%% requirements node Req-1 {"x":0,"y":0}',
         '%% requirements node Req-1.1 {"x":0,"y":0}',
         '%% requirements node Req-9 {"x":0,"y":0}',
-        '%% requirements edge Req-1>contenimento>Req-1.1 {}',
+        '%% requirements edge Req-1>containment>Req-1.1 {}',
         // Una citazione resta: la vista con tutte le relazioni la mostra.
-        '%% requirements edge Req-1.1>citazione>Req-1 {}',
-        '%% requirements edge Req-1>correlato>Req-1.1 {}',
+        '%% requirements edge Req-1.1>citation>Req-1 {}',
+        '%% requirements edge Req-1>related>Req-1.1 {}',
         '%% ADR-009 node ADR-009 {"x":0,"y":0}',
         '%% ADR-009 view {"direction":"up"}',
         '%% requirements view {"direction":"up"}',
@@ -261,7 +261,7 @@ describe('visualspec.layout (ADR-001)', () => {
     );
     expect(layoutOrphans(file, project)).toEqual([
       { view: 'requirements', type: 'node', key: 'Req-9' },
-      { view: 'requirements', type: 'edge', key: 'Req-1>correlato>Req-1.1' },
+      { view: 'requirements', type: 'edge', key: 'Req-1>related>Req-1.1' },
       { view: 'ADR-009', type: 'view', key: 'view' },
       { view: 'ADR-009', type: 'node', key: 'ADR-009' },
     ]);

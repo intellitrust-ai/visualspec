@@ -1,13 +1,14 @@
 import { DOCUMENT } from '@angular/common';
-import { DestroyRef, Injectable, inject, signal } from '@angular/core';
-import type { ViewId } from '@visualspec/protocol';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import type { ElementRole, ViewId } from '@visualspec/protocol';
 import type { Viewport } from './graph/diagram';
 
-/** Le opzioni della vista d'insieme (Requisito 3): quali elementi contiene. */
+/**
+ * Le opzioni della vista d'insieme (Requisito 3; ADR-015 D4): i ruoli che esclude. Il client le propone con le viste
+ * di raccolta dei formati attivi.
+ */
 export interface OverviewOptions {
-  requirements: boolean;
-  adrs: boolean;
-  plans: boolean;
+  without: ElementRole[];
 }
 
 /** Dove si trova l'utente: una vista grafica, oppure un documento (Requisito 4). */
@@ -29,18 +30,16 @@ export interface Place {
   edit?: boolean;
 }
 
-export const ALL_OVERVIEW: OverviewOptions = { requirements: true, adrs: true, plans: true };
+export const ALL_OVERVIEW: OverviewOptions = { without: [] };
 
-const OVERVIEW_KEYS = Object.keys(ALL_OVERVIEW) as (keyof OverviewOptions)[];
+const ROLES: readonly ElementRole[] = ['group', 'requirement', 'record', 'decision', 'change'];
 
 /**
- * Le opzioni della vista d'insieme come parametri: solo quelle spente, con valore `0`. È la stessa forma per
- * l'indirizzo della pagina e per `/api/view` (vedi `ViewResponse` in protocol).
+ * Le opzioni della vista d'insieme come parametri: i ruoli esclusi in `without`, separati da virgole, se ce ne sono. È
+ * la stessa forma per l'indirizzo della pagina e per `/api/view` (vedi `ViewResponse` in protocol).
  */
 export function overviewParams(o: OverviewOptions): Record<string, string> {
-  const params: Record<string, string> = {};
-  for (const k of OVERVIEW_KEYS) if (!o[k]) params[k] = '0';
-  return params;
+  return o.without.length ? { without: o.without.join(',') } : {};
 }
 
 /** Il luogo nell'indirizzo: così si può ricaricare la pagina e usare i pulsanti del browser. */
@@ -78,21 +77,38 @@ export function decodePlace(search: string): Place | undefined {
     if (q.get('edit') === '1') place.edit = true;
   }
   if (view === 'all') {
-    place.overview = { ...ALL_OVERVIEW };
-    for (const k of OVERVIEW_KEYS) place.overview[k] = q.get(k) !== '0';
+    const without = (q.get('without') ?? '').split(',');
+    place.overview = { without: ROLES.filter((r) => without.includes(r)) };
   }
   return place;
 }
 
-interface HistoryState {
+/**
+ * Il punto di un documento in cima alla vista: la riga da cui inizia un blocco (`data-line`) e di quanti pixel lo si è
+ * superato. Un punto del testo, non una distanza dall'inizio, perché i diagrammi si disegnano dopo e cambiano
+ * l'altezza di ciò che li precede.
+ */
+export interface Reading {
+  line: number;
+  offset: number;
+}
+
+/** Come si stava guardando il luogo di una voce: l'inquadratura di una vista grafica, il punto di un documento. */
+export interface Kept {
+  viewport?: Viewport;
+  reading?: Reading;
+}
+
+interface HistoryState extends Kept {
   /** Quante viste ci sono prima di questa nella sessione: se è 0, non c'è una vista precedente. */
   depth: number;
-  viewport?: Viewport;
+  /** Il luogo della voce precedente, codificato, se questa voce è nata da `go`. */
+  from?: string;
 }
 
 /**
  * La navigazione tra le viste, sulla cronologia del browser: si torna sempre alla vista precedente (Requisito 4),
- * con la stessa inquadratura.
+ * come la si era lasciata.
  */
 @Injectable({ providedIn: 'root' })
 export class Navigation {
@@ -100,8 +116,12 @@ export class Navigation {
   private readonly history = this.window.history;
 
   readonly place = signal<Place | undefined>(decodePlace(this.window.location.search));
-  /** Inquadratura salvata del luogo attuale, quando ci si torna. */
-  readonly viewport = signal<Viewport | undefined>(this.state().viewport);
+  /** Come si stava guardando il luogo attuale, quando ci si torna. */
+  private readonly kept = signal<Kept>(keptOf(this.state()));
+  /** Inquadratura salvata del luogo attuale, se è una vista grafica. */
+  readonly viewport = computed(() => this.kept().viewport);
+  /** Punto di lettura salvato del luogo attuale, se è un documento. */
+  readonly reading = computed(() => this.kept().reading);
   readonly canGoBack = signal(this.state().depth > 0);
 
   /**
@@ -109,16 +129,34 @@ export class Navigation {
    * ADR-004 D2). Se risponde `false` si torna alla voce della cronologia lasciata: il luogo non cambia.
    */
   leaveGuard: (() => Promise<boolean>) | undefined;
+  /**
+   * Come si sta guardando il luogo mostrato (l'inquadratura della vista grafica, il punto del documento): lasciandolo,
+   * lo si ricorda nella sua voce, così ci si torna come lo si è lasciato.
+   */
+  snapshot: (() => Kept) | undefined;
   /** La profondità della voce della cronologia del luogo mostrato. */
   private shownDepth = this.state().depth;
   /** Il prossimo `popstate` è il ritorno alla voce lasciata, chiesto da `leaveGuard`. */
   private restoring = false;
+  /**
+   * Come si guardavano le voci lasciate con Indietro / Avanti, per profondità: lo stato di una voce si scrive solo
+   * mentre è la voce attuale, perciò lo si scrive arrivandoci. La cronologia è una pila: una voce nuova a una
+   * profondità sostituisce quelle da lì in avanti.
+   */
+  private readonly left = new Map<number, Kept>();
+  /** Come guardare la voce a cui porta `retreat`. */
+  private arriving: Kept | undefined;
 
   constructor() {
-    const apply = () => {
+    const apply = (leaving: Kept) => {
+      if (!empty(leaving)) this.left.set(this.shownDepth, leaving);
       const state = this.state();
+      const kept = this.arriving ?? this.left.get(state.depth);
+      this.arriving = undefined;
+      this.left.delete(state.depth);
+      if (kept) this.history.replaceState(withKept(state, kept), '');
       this.shownDepth = state.depth;
-      this.viewport.set(state.viewport);
+      this.kept.set(kept ?? keptOf(state));
       this.canGoBack.set(state.depth > 0);
       this.place.set(decodePlace(this.window.location.search));
     };
@@ -127,12 +165,15 @@ export class Navigation {
         this.restoring = false;
         return;
       }
+      // Il luogo lasciato è ancora quello mostrato: come lo si guardava si legge adesso.
+      const leaving = this.snapshot?.() ?? {};
       const guard = this.leaveGuard;
-      if (!guard) return apply();
+      if (!guard) return apply(leaving);
       const from = this.shownDepth;
       void guard().then((ok) => {
         const delta = from - this.state().depth;
-        if (ok || delta === 0) return apply();
+        if (ok || delta === 0) return apply(leaving);
+        this.arriving = undefined;
         this.restoring = true;
         this.history.go(delta);
       });
@@ -141,24 +182,58 @@ export class Navigation {
     inject(DestroyRef).onDestroy(() => this.window.removeEventListener('popstate', onPop));
   }
 
-  /** Va in un altro luogo, ricordando l'inquadratura di quello che si lascia. */
-  go(place: Place, leaving?: Viewport): void {
+  /**
+   * Va in un altro luogo, ricordando come si guardava quello che si lascia (`snapshot`; se non lo sa, ad esempio
+   * mentre il luogo carica, resta quanto la voce ricordava già). Con `arriving` il luogo nuovo parte da lì (es.
+   * selezionando un nodo della stessa vista, che non deve muoversi).
+   */
+  go(place: Place, arriving: Kept = {}): void {
     const current = this.place();
     if (current && encodePlace(current) === encodePlace(place)) return;
     const state = this.state();
-    if (current) this.history.replaceState({ ...state, viewport: leaving }, '');
+    const leaving = this.snapshot?.() ?? {};
+    if (current && !empty(leaving)) this.history.replaceState(withKept(state, leaving), '');
     const depth = current ? state.depth + 1 : state.depth;
-    this.history.pushState({ depth } satisfies HistoryState, '', this.url(place));
+    for (const d of this.left.keys()) if (d >= depth) this.left.delete(d);
+    const next: HistoryState = {
+      ...arriving,
+      depth,
+      ...(current ? { from: encodePlace(current) } : {}),
+    };
+    this.history.pushState(next, '', this.url(place));
     this.shownDepth = depth;
-    this.viewport.set(undefined);
+    this.kept.set(arriving);
     this.canGoBack.set(depth > 0);
     this.place.set(place);
   }
 
-  /** Cambia il luogo attuale senza una nuova voce nella cronologia (es. le opzioni della vista d'insieme). */
-  replace(place: Place): void {
-    this.history.replaceState(this.state(), '', this.url(place));
+  /**
+   * Cambia il luogo attuale senza una nuova voce nella cronologia (es. le opzioni della vista d'insieme). Con `kept`
+   * cambia anche come lo si guarda, così il luogo cambiato non riporta la vista a com'era prima; un `kept` vuoto non
+   * cambia niente. Con `null` lo si dimentica: il luogo nuovo si raggiunge come se ci si arrivasse (es. chiudendo
+   * l'editor dei diagrammi si va al blocco appena modificato).
+   */
+  replace(place: Place, kept?: Kept | null): void {
+    const state = this.state();
+    const next = kept === null ? {} : kept && !empty(kept) ? kept : undefined;
+    this.history.replaceState(next ? withKept(state, next) : state, '', this.url(place));
+    if (next) this.kept.set(next);
     this.place.set(place);
+  }
+
+  /** La voce attuale è nata da `go` partendo da `place`: tornando indietro si ritrova `place`. */
+  cameFrom(place: Place): boolean {
+    return this.state().from === encodePlace(place);
+  }
+
+  /**
+   * Torna alla voce precedente guardandola come `kept`, invece di lasciare due voci uguali una dopo l'altra (es.
+   * togliendo la selezione, si torna alla voce senza selezione da cui si era partiti, con l'inquadratura attuale).
+   */
+  retreat(kept: Kept): void {
+    if (!this.canGoBack()) return;
+    this.arriving = empty(kept) ? undefined : kept;
+    this.history.back();
   }
 
   /** Dimentica il luogo attuale, ad esempio chiudendo il progetto: il prossimo progetto parte dalla sua vista iniziale. */
@@ -169,7 +244,8 @@ export class Navigation {
       this.window.location.pathname,
     );
     this.shownDepth = 0;
-    this.viewport.set(undefined);
+    this.left.clear();
+    this.kept.set({});
     this.canGoBack.set(false);
     this.place.set(undefined);
   }
@@ -188,6 +264,23 @@ export class Navigation {
     return {
       depth: typeof s?.depth === 'number' ? s.depth : 0,
       ...(s?.viewport ? { viewport: s.viewport } : {}),
+      ...(s?.reading ? { reading: s.reading } : {}),
+      ...(typeof s?.from === 'string' ? { from: s.from } : {}),
     };
   }
 }
+
+/** Nessun modo di guardare il luogo: non cancella quello che una voce ricorda. */
+const empty = (k: Kept) => !k.viewport && !k.reading;
+
+const keptOf = (s: HistoryState): Kept => ({
+  ...(s.viewport ? { viewport: s.viewport } : {}),
+  ...(s.reading ? { reading: s.reading } : {}),
+});
+
+/** Lo stato di una voce con un altro modo di guardarla: quello di prima non resta. */
+const withKept = ({ depth, from }: HistoryState, kept: Kept): HistoryState => ({
+  ...kept,
+  depth,
+  ...(from !== undefined ? { from } : {}),
+});

@@ -63,6 +63,33 @@ const links = (v: View) =>
   );
 
 describe('viste (model.md, sezione 5)', () => {
+  it('ogni nodo ha ruolo, tipo del formato e intestazione; ogni collegamento il suo ruolo (ADR-013 D2)', () => {
+    const v = view('ADR-001', { citations: true });
+    expect(
+      v.nodes.map((n) => [n.id, n.role, n.formatType.id, n.formatType.label.en, n.header]),
+    ).toEqual([
+      ['ADR-001', 'record', 'adr', 'ADR', 'ADR-001'],
+      ['ADR-001/D1', 'decision', 'decision', 'Decision', 'D1'],
+      ['ADR-001/D2', 'decision', 'decision', 'Decision', 'D2'],
+      ['Req-1', 'requirement', 'requirement', 'Requirement', 'Req-1'],
+      ['Req-1.1', 'requirement', 'requirement', 'Requirement', 'Req-1.1'],
+      ['Req-2', 'requirement', 'requirement', 'Requirement', 'Req-2'],
+      ['ADR-002', 'record', 'adr', 'ADR', 'ADR-002'],
+      ['PLAN-1', 'change', 'plan', 'Plan', 'PLAN-1'],
+    ]);
+    expect(Object.fromEntries(v.links.map((l) => [l.key, l.role]))).toEqual({
+      'ADR-001>satisfies>Req-1': 'satisfies',
+      'ADR-001>containment>ADR-001/D1': 'containment',
+      'ADR-001>containment>ADR-001/D2': 'containment',
+      'ADR-001/D1>citation>Req-2': 'citation',
+      'ADR-001/D1>citation>ADR-001/D2': 'citation',
+      'ADR-001/D2>satisfies>Req-1.1': 'satisfies',
+      'ADR-002>depends-on>ADR-001/D1': 'depends-on',
+      'ADR-002>depends-on>ADR-001/D2': 'depends-on',
+      'PLAN-1>implements>ADR-001/D2': 'implements',
+    });
+  });
+
   it('elenca le viste del progetto', () => {
     expect(viewIds(project)).toEqual([
       'all',
@@ -92,23 +119,25 @@ describe('viste (model.md, sezione 5)', () => {
       '(PLAN-1)',
     ]);
     expect(links(v)).toEqual([
-      'Req-1>contenimento>Req-1.1',
-      'Req-1>contenimento>Req-1.2',
-      'Req-3>contenimento>Req-3.1',
-      'Req-2>correlato>Req-1',
-      'Req-3>presuppone>Req-2',
-      'ADR-001>soddisfa>Req-1',
-      'ADR-001>soddisfa>Req-1.1 [ADR-001/D2]',
+      'Req-1>containment>Req-1.1',
+      'Req-1>containment>Req-1.2',
+      'Req-3>containment>Req-3.1',
+      'Req-2>related>Req-1',
+      'Req-3>depends-on>Req-2',
+      'ADR-001>satisfies>Req-1',
+      'ADR-001>satisfies>Req-1.1 [ADR-001/D2]',
       // Verso requisiti interni `Req-1.*` non si raccoglie: ognuno mostra la relazione in ingresso (Requisito 9.2).
-      'PLAN-1>realizza>Req-1',
-      'PLAN-1>realizza>Req-1.1',
-      'PLAN-1>realizza>Req-1.2',
-      'PLAN-1>realizza>Req-3',
+      'PLAN-1>implements>Req-1',
+      'PLAN-1>implements>Req-1.1',
+      'PLAN-1>implements>Req-1.2',
+      'PLAN-1>implements>Req-3',
     ]);
     const req1 = v.nodes[0]!;
     expect(req1).toEqual({
       id: 'Req-1',
-      kind: 'requirement',
+      role: 'requirement',
+      formatType: { id: 'requirement', label: { it: 'Requisito', en: 'Requirement' } },
+      header: 'Req-1',
       title: 'Accesso',
       status: 'accettato',
       priority: 'alta',
@@ -121,9 +150,9 @@ describe('viste (model.md, sezione 5)', () => {
   it('vista di un file di requisito: il requisito principale, i figli e gli esterni', () => {
     expect(nodes(view('Req-3'))).toEqual(['Req-3', 'Req-3.1', '(Req-2)', '(PLAN-1)']);
     expect(links(view('Req-3'))).toEqual([
-      'Req-3>contenimento>Req-3.1',
-      'Req-3>presuppone>Req-2',
-      'PLAN-1>realizza>Req-3',
+      'Req-3>containment>Req-3.1',
+      'Req-3>depends-on>Req-2',
+      'PLAN-1>implements>Req-3',
     ]);
   });
 
@@ -140,15 +169,15 @@ describe('viste (model.md, sezione 5)', () => {
       '(PLAN-1)',
     ]);
     expect(links(v)).toEqual([
-      'ADR-001>contenimento>ADR-001/D1',
-      'ADR-001>contenimento>ADR-001/D2',
-      'ADR-001>soddisfa>Req-1',
-      'ADR-001/D1>citazione>Req-2',
-      'ADR-001/D1>citazione>ADR-001/D2',
-      'ADR-001/D2>soddisfa>Req-1.1',
-      'ADR-002>presuppone>ADR-001/D1',
-      'ADR-002>presuppone>ADR-001/D2',
-      'PLAN-1>realizza>ADR-001/D2',
+      'ADR-001>containment>ADR-001/D1',
+      'ADR-001>containment>ADR-001/D2',
+      'ADR-001>satisfies>Req-1',
+      'ADR-001/D1>citation>Req-2',
+      'ADR-001/D1>citation>ADR-001/D2',
+      'ADR-001/D2>satisfies>Req-1.1',
+      'ADR-002>depends-on>ADR-001/D1',
+      'ADR-002>depends-on>ADR-001/D2',
+      'PLAN-1>implements>ADR-001/D2',
     ]);
     expect(v.nodes[0]).toMatchObject({ decisions: 2, status: 'accettato' });
     expect(v.nodes.find((n) => n.id === 'ADR-002')).toMatchObject({
@@ -161,9 +190,9 @@ describe('viste (model.md, sezione 5)', () => {
     const v = view('PLAN-1');
     expect(nodes(v)).toEqual(['PLAN-1', '(Req-1)', '(Req-3)', '(ADR-001)']);
     expect(links(v)).toEqual([
-      'PLAN-1>realizza>Req-1 x3 +2',
-      'PLAN-1>realizza>ADR-001 [ADR-001/D2]',
-      'PLAN-1>realizza>Req-3',
+      'PLAN-1>implements>Req-1 x3 +2',
+      'PLAN-1>implements>ADR-001 [ADR-001/D2]',
+      'PLAN-1>implements>Req-3',
     ]);
   });
 
@@ -179,13 +208,13 @@ describe('viste (model.md, sezione 5)', () => {
       '(PLAN-1)',
     ]);
     expect(links(v)).toEqual([
-      'ADR-001>contenimento>ADR-001/D1',
-      'ADR-001>contenimento>ADR-001/D2',
-      'ADR-001>soddisfa>Req-1',
-      'ADR-001/D2>soddisfa>Req-1.1',
-      'ADR-002>presuppone>ADR-001/D1',
-      'ADR-002>presuppone>ADR-001/D2',
-      'PLAN-1>realizza>ADR-001/D2',
+      'ADR-001>containment>ADR-001/D1',
+      'ADR-001>containment>ADR-001/D2',
+      'ADR-001>satisfies>Req-1',
+      'ADR-001/D2>satisfies>Req-1.1',
+      'ADR-002>depends-on>ADR-001/D1',
+      'ADR-002>depends-on>ADR-001/D2',
+      'PLAN-1>implements>ADR-001/D2',
     ]);
   });
 
@@ -193,9 +222,9 @@ describe('viste (model.md, sezione 5)', () => {
     const v = view('plans');
     expect(nodes(v)).toEqual(['PLAN-1', '(Req-1)', '(Req-3)', '(ADR-001)']);
     expect(links(v)).toEqual([
-      'PLAN-1>realizza>Req-1 x3 +2',
-      'PLAN-1>realizza>ADR-001 [ADR-001/D2]',
-      'PLAN-1>realizza>Req-3',
+      'PLAN-1>implements>Req-1 x3 +2',
+      'PLAN-1>implements>ADR-001 [ADR-001/D2]',
+      'PLAN-1>implements>Req-3',
     ]);
   });
 
@@ -221,24 +250,22 @@ describe('viste (model.md, sezione 5)', () => {
       'ADR-002',
       'PLAN-1',
     ]);
-    expect(links(v)).toContain('ADR-002>presuppone>ADR-001 x2 [ADR-001/D1 ADR-001/D2]');
-    expect(links(v)).toContain('ADR-001>soddisfa>Req-1.1 [ADR-001/D2]');
-    expect(links(v)).toContain('PLAN-1>realizza>ADR-001 [ADR-001/D2]');
-    expect(links(v).filter((l) => l.includes('contenimento'))).toEqual([
-      'Req-1>contenimento>Req-1.1',
-      'Req-1>contenimento>Req-1.2',
-      'Req-3>contenimento>Req-3.1',
+    expect(links(v)).toContain('ADR-002>depends-on>ADR-001 x2 [ADR-001/D1 ADR-001/D2]');
+    expect(links(v)).toContain('ADR-001>satisfies>Req-1.1 [ADR-001/D2]');
+    expect(links(v)).toContain('PLAN-1>implements>ADR-001 [ADR-001/D2]');
+    expect(links(v).filter((l) => l.includes('containment'))).toEqual([
+      'Req-1>containment>Req-1.1',
+      'Req-1>containment>Req-1.2',
+      'Req-3>containment>Req-3.1',
     ]);
     // Una decisione che cita il proprio ADR diventerebbe un collegamento del nodo con se stesso: non c'è.
     expect(
-      links(view('all', { citations: true })).some((l) =>
-        l.startsWith('ADR-001>citazione>ADR-001'),
-      ),
+      links(view('all', { citations: true })).some((l) => l.startsWith('ADR-001>citation>ADR-001')),
     ).toBe(false);
   });
 
-  it("le opzioni della vista d'insieme scelgono gli elementi, senza aggiungere nodi esterni", () => {
-    expect(nodes(view('all', { adrs: false, plans: false }))).toEqual([
+  it("le opzioni della vista d'insieme escludono ruoli, senza aggiungere nodi esterni (ADR-015 D4)", () => {
+    expect(nodes(view('all', { without: ['record', 'change'] }))).toEqual([
       'Req-1',
       'Req-1.1',
       'Req-1.2',
@@ -246,24 +273,25 @@ describe('viste (model.md, sezione 5)', () => {
       'Req-3',
       'Req-3.1',
     ]);
-    const adrs = view('all', { requirements: false, plans: false });
+    // Le decisioni seguono il loro registro.
+    const adrs = view('all', { without: ['requirement', 'change'] });
     expect(nodes(adrs)).toEqual(['ADR-001', 'ADR-002']);
-    expect(links(adrs)).toEqual(['ADR-002>presuppone>ADR-001 x2 [ADR-001/D1 ADR-001/D2]']);
+    expect(links(adrs)).toEqual(['ADR-002>depends-on>ADR-001 x2 [ADR-001/D1 ADR-001/D2]']);
   });
 });
 
 describe('citazioni e filtri (Requisito 11)', () => {
   it('le citazioni sono nascoste per impostazione predefinita, con i nodi esterni collegati solo da loro', () => {
     expect(nodes(view('ADR-001'))).not.toContain('(Req-2)');
-    expect(links(view('ADR-001'))).not.toContain('ADR-001/D1>citazione>Req-2');
+    expect(links(view('ADR-001'))).not.toContain('ADR-001/D1>citation>Req-2');
     expect(nodes(view('ADR-001', { citations: true }))).toContain('(Req-2)');
   });
 
   it('una relazione tipizzata nasconde la citazione tra gli stessi due nodi (Requisito 9.2)', () => {
     const v = view('requirements', { citations: true });
-    expect(links(v)).toContain('Req-2>correlato>Req-1');
-    expect(links(v)).not.toContain('Req-2>citazione>Req-1');
-    expect(links(v)).toContain('Req-3.1>citazione>Req-1.1');
+    expect(links(v)).toContain('Req-2>related>Req-1');
+    expect(links(v)).not.toContain('Req-2>citation>Req-1');
+    expect(links(v)).toContain('Req-3.1>citation>Req-1.1');
   });
 
   it('nasconde le relazioni in ingresso, i nodi esterni o i tipi non scelti', () => {
@@ -273,15 +301,15 @@ describe('citazioni e filtri (Requisito 11)', () => {
       'ADR-001/D1',
       'ADR-001/D2',
     ]);
-    expect(links(view('ADR-001', { relationTypes: ['presuppone'] }))).toEqual([
-      'ADR-001>contenimento>ADR-001/D1',
-      'ADR-001>contenimento>ADR-001/D2',
-      'ADR-002>presuppone>ADR-001/D1',
-      'ADR-002>presuppone>ADR-001/D2',
+    expect(links(view('ADR-001', { relationTypes: ['depends-on'] }))).toEqual([
+      'ADR-001>containment>ADR-001/D1',
+      'ADR-001>containment>ADR-001/D2',
+      'ADR-002>depends-on>ADR-001/D1',
+      'ADR-002>depends-on>ADR-001/D2',
     ]);
-    const hidden = links(view('ADR-001', { hiddenRelationTypes: ['presuppone'] }));
-    expect(hidden).toContain('ADR-001>contenimento>ADR-001/D1');
-    expect(hidden.filter((l) => l.includes('>presuppone>'))).toEqual([]);
+    const hidden = links(view('ADR-001', { hiddenRelationTypes: ['depends-on'] }));
+    expect(hidden).toContain('ADR-001>containment>ADR-001/D1');
+    expect(hidden.filter((l) => l.includes('>depends-on>'))).toEqual([]);
   });
 
   it('i filtri sugli elementi marcano i nodi senza toglierli (Requisito 11)', () => {
@@ -299,13 +327,13 @@ describe('citazioni e filtri (Requisito 11)', () => {
     expect(out(notSet)).toEqual(['Req-1.2']);
   });
 
-  it('nel filtro per tipo ADR e decisioni sono un tipo solo; una decisione ha lo stato del suo ADR (Requisito 11)', () => {
+  it('nel filtro per tipo, che è il ruolo, e per stato una decisione vale come il suo ADR (Requisito 11)', () => {
     // Solo l'ADR della vista, le sue decisioni e l'ADR esterno: i requisiti e il piano esterni non contano qui.
     const adrs = (v: View) =>
       v.nodes
         .filter((n) => n.id.startsWith('ADR-'))
         .map((n) => `${n.id}${n.filteredOut ? ' -' : ''}`);
-    expect(adrs(view('ADR-001', { kinds: ['decision'] }))).toEqual([
+    expect(adrs(view('ADR-001', { kinds: ['record'] }))).toEqual([
       'ADR-001',
       'ADR-001/D1',
       'ADR-001/D2',
@@ -362,12 +390,12 @@ describe('citazioni nascoste dai collegamenti tipizzati (model.md, sezione 5)', 
   const v = (options: ViewOptions) => links(projectView(p, 'requirements', options)!);
 
   it('il confronto è tra i nodi: la citazione di D2 è nascosta dalla relazione di D1 sullo stesso nodo', () => {
-    expect(v({ citations: true })).toEqual(['ADR-001>correlato>Req-1 [ADR-001/D1]']);
+    expect(v({ citations: true })).toEqual(['ADR-001>related>Req-1 [ADR-001/D1]']);
   });
 
   it('un collegamento tipizzato tolto da un filtro non nasconde la citazione', () => {
-    expect(v({ citations: true, relationTypes: ['citazione'] })).toEqual([
-      'ADR-001>citazione>Req-1 [ADR-001/D2]',
+    expect(v({ citations: true, relationTypes: ['citation'] })).toEqual([
+      'ADR-001>citation>Req-1 [ADR-001/D2]',
     ]);
   });
 });

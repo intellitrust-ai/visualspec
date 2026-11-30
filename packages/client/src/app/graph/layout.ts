@@ -1,4 +1,4 @@
-import type { LayoutDirection, View, ViewId } from '@visualspec/protocol';
+import type { ElementRole, LayoutDirection, RelationRole, View } from '@visualspec/protocol';
 import type { ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk-api';
 
 /**
@@ -20,18 +20,22 @@ export interface Layout {
 
 export type Direction = LayoutDirection;
 
+/** I ruoli dei nodi interni che dispongono una vista da sinistra a destra: un registro o un cambiamento a sinistra. */
+const SIDEWAYS: ReadonlySet<ElementRole> = new Set(['record', 'change']);
+
 /**
- * La direzione predefinita (ADR-007 D1): viste dei requisiti e d'insieme dall'alto in basso; gli ADR, le decisioni, i
- * piani da sinistra a destra, come la vista di un ADR.
+ * La direzione predefinita (ADR-007 D1), dai ruoli dei nodi, non dal formato: la vista d'insieme e le viste di
+ * requisiti e gruppi dall'alto in basso; le viste con un registro o un cambiamento tra i nodi interni (un ADR e le
+ * decisioni, un piano e i piani, le change di OpenSpec) da sinistra a destra, come la vista di un ADR.
  */
-export const defaultDirection = (view: ViewId): Direction =>
-  view.startsWith('ADR-') || view.startsWith('PLAN-') || view === 'decisions' || view === 'plans'
+export const defaultDirection = (view: Pick<View, 'id' | 'nodes'>): Direction =>
+  view.id !== 'all' && view.nodes.some((n) => !n.external && SIDEWAYS.has(n.role))
     ? 'right'
     : 'down';
 
 /** La direzione in cui si dispone una vista: quella scelta dall'utente, o la predefinita. */
-export const directionOf = (view: Pick<View, 'id' | 'direction'>): Direction =>
-  view.direction ?? defaultDirection(view.id);
+export const directionOf = (view: Pick<View, 'id' | 'nodes' | 'direction'>): Direction =>
+  view.direction ?? defaultDirection(view);
 
 const ELK_DIRECTION: Record<Direction, string> = { down: 'DOWN', right: 'RIGHT', up: 'UP' };
 
@@ -40,7 +44,7 @@ export const byId = (a: string, b: string) =>
   a.localeCompare(b, 'en', { numeric: true }) || (a < b ? -1 : a > b ? 1 : 0);
 
 /** I collegamenti che contano per il layout: relazioni tipizzate e contenimenti, non le citazioni (ADR-007 D1). */
-export const shapesLayout = (type: string) => type !== 'citazione';
+export const shapesLayout = (role: RelationRole) => role !== 'citation';
 
 /**
  * Il grafo per ELK. Nodi e collegamenti sono ordinati per identificatore e per chiave, così gli stessi dati danno
@@ -58,13 +62,11 @@ export function elkGraph(
     .map((n) => ({ id: n.id, ...(sizes.get(n.id) ?? { width: 200, height: 60 }) }))
     .sort((a, b) => byId(a.id, b.id));
   const edges: ElkExtendedEdge[] = view.links
-    .filter((l) => shapesLayout(l.type) && l.from !== l.to && sizes.has(l.from) && sizes.has(l.to))
+    .filter((l) => shapesLayout(l.role) && l.from !== l.to && sizes.has(l.from) && sizes.has(l.to))
     .sort((a, b) => byId(a.key, b.key))
     .map((l) => {
       const reverse =
-        direction === 'up'
-          ? l.type === 'contenimento'
-          : external.has(l.from) && !external.has(l.to);
+        direction === 'up' ? l.role === 'containment' : external.has(l.from) && !external.has(l.to);
       return { id: l.key, sources: [reverse ? l.to : l.from], targets: [reverse ? l.from : l.to] };
     });
   return {

@@ -4,6 +4,7 @@ import type {
   LinkShape,
   NodePosition,
   View,
+  RelationRole,
   ViewFrame,
   ViewId,
   ViewLayout,
@@ -51,8 +52,11 @@ import {
  * modifiche del layout, raccolte e inviate poco dopo la fine di un'azione dell'utente.
  */
 export interface DiagramEvents {
-  /** Un nodo del documento è stato selezionato, oppure la selezione è stata tolta (`null`). */
-  select(id: string | null): void;
+  /**
+   * Un nodo del documento è stato selezionato, oppure la selezione è stata tolta (`null`). `user` dice che l'ha fatto
+   * l'utente con un clic, non il programma (es. aprendo la vista su un elemento).
+   */
+  select(id: string | null, user?: boolean): void;
   /** È stato scelto un nodo esterno: si apre la vista del suo documento (Requisito 4). */
   open(node: ViewNode): void;
   /** Modifiche del layout da salvare (Requisito 5; ADR-007 D2 e D3). */
@@ -107,6 +111,11 @@ export interface ShowOptions {
 const MIN_SCALE = 0.05;
 /** Sotto questa scala il testo dei nodi non si legge più: una vista aperta su un elemento si centra su di esso. */
 const READABLE_SCALE = 0.5;
+/**
+ * Sotto questa scala una vista intera non serve neanche come panoramica, perché i nodi si vedono appena: senza un
+ * elemento da mostrare si adatta a un suo lato (Requisito 4).
+ */
+const OVERVIEW_SCALE = 0.25;
 const MAX_SCALE = 3;
 const ARROW = 'M 9 -4.5 0 0 9 4.5 z';
 /** Attesa dopo l'ultima modifica prima di inviarla: le modifiche ravvicinate vanno insieme (ADR-001 D3). */
@@ -181,7 +190,7 @@ export class Diagram {
     });
     this.paper.on('blank:pointerclick', () => {
       this.chooseLink(null);
-      this.choose(null);
+      this.choose(null, true);
     });
     this.paper.on('link:pointerclick', (v: dia.LinkView) => this.chooseLink(String(v.model.id)));
     // Gli strumenti del collegamento cambiano snodi ed estremi con `ui`: le modifiche del codice non hanno `ui`.
@@ -337,7 +346,7 @@ export class Diagram {
     for (const l of view.links) {
       if (!this.nodes.has(l.from) || !this.nodes.has(l.to) || l.from === l.to) continue;
       const shape = shapesOf.get(l.key);
-      if (saved && !shape && shapesLayout(l.type)) unrouted.push(l.key);
+      if (saved && !shape && shapesLayout(l.role)) unrouted.push(l.key);
       cells.push(linkCell(l, shape, text, colors));
     }
     this.paper.freeze();
@@ -442,7 +451,10 @@ export class Diagram {
     const linkIds = replace
       ? this.graph
           .getLinks()
-          .filter((l) => shapesLayout(String(l.get('vsType'))) || this.dirtyLinks.has(String(l.id)))
+          .filter(
+            (l) =>
+              shapesLayout(l.get('vsRole') as RelationRole) || this.dirtyLinks.has(String(l.id)),
+          )
           .map((l) => String(l.id))
       : [...this.dirtyLinks];
     for (const id of nodeIds) {
@@ -489,8 +501,11 @@ export class Diagram {
   private place(options: ShowOptions, drawn: boolean): void {
     const focus = options.focus && this.nodes.has(options.focus) ? options.focus : null;
     this.framing = undefined;
-    if (options.viewport) this.setViewport(options.viewport);
-    else if (drawn) this.present(focus);
+    if (options.viewport) {
+      this.setViewport(options.viewport);
+      // L'inquadratura ricordata può essere di prima che il pannello di dettaglio si aprisse: il nodo resta visibile.
+      if (focus) this.reveal(focus);
+    } else if (drawn) this.present(focus);
     else if (focus) this.center(focus);
     this.highlight(focus);
     // Il guscio deve sapere che cosa è selezionato, anche quando la selezione non viene da un clic.
@@ -500,7 +515,9 @@ export class Diagram {
   /**
    * Una vista appena aperta, dall'elenco dei file o da un nodo esterno, si mostra come l'utente l'ha lasciata
    * (Requisito 5); se l'elemento selezionato resta fuori, la vista scorre quanto basta a mostrarlo. Se l'utente non
-   * l'ha mai spostata si mostra intera, e si centra sull'elemento solo se intera non si leggerebbe (Requisito 4).
+   * l'ha mai spostata si mostra intera, e si centra sull'elemento solo se intera non si leggerebbe (Requisito 4);
+   * senza un elemento, una vista così grande che intera i nodi si vedrebbero appena si adatta alla larghezza o
+   * all'altezza, se così si legge, dall'angolo in alto a sinistra.
    */
   private present(focus: string | null): void {
     if (this.savedFrame) {
@@ -508,9 +525,27 @@ export class Diagram {
       if (focus) this.reveal(focus);
     } else {
       this.fitContent();
-      if (focus && this.paper.scale().sx < READABLE_SCALE) this.center(focus, 1);
+      const s = this.paper.scale().sx;
+      if (focus && s < READABLE_SCALE) this.center(focus, 1);
+      else if (!focus && s < OVERVIEW_SCALE) this.fitSide();
     }
     this.framing = focus;
+  }
+
+  /**
+   * Adatta la vista al suo lato che la lascia più grande, la larghezza o l'altezza, se così si legge, e la mostra
+   * dall'angolo in alto a sinistra; altrimenti la lascia intera.
+   */
+  private fitSide(): void {
+    const box = this.graph.getBBox();
+    if (!box) return;
+    const pad = { top: 56, right: 30, bottom: 30, left: 30 };
+    const width = (this.host.clientWidth - pad.left - pad.right) / box.width;
+    const height = (this.host.clientHeight - pad.top - pad.bottom) / box.height;
+    const s = clamp(Math.min(1, Math.max(width, height)));
+    if (s < READABLE_SCALE) return;
+    this.paper.scale(s, s);
+    this.paper.translate(pad.left - box.x * s, pad.top - box.y * s);
   }
 
   /** L'inquadratura attuale: lo zoom e il punto del diagramma nell'angolo in alto a sinistra della tela. */
@@ -671,13 +706,13 @@ export class Diagram {
     const node = this.nodes.get(id);
     if (!node) return;
     if (node.external) this.events.open(node);
-    else this.choose(id);
+    else this.choose(id, true);
   }
 
-  private choose(id: string | null): void {
+  private choose(id: string | null, user = false): void {
     if (id === this.selected) return;
     this.highlight(id);
-    this.events.select(this.selected);
+    this.events.select(this.selected, user);
   }
 
   /**
@@ -786,7 +821,8 @@ export class Diagram {
     const cell = this.graph.getCell(this.drag.id);
     if (!cell?.isElement()) return;
     for (const l of this.graph.getConnectedLinks(cell)) {
-      if (!shapesLayout(String(l.get('vsType'))) || l.get('vsRoute') === 'straight') continue;
+      if (!shapesLayout(l.get('vsRole') as RelationRole) || l.get('vsRoute') === 'straight')
+        continue;
       l.set({
         vertices: [],
         router: { name: 'rightAngle', args: { margin: 12 } },
@@ -815,7 +851,8 @@ export class Diagram {
     if (!cell?.isElement()) return;
     this.dirtyNodes.add(drag.id);
     for (const l of this.graph.getConnectedLinks(cell)) {
-      if (!shapesLayout(String(l.get('vsType'))) || l.get('vsRoute') === 'straight') continue;
+      if (!shapesLayout(l.get('vsRole') as RelationRole) || l.get('vsRoute') === 'straight')
+        continue;
       this.reroute(l);
       this.dirtyLinks.add(String(l.id));
     }
@@ -874,7 +911,7 @@ const clamp = (s: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
 function nodeCell(n: ViewNode, shape: NodeShape, position: Point): dia.Element {
   const markup: dia.MarkupJSON = [{ tagName: 'rect', selector: 'body' }];
   const attrs: Record<string, Record<string, unknown>> = {
-    root: { 'data-kind': n.kind, ...(n.external ? { 'data-external': 'true' } : {}) },
+    root: { 'data-role': n.role, ...(n.external ? { 'data-external': 'true' } : {}) },
     body: {
       width: shape.width,
       height: shape.height,
@@ -951,10 +988,10 @@ function linkCell(
   const to = anchorJson(shape?.to);
   if (from) Object.assign(source, { anchor: from, connectionPoint: { name: 'anchor' } });
   if (to) Object.assign(target, { anchor: to, connectionPoint: { name: 'anchor' } });
-  const route: LinkRoute = shape?.route ?? (shapesLayout(l.type) ? 'orthogonal' : 'straight');
+  const route: LinkRoute = shape?.route ?? (shapesLayout(l.role) ? 'orthogonal' : 'straight');
   return new shapes.standard.Link({
     id: l.key,
-    vsType: l.type,
+    vsRole: l.role,
     vsRoute: route,
     source,
     target,

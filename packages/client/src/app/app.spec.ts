@@ -13,6 +13,11 @@ const project: ProjectInfo = {
 };
 const files: FilesResponse = {
   views: ['all', 'requirements', 'decisions'],
+  collections: {
+    requirements: { label: { it: 'Requisiti', en: 'Requirements' }, roles: ['requirement'] },
+    decisions: { label: { it: 'Decisioni', en: 'Decisions' }, roles: ['record', 'decision'] },
+  },
+  roots: ['spec'],
   warnings: [],
   relationTypes: [],
   layoutOrphans: 0,
@@ -21,7 +26,14 @@ const files: FilesResponse = {
       path: 'adr/ADR-001-layout.md',
       kind: 'adr-file',
       title: 'Layout',
-      element: { id: 'ADR-001', title: 'Layout', status: 'accettato', view: 'ADR-001', line: 1 },
+      element: {
+        id: 'ADR-001',
+        header: 'ADR-001',
+        title: 'Layout',
+        status: 'accettato',
+        view: 'ADR-001',
+        line: 1,
+      },
       view: 'ADR-001',
       warnings: [],
     },

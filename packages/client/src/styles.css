@@ -241,6 +241,7 @@ body {
   /* Nostri (non del tema di Spartan), ridefiniti per il tema scuro (Requisito 19). Il colore delle viste di raccolta
      nell'elenco dei file e quelli delle categorie, gli stessi dei bordi dei nodi (graph/notation.ts). */
   --vs-view-color: oklch(0.596 0.145 163.225);
+  --vs-group: #6a5aa5;
   --vs-requirement: #4a6fa5;
   --vs-adr: #a5694a;
   --vs-plan: #4f8a3c;
@@ -291,6 +292,7 @@ body {
   --sidebar-ring: oklch(0.556 0 0);
 
   --vs-view-color: oklch(0.696 0.17 162.48);
+  --vs-group: #9a8ad8;
   --vs-requirement: #6b9bd8;
   --vs-adr: #d08a5e;
   --vs-plan: #6fb35a;

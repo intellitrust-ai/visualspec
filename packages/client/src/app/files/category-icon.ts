@@ -1,15 +1,30 @@
 import { Component, computed, input } from '@angular/core';
+import type { ElementRole } from '@visualspec/protocol';
 
 /**
  * La categoria di una voce dell'elenco dei file (Requisito 4): la stessa icona contrassegna la vista che riunisce una
- * categoria e i file riconosciuti di quella categoria.
+ * categoria e i file riconosciuti di quella categoria. Per le viste e i file di elementi viene dal ruolo
+ * (`ROLE_CATEGORY`, ADR-012 D2).
  */
-export type Category = 'overview' | 'requirements' | 'decisions' | 'plans' | 'document' | 'diagram';
+export type Category =
+  'overview' | 'groups' | 'requirements' | 'decisions' | 'plans' | 'document' | 'diagram';
+
+/** La categoria degli elementi di ciascun ruolo: registri e decisioni hanno la stessa. */
+export const ROLE_CATEGORY: Record<ElementRole, Category> = {
+  group: 'groups',
+  requirement: 'requirements',
+  record: 'decisions',
+  decision: 'decisions',
+  change: 'plans',
+};
 
 /** Tracciati su una griglia 24 × 24, disegnati con il contorno. */
 const PATHS: Record<Category, string> = {
   // Quattro riquadri: tutti gli elementi del progetto in una vista.
   overview: 'M4 4h6.5v6.5H4z M13.5 4H20v6.5h-6.5z M4 13.5h6.5V20H4z M13.5 13.5H20V20h-6.5z',
+  // Una cartella: un gruppo di requisiti.
+  groups:
+    'M3.5 6.5a1.5 1.5 0 0 1 1.5-1.5h4.5l2 2.5h7.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z',
   // Un elenco di voci spuntate.
   requirements: 'M3.5 6.5l2 2 3.5-3.5 M3.5 15.5l2 2 3.5-3.5 M12.5 7h8 M12.5 16h8',
   // Il rombo della decisione.
@@ -25,6 +40,7 @@ const PATHS: Record<Category, string> = {
 /** Colori delle categorie, gli stessi dei bordi dei nodi (`notation.ts`), in `styles.css` per i due temi. */
 const COLORS: Partial<Record<Category, string>> = {
   overview: 'var(--vs-view-color)',
+  groups: 'var(--vs-group)',
   requirements: 'var(--vs-requirement)',
   decisions: 'var(--vs-adr)',
   plans: 'var(--vs-plan)',

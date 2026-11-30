@@ -2,11 +2,17 @@
 - **Stato:** 🔵 in corso
 - **Data:** 2026-11-07
 - **Realizza:** Req-1.\*, Req-2.\*, Req-3.\*, Req-4.\*, Req-5.\*, Req-6.\*, Req-7.\*, Req-8.\*, Req-9.\*, Req-10.\*, Req-11.\*, Req-12.\*, Req-13.\*, Req-14.\*, Req-15.\*, Req-16.\*, Req-17.\*, Req-18.\*, Req-19.\*,
+  Req-21.1, Req-21.2, Req-21.3, Req-21.4, Req-21.5, Req-21.6, Req-21.7, Req-21.8, Req-21.9,
   [ADR-1](../decisions/ADR-001-posizionamento-nodi-tramite-annotazioni.md), [ADR-2](../decisions/ADR-002-server-locale-e-browser.md), [ADR-3](../decisions/ADR-003-libreria-diagrammi-jointjs.md), [ADR-4](../decisions/ADR-004-diagrammi-con-archyne-incorporato.md), [ADR-5](../decisions/ADR-005-typescript-node-angular.md), [ADR-6](../decisions/ADR-006-lettura-dei-documenti.md), [ADR-7](../decisions/ADR-007-layout-automatico.md), [ADR-8](../decisions/ADR-008-aggiornamento-automatico.md), [ADR-9](../decisions/ADR-009-distribuzione.md), [ADR-10](../decisions/ADR-010-struttura-del-repository.md), [ADR-11](../decisions/ADR-011-componenti-del-client.md)
 
 Questo piano ordina il lavoro per passare dallo scheletro del repository (ADR-010) a una prima versione pubblicabile.
 Le tappe seguono le dipendenze tra le parti: prima il nucleo, che non dipende da nient'altro, poi il server che lo
 espone, poi il client che lo mostra, infine le funzioni che scrivono (layout, diagrammi) e la distribuzione.
+
+> Nota (2026-11-21): quando questo piano è stato scritto il formato architecture-centric era l'unico. I Requisiti 1,
+> 2, 9 e 17 sono stati poi resi indipendenti dal formato (Requisito 20), e ciò che descrivevano di questo formato è
+> passato nei Requisiti da 21.1 a 21.9. Questo piano li realizza solo per il formato architecture-centric: il
+> supporto di più formati non fa parte di questo piano.
 
 Ogni tappa termina con il codice provato e i documenti aggiornati (vedi "Regole comuni"). Le dimensioni sono relative
 (S piccola, M media, L grande) e servono solo a confrontare le tappe tra loro.
@@ -30,24 +36,24 @@ ESLint con i confini tra pacchetti, Vitest, Playwright, CI e pubblicazione (ADR-
 
 Fatta: `packages/core/src/read/`, con i test in `packages/core/test/`.
 
-Obiettivo: dal testo dei file al **documento letto**, con avvisi, secondo [format.md](./format.md). Solo `core`.
+Obiettivo: dal testo dei file al **documento letto**, con avvisi, secondo [format-archcentric.md](./format-archcentric.md). Solo `core`.
 
 - Scoperta dei file: dato l'elenco dei percorsi, trovare la cartella delle specifiche e riconoscere requisiti
   (`requirements.md`, `requirements/REQ-*.md`), ADR (`decisions.md`, `decisions/`, `adr/`), altri markdown e file di
-  diagramma (format.md, sezione 1; Requisito 8.1). Funzione pura: l'elenco lo fornirà il server.
-- Regole comuni: blocchi di attributi con righe di continuazione, separatori, valori di stato (format.md, sezione 2).
+  diagramma (format-archcentric.md, sezione 1; Requisito 8.1). Funzione pura: l'elenco lo fornirà il server.
+- Regole comuni: blocchi di attributi con righe di continuazione, separatori, valori di stato (format-archcentric.md, sezione 2).
 - Requisiti, nel file unico e in un file per requisito: titoli, identificatori con i numeri normalizzati, gerarchia
   per prefisso anche tra file diversi, attributi; avvisi per duplicati tra forme e titoli non riconosciuti
-  (format.md, sezione 3; Requisiti 1.1, 1.2, 1.3).
+  (format-archcentric.md, sezione 3; Requisiti 1.1, 1.2, 1.3).
 - ADR, in un file per ADR e in `decisions.md` con i titoli abbassati di un livello: numero, attributi, sezioni con i
-  sinonimi, i quattro formati di decisione, addendum che continuano la numerazione (format.md, sezione 4; Requisiti
+  sinonimi, i quattro formati di decisione, addendum che continuano la numerazione (format-archcentric.md, sezione 4; Requisiti
   2.1, 2.2, 2.3).
-- Piani della cartella `plans/`: numero, intestazione con `Realizza` e gli altri attributi (format.md, sezione 7;
+- Piani della cartella `plans/`: numero, intestazione con `Realizza` e gli altri attributi (format-archcentric.md, sezione 7;
   Requisito 17).
 - Riferimenti tramite link anche verso i file di requisito, verso `decisions.md` con le sue ancore e verso i piani
-  (format.md, sezione 6.1).
+  (format-archcentric.md, sezione 6.1).
 - Riferimenti grezzi: link (solo la destinazione), identificatori nel testo con le regole su `Dn`, attributi di
-  relazione (format.md, sezione 6), cercati solo nei token di testo e nei link (ADR-006 D1).
+  relazione (format-archcentric.md, sezione 6), cercati solo nei token di testo e nei link (ADR-006 D1).
 - Avvisi con file e riga, lettura che non lancia mai eccezioni (Requisito 14; ADR-006 D3).
 
 Verifica:
@@ -216,7 +222,8 @@ funzionano senza altre dipendenze. Misura del 2026-11-19: sul grafo sintetico ci
 il trascinamento, primo disegno in circa 1,4 s; sugli ADR di SAFE (52 ADR, 271 decisioni) circa 59 fotogrammi al
 secondo sia nella vista d'insieme sia in quella di tutte le decisioni (323 nodi, 423 collegamenti), primo disegno
 sotto il secondo. La misura su SAFE si ripete con `SAFE_DOCS=… npm run test:e2e`. Resta la pubblicazione, dopo le
-azioni del PO: il tag `v0.1.0` avvia la pipeline.
+azioni del PO. La `0.1.0` non è stata pubblicata: la prima versione pubblicata è la `0.2.0`, che comprende anche
+PLAN-2, e il tag `v0.2.0` avvia la pipeline.
 
 Aggiunto prima della pubblicazione: il tema scuro (Requisito 19). Il servizio è `packages/client/src/app/theme.ts`
 (classe `dark` sulla radice, scelta ricordata nel browser, tema del sistema seguito anche mentre la pagina è aperta),
@@ -233,7 +240,7 @@ il Requisito 19 non è implementato per intero.
   componenti *helm* copiati in `packages/client/src/ui/`, MIT), Angular CDK (MIT), Tailwind CSS (MIT, solo per il
   CSS generato), `clsx`, `tailwind-merge` e `tw-animate-css` (MIT), `class-variance-authority` (Apache-2.0), le icone di Lucide scritte nei componenti checkbox e spinner e nel selettore del tema (ISC). Per la vista documento comprende DOMPurify (MPL-2.0 o Apache-2.0, a scelta: si usa la Apache-2.0).
 - Verifica finale delle prestazioni con il grafo grande e con gli ADR di SAFE (Requisito 16).
-- Prova della pipeline di pubblicazione e prima versione `0.1.0` su npm (ADR-009 D3 e D4).
+- Prova della pipeline di pubblicazione e prima versione su npm (`0.2.0`, con PLAN-2) (ADR-009 D3 e D4).
 
 ## Cosa si può fare in parallelo
 
@@ -248,7 +255,7 @@ il Requisito 19 non è implementato per intero.
 | Trascinamento lento sul grafo grande | Tappa 4 | Misura appena possibile; regole di ADR-003 D2 e ADR-005 D3; se non bastano, si rivedono gli ADR |
 | Il posizionamento incrementale produce viste disordinate | Tappa 6 | Casi di prova dedicati; ripristino del layout automatico sempre disponibile |
 | Comportamenti di archyne incorporato non previsti (rete, gestione dei file) | Tappa 7 | Prova rapida dell'iframe con il pacchetto, prima del resto della tappa; i difetti trovati si correggono nel fork (ADR-004 D6) |
-| Documenti reali che il formato non prevede | Tappa 1 | Prova con gli ADR di SAFE; le differenze si discutono e finiscono in format.md |
+| Documenti reali che il formato non prevede | Tappa 1 | Prova con gli ADR di SAFE; le differenze si discutono e finiscono in format-archcentric.md |
 | Dipendenze in rapida evoluzione (Angular, Spartan UI, Tailwind, TypeScript 7) | Sempre | Versioni fissate nel `package-lock.json`, aggiornamenti pianificati (ADR-005) |
 
 ## Regole comuni a ogni tappa

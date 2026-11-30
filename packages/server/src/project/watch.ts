@@ -1,5 +1,6 @@
 import { stat } from 'node:fs/promises';
 import { basename, join, relative, sep } from 'node:path';
+import { rootFolders } from '@visualspec/core';
 import { watch } from 'chokidar';
 import { RELEVANT, skipDir } from './fs';
 
@@ -18,26 +19,31 @@ export interface WatchOptions {
 }
 
 /**
- * Osserva la cartella delle specifiche del progetto con chokidar (ADR-008 D1): `spec/` se esiste, altrimenti la
- * cartella del progetto, saltando le cartelle nascoste e `node_modules` come la lettura (format.md, sezione 1).
- * Restituisce la funzione che smette di osservare.
+ * Osserva le cartelle dei documenti del progetto con chokidar (ADR-008 D1; ADR-012 D4): se c'è `spec/`, quella e le
+ * cartelle dei formati (`openspec/`), anche se compaiono dopo; altrimenti tutta la cartella del progetto. Salta le
+ * cartelle nascoste e `node_modules` come la lettura (format-archcentric.md, sezione 1). Restituisce la funzione che smette di
+ * osservare.
  */
 export async function watchProject(
   folder: string,
   options: WatchOptions,
 ): Promise<() => Promise<void>> {
-  const spec = join(folder, 'spec');
-  const root = (await stat(spec).catch(() => undefined))?.isDirectory() ? spec : folder;
+  const all = !(await stat(join(folder, 'spec')).catch(() => undefined))?.isDirectory();
+  const tops = new Set(rootFolders());
   const pending = new Set<string>();
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  const watcher = watch(root, {
+  const watcher = watch(folder, {
     ignoreInitial: true,
     usePolling: options.poll,
     interval: POLL_INTERVAL,
     ignored: (path, stats) => {
-      if (path === root) return false;
+      if (path === folder) return false;
       const name = basename(path);
+      // In cima al progetto, con `spec/`, solo le cartelle che possono contenere documenti.
+      if (!all && !relative(folder, path).includes(sep)) {
+        return !(stats?.isDirectory() && tops.has(name)) && !!stats;
+      }
       if (stats?.isDirectory()) return skipDir(name);
       if (name.startsWith('.')) return true;
       // Senza `stats` non si sa ancora se è una cartella: si decide alla chiamata successiva.

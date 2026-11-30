@@ -105,7 +105,7 @@ describe('documento in HTML (Requisito 4.3; ADR-006 D1 e D2)', () => {
       },
     ];
     const p = resolveProject(readProject(files));
-    const read = p.read.documents.flatMap((d) =>
+    const read = p.content.documents.flatMap((d) =>
       d.elements.flatMap((e) => e.references.map((r) => r.target)),
     );
     expect(read).toEqual(['ADR-004/D3', 'ADR-004/D2', 'ADR-004/D1', 'Req-1', 'Req-2']);
@@ -199,7 +199,7 @@ describe('i documenti di spec/', () => {
   const resolved = resolveProject(readProject(spec));
 
   it('ogni riferimento letto è cliccabile nella vista documento (ADR-006 D1)', () => {
-    for (const d of resolved.read.documents) {
+    for (const d of resolved.content.documents) {
       const read = new Set(
         d.elements.flatMap((e) => [
           ...e.references.map((r) => r.target),
@@ -226,11 +226,11 @@ describe('dettaglio di un elemento (Requisito 10)', () => {
     expect(d.children).toEqual(['Req-1.1']);
     expect(d.view).toBe('requirements');
     expect(d.outgoing.map((r) => `${r.type}>${r.element.id}`)).toEqual([
-      'correlato>ADR-001',
-      'citazione>ADR-001/D2',
-      'citazione>ADR-001/D1',
+      'related>ADR-001',
+      'citation>ADR-001/D2',
+      'citation>ADR-001/D1',
     ]);
-    expect(d.incoming.map((r) => `${r.element.id}>${r.type}`)).toEqual(['ADR-001/D1>citazione']);
+    expect(d.incoming.map((r) => `${r.element.id}>${r.type}`)).toEqual(['ADR-001/D1>citation']);
     expect(d.unresolved).toEqual([
       { target: 'Req-9', path: 'spec/requirements.md', line: 5, attribute: 'Correlato' },
     ]);
@@ -291,9 +291,9 @@ describe('elenco dei file (Requisito 4)', () => {
       ]),
     );
     expect(fileList(p).relationTypes).toEqual([
-      { type: 'correlato', label: 'Correlato' },
-      { type: 'deriva-da', label: 'Deriva da' },
-      { type: 'verifica', label: 'Verifica' },
+      { type: 'related', label: 'Correlato', role: 'related' },
+      { type: 'derives-from', label: 'Deriva da', role: 'derives-from' },
+      { type: 'verifica', label: 'Verifica', role: 'related' },
     ]);
   });
 

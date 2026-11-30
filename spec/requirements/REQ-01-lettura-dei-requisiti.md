@@ -3,10 +3,12 @@
 - **Stato:** 🟢 implementato
 
 L'applicazione deve essere in grado di leggere e individuare la struttura di un documento dei requisiti scritto in
-linguaggio naturale (come esemplificato nella proposal) e deve essere in grado di visualizzare graficamente
-i diversi requisiti utilizzando rappresentazioni grafiche appropriate per facilitare la comprensione e l'analisi.
-I requisiti possono essere scritti in un unico documento o in un file per requisito. Il formato riconosciuto è quello
-definito in [format.md](../format.md), sezioni 1, 2 e 3.
+linguaggio naturale (come esemplificato nella proposal), nel formato che il progetto usa per le specifiche
+(Requisito 20.2), e deve essere in grado di visualizzare graficamente i diversi requisiti utilizzando
+rappresentazioni grafiche appropriate per facilitare la comprensione e l'analisi.
+A seconda del formato, i requisiti possono essere scritti in un unico documento, in un file per requisito o in un
+file per gruppo di requisiti. Come li scrive ciascun formato è descritto nei Requisiti 21 (architecture-centric) e 22
+(OpenSpec).
 
 ---
 
@@ -14,15 +16,11 @@ definito in [format.md](../format.md), sezioni 1, 2 e 3.
 - **Priorità:** alta
 - **Stato:** 🟢 implementato
 
-L'applicazione individua i requisiti secondo [format.md](../format.md), sezioni 3.1, 3.2 e 3.6.
-- Nel file unico `requirements.md`, il preambolo viene mostrato come descrizione del documento e non genera nodi, e
-  una sezione di livello 2 il cui titolo non è un titolo di requisito viene ignorata nel grafo e segnalata come
-  avviso (Requisito 14).
-- Nella cartella `requirements/` ogni file contiene un requisito e i suoi figli. Vengono segnalati come avviso: un
-  file di requisito senza titolo di livello 1; un numero nel titolo di livello 1 diverso da quello nel nome del file
-  (vale il numero del nome del file); un ulteriore titolo di livello 1 nel file (trattato come titolo di livello 2);
-  un titolo di livello 2 che non è un titolo di requisito (ignorato nel grafo); un figlio il cui numero non inizia
-  con quello del requisito principale del file (viene letto comunque, con la gerarchia ricavata dal suo numero).
+L'applicazione individua i requisiti di ogni documento e, se il formato li prevede, i gruppi che li raccolgono. Il
+testo di un documento che non appartiene a nessun requisito (ad esempio un preambolo) viene mostrato come
+descrizione del documento e non genera nodi. Le parti che il formato non riconosce come requisiti, come una sezione
+con un titolo di forma diversa, vengono ignorate nel grafo e segnalate come avviso (Requisito 14). I file che il
+formato non riconosce come documenti dei requisiti sono trattati come altri documenti markdown (Requisito 4.3).
 
 ---
 
@@ -30,8 +28,10 @@ L'applicazione individua i requisiti secondo [format.md](../format.md), sezioni 
 - **Priorità:** alta
 - **Stato:** 🟢 implementato
 
-L'applicazione legge il blocco di attributi di ogni requisito ([format.md](../format.md), sezioni 2.2 e 3.3).
-- Priorità e stato vengono riconosciuti ignorando emoji e formattazione, ma sono mostrati così come sono scritti.
+L'applicazione mostra gli attributi di ogni requisito che il formato prevede.
+- Priorità e stato, dove il formato li scrive, vengono riconosciuti ignorando emoji e formattazione, ma sono
+  mostrati così come sono scritti; dove il formato li ricava (ad esempio dalla posizione del documento), sono
+  mostrati come ricavati.
 - Un valore non riconosciuto per priorità o stato viene mostrato così com'è e segnalato come avviso.
 - Gli attributi con altri nomi vengono conservati e mostrati nel dettaglio del requisito.
 
@@ -41,9 +41,8 @@ L'applicazione legge il blocco di attributi di ogni requisito ([format.md](../fo
 - **Priorità:** alta
 - **Stato:** 🟢 implementato
 
-L'applicazione usa l'identificatore `Req-N` ([format.md](../format.md), sezione 3.4) per i riferimenti
-(Requisito 9) e per ricordare il layout (Requisito 5.1), e ricava dalla numerazione la gerarchia dei requisiti
-(Requisito 3.2).
-Due requisiti con lo stesso numero, nello stesso file o in file diversi, vengono segnalati come avviso; nel grafo
-viene mostrato solo il primo, cercando prima in `requirements.md`, poi nella cartella `requirements/`, poi in `analysis/` e poi in `intents/`
-([format.md](../format.md), sezione 1), in ordine di nome.
+Ogni requisito ha un identificatore stabile, dato o ricavato dal formato, che l'applicazione usa per i riferimenti
+(Requisito 9) e per ricordare il layout (Requisito 5.1). L'applicazione ricava dal formato anche la gerarchia dei
+requisiti (Requisito 3.2): ad esempio dalla numerazione, o dal gruppo che li contiene.
+Due requisiti con lo stesso identificatore vengono segnalati come avviso; nel grafo viene mostrato solo il primo,
+nell'ordine che il formato stabilisce.

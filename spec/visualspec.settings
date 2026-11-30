@@ -1,0 +1,6 @@
+{
+  "formats": {
+    "specifications": "architecture-centric",
+    "adrs": "architecture-centric"
+  }
+}

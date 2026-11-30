@@ -48,7 +48,8 @@ npx visualspec
 
 ## Your documents
 
-VisualSpec reads the `spec/` folder of the project (or the project folder itself if there is no `spec/`):
+In VisualSpec's own format, *architecture-centric*, the documents live in the `spec/` folder of the project (or the
+project folder itself if there is no `spec/`); OpenSpec projects are read too ([below](#openspec)):
 
 ```
 spec/
@@ -71,14 +72,27 @@ A plan says what it implements in its header:
 ```
 
 The full format is described in
-[`spec/format.md`](https://github.com/intellitrust-ai/visualspec/blob/main/spec/format.md) (in Italian). VisualSpec's
+[`spec/format-archcentric.md`](https://github.com/intellitrust-ai/visualspec/blob/main/spec/format-archcentric.md) (in Italian). VisualSpec's
 own specification, in the same repository, is written in that format.
+
+### OpenSpec
+
+VisualSpec also reads [OpenSpec](https://github.com/Fission-AI/OpenSpec) projects (the `openspec/` folder at the top
+of the project): capabilities and requirements, changes in progress and archived with their design decisions and
+task progress, and each change's deltas as links (*adds*, *modifies*, *removes*, *renames*). Status is derived from
+where each document lives, and a requirement modified by a change shows the proposed text next to the current one.
+See [`spec/format-openspec.md`](https://github.com/intellitrust-ai/visualspec/blob/main/spec/format-openspec.md)
+(in Italian).
+
+Formats can be mixed, for example OpenSpec for the specifications and architecture-centric ADRs that link to its
+requirements. VisualSpec recognises each format by itself; when it can't tell, it asks once and saves the choice in
+`visualspec.settings`, a small JSON file next to `visualspec.layout` that you can also edit by hand.
 
 ## Local and safe
 
 VisualSpec runs on your machine, bound to `127.0.0.1` and protected by a session token. It never changes the text of
-your documents: it writes only `visualspec.layout`, the `.mermaid` files and the Mermaid blocks you edit, and replaces
-a block only if it still has the text it had when you opened it.
+your documents: it writes only `visualspec.layout`, `visualspec.settings` when you choose the formats, the `.mermaid`
+files and the Mermaid blocks you edit, and replaces a block only if it still has the text it had when you opened it.
 
 The package has no dependencies: the server, the client and the diagram editor are all included. Their licenses are
 listed in `THIRD-PARTY-NOTICES.md`.

@@ -6,7 +6,14 @@ import { DetailPanel, type DetailTarget } from './detail-panel';
 
 const detail: ElementDetail = {
   id: 'Req-1',
-  kind: 'requirement',
+  role: 'requirement',
+  formatType: { id: 'requirement', label: { it: 'Requisito', en: 'Requirement' } },
+  format: {
+    id: 'architecture-centric',
+    name: 'architecture-centric',
+    categories: ['specifications', 'adrs'],
+  },
+  header: 'Req-1',
   title: 'Accesso',
   status: 'accettato',
   priority: 'alta',
@@ -25,17 +32,31 @@ const detail: ElementDetail = {
   diagrams: [],
   outgoing: [
     {
-      type: 'correlato',
+      type: 'related',
+      role: 'related',
       label: 'Correlato',
-      element: { id: 'ADR-001', kind: 'adr', title: 'Token', view: 'ADR-001' },
+      element: {
+        id: 'ADR-001',
+        role: 'record',
+        header: 'ADR-001',
+        title: 'Token',
+        view: 'ADR-001',
+      },
       sources: [{ path: 'requirements.md', line: 5, attribute: 'Correlato' }],
     },
   ],
   incoming: [
     {
-      type: 'citazione',
-      label: 'citazione',
-      element: { id: 'ADR-002', kind: 'adr', title: 'Server', view: 'ADR-002' },
+      type: 'citation',
+      role: 'citation',
+      label: 'citation',
+      element: {
+        id: 'ADR-002',
+        role: 'record',
+        header: 'ADR-002',
+        title: 'Server',
+        view: 'ADR-002',
+      },
       sources: [{ path: 'decisions.md', line: 9 }],
     },
   ],
@@ -107,5 +128,109 @@ describe('pannello di dettaglio (Requisito 10)', () => {
       { id: 'Req-1.1' },
       { id: 'ADR-001' },
     ]);
+  });
+});
+
+describe('pannello di dettaglio di un requisito di OpenSpec (Requisito 22)', () => {
+  const openspec: ElementDetail = {
+    ...detail,
+    id: 'cap:auth#user-login',
+    formatType: { id: 'requirement', label: { it: 'Requisito', en: 'Requirement' } },
+    format: { id: 'openspec', name: 'OpenSpec', categories: ['specifications'] },
+    header: 'User login',
+    title: '',
+    priority: undefined,
+    status: 'implementato',
+    path: 'openspec/specs/auth/spec.md',
+    view: 'cap:auth',
+    parent: 'cap:auth',
+    children: undefined,
+    related: {
+      'cap:auth': {
+        header: 'auth',
+        role: 'group',
+        formatType: { id: 'capability', label: { it: 'Capability', en: 'Capability' } },
+      },
+    },
+    attributes: [],
+    html: '<p>The system SHALL authenticate users.</p>',
+    outgoing: [],
+    incoming: [
+      {
+        type: 'modifies',
+        role: 'modifies',
+        label: 'modifies',
+        names: { it: 'Modifica', en: 'Modifies' },
+        element: {
+          id: 'change:add-2fa',
+          role: 'change',
+          header: 'add-2fa',
+          title: 'Add two-factor authentication',
+          view: 'change:add-2fa',
+        },
+        sources: [{ path: 'openspec/changes/add-2fa/specs/auth/spec.md', line: 12 }],
+      },
+    ],
+    unresolved: [],
+    warnings: [],
+    proposed: [
+      {
+        change: {
+          id: 'change:add-2fa',
+          header: 'add-2fa',
+          title: 'Add two-factor authentication',
+          view: 'change:add-2fa',
+        },
+        path: 'openspec/changes/add-2fa/specs/auth/spec.md',
+        line: 12,
+        html: '<p>The system SHALL also ask for a one-time code.</p>',
+        diagrams: [],
+      },
+    ],
+  };
+  let fixture: ComponentFixture<DetailPanel>;
+  let http: HttpTestingController;
+  const host = () => fixture.nativeElement as HTMLElement;
+  const text = () => host().textContent ?? '';
+
+  beforeEach(async () => {
+    localStorage.setItem('visualspec.lang', 'it');
+    await TestBed.configureTestingModule({
+      imports: [DetailPanel],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(DetailPanel);
+    fixture.componentRef.setInput('element', openspec.id);
+    fixture.componentRef.setInput('currentView', 'cap:auth');
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/element').flush(openspec);
+    await fixture.whenStable();
+    fixture.detectChanges();
+  });
+
+  afterEach(() => http.verify());
+
+  it("mostra le intestazioni, non gli identificatori sintetici, e il testo proposto accanto all'attuale", () => {
+    expect(host().querySelector('h2')!.textContent!.trim()).toBe('User login');
+    expect(text()).not.toContain('cap:auth');
+    expect(text()).not.toContain('change:add-2fa');
+    // Il contenitore si nomina con il tipo del formato.
+    expect(text()).toContain('Capability');
+    expect(host().querySelector('[data-testid=relations-incoming]')!.textContent).toContain(
+      'Modifica',
+    );
+    expect(host().querySelector('[data-testid=proposed]')!.textContent).toContain(
+      'Testo proposto da',
+    );
+    expect(host().querySelector('.proposed')!.textContent).toContain('one-time code');
+    expect(text()).toContain('authenticate users');
+  });
+
+  it('il cambiamento che propone il testo porta alla sua vista', () => {
+    const went: DetailTarget[] = [];
+    fixture.componentInstance.go.subscribe((t) => went.push(t));
+    host().querySelector<HTMLButtonElement>('[data-testid=proposed] button')!.click();
+    expect(went).toEqual([{ id: 'change:add-2fa', view: 'change:add-2fa' }]);
   });
 });

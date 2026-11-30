@@ -23,7 +23,7 @@ test('si apre la vista dei requisiti, con la gerarchia e gli ADR come nodi ester
   await expect(page).toHaveURL(/view=requirements/);
   await expect(node(page, 'Req-1')).toBeVisible();
   await expect(node(page, 'Req-1.1')).toBeAttached();
-  await expect(page.locator('[model-id="Req-1>contenimento>Req-1.1"]')).toBeAttached();
+  await expect(page.locator('[model-id="Req-1>containment>Req-1.1"]')).toBeAttached();
   await expect(node(page, 'ADR-001')).toHaveAttribute('data-external', 'true');
 });
 
@@ -63,8 +63,9 @@ test("la vista d'insieme sceglie quali elementi contiene", async ({ page }) => {
   await ready(page, 'all');
   await expect(node(page, 'ADR-004')).toBeAttached();
   await expect(node(page, 'ADR-004/D1')).toHaveCount(0); // niente decisioni nella vista d'insieme
-  await page.getByRole('checkbox', { name: 'ADR', exact: true }).click();
-  await expect(page).toHaveURL(/adrs=0/);
+  // Le opzioni sono le viste di raccolta, con il nome che dà loro il formato (ADR-015 D4).
+  await page.getByRole('checkbox', { name: 'Decisioni', exact: true }).click();
+  await expect(page).toHaveURL(/without=record/);
   await expect(node(page, 'ADR-004')).toHaveCount(0);
   await expect(node(page, 'Req-1')).toBeAttached();
 });
@@ -146,6 +147,77 @@ test("sulla stessa vista, un luogo senza elemento toglie la selezione e Indietro
   await expect(page).toHaveURL(/focus=Req-15/);
   await expect(node(page, 'Req-15')).toHaveClass(/vs-selected/);
   expect(await transform(page)).toBe(zoomed);
+});
+
+test('i nodi selezionati sono nella cronologia: Indietro torna alla selezione di prima, con la sua inquadratura', async ({
+  page,
+}) => {
+  await page.goto('/?view=ADR-004');
+  await ready(page, 'ADR-004');
+  const detail = page.getByTestId('detail');
+
+  await node(page, 'ADR-004/D1').click();
+  await expect(page).toHaveURL(/focus=ADR-004%2FD1/);
+  await expect(detail).toContainText('ADR-004/D1');
+  const first = await transform(page);
+
+  await node(page, 'ADR-004/D2').click();
+  await expect(page).toHaveURL(/focus=ADR-004%2FD2/);
+  await expect(detail).toContainText('ADR-004/D2');
+  await page.getByRole('button', { name: 'Adatta' }).click();
+  const fitted = await transform(page);
+
+  // Indietro: D1 di nuovo selezionata, con la stessa inquadratura, senza rifare il layout.
+  await page.goBack();
+  await expect(page).toHaveURL(/focus=ADR-004%2FD1/);
+  await expect(node(page, 'ADR-004/D1')).toHaveClass(/vs-selected/);
+  await expect(node(page, 'ADR-004/D2')).not.toHaveClass(/vs-selected/);
+  await expect(detail).toContainText('ADR-004/D1');
+  expect(await transform(page)).toBe(first);
+
+  // Avanti: D2 come la si è lasciata, cioè adattata, non come quando la si è selezionata.
+  await page.goForward();
+  await expect(node(page, 'ADR-004/D2')).toHaveClass(/vs-selected/);
+  expect(await transform(page)).toBe(fitted);
+
+  // Togliere la selezione cambia l'indirizzo senza una voce nuova e senza spostare la vista.
+  await detail.getByRole('button', { name: 'Chiudi' }).click();
+  await expect(page).not.toHaveURL(/focus=/);
+  await expect(detail).toHaveCount(0);
+  expect(await transform(page)).toBe(fitted);
+  await page.goBack();
+  await expect(page).toHaveURL(/focus=ADR-004%2FD1/);
+  await expect(node(page, 'ADR-004/D1')).toHaveClass(/vs-selected/);
+
+  // D1 era stata selezionata partendo dalla vista senza selezione: togliendola si torna a quella voce, invece di
+  // lasciarne due uguali, e Indietro esce dalla vista.
+  await detail.getByRole('button', { name: 'Chiudi' }).click();
+  await expect(page).not.toHaveURL(/focus=/);
+  await expect(page).toHaveURL(/view=ADR-004/);
+  await expect(detail).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/view=requirements/);
+});
+
+test('un clic sulla vista vecchia, mentre arriva quella nuova, non entra nella cronologia', async ({
+  page,
+}) => {
+  await ready(page, 'requirements');
+  let held!: () => void;
+  const requested = new Promise<void>((r) => (held = r));
+  await page.route(/\/api\/view\?.*id=ADR-004/, async (route) => {
+    held();
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await entry(page, /^ADR-004 /).click();
+  await requested;
+  await node(page, 'Req-1').click();
+  await ready(page, 'ADR-004');
+  await expect(page).not.toHaveURL(/focus=/);
+  await page.getByRole('button', { name: '← Indietro' }).click();
+  await ready(page, 'requirements');
+  await expect(page).not.toHaveURL(/focus=/);
 });
 
 test('una vista che non esiste non lascia disegnata la vista precedente', async ({ page }) => {
@@ -279,7 +351,7 @@ test('in cima, separate dai file, le viste di tutti i requisiti, di tutte le dec
   await expect(node(page, 'ADR-001')).not.toHaveAttribute('data-external');
   await expect(node(page, 'ADR-010')).not.toHaveAttribute('data-external');
   await expect(node(page, 'ADR-004/D1')).toBeAttached();
-  await expect(page.locator('[model-id="ADR-004>contenimento>ADR-004/D1"]')).toBeAttached();
+  await expect(page.locator('[model-id="ADR-004>containment>ADR-004/D1"]')).toBeAttached();
   await expect(node(page, 'PLAN-1')).toHaveAttribute('data-external', 'true');
 
   await entry(page, 'Piani').click();

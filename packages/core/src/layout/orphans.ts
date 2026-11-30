@@ -1,6 +1,6 @@
 import type { ViewOptions } from '@visualspec/protocol';
-import { projectView } from '../project/views';
-import type { ResolvedProject } from '../resolve/types';
+import { projectView } from '../pipeline/views';
+import type { ResolvedProject } from '../model/types';
 import { pruneView, type LayoutFile } from './layout-file';
 
 /** Una voce orfana del layout. */
@@ -12,9 +12,6 @@ export interface Orphan {
 
 /** La vista con tutti gli elementi e le relazioni: citazioni, nodi esterni e relazioni in ingresso, nessun filtro. */
 const EVERYTHING: ViewOptions = {
-  requirements: true,
-  adrs: true,
-  plans: true,
   citations: true,
   external: true,
   incoming: true,

@@ -36,7 +36,8 @@ describe('ricerca (Requisito 11)', () => {
     const [r] = search(project, 'testuale');
     expect(r).toEqual({
       id: 'Req-4',
-      kind: 'requirement',
+      role: 'requirement',
+      header: 'Req-4',
       title: 'Ricerca',
       path: 'spec/requirements.md',
       view: 'requirements',

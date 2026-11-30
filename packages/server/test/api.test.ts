@@ -71,11 +71,16 @@ const post = (path: string, body: unknown, extra: Record<string, string> = {}) =
 
 describe('API in sola lettura (ADR-006 D2)', () => {
   it('GET /api/project: il progetto aperto', async () => {
-    expect(await json<ProjectInfo>('/api/project')).toEqual({
-      folder: root,
-      name: basename(root),
-      specRoot: 'spec',
+    const info = await json<ProjectInfo>('/api/project');
+    expect(info).toMatchObject({ folder: root, name: basename(root), specRoot: 'spec' });
+    expect(info.formats).toMatchObject({
+      choose: false,
+      categories: {
+        specifications: { format: 'architecture-centric', source: 'riconoscimento' },
+        adrs: { format: 'architecture-centric', source: 'riconoscimento' },
+      },
     });
+    expect(info.formats!.available.map((f) => f.id)).toEqual(['architecture-centric', 'openspec']);
   });
 
   it('GET /api/files: le viste in cima, i file con titolo e avvisi', async () => {
@@ -95,13 +100,15 @@ describe('API in sola lettura (ADR-006 D2)', () => {
   it('GET /api/view: la vista con le opzioni nei parametri', async () => {
     const view = await json<View>('/api/view?id=requirements');
     expect(view.nodes.map((n) => n.id)).toEqual(['Req-1', 'Req-1.1', 'ADR-001']);
-    const filtered = await json<View>('/api/view?id=requirements&external=0&kinds=decision');
+    const filtered = await json<View>(
+      '/api/view?id=requirements&external=0&kinds=registro,decisione',
+    );
     expect(filtered.nodes.map((n) => [n.id, !!n.filteredOut])).toEqual([
       ['Req-1', true],
       ['Req-1.1', true],
     ]);
     const cited = await json<View>('/api/view?id=ADR-001&citations=1');
-    expect(cited.links.map((l) => l.key)).toContain('ADR-001>soddisfa>Req-1');
+    expect(cited.links.map((l) => l.key)).toContain('ADR-001>satisfies>Req-1');
     await json('/api/view?id=ADR-999', 404);
   });
 
@@ -117,7 +124,7 @@ describe('API in sola lettura (ADR-006 D2)', () => {
 
   it('GET /api/element: il dettaglio, anche di una decisione', async () => {
     const req = await json<ElementDetail>('/api/element?id=Req-1');
-    expect(req.incoming.map((r) => `${r.element.id}>${r.type}`)).toEqual(['ADR-001>soddisfa']);
+    expect(req.incoming.map((r) => `${r.element.id}>${r.type}`)).toEqual(['ADR-001>satisfies']);
     expect(req.unresolved.map((u) => u.target)).toEqual(['Req-7']);
     const d = await json<ElementDetail>(`/api/element?id=${encodeURIComponent('ADR-001/D1')}`);
     expect(d.adr).toBe('ADR-001');

@@ -9,14 +9,42 @@
     </span>
     <button
       hlmBtn
-      variant="ghost"
+      variant="outline"
       size="sm"
+      class="change-project"
       [title]="t().changeProjectHint"
       [disabled]="closing()"
       (click)="closeProject()"
     >
+      <!-- Lucide folder-open (ISC) -->
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"
+        />
+      </svg>
       {{ t().changeProject }}
     </button>
+    @if (activeFormats(); as names) {
+      <button
+        hlmBtn
+        variant="outline"
+        size="sm"
+        class="formats"
+        data-testid="active-formats"
+        [title]="t().formats.hint"
+        (click)="choosingFormats.set(true)"
+      >
+        {{ t().formats.button }}: {{ names }}
+      </button>
+    }
   }
   @if (info()?.folder) {
     <app-search-box class="search" (choose)="openResult($event)" />
@@ -25,7 +53,7 @@
   @if (info()?.folder && filesValue(); as files) {
     <app-warning-list
       [files]="files"
-      [specRoot]="info()?.specRoot ?? ''"
+      [formatNames]="formatNames()"
       (choose)="openWarning($event)"
     />
   }
@@ -82,6 +110,12 @@
 @if (info(); as info) {
   @if (!info.folder) {
     <app-folder-picker [start]="pickerStart()" (opened)="projectOpened()" />
+  } @else if (showChooser() && info.formats) {
+    <app-format-chooser
+      [formats]="info.formats"
+      (chosen)="formatsChosen($event)"
+      (cancelled)="choosingFormats.set(false)"
+    />
   } @else {
     <div class="body">
       <aside class="files">
@@ -163,8 +197,8 @@
                   <span class="option">
                     <hlm-checkbox
                       [inputId]="'overview-' + o.key"
-                      [checked]="(p.overview ?? allOverview)[o.key]"
-                      (checkedChange)="setOverview(o.key, $event)"
+                      [checked]="o.checked"
+                      (checkedChange)="setOverview(o.roles, $event)"
                     />
                     <label [for]="'overview-' + o.key">{{ o.label }}</label>
                   </span>
@@ -212,9 +246,11 @@
                     [place]="graphPlace()"
                     [matches]="search.ids()"
                     (selected)="selected.set($event)"
+                    (chosen)="choose($event)"
                     (openNode)="openExternal($event)"
                     [orphans]="filesValue()?.layoutOrphans ?? 0"
                     [layoutRevision]="layoutRevision()"
+                    [formatTypes]="multiFormat()"
                     (layoutChanged)="files.reload()"
                   />
                 }
@@ -239,6 +275,7 @@
                   data-testid="detail"
                   [element]="id"
                   [currentView]="p.view"
+                  [showFormat]="multiFormat()"
                   (go)="relate($event)"
                   (openView)="openViewOf($event)"
                   (openDocument)="openDocumentOf($event)"

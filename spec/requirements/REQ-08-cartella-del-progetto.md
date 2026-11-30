@@ -10,8 +10,9 @@ L'applicazione alla partenza chiede all'utente di selezionare una cartella, che 
 - **Priorità:** alta
 - **Stato:** 🟢 implementato
 
-Nella cartella delle specifiche del progetto l'applicazione cerca i requisiti, gli ADR, i piani, gli altri documenti
-markdown e i file di diagramma, in tutte le forme e le posizioni definite in [format.md](../format.md), sezione 1. Se non trova
-requisiti o non trova ADR in nessuna delle forme previste, lo segnala e mostra comunque gli elementi trovati.
-L'assenza di piani non è segnalata. L'assenza di altri documenti e di file di diagramma
+Nella cartella del progetto l'applicazione cerca i documenti dei formati che riconosce (Requisito 20.3), in tutte le
+forme e le posizioni che ciascun formato prevede (per il formato architecture-centric, [format-archcentric.md](../format-archcentric.md),
+sezione 1), gli altri documenti markdown e i file di diagramma. Se non trova requisiti o non trova decisioni
+architetturali in nessun formato, lo segnala e mostra comunque gli elementi trovati. L'assenza di cambiamenti (piani,
+change) non è segnalata. L'assenza di altri documenti e di file di diagramma
 non è segnalata.

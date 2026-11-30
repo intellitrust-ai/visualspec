@@ -1,32 +1,44 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import type {
-  ElementKind,
-  FilterKind,
+  FormatType,
+  Language,
   Priority,
+  RelationRole,
   Status,
   Warning,
   WarningKind,
   WarningParams,
 } from '@visualspec/protocol';
+import type { KindOption } from './filters/filters';
 
 /**
  * Le lingue dell'interfaccia (Requisito 18). I testi sono in un dizionario letto tramite un signal, così si cambia
  * lingua senza ricaricare la pagina: l'i18n di Angular (`$localize`) produrrebbe invece un'applicazione per lingua.
  */
-export type Lang = 'it' | 'en';
+export type Lang = Language;
 
 export const LANGS: readonly Lang[] = ['it', 'en'];
 
 /** I testi delle etichette dei nodi e dei collegamenti, usati da `notation.ts`. */
 export interface NotationText {
+  /** La lingua dei testi: sceglie il nome di una relazione che il formato dà nelle due lingue. */
+  lang: Lang;
   status: Record<Status, string>;
   /** Il contrassegno della priorità di un requisito, es. "priorità alta". */
   priority(p: Priority): string;
   decisions(n: number): string;
   children(n: number): string;
-  /** Il nome dei tipi di relazione noti (format.md, sezione 6.3); per gli altri si usa il nome dell'attributo. */
-  relation: Record<string, string>;
+  /**
+   * Il nome di ogni ruolo di relazione (ADR-012 D2), per le relazioni con un nome noto; per le altre si usa il nome che
+   * dà il formato nelle due lingue, o il nome scritto (`relationLabel` in `notation.ts`).
+   */
+  relation: Record<RelationRole, string>;
+  /**
+   * Il tipo del formato di un nodo, mostrato quando il progetto usa più formati (ADR-012 D2); senza, il nodo non lo
+   * mostra.
+   */
+  formatType?: (type: FormatType) => string;
 }
 
 export interface Messages {
@@ -41,8 +53,27 @@ export interface Messages {
   back: string;
   overviewContent: string;
   modes: { graph: string; document: string };
+  /** I nomi delle viste dell'applicazione; quelli delle viste di raccolta li dà il loro formato (ADR-012 D3). */
   views: Record<string, string>;
-  overview: { requirements: string; adrs: string; plans: string };
+  /** I formati dei documenti (Requisito 20.3): quelli in uso, la domanda all'apertura e il comando per cambiarli. */
+  formats: {
+    /**
+     * Il pulsante con il formato in uso, che apre la scelta: una combinazione come `OpenSpec + architecture-centric`
+     * conta come un formato solo.
+     */
+    button: string;
+    hint: string;
+    title: string;
+    /** Il riconoscimento è ambiguo: si chiede prima di mostrare il progetto. */
+    question: string;
+    /** Il comando per cambiare i formati. */
+    change: string;
+    current: string;
+    choose: string;
+    cancel: string;
+    none: string;
+    failed(reason: string): string;
+  };
   loading: string;
   loadingView: string;
   viewNotFound: string;
@@ -67,7 +98,8 @@ export interface Messages {
     openDocument: string;
     openView: string;
     notFound: string;
-    kind: Record<ElementKind, string>;
+    /** Il formato dell'elemento (ADR-012 D2). */
+    format: string;
     date: string;
     superseded: string;
     parent: string;
@@ -78,9 +110,11 @@ export interface Messages {
     outgoing: string;
     incoming: string;
     none: string;
-    /** Una relazione nata da un riferimento `Req-N.*` (format.md, sezione 6.3). */
+    /** Una relazione nata da un riferimento `Req-N.*` (format-archcentric.md, sezione 6.3). */
     subtree(id: string): string;
     unresolved: string;
+    /** Il testo che un cambiamento propone per l'elemento (Requisito 22.2), seguito dal cambiamento. */
+    proposed: string;
     warnings: string;
   };
   search: {
@@ -96,7 +130,7 @@ export interface Messages {
     button: string;
     label: string;
     kinds: string;
-    kind: Record<FilterKind, string>;
+    kind: Record<KindOption, string>;
     priority: string;
     priorities: Record<Priority, string>;
     status: string;
@@ -208,13 +242,21 @@ const IT: Messages = {
   back: '← Indietro',
   overviewContent: "Contenuto della vista d'insieme",
   modes: { graph: 'Grafo', document: 'Documento' },
-  views: {
-    all: "Vista d'insieme",
-    requirements: 'Requisiti',
-    decisions: 'Decisioni',
-    plans: 'Piani',
+  views: { all: "Vista d'insieme" },
+  formats: {
+    button: 'Formato',
+    hint: 'Il formato dei documenti: scegli per cambiarlo',
+    title: 'Formato dei documenti',
+    question:
+      'I documenti del progetto sono riconosciuti da più formati. Scegli quale usare: la scelta si salva in visualspec.settings.',
+    change:
+      'Scegli il formato con cui leggere i documenti: la scelta si salva in visualspec.settings.',
+    current: 'in uso',
+    choose: 'Usa questo formato',
+    cancel: 'Annulla',
+    none: 'Nessun altro formato riconosce i documenti del progetto.',
+    failed: (reason) => `La scelta non si è potuta salvare: ${reason}`,
   },
-  overview: { requirements: 'Requisiti', adrs: 'ADR', plans: 'Piani' },
   loading: 'Caricamento',
   loadingView: 'Caricamento della vista',
   viewNotFound: 'Vista non trovata',
@@ -235,7 +277,7 @@ const IT: Messages = {
     openDocument: 'Apri nel documento',
     openView: 'Apri la sua vista',
     notFound: 'Elemento non trovato',
-    kind: { requirement: 'Requisito', adr: 'ADR', decision: 'Decisione', plan: 'Piano' },
+    format: 'Formato',
     date: 'Data',
     superseded: 'superato',
     parent: 'Requisito padre',
@@ -248,11 +290,12 @@ const IT: Messages = {
     none: 'Nessuna',
     subtree: (id) => `da ${id}.*`,
     unresolved: 'Riferimenti non risolti',
+    proposed: 'Testo proposto da',
     warnings: 'Avvisi',
   },
   search: {
     label: 'Cerca negli elementi',
-    placeholder: 'Cerca requisiti, ADR, piani…',
+    placeholder: 'Cerca per nome, identificatore o testo…',
     none: 'Nessun risultato',
     results: (n) => (n === 1 ? '1 risultato' : `${n} risultati`),
     inFile: 'Contiene risultati della ricerca',
@@ -262,7 +305,7 @@ const IT: Messages = {
     button: 'Filtri',
     label: 'Filtri della vista',
     kinds: 'Tipo di elemento',
-    kind: { requirement: 'Requisito', decision: 'Decisione', plan: 'Piano' },
+    kind: { requirement: 'Requisito', decision: 'Decisione', change: 'Piano' },
     priority: 'Priorità',
     priorities: { alta: 'alta', media: 'media', bassa: 'bassa' },
     status: 'Stato',
@@ -311,6 +354,26 @@ const IT: Messages = {
         `${p.key} ha già una voce nel layout della vista ${p.view}: vale la prima`,
       'osservazione-non-riuscita': (p) =>
         `Impossibile osservare la cartella (${p.reason}): le viste non si aggiornano da sole`,
+      'elemento-duplicato': (p) => duplicateIt(p.id, p.first, 'il primo'),
+      'file-di-due-formati': (p) =>
+        `Il file è riconosciuto da ${p.first} e da ${p.second}: vale ${p.first}`,
+      'impostazioni-non-valide': (p) =>
+        p.format
+          ? `visualspec.settings indica un formato che non si può usare qui (${p.format}): i documenti sono riconosciuti da soli`
+          : 'visualspec.settings non è valido: i documenti sono riconosciuti da soli',
+      'formato-diverso': (p) =>
+        p.format
+          ? `I documenti sono riconosciuti da ${p.candidates.join(', ')}, ma resta in uso ${p.format}${p.saved ? ', salvato nelle impostazioni' : ''}: scegli per cambiare`
+          : `I documenti sono riconosciuti da più formati (${p.candidates.join(', ')}): scegli quale usare`,
+      'cambiamento-duplicato': (p) => `La change ${p.name} c'è già in ${p.first.path}: vale quella`,
+      'rinomina-incompleta': (p) =>
+        p.missing === 'to'
+          ? `La rinomina di "${p.name}" non ha il TO con il nome nuovo: è ignorata`
+          : `La rinomina verso "${p.name}" non ha il FROM con il nome di prima: è ignorata`,
+      'requisito-fuori-da-operazione': (p) =>
+        `Il requisito "${p.name}" non è in una sezione ADDED, MODIFIED, REMOVED o RENAMED: è ignorato`,
+      'scenario-livello-errato': (p) =>
+        `Lo scenario "${p.name}" ha un titolo di livello ${p.level}: OpenSpec riconosce solo #### Scenario:`,
     },
     reasons: {
       EACCES: 'permesso negato',
@@ -418,6 +481,7 @@ const IT: Messages = {
     openFailed: 'Impossibile aprire la cartella',
   },
   notation: {
+    lang: 'it',
     status: {
       proposto: 'proposto',
       accettato: 'accettato',
@@ -431,15 +495,17 @@ const IT: Messages = {
     decisions: (n) => (n === 1 ? '1 decisione' : `${n} decisioni`),
     children: (n) => `+ ${n} ${n === 1 ? 'figlio' : 'figli'}`,
     relation: {
-      correlato: 'Correlato',
-      presuppone: 'Presuppone',
-      soddisfa: 'Soddisfa',
-      realizza: 'Realizza',
-      'deriva-da': 'Deriva da',
-      raffina: 'Raffina',
-      sostituisce: 'Sostituisce',
-      'sostituito-da': 'Sostituito da',
-      citazione: 'Citazione',
+      related: 'Correlato',
+      'depends-on': 'Presuppone',
+      satisfies: 'Soddisfa',
+      implements: 'Realizza',
+      'derives-from': 'Deriva da',
+      refines: 'Raffina',
+      supersedes: 'Sostituisce',
+      'superseded-by': 'Sostituito da',
+      citation: 'Citazione',
+      containment: 'Contenimento',
+      modifies: 'Modifica',
     },
   },
 };
@@ -468,13 +534,21 @@ const EN: Messages = {
   back: '← Back',
   overviewContent: 'Overview content',
   modes: { graph: 'Graph', document: 'Document' },
-  views: {
-    all: 'Overview',
-    requirements: 'Requirements',
-    decisions: 'Decisions',
-    plans: 'Plans',
+  views: { all: 'Overview' },
+  formats: {
+    button: 'Format',
+    hint: 'The document format: choose to change it',
+    title: 'Document format',
+    question:
+      'The project documents are recognised by more than one format. Choose which one to use: the choice is saved in visualspec.settings.',
+    change:
+      'Choose the format used to read the documents: the choice is saved in visualspec.settings.',
+    current: 'in use',
+    choose: 'Use this format',
+    cancel: 'Cancel',
+    none: 'No other format recognises the project documents.',
+    failed: (reason) => `The choice could not be saved: ${reason}`,
   },
-  overview: { requirements: 'Requirements', adrs: 'ADRs', plans: 'Plans' },
   loading: 'Loading',
   loadingView: 'Loading the view',
   viewNotFound: 'View not found',
@@ -495,7 +569,7 @@ const EN: Messages = {
     openDocument: 'Open in the document',
     openView: 'Open its view',
     notFound: 'Element not found',
-    kind: { requirement: 'Requirement', adr: 'ADR', decision: 'Decision', plan: 'Plan' },
+    format: 'Format',
     date: 'Date',
     superseded: 'superseded',
     parent: 'Parent requirement',
@@ -508,11 +582,12 @@ const EN: Messages = {
     none: 'None',
     subtree: (id) => `from ${id}.*`,
     unresolved: 'Unresolved references',
+    proposed: 'Text proposed by',
     warnings: 'Warnings',
   },
   search: {
     label: 'Search the elements',
-    placeholder: 'Search requirements, ADRs, plans…',
+    placeholder: 'Search by name, ID or text…',
     none: 'No results',
     results: (n) => (n === 1 ? '1 result' : `${n} results`),
     inFile: 'Contains search results',
@@ -522,7 +597,7 @@ const EN: Messages = {
     button: 'Filters',
     label: 'View filters',
     kinds: 'Element type',
-    kind: { requirement: 'Requirement', decision: 'Decision', plan: 'Plan' },
+    kind: { requirement: 'Requirement', decision: 'Decision', change: 'Plan' },
     priority: 'Priority',
     priorities: PRIORITY_EN,
     status: 'Status',
@@ -570,6 +645,27 @@ const EN: Messages = {
         `${p.key} already has an entry in the layout of view ${p.view}: the first one applies`,
       'osservazione-non-riuscita': (p) =>
         `Unable to watch the folder (${p.reason}): the views do not update by themselves`,
+      'elemento-duplicato': (p) => duplicateEn(p.id, p.first),
+      'file-di-due-formati': (p) =>
+        `The file is recognised by ${p.first} and by ${p.second}: ${p.first} is used`,
+      'impostazioni-non-valide': (p) =>
+        p.format
+          ? `visualspec.settings names a format that cannot be used here (${p.format}): the documents are recognised automatically`
+          : 'visualspec.settings is not valid: the documents are recognised automatically',
+      'formato-diverso': (p) =>
+        p.format
+          ? `The documents are recognised by ${p.candidates.join(', ')}, but ${p.format} stays in use${p.saved ? ', as saved in the settings' : ''}: choose to change`
+          : `The documents are recognised by more than one format (${p.candidates.join(', ')}): choose which one to use`,
+      'cambiamento-duplicato': (p) =>
+        `The change ${p.name} already exists in ${p.first.path}: that one applies`,
+      'rinomina-incompleta': (p) =>
+        p.missing === 'to'
+          ? `The rename of "${p.name}" has no TO with the new name: it is ignored`
+          : `The rename to "${p.name}" has no FROM with the previous name: it is ignored`,
+      'requisito-fuori-da-operazione': (p) =>
+        `The requirement "${p.name}" is not in an ADDED, MODIFIED, REMOVED or RENAMED section: it is ignored`,
+      'scenario-livello-errato': (p) =>
+        `The scenario "${p.name}" has a level-${p.level} heading: OpenSpec only recognises #### Scenario:`,
     },
     reasons: {
       EACCES: 'permission denied',
@@ -676,6 +772,7 @@ const EN: Messages = {
     openFailed: 'Unable to open the folder',
   },
   notation: {
+    lang: 'en',
     status: {
       proposto: 'proposed',
       accettato: 'accepted',
@@ -689,15 +786,17 @@ const EN: Messages = {
     decisions: (n) => (n === 1 ? '1 decision' : `${n} decisions`),
     children: (n) => `+ ${n} ${n === 1 ? 'child' : 'children'}`,
     relation: {
-      correlato: 'Related',
-      presuppone: 'Depends on',
-      soddisfa: 'Satisfies',
-      realizza: 'Implements',
-      'deriva-da': 'Derives from',
-      raffina: 'Refines',
-      sostituisce: 'Supersedes',
-      'sostituito-da': 'Superseded by',
-      citazione: 'Citation',
+      related: 'Related',
+      'depends-on': 'Depends on',
+      satisfies: 'Satisfies',
+      implements: 'Implements',
+      'derives-from': 'Derives from',
+      refines: 'Refines',
+      supersedes: 'Supersedes',
+      'superseded-by': 'Superseded by',
+      citation: 'Citation',
+      containment: 'Containment',
+      modifies: 'Modifies',
     },
   },
 };
@@ -705,10 +804,27 @@ const EN: Messages = {
 export const MESSAGES: Record<Lang, Messages> = { it: IT, en: EN };
 
 /** Il testo di un avviso nella lingua dei testi `t` (Requisiti 14 e 18). */
-export function warningText(w: Warning, t: Messages): string {
+export function warningText(
+  w: Warning,
+  t: Messages,
+  formatNames: Record<string, string> = {},
+): string {
   if (w.kind === 'file-non-leggibile' || w.kind === 'osservazione-non-riuscita') {
     const text = t.warnings.kinds[w.kind] as (p: { reason: string }) => string;
     return text({ reason: t.warnings.reasons[w.params.reason] ?? w.params.reason });
+  }
+  // I formati si nominano con il loro nome, non con l'identificatore.
+  const name = (id: string) => formatNames[id] ?? id;
+  if (w.kind === 'formato-diverso') {
+    const { format, candidates } = w.params;
+    return t.warnings.kinds[w.kind]({
+      ...w.params,
+      ...(format ? { format: name(format) } : {}),
+      candidates: candidates.map(name),
+    });
+  }
+  if (w.kind === 'file-di-due-formati') {
+    return t.warnings.kinds[w.kind]({ first: name(w.params.first), second: name(w.params.second) });
   }
   const text = t.warnings.kinds[w.kind] as (p: Warning['params']) => string;
   return text(w.params);
