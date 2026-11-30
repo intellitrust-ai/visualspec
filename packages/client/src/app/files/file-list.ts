@@ -160,7 +160,7 @@ export class FileList {
   readonly nodes = input.required<FileNode[]>();
   /** La voce del luogo attuale, che il guscio ha già trovato con `nodeForPlace`. */
   readonly selected = input<FileNode | null>(null);
-  /** I file e gli elementi elencati sotto i documenti che contengono risultati della ricerca (Requisito 11). */
+  /** I file, e gli elementi elencati sotto i documenti o che sono cartelle, con risultati della ricerca (Requisito 11). */
   readonly matches = input<{ paths: ReadonlySet<string>; elements: ReadonlySet<string> }>({
     paths: new Set(),
     elements: new Set(),
@@ -186,15 +186,16 @@ export class FileList {
   private readonly collapsed = signal<ReadonlySet<string>>(new Set());
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  /** La voce che aveva il focus prima di un ridisegno e quelle che la contengono, e la posizione dell'elenco. */
-  private focusBefore: { keys: string[]; scrollTop: number } | null = null;
+  /** La voce che aveva il focus prima di un ridisegno con quelle a cui passarlo, e la posizione dell'elenco. */
+  private focusBefore: { keys: string[]; scrollTop: number; scrollLeft: number } | null = null;
 
   constructor() {
     // Gira prima che si ridisegni l'elenco, che può togliere dalla pagina la voce con il focus.
     effect(() => {
       this.shown();
       const keys = this.focusedKeys();
-      this.focusBefore = keys.length ? { keys, scrollTop: this.host.scrollTop } : null;
+      const { scrollTop, scrollLeft } = this.host;
+      this.focusBefore = keys.length ? { keys, scrollTop, scrollLeft } : null;
     });
     // Prima dell'effetto che cambia `drawn`: così gira dopo il secondo disegno, quando le voci raggiungibili da tastiera
     // sono quelle giuste.
@@ -210,21 +211,29 @@ export class FileList {
     });
   }
 
-  /** Le chiavi della voce con il focus e di quelle che la contengono, dalla più vicina; nessuna se è altrove. */
+  /**
+   * Le chiavi della voce con il focus e, per quando non c'è più, di quelle a cui passarlo: le voci che la contengono,
+   * dalla più vicina, poi quelle in cima all'elenco, prima le successive e poi le precedenti. Nessuna se è altrove.
+   */
   private focusedKeys(): string[] {
     const keys: string[] = [];
     const active = this.host.ownerDocument.activeElement;
     if (!active || !this.host.contains(active)) return keys;
-    for (let e = active.closest(ITEM); e; e = e.parentElement!.closest(ITEM)) {
+    const add = (e: Element) => {
       const key = e.querySelector(':scope > div > .entry')?.getAttribute('data-key');
       if (key) keys.push(key);
-    }
+    };
+    let top: Element | undefined;
+    for (let e = active.closest(ITEM); e; e = e.parentElement!.closest(ITEM)) add((top = e));
+    const tops = [...this.host.querySelectorAll(`cdk-tree > ${ITEM}`)];
+    const at = top ? tops.indexOf(top) : -1;
+    if (at >= 0) [...tops.slice(at + 1), ...tops.slice(0, at).reverse()].forEach(add);
     return keys;
   }
 
   /**
    * Ridà il focus alla voce che lo aveva prima di un ridisegno (ADR-008 D4), che il CDK ha ricreato, oppure, se non c'è
-   * più, a quella che la conteneva, senza far scorrere l'elenco. Non lo toglie a chi nel frattempo lo ha preso.
+   * più, a quella che la conteneva o alla più vicina, senza far scorrere l'elenco. Non lo toglie a chi nel frattempo lo ha preso.
    */
   private restoreFocus(): void {
     const before = this.focusBefore;
@@ -249,6 +258,7 @@ export class FileList {
     // documento è in un editor): in quei casi il browser non manda l'evento.
     item.dispatchEvent(new FocusEvent('focus'));
     this.host.scrollTop = before.scrollTop;
+    this.host.scrollLeft = before.scrollLeft;
   }
 
   protected readonly childrenOf = (n: FileNode) => n.children ?? [];
@@ -298,6 +308,8 @@ export class FileList {
     const m = this.matches();
     // La vista di un elemento elencato sotto il suo documento (un ADR di `decisions.md`) è il suo identificatore.
     if (item.kind === 'entry') return !!item.place?.view && m.elements.has(item.place.view);
+    // Una cartella che è un elemento (una change, una capability) è quell'elemento, anche se nessun documento lo definisce.
+    if (item.kind === 'folder') return !!item.place?.view && m.elements.has(item.place.view);
     return item.kind === 'file' && !!item.place?.path && m.paths.has(item.place.path);
   }
 

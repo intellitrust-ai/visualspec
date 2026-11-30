@@ -125,6 +125,16 @@ test("chi usa l'elenco dei file da tastiera resta sulla sua voce, senza che l'el
   await page.keyboard.press('ArrowDown');
   await expect(item(31)).toBeFocused();
 
+  // Nemmeno di lato.
+  await list.evaluate((e) => e.style.setProperty('width', '120px'));
+  await list.evaluate((e) => (e.scrollLeft = 9999));
+  const left = await list.evaluate((e) => e.scrollLeft);
+  expect(left).toBeGreaterThan(0);
+  writeFileSync(note(50), '# Altro titolo\n');
+  await expect(item(50)).toContainText('Altro titolo');
+  await expect(item(31)).toBeFocused();
+  expect(await list.evaluate((e) => e.scrollLeft)).toBe(left);
+
   // Chi scrive nel filtro non perde il posto.
   const filter = list.getByRole('searchbox');
   await filter.focus();

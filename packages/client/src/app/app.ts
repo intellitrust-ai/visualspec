@@ -373,7 +373,7 @@ export class App {
       if (this.viewRequest()) this.viewReload.reload();
     });
     onNotice(this.live.layout, (change) => {
-      this.files.reload(); // il numero delle voci orfane
+      this.filesReload.reload(); // il numero delle voci orfane
       const p = this.place();
       const shown = p?.mode === 'graph' ? p.view : undefined;
       if (!shown || !this.viewRequest()) return;
@@ -521,7 +521,7 @@ export class App {
       return;
     }
     this.newDiagram.set(null);
-    this.files.reload();
+    this.filesReload.reload();
     this.open({ mode: 'document', path });
   }
 

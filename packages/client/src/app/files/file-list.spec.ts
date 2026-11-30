@@ -217,6 +217,27 @@ describe("l'elenco dei file", () => {
         expect(tabbable()).toEqual(['dir:adr']);
       });
 
+      it('se sparisce una voce in cima, passa alla più vicina rimasta', async () => {
+        const top = (path: string) => ({ path, kind: 'document' as const, warnings: [] });
+        const list = [...base, top('a.md'), top('z.md')];
+        const without = (...paths: string[]) => list.filter((f) => !paths.includes(f.path));
+        await show(list);
+        // Quella dopo, oppure quella prima.
+        await focus('file:a.md');
+        await show(without('a.md'));
+        expect(focused()).toBe('file:decisions.md');
+        await show(list);
+        await focus('file:z.md');
+        await show(without('z.md'));
+        expect(focused()).toBe('file:decisions.md');
+        // Una cartella che sparisce con il suo file.
+        await show(list);
+        await focus('file:plans/PLAN-1.md');
+        await show(without('plans/PLAN-1.md'));
+        expect(focused()).toBe('file:a.md');
+        expect(tabbable()).toEqual(['file:a.md']);
+      });
+
       it("non lo toglie a chi è fuori dall'elenco, come chi scrive nel filtro", async () => {
         await focus('file:adr/ADR-001-a.md');
         const box = host().querySelector<HTMLInputElement>('input[type=search]')!;
@@ -236,5 +257,41 @@ describe("l'elenco dei file", () => {
         expect(opened).toEqual([]);
       });
     });
+  });
+
+  it('i risultati della ricerca si segnano sui file e sulle cartelle che sono elementi (Requisito 11)', async () => {
+    const change = {
+      id: 'change:x',
+      type: 'change',
+      header: 'x',
+      title: '',
+      view: 'change:x',
+      line: 1,
+    };
+    fixture.componentRef.setInput(
+      'nodes',
+      fileTree({
+        ...files,
+        folders: [...files.folders, { path: 'changes/x', view: 'change:x', element: change }],
+        files: [
+          ...files.files,
+          { path: 'changes/x/design.md', kind: 'document', view: 'doc:d', warnings: [] },
+        ],
+      }),
+    );
+    const matched = async (paths: string[], elements: string[]) => {
+      fixture.componentRef.setInput('matches', {
+        paths: new Set(paths),
+        elements: new Set(elements),
+      });
+      fixture.detectChanges();
+      await fixture.whenStable();
+      return [...host().querySelectorAll('.entry:has(> .match)')].map((e) =>
+        e.getAttribute('data-key'),
+      );
+    };
+    // Una change senza proposta si trova, ma nessun documento la definisce.
+    expect(await matched([], ['change:x'])).toEqual(['dir:changes/x']);
+    expect(await matched(['adr/ADR-001-a.md'], ['ADR-001'])).toEqual(['file:adr/ADR-001-a.md']);
   });
 });
