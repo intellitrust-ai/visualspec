@@ -110,11 +110,20 @@ export interface Element {
    * ADR-012 D2): cartella ed elemento sono un solo contenitore, e la cartella apre la vista dell'elemento.
    */
   folder?: string;
+  /**
+   * Nessun documento definisce l'elemento: `path` è solo un documento della sua cartella da aprire (una change di
+   * OpenSpec senza proposta). Quel documento non conta come suo, e ha la vista che avrebbe comunque.
+   */
+  undefinedInPath?: true;
   /** Le sezioni dell'elemento, nell'ordine del documento, se il formato le prevede. */
   sections?: Section[];
   /** I testi che i cambiamenti in corso propongono per l'elemento (ADR-015 D4; un `MODIFIED` di OpenSpec). */
   proposals?: Proposal[];
 }
+
+/** Il documento che definisce un elemento; `undefined` se non ce n'è uno. */
+export const definedIn = (e: Element): string | undefined =>
+  e.undefinedInPath ? undefined : e.path;
 
 /** Il testo che un cambiamento propone per un elemento: il cambiamento e le righe del file in cui è scritto. */
 export interface Proposal {

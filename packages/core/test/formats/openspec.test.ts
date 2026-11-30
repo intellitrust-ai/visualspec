@@ -190,8 +190,9 @@ describe('il formato OpenSpec', () => {
         line: 3,
       },
     ]);
-    // Una change senza proposta esiste lo stesso, dal suo primo documento.
+    // Una change senza proposta esiste lo stesso, con un avviso.
     expect(p.warnings.map((w) => [w.kind, w.params])).toEqual([
+      ['proposta-mancante', { name: 'fix-typo' }],
       ['riferimento-non-risolto', { target: 'Refunds' }],
     ]);
     expect(p.elements.get('change:fix-typo')).toMatchObject({
@@ -863,6 +864,7 @@ describe('il formato OpenSpec', () => {
         1,
         'change:add-2fa',
       ],
+      ['proposta-mancante', { name: 'fix-billing' }, fix, 1, 'change:fix-billing'],
       [
         'requisito-duplicato',
         { id: 'Refunds', first: { path: 'openspec/specs/billing/spec.md', line: 3 } },
@@ -875,5 +877,79 @@ describe('il formato OpenSpec', () => {
     ]);
     // Il requisito fuori dalle operazioni non è un elemento.
     expect(p.elements.has('cap:billing#credit-notes')).toBe(false);
+  });
+});
+
+describe('una change senza proposal.md (Req. 22.6; ADR-014 D2, D7)', () => {
+  const FOLDER = 'openspec/changes/no-proposal';
+  const delta = (capability: string, operation: 'ADDED' | 'MODIFIED', name: string) => ({
+    path: `${FOLDER}/specs/${capability}/spec.md`,
+    text: `## ${operation} Requirements\n\n### Requirement: ${name}\nText.\n`,
+  });
+  const design = { path: `${FOLDER}/design.md`, text: '## Decisions\n\n### One\nText.\n' };
+  const tasks = { path: `${FOLDER}/tasks.md`, text: '- [x] Done\n- [ ] To do\n' };
+  const modified = delta('auth/user-auth', 'MODIFIED', 'Session expiry');
+  const open = (...extra: { path: string; text: string }[]) => {
+    const p = resolveProject(readProject([...files, ...extra], openspec));
+    return {
+      p,
+      file: (path: string) => fileList(p).files.find((f) => f.path === path)!,
+      opens: (capability: string) =>
+        projectView(p, 'change:no-proposal')!.nodes.find((n) => n.id === `cap:${capability}`)?.view,
+    };
+  };
+
+  it.each([
+    ['aggiunge', delta('audit', 'ADDED', 'Trail')],
+    ['modifica', modified],
+  ])('la sola delta, che %s, ha la sua vista, e la change la apre', (_, d) => {
+    const { p, file, opens } = open(d);
+    const view = `doc:${d.path.slice('openspec/'.length)}`;
+    expect([file(d.path).view, file(d.path).document]).toEqual([view, undefined]);
+    expect(
+      projectView(p, view)!
+        .nodes.filter((n) => n.external)
+        .map((n) => n.id),
+    ).toEqual(['change:no-proposal']);
+    expect(opens(d.path.slice(`${FOLDER}/specs/`.length, -'/spec.md'.length))).toBe(view);
+  });
+
+  it('ogni delta si apre dalla sua capability, anche la prima', () => {
+    const added = delta('audit', 'ADDED', 'Trail');
+    const { opens } = open(added, modified, tasks);
+    expect(opens('audit')).toBe('doc:changes/no-proposal/specs/audit/spec.md');
+    expect(opens('auth/user-auth')).toBe('doc:changes/no-proposal/specs/auth/user-auth/spec.md');
+  });
+
+  it('il design mostra le sole decisioni, e i compiti sono un testo con il grafo della change', () => {
+    const { p, file } = open(design, modified, tasks);
+    const view = 'doc:changes/no-proposal/design.md';
+    expect(file(design.path).view).toBe(view);
+    expect(
+      projectView(p, view)!
+        .nodes.map((n) => n.id)
+        .sort(),
+    ).toEqual(['change:no-proposal', 'change:no-proposal/D1']);
+    expect([file(tasks.path).view, file(tasks.path).document]).toEqual([
+      'change:no-proposal',
+      true,
+    ]);
+  });
+
+  it('la change si apre nel primo documento, con un avviso che manca la proposta', () => {
+    const { p } = open(design, modified);
+    const detail = elementDetail(p, 'change:no-proposal', design.text)!;
+    expect([detail.path, detail.title]).toEqual([design.path, '']);
+    expect(detail.warnings).toEqual([
+      {
+        kind: 'proposta-mancante',
+        format: true,
+        params: { name: 'no-proposal' },
+        path: design.path,
+        line: 1,
+        element: 'change:no-proposal',
+      },
+    ]);
+    expect(project.warnings.filter((w) => w.kind === 'proposta-mancante')).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 import type { View, ViewId, ViewLink, ViewNode, ViewOptions } from '@visualspec/protocol';
 import {
   CONTAINMENT_KIND,
+  definedIn,
   statusOf,
   type Element,
   type Relation,
@@ -181,7 +182,7 @@ export function projectView(
       // Contano le relazioni scritte fuori dal documento della loro origine, come quelle di una delta: una citazione
       // nel design di una change è del suo documento, e la capability citata apre la sua vista.
       for (const r of links.get(l.key)!.relations) {
-        const from = elements.get(r.from)!.path;
+        const from = definedIn(elements.get(r.from)!);
         for (const s of r.sources) paths.add(s.path === from ? '' : s.path);
       }
       writtenIn.set(end, paths);

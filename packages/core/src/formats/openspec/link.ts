@@ -133,6 +133,17 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
     const change = changeElement(list);
     change.folder = changeFolder(list[0]!.path, list[0]!.change!);
     add(change);
+    // Una change senza proposta si legge comunque (Requisito 22.6; ADR-014 D2).
+    if (change.undefinedInPath) {
+      warnings.push({
+        kind: 'proposta-mancante',
+        format: true,
+        params: { name: list[0]!.change!.name },
+        path: change.path,
+        line: 1,
+        element: change.id,
+      });
+    }
     changes.push({ change, docs: list });
     for (const d of list) {
       for (const e of d.elements) {
@@ -191,7 +202,10 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
   return { elements, warnings };
 }
 
-/** La change di una cartella: dalla proposta, oppure dal primo documento se la proposta manca. */
+/**
+ * La change di una cartella: dalla proposta, oppure, se manca, senza titolo né testo e con il primo documento della
+ * cartella da aprire.
+ */
 function changeElement(list: OsDocument[]): OsElement {
   const proposal = list.find((d) => d.type === 'proposal')?.elements[0] as OsElement | undefined;
   if (proposal) return proposal;
@@ -207,6 +221,7 @@ function changeElement(list: OsDocument[]): OsElement {
     lineStart: 0,
     lineEnd: 0,
     text: '',
+    undefinedInPath: true,
     attributes: [],
     references: [],
     change,

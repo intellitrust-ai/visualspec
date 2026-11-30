@@ -1,5 +1,5 @@
 import type { ViewId, ViewOptions } from '@visualspec/protocol';
-import type { Element, Relation, ResolvedProject } from '../model/types';
+import { definedIn, type Element, type Relation, type ResolvedProject } from '../model/types';
 import { structureOf } from './structure';
 
 /** La vista d'insieme (Requisito 3): la vista della cartella del formato, con tutti gli elementi che non sono parti. */
@@ -136,6 +136,7 @@ function build(project: ResolvedProject): Containers {
   // I documenti del formato, con i loro elementi e le relazioni scritte per elementi di altri documenti.
   const byPath = new Map<string, Element[]>();
   for (const e of elements.values()) {
+    if (e.undefinedInPath) continue;
     const list = byPath.get(e.path) ?? [];
     list.push(e);
     byPath.set(e.path, list);
@@ -144,7 +145,7 @@ function build(project: ResolvedProject): Containers {
   for (const r of project.relations) {
     const from = elements.get(r.from)!;
     for (const path of new Set(r.sources.map((s) => s.path))) {
-      if (path === from.path) continue;
+      if (path === definedIn(from)) continue;
       const list = writtenIn.get(path) ?? [];
       list.push(r);
       writtenIn.set(path, list);

@@ -31,6 +31,7 @@ const DICTIONARY: Record<Language, Dictionary> = {
     },
     warnings: {
       'cambiamento-duplicato': "La change {name} c'è già in {first}: vale quella",
+      'proposta-mancante': 'La change {name} non ha proposal.md',
       'rinomina-incompleta': {
         by: 'missing',
         texts: {
@@ -60,6 +61,7 @@ const DICTIONARY: Record<Language, Dictionary> = {
     },
     warnings: {
       'cambiamento-duplicato': 'The change {name} already exists in {first}: that one applies',
+      'proposta-mancante': 'The change {name} has no proposal.md',
       'rinomina-incompleta': {
         by: 'missing',
         texts: {
