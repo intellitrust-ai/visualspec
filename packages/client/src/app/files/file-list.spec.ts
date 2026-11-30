@@ -172,5 +172,69 @@ describe("l'elenco dei file", () => {
         expect(focused()).toBe(file);
       }
     });
+
+    describe('un aggiornamento dei file non perde il focus', () => {
+      const base: FilesResponse['files'] = [
+        ...files.files,
+        { path: 'adr/ADR-002-b.md', kind: 'document', view: 'ADR-002', warnings: [] },
+        { path: 'plans/PLAN-1.md', kind: 'document', view: 'PLAN-1', warnings: [] },
+      ];
+      const show = async (list: FilesResponse['files']) => {
+        fixture.componentRef.setInput('nodes', fileTree({ ...files, files: list }));
+        fixture.detectChanges();
+        await fixture.whenStable();
+      };
+      const change = (path: string) =>
+        show(base.map((f) => (f.path === path ? { ...f, title: 'Nuovo' } : f)));
+      /** Le voci da cui riparte Tab. */
+      const tabbable = () =>
+        [...host().querySelectorAll('[role=treeitem][tabindex="0"]')].map((n) =>
+          n.querySelector('.entry')!.getAttribute('data-key'),
+        );
+      beforeEach(() => show(base));
+
+      it.each([
+        ['dello stesso file', 'file:adr/ADR-001-a.md', 'adr/ADR-001-a.md'],
+        ['di un file della stessa cartella', 'file:adr/ADR-001-a.md', 'adr/ADR-002-b.md'],
+        ['di un file della cartella', 'dir:adr', 'adr/ADR-002-b.md'],
+        ["di un file di un'altra cartella", 'file:adr/ADR-001-a.md', 'plans/PLAN-1.md'],
+      ])('%s', async (_, key, path) => {
+        await focus(key);
+        await change(path);
+        expect(focused()).toBe(key);
+        expect(tabbable()).toEqual([key]);
+        // Le frecce ripartono dalla voce.
+        await press('ArrowDown');
+        expect(focused()).toBe(
+          key === 'dir:adr' ? 'file:adr/ADR-001-a.md' : 'file:adr/ADR-002-b.md',
+        );
+      });
+
+      it("se la voce non c'è più, passa alla cartella che la conteneva", async () => {
+        await focus('file:adr/ADR-001-a.md');
+        await show(base.filter((f) => f.path !== 'adr/ADR-001-a.md'));
+        expect(focused()).toBe('dir:adr');
+        expect(tabbable()).toEqual(['dir:adr']);
+      });
+
+      it("non lo toglie a chi è fuori dall'elenco, come chi scrive nel filtro", async () => {
+        await focus('file:adr/ADR-001-a.md');
+        const box = host().querySelector<HTMLInputElement>('input[type=search]')!;
+        box.focus();
+        await change('adr/ADR-001-a.md');
+        expect(document.activeElement).toBe(box);
+      });
+
+      it("non scorre l'elenco e non apre niente", async () => {
+        host().style.cssText = 'height: 60px; overflow: auto';
+        await focus('file:plans/PLAN-1.md');
+        host().scrollTop = 0;
+        opened.length = 0;
+        await change('plans/PLAN-1.md');
+        expect(focused()).toBe('file:plans/PLAN-1.md');
+        expect(host().scrollTop).toBe(0);
+        expect(opened).toEqual([]);
+      });
+    });
   });
 });

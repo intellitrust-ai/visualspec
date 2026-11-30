@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
@@ -99,6 +99,38 @@ test('un nodo spostato in una scheda si sposta anche nell’altra', async ({ bro
     .toBe(true);
   await expect(graph(b)).toHaveAttribute('data-fixed', 'true');
   await context.close();
+});
+
+test("chi usa l'elenco dei file da tastiera resta sulla sua voce, senza che l'elenco scorra", async ({
+  page,
+}) => {
+  const note = (n: number) => join(folder, 'spec', 'note', `nota-${n}.md`);
+  mkdirSync(join(folder, 'spec', 'note'));
+  for (let n = 10; n < 60; n++) writeFileSync(note(n), '# Nota\n');
+  await open(page);
+  const list = page.locator('app-file-list');
+  const item = (n: number) =>
+    list.locator(`[role=treeitem]:has(> div > [data-key="file:spec/note/nota-${n}.md"])`);
+  await expect(item(59)).toBeAttached();
+  await item(30).focus();
+  // La voce con il focus resta in vista, ma non dove il browser la porterebbe da sola.
+  await list.evaluate((e) => (e.scrollTop += 60));
+  const before = await list.evaluate((e) => e.scrollTop);
+  expect(before).toBeGreaterThan(0);
+
+  writeFileSync(note(50), '# Titolo nuovo\n');
+  await expect(item(50)).toContainText('Titolo nuovo');
+  await expect(item(30)).toBeFocused();
+  expect(await list.evaluate((e) => e.scrollTop)).toBe(before);
+  await page.keyboard.press('ArrowDown');
+  await expect(item(31)).toBeFocused();
+
+  // Chi scrive nel filtro non perde il posto.
+  const filter = list.getByRole('searchbox');
+  await filter.focus();
+  writeFileSync(note(50), '# Titolo di nuovo\n');
+  await expect(item(50)).toContainText('Titolo di nuovo');
+  await expect(filter).toBeFocused();
 });
 
 test('il documento aperto viene eliminato: lo si dice e si torna alla vista iniziale', async ({

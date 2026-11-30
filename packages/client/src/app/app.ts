@@ -158,9 +158,17 @@ export class App {
     source: () => ({ value: this.projectValue(), loading: this.project.isLoading() }),
     computation: (s, previous) => s.value ?? (s.loading ? previous?.value : undefined),
   });
+  /**
+   * Il progetto di cui si legge l'elenco dei file: lo stesso progetto riletto dopo una notifica non cambia, e l'elenco
+   * mostrato resta finché arriva quello nuovo. Una richiesta nuova, invece, lo svuoterebbe.
+   */
+  private readonly filesOf = computed(() => {
+    const info = this.info();
+    return info?.folder && !info.format?.choose ? `${info.folder}\n${info.format?.id ?? ''}` : '';
+  });
   /** L'elenco dei file; non c'è finché il progetto aspetta la scelta del formato (Requisito 20.3). */
   protected readonly files = httpResource<FilesResponse>(() =>
-    this.info()?.folder && !this.info()?.format?.choose ? '/api/files' : undefined,
+    this.filesOf() ? '/api/files' : undefined,
   );
   protected readonly filesValue = valueOf(this.files);
   /** Dopo una notifica (ADR-008 D4) si rileggono progetto, file e vista, anche se una loro richiesta è in corso. */

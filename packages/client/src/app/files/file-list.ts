@@ -1,8 +1,10 @@
 import { CdkNestedTreeNode, CdkTree, CdkTreeNodeDef, CdkTreeNodeOutlet } from '@angular/cdk/tree';
 import {
   Component,
+  ElementRef,
   afterRenderEffect,
   computed,
+  effect,
   inject,
   input,
   output,
@@ -183,13 +185,70 @@ export class FileList {
   /** Le voci chiuse dall'utente: all'inizio, e ogni volta che cambia il filtro, tutte le voci con figli sono aperte. */
   private readonly collapsed = signal<ReadonlySet<string>>(new Set());
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  /** La voce che aveva il focus prima di un ridisegno e quelle che la contengono, e la posizione dell'elenco. */
+  private focusBefore: { keys: string[]; scrollTop: number } | null = null;
+
   constructor() {
+    // Gira prima che si ridisegni l'elenco, che può togliere dalla pagina la voce con il focus.
+    effect(() => {
+      this.shown();
+      const keys = this.focusedKeys();
+      this.focusBefore = keys.length ? { keys, scrollTop: this.host.scrollTop } : null;
+    });
+    // Prima dell'effetto che cambia `drawn`: così gira dopo il secondo disegno, quando le voci raggiungibili da tastiera
+    // sono quelle giuste.
+    afterRenderEffect(() => {
+      this.drawn();
+      this.restoreFocus();
+    });
     afterRenderEffect(() => {
       this.shown();
       // Anche le voci che si riaprono insieme, con lo stesso elenco, si aprono durante il disegno.
       this.collapsed();
       untracked(() => this.drawn.update((n) => n + 1));
     });
+  }
+
+  /** Le chiavi della voce con il focus e di quelle che la contengono, dalla più vicina; nessuna se è altrove. */
+  private focusedKeys(): string[] {
+    const keys: string[] = [];
+    const active = this.host.ownerDocument.activeElement;
+    if (!active || !this.host.contains(active)) return keys;
+    for (let e = active.closest(ITEM); e; e = e.parentElement!.closest(ITEM)) {
+      const key = e.querySelector(':scope > div > .entry')?.getAttribute('data-key');
+      if (key) keys.push(key);
+    }
+    return keys;
+  }
+
+  /**
+   * Ridà il focus alla voce che lo aveva prima di un ridisegno (ADR-008 D4), che il CDK ha ricreato, oppure, se non c'è
+   * più, a quella che la conteneva, senza far scorrere l'elenco. Non lo toglie a chi nel frattempo lo ha preso.
+   */
+  private restoreFocus(): void {
+    const before = this.focusBefore;
+    this.focusBefore = null;
+    if (!before) return;
+    const document = this.host.ownerDocument;
+    const active = document.activeElement;
+    if (
+      active &&
+      active !== document.body &&
+      !this.host.querySelector('cdk-tree')?.contains(active)
+    )
+      return;
+    const entries = new Map(
+      [...this.host.querySelectorAll<HTMLElement>('.entry')].map((e) => [e.dataset['key'], e]),
+    );
+    const key = before.keys.find((k) => entries.has(k));
+    const item = key === undefined ? null : entries.get(key)!.closest<HTMLElement>(ITEM);
+    if (!item) return;
+    item.focus({ preventScroll: true });
+    // Il CDK deve ripartire da questa voce anche se aveva già il focus, o se la finestra non è attiva (chi salva un
+    // documento è in un editor): in quei casi il browser non manda l'evento.
+    item.dispatchEvent(new FocusEvent('focus'));
+    this.host.scrollTop = before.scrollTop;
   }
 
   protected readonly childrenOf = (n: FileNode) => n.children ?? [];
@@ -253,6 +312,8 @@ export class FileList {
     return tone ? TONE_COLOR[tone] : null;
   }
 }
+
+const ITEM = '[role=treeitem]';
 
 const signatures = new WeakMap<FileNode, string>();
 
