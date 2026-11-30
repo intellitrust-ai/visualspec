@@ -82,7 +82,9 @@ OpenSpec non si cercano dentro la cartella delle specifiche.
 - Nelle viste in cui una change è interna, i requisiti che la change tocca si mostrano sulla loro capability (D7).
 
 - Gli scenari non sono nodi: in una capability media sarebbero più dei requisiti e renderebbero il grafo illeggibile.
-- Una change senza `proposal.md` è comunque un elemento, senza titolo né testo. Una capability che esiste solo nelle
+- Una change senza `proposal.md` è comunque un elemento, senza titolo né testo, con un avviso (Requisito 22.6). Nessun
+  documento la definisce: il primo della sua cartella è solo quello che si apre da lei, e le sue delta, il design e i
+  compiti hanno le viste che avrebbero con la proposta (D7). Una capability che esiste solo nelle
   delta di una change in corso è un elemento, con i requisiti che la change le aggiunge e, come testo, lo scopo
   (`## Purpose`) scritto nella delta della change che la crea o, se quella non lo ha, nella prima delta che lo ha.
 - I titoli di livello 1 dei modelli di OpenSpec (`# Proposal`, `# Design`, `# Tasks`, `# Spec Delta`) non sono

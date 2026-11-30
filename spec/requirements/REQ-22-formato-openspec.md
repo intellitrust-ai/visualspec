@@ -116,6 +116,7 @@ Vengono segnalati come avviso (Requisito 14), con il file e la riga:
   due cambiamenti in corso, che lo propongono entrambi;
 - un cambiamento presente due volte, in corso e in archivio o in due archivi (vale quello in corso, poi il primo
   archivio in ordine di data);
+- un cambiamento senza `proposal.md`;
 - due decisioni di design con lo stesso numero, e un elenco numerato di decisioni che non riprende la numerazione,
   come per le decisioni di un ADR (Requisito 2.2);
 - una delta di un cambiamento in corso che modifica, rimuove o rinomina un requisito che non esiste (come un

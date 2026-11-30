@@ -41,7 +41,8 @@ predefinito di OpenSpec (proposta, specifiche, design, compiti).
   `# Spec Delta`, non sono titoli: una change ha un titolo solo se la proposta ne ha uno proprio. Il prefisso
   `Proposal:` o `Change:` si toglie: `# Proposal: Autenticazione a due fattori` dà il titolo
   `Autenticazione a due fattori`.
-- Una change senza `proposal.md` è comunque un elemento, senza titolo né testo.
+- Una change senza `proposal.md` è comunque un elemento, senza titolo né testo, con un avviso; le sue delta, il suo
+  design e i suoi compiti si vedono come nelle altre change (sezione 7).
 - Una capability che esiste solo nelle delta di una change in corso (una capability nuova) è un elemento, con i
   requisiti che la change le aggiunge e, come testo, lo scopo (`## Purpose`) scritto nella delta della change che la
   crea o, se quella non lo ha, nella prima delta che lo ha.
@@ -159,6 +160,7 @@ VisualSpec segnala, con il file e la riga:
   duplicato, e il requisito è collegato a tutte e due;
 - una change presente due volte, in corso e in archivio o in due archivi (vale quella in corso, poi il primo archivio
   in ordine di data);
+- una change senza `proposal.md`;
 - una delta che modifica, rimuove o rinomina un requisito che non esiste (un riferimento non risolto);
 - una rinomina senza `FROM` o senza `TO`;
 - un requisito di una delta fuori dalle sezioni delle operazioni;
