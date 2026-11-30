@@ -3,7 +3,8 @@
 - **Stato:** 🟢 implementato
 
 - Ricerca testuale su identificatore, titolo e testo di tutti gli elementi del progetto, in qualunque formato, con
-  evidenziazione dei risultati nella vista e, nell'elenco dei file, dei documenti che ne contengono.
+  evidenziazione dei risultati nella vista e, nell'elenco dei file, dei documenti che ne contengono e
+  delle cartelle che sono un elemento trovato o che lo contiene (una change o una capability di OpenSpec).
 - Filtri per tipo di elemento, per stato, per gli attributi che il formato rende filtrabili (come la priorità di un
   requisito nel formato architecture-centric) e per tipo di relazione, con i tipi, i valori e i nomi che il formato
   del progetto prevede (Requisito 20.1), e per mostrare o nascondere i nodi esterni e le relazioni in ingresso. Gli
