@@ -110,7 +110,10 @@ describe('link (format-archcentric.md, sezione 6.1)', () => {
     // In una sottocartella degli ADR sì; in una cartella `design/` sotto i requisiti no: conta la cartella in cima.
     const deep: RefContext = { fileKind: 'adr-file', adr: 1, path: 'spec/adr/area/ADR-001-a.md' };
     expect(linkTarget('./0018-ciclo-vita.md', deep)).toBe('ADR-018');
-    const notes: RefContext = { fileKind: 'markdown', path: 'spec/requirements/design/01-flusso.md' };
+    const notes: RefContext = {
+      fileKind: 'markdown',
+      path: 'spec/requirements/design/01-flusso.md',
+    };
     expect(linkTarget('./0018-ciclo-vita.md', notes)).toBe(undefined);
   });
 

@@ -75,7 +75,11 @@ describe('notazione dei nodi dalla descrizione del formato (Requisito 3.1; ADR-0
     const en = nodeShape(done, measure, english, MESSAGES.en.notation).prims;
     expect(en.some((p) => p.t === 'text' && p.text === '3 steps · 1 of 3 done')).toBe(true);
     // Una riga troppo lunga per il nodo si accorcia.
-    const long = nodeShape({ ...done, progress: { done: 120, total: 135 }, parts: 2400 }, (t) => t.length * 9, format);
+    const long = nodeShape(
+      { ...done, progress: { done: 120, total: 135 }, parts: 2400 },
+      (t) => t.length * 9,
+      format,
+    );
     const line = long.prims.find((p) => p.t === 'text' && p.text.includes('passi'));
     expect(line && line.t === 'text' && line.text.endsWith('…')).toBe(true);
   });
