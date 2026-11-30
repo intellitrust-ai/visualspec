@@ -1,14 +1,15 @@
-import type { ElementRole, View, ViewNode } from '@visualspec/protocol';
+import type { View, ViewNode } from '@visualspec/protocol';
 import ELK from 'elkjs/lib/elk.bundled.js';
+import { FAKE_FORMAT } from '../../testing/fake-format';
 import { byId, directionOf, elkGraph, readLayout } from './layout';
+import { formatNotation } from './notation';
 
 const view: View = {
   id: 'ADR-004',
   nodes: [
     {
       id: 'Req-15',
-      role: 'requirement',
-      formatType: { id: 'requirement', label: { it: 'Requisito', en: 'Requirement' } },
+      type: 'requirement',
       header: 'Req-15',
       title: 'R',
       external: true,
@@ -16,8 +17,8 @@ const view: View = {
     },
     {
       id: 'ADR-004/D2',
-      role: 'decision',
-      formatType: { id: 'decision', label: { it: 'Decisione', en: 'Decision' } },
+      type: 'decision',
+      part: true,
       header: 'D2',
       title: 'D2',
       external: false,
@@ -25,8 +26,8 @@ const view: View = {
     },
     {
       id: 'ADR-004',
-      role: 'record',
-      formatType: { id: 'adr', label: { it: 'ADR', en: 'ADR' } },
+      type: 'adr',
+      parts: 2,
       header: 'ADR-004',
       title: 'A',
       external: false,
@@ -34,8 +35,7 @@ const view: View = {
     },
     {
       id: 'PLAN-1',
-      role: 'change',
-      formatType: { id: 'plan', label: { it: 'Piano', en: 'Plan' } },
+      type: 'plan',
       header: 'PLAN-1',
       title: 'P',
       external: true,
@@ -43,8 +43,8 @@ const view: View = {
     },
     {
       id: 'ADR-004/D10',
-      role: 'decision',
-      formatType: { id: 'decision', label: { it: 'Decisione', en: 'Decision' } },
+      type: 'decision',
+      part: true,
       header: 'D10',
       title: 'D10',
       external: false,
@@ -56,45 +56,40 @@ const view: View = {
       key: 'ADR-004>containment>ADR-004/D2',
       from: 'ADR-004',
       to: 'ADR-004/D2',
+      kind: 'containment',
       type: 'containment',
-      role: 'containment',
-      label: 'containment',
       count: 1,
     },
     {
       key: 'ADR-004>containment>ADR-004/D10',
       from: 'ADR-004',
       to: 'ADR-004/D10',
+      kind: 'containment',
       type: 'containment',
-      role: 'containment',
-      label: 'containment',
       count: 1,
     },
     {
       key: 'ADR-004/D2>satisfies>Req-15',
       from: 'ADR-004/D2',
       to: 'Req-15',
+      kind: 'typed',
       type: 'satisfies',
-      role: 'satisfies',
-      label: 'Soddisfa',
       count: 1,
     },
     {
       key: 'PLAN-1>implements>ADR-004',
       from: 'PLAN-1',
       to: 'ADR-004',
+      kind: 'typed',
       type: 'implements',
-      role: 'implements',
-      label: 'Realizza',
       count: 1,
     },
     {
       key: 'ADR-004/D10>citation>Req-15',
       from: 'ADR-004/D10',
       to: 'Req-15',
+      kind: 'citation',
       type: 'citation',
-      role: 'citation',
-      label: 'citation',
       count: 1,
     },
   ],
@@ -102,26 +97,41 @@ const view: View = {
 const sizes = new Map(view.nodes.map((n) => [n.id, { width: 200, height: 60 }]));
 
 describe('layout automatico (ADR-007 D1)', () => {
-  it('direzione dai ruoli dei nodi interni: requisiti e gruppi in basso, registri e cambiamenti a destra', () => {
-    const v = (id: string, ...roles: [ElementRole, boolean?][]) => ({
+  it('direzione dalla struttura dei nodi interni, non dal formato (ADR-007 D1)', () => {
+    const format = formatNotation(FAKE_FORMAT);
+    const v = (id: string, ...nodes: Partial<ViewNode>[]) => ({
       id,
-      nodes: roles.map(([role, external = false]) => ({ role, external })) as ViewNode[],
+      nodes: nodes.map((n) => ({ external: false, ...n })) as ViewNode[],
     });
-    expect(directionOf(v('requirements', ['requirement'], ['requirement']))).toBe('down');
-    // Un piano esterno non cambia la direzione della vista di un requisito.
-    expect(directionOf(v('Req-3', ['requirement'], ['change', true]))).toBe('down');
-    expect(directionOf(v('all', ['requirement'], ['record'], ['change']))).toBe('down');
-    expect(directionOf(v('ADR-004', ['record'], ['decision']))).toBe('right');
-    expect(directionOf(v('PLAN-1', ['change'], ['requirement', true]))).toBe('right');
-    // Le viste di OpenSpec: le capability come i requisiti, le change come un ADR.
-    expect(directionOf(v('cap:auth', ['group'], ['requirement'], ['change', true]))).toBe('down');
-    expect(directionOf(v('change:add-2fa', ['change'], ['decision']))).toBe('right');
+    // Un contenitore di parti dispone la vista da sinistra a destra, con le parti in colonna.
+    expect(
+      directionOf(
+        v('r:pane', { type: 'ricetta', parts: 2 }, { type: 'passo', part: true }),
+        format,
+      ),
+    ).toBe('right');
+    // Un tipo che contiene elementi autonomi la dispone dall'alto in basso, anche senza figli nella vista.
+    expect(directionOf(v('d:frigo', { type: 'dispensa' }, { type: 'ingrediente' }), format)).toBe(
+      'down',
+    );
+    expect(directionOf(v('d:frigo', { type: 'dispensa' }), format)).toBe('down');
+    // Gli altri da sinistra a destra; i nodi esterni non contano.
+    expect(
+      directionOf(
+        v('i:sale', { type: 'ingrediente' }, { type: 'dispensa', external: true }),
+        format,
+      ),
+    ).toBe('right');
+    // La vista d'insieme dall'alto in basso.
+    expect(directionOf(v('all', { type: 'ricetta', parts: 1 }), format)).toBe('down');
     // La direzione scelta dall'utente vale su quella predefinita (ADR-007 D2).
-    expect(directionOf({ ...v('ADR-004', ['record']), direction: 'up' })).toBe('up');
+    expect(
+      directionOf({ ...v('r:pane', { type: 'ricetta', parts: 0 }), direction: 'up' }, format),
+    ).toBe('up');
   });
 
   it('nodi e collegamenti ordinati, senza citazioni, con i nodi esterni dopo quelli del documento', () => {
-    const g = elkGraph(view, sizes);
+    const g = elkGraph(view, sizes, 'right');
     expect(g.children!.map((c) => c.id)).toEqual([
       'ADR-004',
       'ADR-004/D2',
@@ -138,8 +148,8 @@ describe('layout automatico (ADR-007 D1)', () => {
 
   it('lo stesso input dà lo stesso layout, e i collegamenti invertiti tornano nel loro verso', async () => {
     const elk = new ELK();
-    const a = readLayout(await elk.layout(elkGraph(view, sizes)), view);
-    const b = readLayout(await elk.layout(elkGraph(view, sizes)), view);
+    const a = readLayout(await elk.layout(elkGraph(view, sizes, 'right')), view);
+    const b = readLayout(await elk.layout(elkGraph(view, sizes, 'right')), view);
     expect([...a.nodes]).toEqual([...b.nodes]);
     const adr = a.nodes.get('ADR-004')!;
     const plan = a.nodes.get('PLAN-1')!;

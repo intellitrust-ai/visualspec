@@ -14,9 +14,9 @@ i namespace per i luoghi in cui girano.
 L'applicazione è un processo Node, avviato con il comando `visualspec`, che ascolta solo su 127.0.0.1, e una scheda
 del browser che lo usa (ADR-002 D1). I componenti stanno in tre luoghi:
 
-- **il disco**: la cartella del progetto aperto, con i documenti di ciascun formato (la cartella delle specifiche del
+- **il disco**: la cartella del progetto aperto, con i documenti del suo formato (la cartella delle specifiche del
   formato architecture-centric, `openspec/` per OpenSpec), i file di diagramma, il file di layout `visualspec.layout`
-  e, se l'utente ha scelto i formati, il file delle impostazioni `visualspec.settings`. Solo il server la legge e la
+  e, se l'utente ha scelto il formato, il file delle impostazioni `visualspec.settings`. Solo il server la legge e la
   scrive;
 - **il server**: legge i documenti, li interpreta con il nucleo e tiene in memoria il progetto risolto; risponde
   all'API JSON, avvisa le schede dei cambiamenti e serve i file del client e di archyne;
@@ -111,7 +111,7 @@ Il server è il pacchetto pubblicato `visualspec` (ADR-009), che include il nucl
   all'API e accetta il WebSocket delle notifiche. Ogni richiesta passa prima dai **controlli di sicurezza**
   (`http/security.ts`): Host e Origin del server stesso, token in un cookie `HttpOnly` per porta (ADR-002 D3).
 - **API JSON** (`http/api.ts`, con `http/options.ts` per le opzioni delle viste): `/api/project` (apertura e
-  chiusura del progetto, Requisito 7), `/api/formats` (scelta dei formati, Requisito 20.3), `/api/folders`
+  chiusura del progetto, Requisito 7), `/api/format` (scelta del formato, Requisito 20.3), `/api/folders`
   (selettore delle cartelle), `/api/files`, `/api/view`,
   `/api/document`, `/api/element`, `/api/search`, `/api/layout` e `/api/layout/orphans` (ADR-001), `/api/diagram`
   (ADR-004 D3), `/api/health`. Non contiene logica del dominio: traduce le richieste in chiamate al progetto aperto
@@ -121,7 +121,7 @@ Il server è il pacchetto pubblicato `visualspec` (ADR-009), che include il nucl
 - **Progetto aperto** (`project/project.ts`): tiene in memoria i testi dei documenti e il progetto risolto dal
   nucleo, applica subito le modifiche del layout e le scrive poco dopo, scrive i diagrammi controllando il testo di
   partenza, e rilegge i soli file cambiati quando la cartella cambia. Legge `visualspec.settings`, tiene il
-  riconoscimento dei formati (o lo stato "formato da scegliere") e scrive la scelta dell'utente. Il cambio di
+  formato del progetto (o lo stato "formato da scegliere") e scrive la scelta dell'utente. Il cambio di
   progetto e l'avvio dell'osservazione sono in `http/live.ts`.
 - **Osservazione della cartella** (`project/watch.ts`): chokidar segnala i cambiamenti della cartella delle
   specifiche e delle cartelle dei formati, anche se compaiono dopo, raggruppati dopo un breve silenzio (ADR-008
@@ -137,10 +137,11 @@ Il server è il pacchetto pubblicato `visualspec` (ADR-009), che include il nucl
   - `layout/`: lettura e scrittura di `visualspec.layout` e ricerca delle voci orfane (ADR-001);
   - `diagrams.ts`: i blocchi di diagramma di un documento e la loro sostituzione sicura (ADR-004 D3).
 
-Il progetto aperto sa quali formati sono attivi: li riconosce all'apertura, li rilegge dal file delle impostazioni se
-c'è, e ripete il riconoscimento quando cambia l'elenco dei file. Con un riconoscimento ambiguo apre il progetto senza
-leggerlo, nello stato "formato da scegliere", finché l'utente non sceglie (sezione 3.6). L'osservazione della
-cartella segue le cartelle di tutti i formati attivi e il file delle impostazioni, e riconosce le proprie scritture
+Il progetto aperto sa qual è il suo formato: lo rilegge dal file delle impostazioni se c'è, altrimenti lo riconosce
+all'apertura, e ripete il riconoscimento quando cambia l'elenco dei file. Con un riconoscimento ambiguo apre il
+progetto senza leggerlo, nello stato "formato da scegliere", finché l'utente non sceglie (sezione 3.6). L'osservazione
+della cartella segue le cartelle di tutti gli adattatori, perché il riconoscimento le guarda tutte, e il file delle
+impostazioni, e riconosce le proprie scritture
 dal contenuto, come per il layout (ADR-008).
 
 ```mermaid
@@ -235,15 +236,16 @@ classDiagram
 ## 3. Il nucleo: formati e pipeline
 
 Il nucleo legge più formati di documentazione: il formato architecture-centric di [format-archcentric.md](../format-archcentric.md) e
-OpenSpec, anche insieme nello stesso progetto, uno per le specifiche e uno per le decisioni architetturali (Requisito
-20). Tutta la conoscenza di un formato sta in un solo oggetto, il suo **adattatore**. I passi che leggono, risolvono e
-proiettano il progetto sono **generici**: non sanno che cosa sia un ADR o una capability, e quando serve una regola
-del formato la chiedono all'adattatore (ADR-015 D2). Un formato nuovo è un adattatore nuovo, senza toccare i passi.
+OpenSpec, uno per progetto (Requisito 20). Tutta la conoscenza di un formato sta in un solo oggetto, il suo
+**adattatore**. I passi che leggono, risolvono e proiettano il progetto sono **generici**: non sanno che cosa sia un
+ADR o una capability, conoscono solo la struttura comune (cartelle, documenti, elementi, legami, relazioni) e la
+descrizione del formato, e quando serve una regola del formato la chiedono all'adattatore (ADR-012 D2, D3; ADR-015
+D2). Un formato nuovo è un adattatore nuovo, senza toccare i passi né il client.
 
 ### 3.1 Glossario
 
-I termini del [modello concettuale](../requirements/model.md) (elemento, riferimento, relazione, vista, layout,
-avviso) valgono anche qui. Questi sono i termini della struttura del nucleo:
+I termini del [modello concettuale](../requirements/model.md) (cartella, documento, elemento, legame, riferimento,
+relazione, vista, layout, avviso) valgono anche qui. Questi sono i termini della struttura del nucleo:
 
 - **Nucleo** (`packages/core`): la libreria che legge i documenti e calcola ciò che il client mostra. Funzioni pure,
   senza file system né browser. Il server la chiama; il client non la vede.
@@ -253,44 +255,53 @@ avviso) valgono anche qui. Questi sono i termini della struttura del nucleo:
   `requirements/REQ-4-*.md` e si cita come `Req-4.3`; in OpenSpec è `### Requirement: User login` in
   `openspec/specs/auth/spec.md`.
 - **Adattatore** (`FormatAdapter`): il codice che conosce un formato. È un oggetto con alcune funzioni pure, una per
-  ogni domanda che la pipeline gli fa (sezione 3.4); un esempio del pattern *strategy*. Ce n'è uno per formato.
-- **Categoria**: una delle due parti in cui si divide la documentazione di un progetto, le **specifiche** (requisiti,
-  loro gruppi, cambiamenti con le loro decisioni di design) e le **decisioni architetturali** (registri di decisioni,
-  come gli ADR, con le loro decisioni). Ogni categoria ha al più un adattatore; lo stesso adattatore può servirle
-  entrambe. Le categorie non si vedono nell'interfaccia (ADR-012 D3).
-- **Riconoscimento**: l'adattatore guarda i percorsi e, se servono, pochi file, e dice per ogni categoria se il
-  progetto contiene di certo documenti nel suo formato (**certo**), se è possibile (**possibile**) o niente
-  (ADR-012 D4).
+  ogni domanda che la pipeline gli fa (sezione 3.4); un esempio del pattern *strategy*. Ce n'è uno per formato, e un
+  progetto ne usa uno solo.
+- **Riconoscimento**: l'adattatore guarda i percorsi e, se servono, pochi file, e dice se il progetto è di certo nel
+  suo formato (**certo**), se è possibile (**possibile**) o niente (ADR-012 D4).
+- **Formato del progetto**: l'adattatore che legge il progetto, scelto dalle impostazioni o dal riconoscimento
+  (sezione 3.6).
 - **Rivendicare un file** (`claim`): l'adattatore dice "questo file è mio, ed è di questo tipo" (ad esempio "file di
-  ADR numero 4"). Un file markdown che nessun adattatore rivendica è un documento qualsiasi.
-- **Impostazioni** (`visualspec.settings`): il file JSON in cui si salva la scelta dei formati fatta dall'utente.
-  Esiste solo se l'utente ha scelto; prevale sul riconoscimento.
-- **Modello** (`model/`): i tipi di dato comuni a tutti i formati (elemento, relazione, documento, progetto). È la
-  forma in codice del modello concettuale, e il linguaggio con cui gli adattatori consegnano i risultati alla
-  pipeline.
+  ADR numero 4"). Un file markdown che l'adattatore non rivendica è un documento qualsiasi.
+- **Impostazioni** (`visualspec.settings`): il file JSON in cui si salva il formato scelto dall'utente,
+  `{ "format": "openspec" }`. Esiste solo se l'utente ha scelto; prevale sul riconoscimento.
+- **Descrizione del formato** (`FormatDescription`): ciò che l'adattatore dice del formato alla presentazione, nella
+  lingua chiesta (ADR-012 D3): i tipi di elemento, con cosa contengono, con quale legame, quali elementi esterni si
+  mostrano sul loro contenitore e l'accento; i tipi di relazione con l'accento; gli stati con il tono; gli attributi
+  mostrati e filtrabili; i testi degli avvisi del formato. Le etichette vengono dal **dizionario del formato**, uno per
+  lingua.
+- **Termini del formato e testo dell'autore**: nei dati i termini del formato (tipi, stati, tipi di relazione,
+  attributi riconosciuti) sono identificatori inglesi (`requirement`, `proposed`, `depends-on`), che il client mostra
+  con le etichette della descrizione; il testo dell'autore (titoli, testo, attributi e tipi non riconosciuti) viaggia
+  come è scritto.
+- **Modello** (`model/`): i tipi di dato comuni a tutti i formati (elemento, relazione, documento, progetto,
+  descrizione del formato). È la forma in codice del modello concettuale, e il linguaggio con cui l'adattatore
+  consegna i risultati alla pipeline.
 - **Kit di lettura** (`kit/`): la cassetta degli attrezzi degli adattatori, con le funzioni che servono a quasi tutti
   i formati: la struttura di un documento (titoli e livelli), i blocchi di attributi `- **Nome:** valore`, le sezioni
-  per nome, i link, il testo semplice di una riga. Non sa nulla di nessun formato.
+  per nome, i link, il testo semplice di una riga, le forme delle decisioni. Non sa nulla di nessun formato.
 - **Pipeline** (`pipeline/`): i passi generici, sempre nello stesso ordine: **leggere** i documenti, **risolvere** i
   riferimenti, **proiettare** su una vista; più l'elenco dei file, il dettaglio di un elemento e la ricerca.
-- **Ruolo**: che cosa è un elemento, in un insieme chiuso valido per tutti i formati: `group`, `requirement`,
-  `record`, `decision`, `change`. Anche una relazione ha un ruolo: i tipi noti di format-archcentric.md (sezione 6.3) più
-  `containment`, `citation` e `modifies`. Il client disegna, colora e filtra per ruolo (ADR-012 D2).
-- **Tipo del formato**: come il formato chiama un elemento, con l'etichetta in italiano e in inglese. Il ruolo
-  `change` è un "Piano" nel formato architecture-centric e una "Change" in OpenSpec.
+- **Tipo** (`type`): il tipo di un elemento, uno di quelli della descrizione del formato (`requirement`, `adr`,
+  `capability`, `change`, ...). Decide cosa l'elemento può contenere, e l'accento con cui si disegna.
+- **Legame**: come un elemento sta nel suo contenitore, **autonomo** o **parte**, secondo il tipo del contenitore. Un
+  elemento con parti mostra il loro numero; una parte segue il suo contenitore nei filtri e, fuori dalle viste in cui
+  il contenitore è interno, è rappresentata da lui.
+- **Accento** e **tono**: il vocabolario chiuso dell'aspetto. L'accento è il colore di un tipo di elemento o di
+  relazione, scelto dalla descrizione in una tavolozza; il tono di uno stato (`proposed`, `accepted`, `in-progress`,
+  `done`, `rejected`, `deprecated`, `superseded`) ne decide il colore e se il nodo appare spento.
 - **Intestazione**: il testo in testa al nodo, con cui l'elemento si riconosce e si cita (Requisito 3.1): `Req-4.3`,
   `ADR-004`, `D2` nel formato architecture-centric; il nome breve in OpenSpec.
 - **Contenitore** (`parent`): l'elemento che ne contiene un altro: il padre di un requisito, l'ADR di una decisione,
   la capability di un requisito di OpenSpec, la change di una decisione di design. Da lui vengono i contenimenti nelle
-  viste, i figli nel dettaglio e i sottoalberi dei riferimenti come `Req-N.*`.
+  viste, i figli nel dettaglio e i sottoalberi dei riferimenti come `Req-N.*`. Un elemento può anche essere una
+  cartella (`folder`): la capability e la change di OpenSpec.
 - **Contenuto di un documento** (`DocumentContent`) e **contenuto del progetto** (`ProjectContent`): il risultato
   della lettura, cioè gli elementi con i loro riferimenti grezzi e gli avvisi. Il **progetto risolto**
-  (`ResolvedProject`) aggiunge le relazioni, i riferimenti non risolti e gli elementi superati.
-- **Catalogo delle viste** (`ViewCatalog`): ciò che un adattatore dice delle sue viste: quali esistono e in che
-  ordine, quali sono di raccolta, quali elementi contiene ciascuna, in quale vista sta un elemento, come un file
-  compare nell'elenco.
-- **Indice dei percorsi**: l'indice comune da percorso (e ancora) a elemento, a cui ogni adattatore contribuisce. Serve
-  a risolvere un link markdown verso un file di un altro formato (ADR-012 D5).
+  (`ResolvedProject`) aggiunge le relazioni e i riferimenti non risolti.
+- **Viste dei contenitori**: la vista d'insieme (`all`), quella di ogni cartella con elementi (`dir:<percorso>`), di
+  ogni documento con più elementi o con relazioni (`doc:<percorso>`) e di ogni elemento. Le costruisce la pipeline
+  dalla struttura, uguali in ogni formato (ADR-012 D5).
 
 ### 3.2 Le cartelle del nucleo
 
@@ -298,13 +309,13 @@ Il nucleo è diviso per responsabilità, e i confini tra le cartelle sono contro
 
 | Cartella | Contiene | Può usare |
 |---|---|---|
-| `model/` | i tipi generici: `Element`, `Relation`, `FileClaim`, `DocumentContent`, `ProjectContent`, `ResolvedProject` | solo il protocollo |
+| `model/` | i tipi generici: `Element`, `Relation`, `FileClaim`, `DocumentContent`, `ProjectContent`, `ResolvedProject`, `FormatDescription` | solo il protocollo |
 | `kit/` | la lettura comune sui token di markdown-it | `model/` |
 | `formats/adapter.ts` | l'interfaccia `FormatAdapter` e i tipi che usa | `model/`, `kit/` |
-| `formats/compose.ts` | riconoscimento, categorie, rivendicazione dei file, indice dei percorsi | `model/`, i formati |
+| `formats/select.ts` | cartelle da elencare, impostazioni, riconoscimento: la scelta dell'adattatore del progetto | `model/`, i formati |
 | `formats/index.ts` | l'elenco degli adattatori, nell'ordine in cui si propongono all'utente | i formati |
-| `formats/architecture-centric/`, `formats/openspec/` | un adattatore ciascuna | `model/`, `kit/`, `formats/adapter.ts` |
-| `pipeline/` | i passi generici | `model/`, `kit/`, `formats/adapter.ts`, `compose.ts`, `index.ts` |
+| `formats/architecture-centric/`, `formats/openspec/` | un adattatore ciascuna, con il suo dizionario | `model/`, `kit/`, `formats/adapter.ts` |
+| `pipeline/` | i passi generici, comprese le viste dei contenitori | `model/`, `kit/`, `formats/adapter.ts`, `select.ts`, `index.ts` |
 | `render/`, `layout/` | HTML dei documenti, file di layout | come `pipeline/` |
 
 La regola che conta: la parte generica (`pipeline/`, `render/`, `layout/`) raggiunge un formato solo attraverso
@@ -317,18 +328,18 @@ flowchart TB
     pipeline["pipeline/<br/>read · resolve · project · files · detail · search"]
     render["render/ · layout/"]
     adapterI["formats/adapter.ts<br/>interfaccia FormatAdapter"]
-    compose["formats/compose.ts<br/>riconoscimento · categorie · indice dei percorsi"]
+    select["formats/select.ts<br/>impostazioni · riconoscimento"]
     index["formats/index.ts<br/>elenco degli adattatori"]
     ac["formats/architecture-centric/"]
     os["formats/openspec/"]
     kit["kit/<br/>titoli · attributi · sezioni · link · testo"]
-    model["model/<br/>Element · Relation · DocumentContent ·<br/>ProjectContent · ResolvedProject"]
+    model["model/<br/>Element · Relation · DocumentContent ·<br/>ProjectContent · ResolvedProject ·<br/>FormatDescription"]
   end
-  pipeline --> compose
+  pipeline --> select
   pipeline --> index
   pipeline --> adapterI
   render --> adapterI
-  compose --> index
+  select --> index
   index --> ac
   index --> os
   ac -. "implementa" .-> adapterI
@@ -339,76 +350,79 @@ flowchart TB
   pipeline --> model
   render --> model
   adapterI --> model
-%% graph:positions {"core":{"x":12,"y":12,"w":645,"h":812},"pipeline":{"x":469,"y":40},"render":{"x":16,"y":422},"adapterI":{"x":157,"y":588},"compose":{"x":317,"y":150,"w":160,"h":78},"index":{"x":390,"y":298},"ac":{"x":417,"y":422},"os":{"x":217,"y":422},"kit":{"x":417,"y":546},"model":{"x":408,"y":684,"w":160,"h":102}}
 ```
 
 ### 3.3 Il modello
 
-Un **elemento** ha i campi che servono a tutti i formati: identificatore, ruolo, tipo del formato, intestazione,
-titolo (o inizio del testo, se non ha titolo), posizione nel file, testo, attributi, riferimenti grezzi, e, se il
-formato li prevede, stato, priorità, data, avanzamento, contenitore e sezioni. Un adattatore può aggiungere campi
-propri: l'elemento del formato architecture-centric ha anche il tipo interno (requisito, ADR, decisione, piano) e il
-numero. La pipeline usa solo i campi del modello, e il tipo interno non arriva al client (ADR-015 D4).
+Un **elemento** ha i campi che servono a tutti i formati: identificatore, tipo, intestazione, titolo (o inizio del
+testo, se non ha titolo), posizione nel file, testo, attributi, riferimenti grezzi, e, se il formato li prevede,
+stato, avanzamento, contenitore, cartella e sezioni. Lo stato è lo stato effettivo, con le regole del formato già
+applicate (un ADR superato da un altro ha lo stato `superseded`). Gli attributi riconosciuti hanno un identificatore e
+il valore riconosciuto (la priorità `high`); gli altri il nome e il valore scritti. Un adattatore può aggiungere campi
+propri: l'elemento del formato architecture-centric ha anche il tipo interno e il numero. La pipeline usa solo i campi
+del modello, e i campi propri non arrivano al client (ADR-015 D4).
 
-Una **relazione** ha origine, destinazione, tipo, nome da mostrare, ruolo e i punti dei documenti in cui è scritta.
-Il tipo distingue le relazioni (è nella chiave dei collegamenti del layout), il ruolo decide il colore, il nome è
-l'etichetta.
+Una **relazione** ha origine, destinazione, specie (contenimento, citazione o tipizzata), tipo e i punti dei
+documenti in cui è scritta. Il tipo di una relazione tipizzata è uno di quelli della descrizione, oppure, per un nome
+che il formato non riconosce, il nome scritto; il tipo è anche nella chiave dei collegamenti del layout.
 
 ```mermaid
 classDiagram
   direction LR
   class FormatAdapter {
     <<interface>>
-    id, name
-    categories
+    id
     root(cartella delle specifiche) cartella
-    detect(input) evidenza per categoria
-    claim(percorso, categorie attive) FileClaim
+    detect(input) certezza
+    describe(lingua) FormatDescription
+    claim(percorso) FileClaim
     read(file, struttura) DocumentContent
-    link(documenti, categorie attive) FormatContent
+    link(documenti) FormatContent
     references(documento, progetto) ReferenceScanner
     identifiers(testo) identificatori
     relation(attributo, elemento) AttributeRelation
     resolve(contenuto, relazioni) FormatResolution
-    views(progetto) ViewCatalog
-    locate(percorso, ancora, progetto) identificatore
+  }
+  class FormatDescription {
+    name
+    types
+    relationTypes
+    statuses
+    attributes
+    warnings
   }
   class architectureCentric {
     <<adattatore>>
-    specifiche, decisioni architetturali
     Req-N, ADR-NNN, PLAN-N
   }
   class openspec {
     <<adattatore>>
-    specifiche
     cap:, change:
   }
   class Element {
     id
-    role
-    formatType
+    type
     header
     title, summary
     path, line
     text
     attributes
     references
-    status, priority, date
+    status
     progress
     parent
+    folder
     sections
   }
   class Relation {
     from
     to
+    kind
     type
-    label
-    role
     sources
   }
   class DocumentContent {
     path
-    kind
     title
     elements
     warnings
@@ -424,52 +438,47 @@ classDiagram
     relations
     unresolved
     children
-    superseded
   }
   FormatAdapter <|.. architectureCentric : implementa
   FormatAdapter <|.. openspec : implementa
+  FormatAdapter ..> FormatDescription : descrive
   architectureCentric ..> Element : crea
   openspec ..> Element : crea
   DocumentContent "1" o-- "*" Element
   ProjectContent "1" o-- "*" DocumentContent
   ResolvedProject "1" --> "1" ProjectContent
   ResolvedProject "1" o-- "*" Relation
-%% graph:positions {"FormatAdapter":{"x":262,"y":354},"architectureCentric":{"x":192,"y":732},"openspec":{"x":516,"y":732},"Element":{"x":972,"y":201},"Relation":{"x":356,"y":12},"DocumentContent":{"x":696,"y":193},"ProjectContent":{"x":356,"y":201},"ResolvedProject":{"x":12,"y":43}}
-%% graph:waypoints {"architectureCentric>Element":[[465,733],[975,417]],"openspec>Element":[[614,688],[972,427]]}
 ```
 
 ### 3.4 L'interfaccia di un adattatore
 
 Ogni metodo è una domanda che la pipeline fa al formato (ADR-015 D4):
 
-- `name` e `root`: il nome del formato da mostrare, e la cartella dei suoi documenti (la cartella delle specifiche
-  per il formato architecture-centric, `openspec/` per OpenSpec);
-- `categories` e `detect`: quali categorie sa servire, e quanto è certo che il progetto ne contenga documenti nel suo
-  formato. `detect` riceve i percorsi della sua cartella e, per i pochi file che gli servono, la loro struttura, che
-  la lettura riusa;
-- `claim`: se un file è suo, per le categorie in cui è attivo, con il tipo di documento e i dati che servono a
-  leggerlo (ad esempio il numero nel nome del file);
+- `root`: la cartella dei suoi documenti (la cartella delle specifiche per il formato architecture-centric,
+  `openspec/` per OpenSpec);
+- `detect`: quanto è certo che il progetto sia nel suo formato. Riceve i percorsi della sua cartella e, per i pochi
+  file che gli servono, la loro struttura, che la lettura riusa;
+- `describe`: la descrizione del formato nella lingua chiesta, dal dizionario del formato. Non dipende dal progetto;
+- `claim`: se un file è suo, con il tipo di documento e i dati che servono a leggerlo (ad esempio il numero nel nome
+  del file);
 - `read`: legge un documento dalla struttura che il kit ne ricava, e produce elementi, riferimenti grezzi e avvisi.
-  Ogni elemento esce con ruolo, tipo del formato e intestazione. Un errore imprevisto diventa un avviso, e il
-  documento resta senza elementi (Requisito 14);
+  Ogni elemento esce con tipo e intestazione. Un errore imprevisto diventa un avviso, e il documento resta senza
+  elementi (Requisito 14);
 - `link`: i controlli e i legami tra i documenti che il formato ha rivendicato: duplicati (vale il primo),
-  contenitori, avvisi di assenza per le categorie in cui è attivo;
+  contenitori, cartelle che sono elementi, avvisi di assenza;
 - `references`: come si riconoscono i riferimenti in un documento, riga per riga: gli identificatori nel testo e la
   destinazione dei link. Lo usano sia la lettura sia l'HTML della vista documento, così ciò che si mostra come
   riferimento è ciò che è stato letto come tale (ADR-006 D1). Riceve il progetto letto, perché l'ancora di un link
   può indicare un elemento di un altro documento;
 - `identifiers`: gli identificatori di elementi in un testo cercato, anche scritti in forma libera (`adr 4`);
-- `relation`: la relazione scritta in un attributo di un elemento (tipo, nome, ruolo), e se un riferimento a un
+- `relation`: la relazione scritta in un attributo di un elemento (citazione o tipo), e se un riferimento a un
   sottoalbero vi si espande;
-- `resolve`: le regole di risoluzione proprie del formato, come gli ADR superati;
-- `views`: il catalogo delle viste del formato: quali esistono, gli elementi interni di ciascuna, la vista di ogni
-  elemento e di ogni file e, se serve, il nodo che rappresenta un elemento esterno (`represent`);
-- `locate`: l'elemento indicato da un percorso e un'ancora, per i link da un altro formato.
+- `resolve`: le regole di risoluzione proprie del formato, come lo stato degli ADR superati.
 
 Le regole generiche, uguali per tutti i formati, restano nella pipeline: l'espansione di un sottoalbero nei suoi
-elementi contenuti, i contenimenti tra un elemento e il suo contenitore, la vista d'insieme (`all`) con gli elementi
-di tutti i formati tranne i ruoli esclusi, un'unica decisione esterna rappresentata dal nodo del suo registro, i
-filtri per ruolo, stato e priorità, i link verso i file di un altro formato.
+elementi contenuti, i contenimenti tra un elemento e il suo contenitore, le viste dei contenitori con i loro elementi
+interni ed esterni, una parte esterna rappresentata dal suo contenitore, la rappresentazione dal contenitore che la
+descrizione chiede per un tipo, i filtri per tipo, stato, attributi e tipo di relazione.
 
 La tabella mostra, per ogni domanda, un esempio di ciò che passa tra la pipeline e i due adattatori. Gli oggetti sono
 semplificati: i campi propri di un formato (come `number` o `change`) li legge solo il suo adattatore, che li riceve
@@ -478,120 +487,82 @@ indietro con il file o l'elemento.
 | Scambio | Architecture-centric | OpenSpec |
 |---|---|---|
 | `root(specRoot)`: la cartella dei documenti | `'spec'` | `'openspec'` |
-| `detect`: percorsi e struttura di pochi file → certezza per categoria | `REQ-4-viste.md` → `{ specifications: 'certo' }`; un `0004-x.md` senza blocco di attributi → `{ adrs: 'possibile' }` | `specs/` o `changes/` presenti → `{ specifications: 'certo' }` |
-| `claim`: percorso relativo → tipo di documento | `decisions/ADR-004-diagrammi.md` → `{ kind: 'adr-file', role: 'record', number: [4] }` | `changes/add-2fa/specs/auth/user-auth/spec.md` → `{ kind: 'document', type: 'delta', capability: 'auth/user-auth', change: { name: 'add-2fa', archived: false } }` |
-| `read`: struttura del documento → elementi | `{ id: 'ADR-004', role: 'record', formatType: { id: 'adr' }, header: 'ADR-004' }` e le decisioni `{ id: 'ADR-004/D2', role: 'decision', parent: 'ADR-004' }` | dalla proposta `{ id: 'change:add-2fa', role: 'change', formatType: { id: 'change' }, header: 'add-2fa', title: 'Add two-factor authentication' }`; da una delta nessun elemento, solo le operazioni (`ADDED`, `MODIFIED` …) nei campi propri del documento |
+| `detect`: percorsi e struttura di pochi file → certezza | `REQ-4-viste.md` → `'certo'`; solo un `0004-x.md` senza blocco di attributi → `'possibile'` | `specs/` o `changes/` presenti → `'certo'` |
+| `describe('en')`: la descrizione | `{ types: [{ id: 'requirement', label: 'requirement', contains: [{ type: 'requirement', bond: 'autonomous' }], accent: 'blue' }, { id: 'adr', label: 'ADR', contains: [{ type: 'decision', bond: 'part' }] }, …], statuses: [{ id: 'proposed', label: 'proposed', tone: 'proposed' }, …] }` | `{ types: [{ id: 'change', label: 'change', contains: [{ type: 'design-decision', bond: 'part' }], represent: ['requirement'] }, …], relationTypes: [{ id: 'adds', label: 'Adds' }, …], statuses: [{ id: 'current', label: 'current', tone: 'done' }, …] }` |
+| `claim`: percorso relativo → tipo di documento | `decisions/sicurezza/ADR-004-diagrammi.md` → `{ kind: 'adr-file', number: [4] }` | `changes/add-2fa/specs/auth/user-auth/spec.md` → `{ type: 'delta', capability: 'auth/user-auth', change: { name: 'add-2fa', archived: false } }` |
+| `read`: struttura del documento → elementi | `{ id: 'ADR-004', type: 'adr', header: 'ADR-004', status: 'accepted' }` e le decisioni `{ id: 'ADR-004/D2', type: 'decision', parent: 'ADR-004' }` | dalla proposta `{ id: 'change:add-2fa', type: 'change', header: 'add-2fa', title: 'Add two-factor authentication' }`; da una delta nessun elemento, solo le operazioni (`ADDED`, `MODIFIED` …) nei campi propri del documento |
 | `read`: riferimenti grezzi | `{ form: 'text', target: 'Req-4.3', subtree: false }` nell'attributo `Soddisfa`; `{ form: 'text', target: 'Req-4.*', subtree: true }` | `{ form: 'link', target: 'cap:auth/user-auth#user-login' }` da un link alla spec con l'ancora |
-| `link`: documenti del formato → elementi legati, avvisi | duplicati (vale il primo), padre di `Req-4.3` = `Req-4`, avviso se mancano i requisiti | stato e avanzamento della change da `tasks.md`; le delta diventano legami strutturali della change: `{ form: 'structure', target: 'cap:auth/user-auth#user-login', path: '…/specs/auth/user-auth/spec.md', relation: { type: 'modifies', role: 'modifies', names: { it: 'Modifica', en: 'Modifies' } }, label: 'User login' }`; nel requisito `proposals: [{ from: 'change:add-2fa', path: '…/spec.md' }]` |
+| `link`: documenti del formato → elementi legati, avvisi | duplicati (vale il primo), padre di `Req-4.3` = `Req-4`, avviso se mancano i requisiti | `folder` della change e della capability; stato e avanzamento della change da `tasks.md`; le delta diventano legami strutturali della change: `{ form: 'structure', target: 'cap:auth/user-auth#user-login', path: '…/specs/auth/user-auth/spec.md', relation: 'modifies', label: 'User login' }`; nel requisito `proposals: [{ from: 'change:add-2fa', path: '…/spec.md' }]` |
 | `references(documento, progetto)`: come si riconoscono i riferimenti riga per riga | `ADR-004 D2` nel testo → `ADR-004/D2`; un link `../decisions/ADR-004-x.md#d2` → `ADR-004/D2` | niente identificatori nel testo; un link `../../specs/auth/user-auth/spec.md#user-login` → `cap:auth/user-auth#user-login` se l'ancora è un requisito, altrimenti la capability |
-| `relation(attributo, elemento)` | `'Soddisfa'` → `{ kind: { type: 'satisfies', role: 'satisfies' }, subtrees: true }` | ogni attributo → citazione (OpenSpec non ha attributi) |
-| `locate(percorso, ancora)`: un link da un altro formato | `spec/decisions/ADR-004-diagrammi.md`, `d2` → `ADR-004/D2` | `openspec/specs/auth/user-auth/spec.md`, `user-login` → `cap:auth/user-auth#user-login` |
+| `relation(attributo, elemento)` | `'Soddisfa'` → `{ type: 'satisfies', subtrees: true }`; `'Ispirato da'` → `{ type: 'ispirato-da', label: 'Ispirato da' }` | ogni attributo → citazione (OpenSpec non ha attributi) |
 | `identifiers(testo cercato)` | `'adr 4'` → `['ADR-004']` | `[]`: la ricerca trova gli elementi dall'intestazione |
-| `resolve`: regole proprie sulle relazioni risolte | `ADR-002` con `Sostituito da: ADR-009` → `superseded: { 'ADR-002' }` | `superseded` vuoto |
-| `views().ids`: le viste nell'ordine dell'elenco | `requirements`, `decisions`, `plans`, `Req-4`, `ADR-004`, `PLAN-2` | `capabilities`, `changes`, `cap:auth/user-auth`, `change:add-2fa`, `change:add-2fa/specs/auth/user-auth` |
-| `internal(vista)`: gli elementi con un nodo interno | `ADR-004` → l'ADR e le sue decisioni | `change:add-2fa/specs/auth/user-auth` → la change, la capability e i requisiti che la delta tocca |
-| `represent(vista, elemento)`: il nodo di un elemento esterno | non c'è: una decisione esterna segue il suo registro per una regola della pipeline | nella vista `change:add-2fa`, il requisito `cap:auth/user-auth#user-login` → `{ node: 'cap:auth/user-auth', view: 'change:add-2fa/specs/auth/user-auth' }` |
-| `viewOf(elemento)`: la vista che apre un nodo esterno | `ADR-004/D2` → `ADR-004`; `Req-4.3` → `Req-4` | `cap:auth/user-auth#user-login` → `cap:auth/user-auth`; `change:add-2fa/D1` → `change:add-2fa` |
-| `file(documento, claim)`: come il file compare nell'elenco | `decisions/ADR-004-diagrammi.md` → `{ element: ADR-004, view: 'ADR-004' }`; `decisions.md` → `{ entries: [ADR-001, ADR-002, …] }` | la proposta → `{ element: change:add-2fa, view: 'change:add-2fa' }`; la delta → `{ view: 'change:add-2fa/specs/auth/user-auth' }`; `tasks.md` → `{ view: 'change:add-2fa' }` |
+| `resolve`: regole proprie sulle relazioni risolte | `ADR-002` con `Sostituito da: ADR-009` → stato `superseded` | niente |
 
-In uscita dalla pipeline i risultati non hanno più niente del formato: una `Relation` come
-`{ from: 'change:add-2fa', to: 'cap:auth/user-auth#user-login', type: 'modifies', role: 'modifies' }` diventa, nella
+In uscita dalla pipeline i risultati non hanno più niente del formato che la descrizione non spieghi: una `Relation`
+come `{ from: 'change:add-2fa', to: 'cap:auth/user-auth#user-login', kind: 'typed', type: 'modifies' }` diventa, nella
 vista della change, il collegamento `change:add-2fa>modifies>cap:auth/user-auth` con il numero dei requisiti, che il
-client disegna per ruolo.
+client disegna con l'accento e l'etichetta che la descrizione dà a `modifies`.
 
 ### 3.5 I due formati
 
-**Architecture-centric** (ADR-013, [format-archcentric.md](../format-archcentric.md)). Serve entrambe le categorie. Per le specifiche
-rivendica `requirements.md`, `requirements/REQ-N-*.md` e `plans/PLAN-N-*.md`; per le decisioni architetturali
-`decisions.md` e i file di `decisions/`, con i sinonimi delle cartelle. I suoi elementi sono requisiti (`requirement`,
-anche quelli che ne contengono altri), ADR (`record`) con le loro decisioni (`decision`) e piani (`change`);
-l'intestazione è l'identificatore. Le viste sono
-`requirements`, `decisions`, `plans`, quella di ogni file di requisito (`Req-N`), di ogni ADR e di ogni piano.
+**Architecture-centric** (ADR-013, [format-archcentric.md](../format-archcentric.md)). Rivendica `requirements.md`, i file
+`REQ-N-*.md` di `requirements/`, `decisions.md`, gli ADR di `decisions/` e i file `PLAN-N-*.md` di `plans/`, anche in
+sottocartelle, con i sinonimi delle cartelle. I suoi tipi sono `requirement` (che contiene requisiti autonomi), `adr`
+(che contiene `decision` come parti), `decision` e `plan`; l'intestazione è l'identificatore. Nelle viste in cui un
+piano è interno, i requisiti di un sottoalbero `Req-N.*` si mostrano su `Req-N`.
 
-**OpenSpec** (ADR-014). Serve solo le specifiche e rivendica i file sotto `openspec/`, o del progetto stesso se lo si
-apre da quella cartella. Le capability sono gruppi (`cap:<percorso>`) che contengono i loro requisiti
-(`cap:<percorso>#<nome>`); gli scenari sono testo del requisito.
-Le change (`change:<nome>`, lo stesso in corso e in archivio) sono cambiamenti che contengono le decisioni del loro
-`design.md` e mostrano l'avanzamento di `tasks.md`; le sezioni delta delle change in corso diventano relazioni di ruolo `modifies`
-(`adds`, `modifies`, `removes`, `renames`). Lo stato si ricava da dove stanno i file. Le viste sono
-`capabilities`, `changes`, quella di ogni capability, di ogni change e di ogni delta di una change in corso
-(`change:<nome>/specs/<percorso>`); nelle viste delle change un requisito esterno è rappresentato dalla sua
-capability.
+**OpenSpec** (ADR-014). Rivendica i file sotto `openspec/`, o del progetto stesso se lo si apre da quella cartella.
+Le capability (`cap:<percorso>`, la cartella `specs/<percorso>/`) contengono i loro requisiti autonomi
+(`cap:<percorso>#<nome>`); gli scenari sono testo del requisito. Le change (`change:<nome>`, la loro cartella, lo
+stesso identificatore in corso e in archivio) contengono le decisioni del loro `design.md` come parti e mostrano
+l'avanzamento di `tasks.md`; le sezioni delta delle change in corso diventano relazioni tipizzate (`adds`,
+`modifies`, `removes`, `renames`). Lo stato si ricava da dove stanno i file, con i nomi di OpenSpec. Nelle viste in
+cui una change è interna un requisito esterno è rappresentato dalla sua capability.
 
-I ruoli nei due formati, con il contenitore di ciascun elemento (il contenimento, sezione 4 del
-[modello concettuale](../requirements/model.md)):
+| Tipo | Formato | Contiene | Identificatore |
+|---|---|---|---|
+| `requirement` | architecture-centric | requisiti, autonomi | `Req-N`, `Req-N.x` |
+| `adr` | architecture-centric | decisioni, come parti | `ADR-NNN` |
+| `decision` | architecture-centric | niente | `ADR-NNN/Dn` |
+| `plan` | architecture-centric | niente | `PLAN-N` |
+| `capability` | OpenSpec | requisiti, autonomi | `cap:<percorso>` |
+| `requirement` | OpenSpec | niente | `cap:<percorso>#<nome>` |
+| `change` | OpenSpec | decisioni di design, come parti | `change:<nome>` |
+| `design-decision` | OpenSpec | niente | `change:<nome>/Dn` |
 
-| Ruolo | Architecture-centric | OpenSpec |
-|---|---|---|
-| `group` | nessuno | capability (`cap:<percorso>`) |
-| `requirement` | requisito (`Req-N`, `Req-N.x`), contenuto nel requisito padre | requisito (`cap:<percorso>#<nome>`), contenuto nella capability |
-| `record` | ADR (`ADR-NNN`) | nessuno: OpenSpec non serve le decisioni architetturali |
-| `decision` | decisione (`ADR-NNN/Dn`), contenuta nel suo ADR | decisione di design (`change:<nome>/Dn`), contenuta nella sua change |
-| `change` | piano (`PLAN-N`), senza decisioni contenute | change (`change:<nome>`) |
+Un requisito padre del formato architecture-centric (`Req-4`) è a sua volta un requisito, con un suo testo, una
+priorità e uno stato, e si cita e si soddisfa come i suoi figli: è un gruppo perché il suo tipo contiene requisiti.
+Una capability di OpenSpec è un gruppo allo stesso modo, anche se non è una richiesta sul sistema ma ne raccoglie i
+requisiti sotto uno scopo. Un ADR e una change sono contenitori di parti: le loro decisioni non hanno senso fuori da
+loro. La presentazione non distingue questi casi per nome: le bastano i legami.
 
-Nel formato architecture-centric i requisiti non hanno un contenitore di un altro ruolo: un requisito padre (`Req-4`)
-è a sua volta un requisito, con un suo testo, una priorità e uno stato, e si cita e si soddisfa come i suoi figli
-(`Req-4.*` vale per lui e per tutti i discendenti). I file `requirements.md` e `requirements/REQ-N-*.md` sono
-documenti, non elementi: danno solo la vista. In OpenSpec, invece, una capability non è una richiesta sul sistema ma
-ne raccoglie i requisiti sotto uno scopo (`## Purpose`), quindi ha un ruolo suo, `group` (ADR-013 D2, ADR-014 D2).
-Un ADR è nel caso opposto rispetto al requisito padre: contiene le sue decisioni ma non è una decisione, è il
-registro che le raccoglie con titolo, stato e attributi, e per questo ha il ruolo `record`.
+### 3.6 La scelta del formato
 
-Le categorie (ADR-012 D3) sono le chiavi di `visualspec.settings` con cui si sceglie il formato:
+All'apertura di un progetto il nucleo decide quale adattatore lo legge (ADR-012 D4):
 
-| Categoria | Cosa comprende |
-|---|---|
-| `specifications` | requisiti, gruppi (capability), piani e change, e anche le decisioni di design dentro una change di OpenSpec (`design.md`) |
-| `adrs` | gli ADR (`record`) e le loro decisioni |
-
-Gli stessi elementi per formato:
-
-| | Specifiche (`specifications`) | Decisioni architetturali (`adrs`) |
-|---|---|---|
-| Architecture-centric | requisiti, piani | ADR con le loro decisioni |
-| OpenSpec | capability, requisiti, change con le loro decisioni di design | nessuno |
-
-Una change di OpenSpec sta con le specifiche, come un piano: propone modifiche ai requisiti (le delta) e ne segue i
-compiti, non registra una scelta di architettura che resta valida nel tempo. Le decisioni del suo `design.md` hanno
-il ruolo `decision` come quelle di un ADR, ma appartengono alla change, quindi la categoria di una decisione è quella
-del suo contenitore. Così OpenSpec serve solo le specifiche e un progetto può tenere gli ADR in un altro formato
-(ADR-014 D1).
-
-### 3.6 Composizione dei formati
-
-All'apertura di un progetto il nucleo decide quale adattatore serve ciascuna categoria (ADR-012 D3, D4):
-
-1. se `visualspec.settings` indica un adattatore per la categoria, vale quello; un formato sconosciuto, o che non
-   serve quella categoria, produce un avviso e la categoria si riconosce come se il file non lo indicasse;
+1. se `visualspec.settings` indica un formato, vale quello; un formato sconosciuto, o un file che non si legge,
+   produce un avviso e vale il riconoscimento;
 2. altrimenti ogni adattatore si valuta: le candidate sono quelle certe o, se non ce ne sono, quelle possibili. Con
-   una candidata, quella è attiva, senza domande e senza scrivere niente;
-3. con più candidate il server apre il progetto senza leggerlo e `/api/project` propone le combinazioni possibili,
-   una candidata per categoria. Il client le mostra all'utente, e la scelta si salva in `visualspec.settings`;
-4. una categoria senza candidate la serve l'adattatore dell'altra, se sa servirla; se nessuna categoria ha candidate,
-   il primo adattatore (architecture-centric), come prima che i formati fossero più d'uno.
+   una candidata, quella è il formato del progetto, senza domande e senza scrivere niente;
+3. con più candidate il server apre il progetto senza leggerlo e `/api/project` propone le candidate. Il client le
+   mostra all'utente, e la scelta si salva in `visualspec.settings`;
+4. senza candidate vale il primo adattatore (architecture-centric).
 
 Il server elenca e osserva la cartella delle specifiche e le cartelle di tutti gli adattatori (`openspec/`), perché il
-riconoscimento le guarda tutte; l'elenco dei file mostra quelle degli adattatori attivi, una radice per ciascuna se
-sono più di una.
+riconoscimento le guarda tutte; l'elenco dei file mostra solo quella del formato del progetto.
 
-I formati attivi si vedono nell'interfaccia, con il comando per cambiarli. Il riconoscimento si ripete quando cambia
-l'elenco dei file: una categoria vuota che riceve una sola candidata la attiva; una candidata nuova in una categoria
-che ha già un adattatore non lo sostituisce, ma produce un avviso con il comando per scegliere.
-
-Ogni file appartiene all'adattatore che lo rivendica per la sua categoria attiva; se due adattatori attivi
-rivendicano lo stesso file, vale quello della categoria che viene prima (specifiche, poi decisioni architetturali),
-con un avviso. Gli identificatori e le viste sono unici nell'intero progetto. Un link markdown verso un file di un
-altro formato si risolve con l'indice dei percorsi: in un attributo di relazione è una relazione tipizzata, nel testo
-una citazione; le forme testuali degli identificatori valgono solo nei file del formato che le definisce (ADR-012 D5).
+Il formato del progetto si vede nell'interfaccia, con il comando per cambiarlo. Il riconoscimento si ripete quando
+cambia l'elenco dei file: una candidata nuova non sostituisce il formato in uso, ma produce un avviso con il comando
+per scegliere.
 
 ```mermaid
 flowchart TB
   apertura(["Apertura del progetto"])
-  impostazioni{"visualspec.settings<br>indica un adattatore<br>per la categoria?"}
-  attivo["Adattatore attivo"]
+  impostazioni{"visualspec.settings<br>indica un formato?"}
+  attivo["Formato del progetto"]
   detect["Ogni adattatore: detect<br>certo / possibile / niente"]
   candidate{"Candidate:<br>le certe, altrimenti<br>le possibili"}
-  vuota["Categoria vuota"]
+  primo["Il primo adattatore"]
   scegliere["Stato 'formato da scegliere':<br>il client chiede all'utente"]
   salva["Scelta salvata in visualspec.settings"]
 
@@ -600,34 +571,33 @@ flowchart TB
   impostazioni -->|"no"| detect
   detect --> candidate
   candidate -->|"una"| attivo
-  candidate -->|"nessuna"| vuota
+  candidate -->|"nessuna"| primo
+  primo --> attivo
   candidate -->|"più di una"| scegliere
   scegliere --> salva
   salva --> attivo
-%% graph:positions {"apertura":{"x":250,"y":12},"impostazioni":{"x":242,"y":136,"w":186,"h":110},"attivo":{"x":52,"y":820},"detect":{"x":255,"y":312},"candidate":{"x":255,"y":420},"vuota":{"x":492,"y":428},"scegliere":{"x":-96,"y":428,"w":172,"h":78},"salva":{"x":-96,"y":600}}
-%% graph:waypoints {"impostazioni>attivo":[[222,191]]}
 ```
 
 ### 3.7 La lettura di un progetto
 
-Il percorso è sempre lo stesso: lettura, risoluzione, proiezione. I passi generici chiedono agli adattatori attivi
-nei punti in cui serve una regola di formato; il server tiene in memoria il progetto risolto e calcola da lì viste,
-elenco dei file, dettaglio e ricerca a ogni richiesta.
+Il percorso è sempre lo stesso: lettura, risoluzione, proiezione. I passi generici chiedono all'adattatore del
+progetto nei punti in cui serve una regola di formato; il server tiene in memoria il progetto risolto e calcola da lì
+viste, elenco dei file, dettaglio e ricerca a ogni richiesta.
 
 ```mermaid
 sequenceDiagram
   participant S as server
   participant P as pipeline
-  participant C as composizione
+  participant C as scelta
   participant A as adattatore
   participant K as kit
   S->>P: readProject(file e testi, impostazioni)
-  P->>C: formati attivi per categoria
+  P->>C: formato del progetto
   C->>A: detect(percorsi, pochi testi)
-  A-->>C: certo / possibile per categoria
-  C-->>P: un adattatore per categoria (o "da scegliere")
+  A-->>C: certo / possibile
+  C-->>P: un adattatore (o "da scegliere")
   loop ogni file
-    P->>A: claim(percorso, categorie attive)
+    P->>A: claim(percorso)
     A-->>P: tipo di documento, oppure niente
   end
   loop ogni file rivendicato
@@ -637,14 +607,14 @@ sequenceDiagram
     A-->>P: DocumentContent (elementi, riferimenti grezzi, avvisi)
   end
   P->>A: link(documenti)
-  A-->>P: duplicati tolti, contenitori, avvisi
+  A-->>P: duplicati tolti, contenitori, cartelle, avvisi
   S->>P: resolveProject(contenuto)
   P->>A: relation(attributo, elemento)
-  P->>C: link verso altri formati (indice dei percorsi)
-  P->>A: resolve(): elementi superati
+  P->>A: resolve(): stato effettivo
   P-->>S: ResolvedProject
-  S->>P: projectView(progetto, vista)
-  P->>A: views(): elementi interni della vista
+  S->>A: describe(lingua)
+  A-->>S: FormatDescription
+  S->>P: projectView(progetto, descrizione, vista)
   P-->>S: View (nodi e collegamenti)
 ```
 
@@ -663,19 +633,25 @@ tema (Requisito 19). È diviso così:
     mostrano;
   - **lingua** (`i18n.ts`) e **tema** (`theme.ts`).
 - **Selettore delle cartelle** (`project/`): mostrato quando nessun progetto è aperto.
-- **Scelta dei formati**: la domanda all'apertura di un progetto con un riconoscimento ambiguo, e il comando che
-  mostra i formati attivi e permette di cambiarli (sezione 3.6).
-- **Elenco dei file** (`files/`): l'albero delle viste di raccolta e dei file, una radice per ogni cartella
-  rivendicata se sono più di una. L'icona di una vista di raccolta o di un file dipende dal ruolo dei suoi elementi;
+- **Scelta del formato**: la domanda all'apertura di un progetto con un riconoscimento ambiguo, e il comando che
+  mostra il formato del progetto e permette di cambiarlo (sezione 3.6).
+- **Descrizione del formato**: il servizio che tiene la descrizione del formato del progetto nella lingua
+  dell'interfaccia, e la chiede di nuovo quando la lingua cambia. Tutto ciò che il client mostra di un formato (nomi
+  dei tipi, degli stati, dei tipi di relazione e degli attributi, accenti, filtri, testi degli avvisi del formato)
+  viene da lì, mai da liste scritte nel client.
+- **Elenco dei file** (`files/`): la vista d'insieme in cima, poi l'albero delle cartelle e dei file della cartella
+  del formato; una cartella o un documento si seleziona e apre la sua vista. L'icona distingue cartelle, documenti con
+  elementi, altri documenti e diagrammi, e prende l'accento del tipo dell'elemento principale;
   la maniglia che ne cambia la larghezza è `content/resizer.ts`, la stessa del pannello di dettaglio.
 - **Vista grafica** (`graph/`):
   - `graph-view.ts` è il componente Angular che la ospita;
   - `diagram.ts` è l'unico file che usa JointJS: nodi, collegamenti, spostamenti, zoom, selezione. Durante un
     trascinamento non scrive stato di Angular (ADR-005 D3);
-  - `notation.ts` e `shapes.ts` danno forme, colori e ancoraggi della notazione: forme e colori dipendono dal ruolo
-    dell'elemento e della relazione, mai dal formato; in testa al nodo c'è l'intestazione;
+  - `notation.ts` e `shapes.ts` danno forme, colori e ancoraggi della notazione: la forma dipende dalla struttura
+    (una parte, un contenitore di parti), il colore dall'accento del tipo e dal tono dello stato, mai dal nome di un
+    tipo; in testa al nodo c'è l'intestazione;
   - `layout.ts`, `layout-engine.ts` ed `elk.worker.ts` calcolano il layout automatico con ELK in un worker
-    (ADR-007); `incremental.ts` posiziona i nodi nuovi di una vista salvata;
+    (ADR-007), nella direzione predefinita che viene dalla struttura della vista; `incremental.ts` posiziona i nodi nuovi di una vista salvata;
   - `layout-store.ts` invia al server le modifiche del layout, una richiesta alla volta.
 - **Vista documento** (`document/document-view.ts`): mostra l'HTML che arriva dal server, inserito dalla direttiva
   `content/rich-html.ts` dopo averlo ripulito con DOMPurify; i clic sui riferimenti diventano navigazione. I
@@ -683,11 +659,11 @@ tema (Requisito 19). È diviso così:
   li sa disegnare.
 - **Editor dei diagrammi** (`diagram/diagram-editor.ts`): l'unico componente che conosce archyne. Lo carica in un
   iframe, gli passa il testo del diagramma e salva sul server le modifiche, gestendo i conflitti (ADR-004).
-- **Pannello di dettaglio** (`detail/`): il tipo del formato e il formato dell'elemento selezionato, i suoi
-  attributi, il testo e le relazioni (Requisito 10).
+- **Pannello di dettaglio** (`detail/`): il tipo dell'elemento selezionato, i suoi attributi con i nomi della
+  descrizione, il testo e le relazioni (Requisito 10).
 - **Ricerca** (`search/`), **filtri** (`filters/`) e **avvisi** (`warnings/`): la casella di ricerca, il pannello
-  dei filtri delle viste (per ruolo, stato, priorità e tipo di relazione) e l'elenco degli avvisi (Requisiti 11 e
-  14).
+  dei filtri delle viste (per tipo, stato, attributi filtrabili e tipo di relazione, dalla descrizione) e l'elenco
+  degli avvisi (Requisiti 11 e 14).
 - **Componenti di interfaccia** (`ui/`): pulsanti, interruttori, caselle e gli altri componenti di Spartan UI, che
   sono codice nostro (ADR-011).
 
@@ -708,7 +684,7 @@ classDiagram
     class Cartelle["Selettore delle cartelle (project/)"] {
       <<component>>
     }
-    class Formati["Scelta dei formati"] {
+    class Formati["Scelta del formato"] {
       <<component>>
     }
     class ElencoFile["Elenco dei file (files/)"] {
@@ -774,7 +750,7 @@ classDiagram
   Editor ..> Archyne : postMessage
 ```
 
-Il diagramma non mostra le chiamate al server: guscio, scelta dei formati, vista documento, pannello di dettaglio, ricerca, filtri,
+Il diagramma non mostra le chiamate al server: guscio, scelta del formato, descrizione del formato, vista documento, pannello di dettaglio, ricerca, filtri,
 avvisi, editor e salvataggio del layout chiedono ciascuno all'API JSON ciò che mostrano o modificano, e le notifiche
 arrivano dal servizio `live/`.
 
@@ -878,36 +854,49 @@ pacchetto `@visualspec/protocol`.
 `GET /api/project`: il progetto aperto, con la cartella delle specifiche relativa alla cartella del progetto (`spec`,
 oppure vuota se le specifiche sono nella cartella stessa). Senza progetto aperto, `folder` è `null`.
 
-La risposta dice anche i formati (`formats`): quelli che l'applicazione sa leggere, e per ciascuna categoria il
-formato attivo, da dove viene (`impostazioni`, `riconoscimento`, oppure `predefinito` per una categoria senza
-candidate) e le candidate del riconoscimento; le combinazioni da proporre, la prima quella in uso. Con un
-riconoscimento ambiguo `choose` è vero: il progetto è aperto ma non letto, e le combinazioni sono quelle delle
-candidate (sezione 3.6).
+La risposta dice anche il formato del progetto (`format`): quello in uso, da dove viene (`impostazioni`,
+`riconoscimento`, oppure `predefinito` senza candidate), le candidate del riconoscimento e i formati che
+l'applicazione sa leggere. Con un riconoscimento ambiguo `choose` è vero: il progetto è aperto ma non letto, e il
+client propone le candidate (sezione 3.6). Con il progetto letto, `description` è la descrizione del formato nella
+lingua chiesta con `lang` (ADR-012 D3): il client la chiede di nuovo quando la lingua cambia. `GET /api/project?lang=it`:
 
 ```json
 {
   "folder": "/percorso/del/progetto/spec", "name": "spec", "specRoot": "",
-  "formats": {
-    "available": [
-      {"id": "architecture-centric", "name": "architecture-centric",
-       "categories": ["specifications", "adrs"]},
-      {"id": "openspec", "name": "OpenSpec", "categories": ["specifications"]}
+  "format": {
+    "id": "architecture-centric", "source": "riconoscimento", "candidates": ["architecture-centric"],
+    "available": [{"id": "architecture-centric", "name": "architecture-centric"},
+                  {"id": "openspec", "name": "OpenSpec"}],
+    "choose": false
+  },
+  "description": {
+    "name": "architecture-centric",
+    "types": [
+      {"id": "requirement", "label": "requisito", "plural": "requisiti", "accent": "blue",
+       "contains": [{"type": "requirement", "bond": "autonomous"}]},
+      {"id": "adr", "label": "ADR", "plural": "ADR", "accent": "brown",
+       "contains": [{"type": "decision", "bond": "part"}]},
+      {"id": "decision", "label": "decisione", "plural": "decisioni", "accent": "tan"},
+      {"id": "plan", "label": "piano", "plural": "piani", "accent": "green"}
     ],
-    "categories": {
-      "specifications": {"candidates": ["architecture-centric"], "format": "architecture-centric",
-                     "source": "riconoscimento"},
-      "adrs": {"candidates": ["architecture-centric"], "format": "architecture-centric",
-                                   "source": "riconoscimento"}
-    },
-    "choose": false,
-    "choices": [{"specifications": "architecture-centric", "adrs": "architecture-centric"}]
+    "relationTypes": [{"id": "related", "label": "Correlato", "accent": "blue"},
+                      {"id": "depends-on", "label": "Presuppone", "accent": "purple", "stroke": "dashed"}, "…"],
+    "otherRelation": {"accent": "blue"},
+    "statuses": [{"id": "proposed", "label": "proposto", "tone": "proposed"},
+                 {"id": "superseded", "label": "superato", "tone": "superseded"}, "…"],
+    "attributes": [{"id": "priority", "label": "Priorità", "types": ["requirement"], "filter": true, "node": true,
+                    "values": [{"id": "high", "label": "alta", "short": "priorità alta", "accent": "red"}, "…"]}],
+    "warnings": {"numero-diverso": "Il titolo indica {title}, il nome del file {file}: vale {file}",
+                 "valore-non-riconosciuto": {"by": "attribute",
+                                             "texts": {"status": "Stato non riconosciuto: \"{value}\"", "…": "…"}},
+                 "…": "…"}
   }
 }
 ```
 
-`PUT /api/formats` con `{"formats": {"specifications": "openspec"}}`: salva la combinazione scelta in
-`visualspec.settings` e rilegge il progetto con quei formati; risponde come `GET /api/project`. Un formato che non
-serve la categoria indicata è un errore 400. Le altre schede ricevono la notifica `apertura`.
+`PUT /api/format` con `{"format": "openspec"}`: salva il formato scelto in `visualspec.settings` e rilegge il
+progetto con quel formato; risponde come `GET /api/project`. Un formato sconosciuto è un errore 400. Le altre schede
+ricevono la notifica `apertura`.
 
 `GET /api/folders?path=...`: le sottocartelle di una cartella, per il selettore (Requisito 7); senza `path` parte
 dalla cartella del progetto. `hasSpec` dice se la cartella ha una sottocartella `spec/`.
@@ -923,55 +912,54 @@ dalla cartella del progetto. `hasSpec` dice se la cartella ha una sottocartella 
 
 ### 6.2 Elenco dei file
 
-`GET /api/files`: le viste di raccolta presenti, con il nome che dà loro il formato e i ruoli dei loro elementi; le
-radici dell'elenco (`roots`: la cartella delle specifiche e quelle dei formati attivi, relative al progetto); i file
-con il tipo di documento che il formato ha rivendicato (`kind`), il ruolo dei loro elementi, titolo, elemento e
-avvisi; gli avvisi del progetto, compresi quelli sui formati; i tipi di relazione usati, con il loro ruolo (per i
-filtri); il numero delle voci orfane del layout.
+`GET /api/files`: la gerarchia delle cartelle e dei file della cartella del formato, relativa al progetto; per ogni
+cartella la sua vista, se ha elementi, e l'elemento che è, se lo è; per ogni file titolo, avvisi, l'elemento
+principale (con tipo, intestazione, titolo e stato), la vista che apre e, per un documento con più elementi
+principali, le loro voci (`entries`); gli avvisi del progetto, compresi quelli sul formato; i tipi di relazione usati
+(per i filtri); il numero delle voci orfane del layout.
 
 ```json
 {
-  "views": ["all", "requirements", "decisions", "plans"],
-  "collections": {
-    "requirements": {"label": {"it": "Requisiti", "en": "Requirements"}, "roles": ["requirement"]},
-    "decisions": {"label": {"it": "Decisioni", "en": "Decisions"}, "roles": ["record", "decision"]},
-    "plans": {"label": {"it": "Piani", "en": "Plans"}, "roles": ["change"]}
-  },
-  "roots": [""],
+  "root": "",
+  "folders": [
+    {"path": "decisions", "view": "dir:decisions"},
+    {"path": "decisions/sicurezza", "view": "dir:decisions/sicurezza"},
+    "…"
+  ],
   "files": [
     {
       "path": "decisions/ADR-001-posizionamento-nodi-tramite-annotazioni.md",
-      "kind": "adr-file",
-      "role": "record",
+      "kind": "document",
+      "type": "adr",
       "warnings": [],
       "title": "Posizionamento dei nodi tramite annotazioni",
-      "element": {"id": "ADR-001", "header": "ADR-001", "title": "Posizionamento dei nodi tramite annotazioni",
-                  "status": "accettato", "view": "ADR-001", "line": 1},
+      "element": {"id": "ADR-001", "type": "adr", "header": "ADR-001",
+                  "title": "Posizionamento dei nodi tramite annotazioni", "status": "accepted", "line": 1},
       "view": "ADR-001"
     },
     {"path": "decisions/model.md", "kind": "markdown", "warnings": [], "title": "Struttura dei componenti"},
     "…"
   ],
   "warnings": [],
-  "relationTypes": [{"type": "related", "label": "Correlato", "role": "related"},
-                    {"type": "satisfies", "label": "Soddisfa", "role": "satisfies"}, "…"],
+  "relationTypes": [{"type": "related"}, {"type": "satisfies"}, {"type": "verifica", "label": "Verifica"}, "…"],
   "layoutOrphans": 0
 }
 ```
 
 ### 6.3 Viste grafiche
 
-`GET /api/view?id=...`: i nodi e i collegamenti di una vista, proiettati dal modello in memoria. `id` è `all` oppure
-una vista che un formato dichiara: `requirements`, `decisions`, `plans` e la vista di un documento (`Req-10`,
-`ADR-006`, `PLAN-1`) nel formato architecture-centric, `capabilities`, `changes`, `cap:<percorso>` e
-`change:<nome>` in OpenSpec. Ogni nodo porta il ruolo, il tipo del formato con le sue etichette e l'intestazione;
-ogni collegamento il suo ruolo. Le opzioni, facoltative, sono i filtri della vista:
+`GET /api/view?id=...`: i nodi e i collegamenti di una vista, proiettati dal modello in memoria. `id` è `all`, la
+vista di una cartella (`dir:decisions`, `dir:changes`), di un documento (`doc:decisions.md`, la delta
+`doc:changes/add-2fa/specs/auth/spec.md`) o di un elemento (`Req-10`, `ADR-006`, `PLAN-1`, `cap:auth`,
+`change:add-2fa`). Ogni nodo porta il tipo, l'intestazione, lo stato e gli attributi come identificatori della
+descrizione, se è una parte e quante parti ha; ogni collegamento la sua specie e il suo tipo. Il testo dell'autore,
+come un tipo di relazione che il formato non riconosce, è nell'etichetta (`label`). Le opzioni, facoltative, sono i
+filtri della vista:
 
-- `without`: i ruoli che la vista d'insieme esclude, separati da virgole (`without=record,change`);
+- `without`: i tipi che la vista d'insieme esclude, separati da virgole (`without=adr,plan`);
 - `citations`, `external`, `incoming`: citazioni, nodi esterni e relazioni in ingresso, con `1` o `0`;
-- `kinds` (i ruoli: `group`, `requirement`, `record`, `decision`, `change`), `priorities` (`alta`, `media`, `bassa`, `nessuna`), `statuses`
-  (`accettato`, `implementato`, `superato`, `nessuno`, …), `relationTypes` e `hiddenRelationTypes`: liste separate
-  da virgole.
+- `types`, `statuses` (`accepted`, `done`, `superseded`, `none`, …), `attributes` (`priority:high,priority:none`),
+  `relationTypes` e `hiddenRelationTypes`: liste separate da virgole, con gli identificatori della descrizione.
 
 Una vista automatica non ha `layout`: la dispone il client con ELK. `GET /api/view?id=Req-10`:
 
@@ -979,20 +967,19 @@ Una vista automatica non ha `layout`: la dispone il client con ELK. `GET /api/vi
 {
   "id": "Req-10",
   "nodes": [
-    {"id": "Req-10", "role": "requirement",
-     "formatType": {"id": "requirement", "label": {"it": "Requisito", "en": "Requirement"}}, "header": "Req-10",
+    {"id": "Req-10", "type": "requirement", "header": "Req-10",
      "title": "L'utente può consultare il contenuto di un elemento e navigare tra gli elementi collegati",
-     "external": false, "view": "Req-10", "status": "implementato", "priority": "alta"},
-    {"id": "ADR-006", "role": "record", "formatType": {"id": "adr", "label": {"it": "ADR", "en": "ADR"}},
-     "header": "ADR-006", "title": "I documenti sono letti solo nel server, con markdown-it",
-     "external": true, "view": "ADR-006", "status": "accettato", "decisions": 5},
+     "external": false, "view": "Req-10", "status": "done", "attributes": {"priority": "high"}},
+    {"id": "ADR-006", "type": "adr", "header": "ADR-006",
+     "title": "I documenti sono letti solo nel server, con markdown-it",
+     "external": true, "view": "ADR-006", "status": "accepted", "parts": 5},
     "…"
   ],
   "links": [
     {"key": "ADR-006>related>Req-10", "from": "ADR-006", "to": "Req-10",
-     "type": "related", "label": "Correlato", "role": "related", "count": 1},
+     "kind": "typed", "type": "related", "count": 1},
     {"key": "PLAN-1>implements>Req-10", "from": "PLAN-1", "to": "Req-10",
-     "type": "implements", "label": "Realizza", "role": "implements", "count": 1},
+     "kind": "typed", "type": "implements", "count": 1},
     "…"
   ]
 }
@@ -1023,17 +1010,16 @@ contenimento:
 {
   "id": "ADR-006",
   "nodes": [
-    {"id": "ADR-006", "role": "record", "formatType": {"id": "adr", "label": {"it": "ADR", "en": "ADR"}},
-     "header": "ADR-006", "title": "I documenti sono letti solo nel server, con markdown-it",
-     "external": false, "view": "ADR-006", "status": "accettato", "decisions": 5},
-    {"id": "ADR-006/D1", "role": "decision",
-     "formatType": {"id": "decision", "label": {"it": "Decisione", "en": "Decision"}}, "header": "D1",
+    {"id": "ADR-006", "type": "adr", "header": "ADR-006",
+     "title": "I documenti sono letti solo nel server, con markdown-it",
+     "external": false, "view": "ADR-006", "status": "accepted", "parts": 5},
+    {"id": "ADR-006/D1", "type": "decision", "part": true, "header": "D1",
      "title": "Il markdown si legge solo nel server, con markdown-it", "external": false, "view": "ADR-006"},
     "…"
   ],
   "links": [
     {"key": "ADR-006>containment>ADR-006/D1", "from": "ADR-006", "to": "ADR-006/D1",
-     "type": "containment", "label": "containment", "role": "containment", "count": 1},
+     "kind": "containment", "count": 1},
     "…"
   ],
   "frame": {"zoom": 0.98, "origin": [-78, -170]}
@@ -1064,8 +1050,8 @@ In un documento con diagrammi, ogni blocco è un segnaposto nell'HTML e il suo t
 }
 ```
 
-`GET /api/element?id=...`: il dettaglio di un elemento per il pannello di dettaglio (Requisito 10): ruolo, tipo del
-formato, formato e intestazione, il contenitore e gli elementi contenuti, attributi, testo
+`GET /api/element?id=...`: il dettaglio di un elemento per il pannello di dettaglio (Requisito 10): tipo e
+intestazione, il contenitore e gli elementi contenuti, attributi, testo
 in HTML marcato come nei documenti, diagrammi, relazioni in uscita e in ingresso con i punti in cui sono scritte,
 riferimenti non risolti e avvisi. L'identificatore di una decisione contiene la barra: `ADR-006/D1`.
 `GET /api/element?id=Req-10`:
@@ -1073,31 +1059,27 @@ riferimenti non risolti e avvisi. L'identificatore di una decisione contiene la 
 ```json
 {
   "id": "Req-10",
-  "role": "requirement",
-  "formatType": {"id": "requirement", "label": {"it": "Requisito", "en": "Requirement"}},
-  "format": {"id": "architecture-centric", "name": "architecture-centric",
-             "categories": ["specifications", "adrs"]},
+  "type": "requirement",
   "header": "Req-10",
   "title": "L'utente può consultare il contenuto di un elemento e navigare tra gli elementi collegati",
-  "status": "implementato",
-  "priority": "alta",
+  "status": "done",
   "path": "requirements/REQ-10-consultazione-e-navigazione.md",
   "line": 1,
   "view": "Req-10",
-  "attributes": [{"name": "Priorità", "value": "alta", "html": "alta"},
-                 {"name": "Stato", "value": "🟢 implementato", "html": "🟢 implementato"}],
+  "attributes": [{"id": "priority", "value": "high", "html": "alta"},
+                 {"id": "status", "value": "done", "html": "🟢 implementato"}],
   "html": "<p>La proposal indica come problema la difficoltà di leggere documenti lunghi…</p>\n<ul>…(<a href=\"#\" class=\"vs-ref\" data-ref=\"Req-4\">Requisito 4</a>).</li>\n</ul>\n",
   "diagrams": [],
   "outgoing": [
-    {"type": "citation", "label": "citation", "role": "citation",
-     "element": {"id": "Req-4", "role": "requirement", "header": "Req-4",
+    {"kind": "citation",
+     "element": {"id": "Req-4", "type": "requirement", "header": "Req-4",
                  "title": "Ogni documento del progetto ha una vista dedicata, scelta da un elenco dei file", "view": "Req-4"},
      "sources": [{"path": "requirements/REQ-10-consultazione-e-navigazione.md", "line": 15}]},
     "…"
   ],
   "incoming": [
-    {"type": "citation", "label": "citation", "role": "citation",
-     "element": {"id": "Req-11", "role": "requirement", "header": "Req-11",
+    {"kind": "citation",
+     "element": {"id": "Req-11", "type": "requirement", "header": "Req-11",
                  "title": "L'utente può cercare e filtrare gli elementi", "view": "Req-11"},
      "sources": [{"path": "requirements/REQ-11-ricerca-e-filtri.md", "line": 18}]},
     "…"
@@ -1107,8 +1089,8 @@ riferimenti non risolti e avvisi. L'identificatore di una decisione contiene la 
 }
 ```
 
-`GET /api/search?q=...&limit=N`: la ricerca su identificatore, titolo e testo (Requisito 11), in tutti i formati
-attivi; gli identificatori scritti nel testo cercato si riconoscono con le regole di ciascun formato. `field` dice dove
+`GET /api/search?q=...&limit=N`: la ricerca su identificatore, intestazione, titolo e testo (Requisito 11); gli
+identificatori scritti nel testo cercato si riconoscono con le regole del formato. `field` dice dove
 l'elemento è stato trovato; per il testo c'è anche il brano intorno alla parola. `GET /api/search?q=layout
 automatico&limit=3`:
 
@@ -1116,9 +1098,9 @@ automatico&limit=3`:
 {
   "query": "layout automatico",
   "results": [
-    {"id": "ADR-007", "role": "record", "header": "ADR-007", "title": "Layout automatico con ELK nel client, e viste fissate alla prima modifica",
+    {"id": "ADR-007", "type": "adr", "header": "ADR-007", "title": "Layout automatico con ELK nel client, e viste fissate alla prima modifica",
      "path": "decisions/ADR-007-layout-automatico.md", "view": "ADR-007", "field": "title"},
-    {"id": "Req-5", "role": "requirement", "header": "Req-5",
+    {"id": "Req-5", "type": "requirement", "header": "Req-5",
      "title": "Il posizionamento dei nodi nella vista grafica è deciso dall'utente",
      "path": "requirements/REQ-05-posizionamento-dei-nodi.md", "view": "Req-5", "field": "text",
      "excerpt": "…Il posizionamento dei nodi nella vista grafica all'inizio è automatico, ma l'utente può spostare i nodi a piacere e il s…"},
@@ -1147,7 +1129,7 @@ Queste chiamate non si fanno dalla barra degli indirizzi; scrivono davvero sul d
 copia della cartella:
 
 - `POST /api/project` apre un progetto, `DELETE /api/project` lo chiude (Requisito 7);
-- la scelta dei formati, all'apertura di un progetto ambiguo o dal comando che li cambia, scrive
+- la scelta del formato (`PUT /api/format`), all'apertura di un progetto ambiguo o dal comando che lo cambia, scrive
   `visualspec.settings` (sezione 3.6);
 - `PUT /api/layout` salva il layout di una vista, `DELETE /api/layout?view=...[&direction=...]` la riporta al
   layout automatico, `POST /api/layout/orphans` elimina le voci orfane (ADR-001, ADR-007);

@@ -37,7 +37,7 @@ Altro testo con Req-4.
   });
 
   it('riconosce stato e priorità ignorando emoji e formattazione (format-archcentric.md, sezione 2.4)', () => {
-    expect([r.status, r.priority]).toEqual(['accettato', 'alta']);
+    expect([r.status, r.values]).toEqual(['accepted', { priority: 'high' }]);
   });
 
   it('trova le citazioni nelle celle delle tabelle, con la loro riga', () => {
@@ -164,7 +164,7 @@ describe('file di ADR (format-archcentric.md, sezioni 4.1-4.4)', () => {
     expect([a.id, a.title, a.status, a.sections.map((s) => s.type)]).toEqual([
       'ADR-005',
       'Token',
-      'accettato',
+      'accepted',
       ['contesto', 'decisioni'],
     ]);
     expect(decisions(d)).toEqual([['ADR-005/D1', 'Si usano i token.']]);
@@ -235,12 +235,9 @@ describe('file di ADR (format-archcentric.md, sezioni 4.1-4.4)', () => {
     const d = adr(
       '# T\n- **Correlato:** [ADR-0018](./0018-ciclo-vita.md), [nota](../docs/0019-x.md)\n',
     );
-    // L'altro link resta per percorso: è un riferimento solo se il file è di un altro formato (ADR-012 D5).
+    // L'altro link è un link a un documento, non un riferimento.
     const refs = d.elements[0]!.attributes[0]!.references;
-    expect(refs.map((r) => (r.byPath ? `@${r.target}` : r.target))).toEqual([
-      'ADR-018',
-      '@spec/docs/0019-x.md',
-    ]);
+    expect(refs.map((r) => r.target)).toEqual(['ADR-018']);
   });
 
   it("i riferimenti fuori dalle decisioni appartengono all'ADR", () => {
@@ -327,7 +324,7 @@ describe('piani (format-archcentric.md, sezione 7)', () => {
       p.title,
       (p as { status?: string }).status,
       (p as { date?: string }).date,
-    ]).toEqual(['PLAN-2', 'Ricerca', 'in corso', '2026-12-01']);
+    ]).toEqual(['PLAN-2', 'Ricerca', 'in-progress', '2026-12-01']);
     expect(
       p.attributes.find((a) => a.name === 'Realizza')!.references.map((r) => [r.target, r.subtree]),
     ).toEqual([

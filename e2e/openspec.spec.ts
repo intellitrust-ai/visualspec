@@ -97,9 +97,12 @@ test('si apre come OpenSpec, con le viste di capability e change e i nomi al pos
   page,
 }) => {
   await page.goto(`${URL}/?token=${TOKEN}`);
-  await expect(graph(page)).toHaveAttribute('data-view', 'capabilities');
-  for (const name of ["Vista d'insieme", 'Capability', 'Change'])
-    await expect(entry(page, name)).toBeVisible();
+  await expect(graph(page)).toHaveAttribute('data-view', 'dir:specs');
+  // In cima la vista d'insieme, poi le cartelle: specs/ e changes/ aprono la loro vista, una change la sua.
+  await expect(entry(page, "Vista d'insieme")).toBeVisible();
+  for (const key of ['dir:specs', 'dir:changes', 'dir:changes/add-2fa'])
+    await expect(page.locator(`[data-key="${key}"]`)).toBeVisible();
+  await expect(page.locator('[data-key="dir:changes/add-2fa"]')).toContainText('in corso');
   await expect(node(page, 'cap:auth/user-auth#user-login')).toContainText('User login');
   await expect(node(page, 'cap:auth/user-auth#user-login')).not.toContainText('cap:');
 
@@ -107,6 +110,8 @@ test('si apre come OpenSpec, con le viste di capability e change e i nomi al pos
   await open(page, 'change:add-2fa');
   await expect(node(page, 'change:add-2fa')).toContainText('2 decisioni');
   await expect(node(page, 'change:add-2fa')).toContainText('in corso');
+  // L'avanzamento dei compiti, accanto al numero delle decisioni (Requisito 3.1).
+  await expect(node(page, 'change:add-2fa')).toContainText('2 di 4 fatti');
   await expect(node(page, 'cap:notifications')).toBeAttached();
   await expect(node(page, 'cap:notifications#login-alert')).toHaveCount(0);
   await expect(graph(page)).toContainText('Aggiunge');
@@ -116,19 +121,90 @@ test('si apre come OpenSpec, con le viste di capability e change e i nomi al pos
     (await position(page, 'change:add-2fa')).x,
   );
 
-  // Dalla capability si apre la vista della delta, con i requisiti che tocca; il requisito modificato: il dettaglio
-  // mostra il testo proposto accanto all'attuale.
+  // Dalla capability si apre la vista della delta, con i requisiti che tocca e la change esterna; il requisito
+  // modificato: il dettaglio mostra il testo proposto accanto all'attuale.
   await node(page, 'cap:auth/user-auth').click();
-  await expect(graph(page)).toHaveAttribute('data-view', 'change:add-2fa/specs/auth/user-auth');
+  await expect(graph(page)).toHaveAttribute(
+    'data-view',
+    'doc:changes/add-2fa/specs/auth/user-auth/spec.md',
+  );
   await expect(graph(page)).toHaveAttribute('data-ready', 'true');
   await expect(node(page, 'cap:auth/user-auth#two-factor-login')).toBeAttached();
+  await expect(node(page, 'change:add-2fa')).toHaveAttribute('data-external', 'true');
   const detail = page.getByTestId('detail');
-  await expect(detail.locator('h2').first()).toContainText('auth/user-auth');
   await node(page, 'cap:auth/user-auth#user-login').click();
   await expect(detail.locator('h2').first()).toHaveText('User login');
   await expect(detail.getByTestId('proposed')).toContainText('Testo proposto da add-2fa');
   await expect(detail.locator('.proposed')).toContainText('followed by a one-time code');
   await expect(detail).toContainText('Capability');
+});
+
+test('i file di una change: la proposta e i compiti come testo, il design con le sole decisioni (ADR-012 D5)', async ({
+  page,
+}) => {
+  await page.goto(`${URL}/?token=${TOKEN}`);
+  await expect(graph(page)).toHaveAttribute('data-ready', 'true');
+  const tree = page.getByRole('tree', { name: 'File del progetto' });
+  const selected = tree.locator('[role=treeitem][aria-selected=true] > div > .entry');
+  const file = (name: string) => `file:openspec/changes/add-2fa/${name}`;
+
+  // La proposta e i compiti si aprono come testo; il selettore porta al grafo della change.
+  for (const name of ['tasks.md', 'proposal.md']) {
+    await tree.locator(`[data-key="${file(name)}"]`).click();
+    await expect(page).toHaveURL(/mode=document/);
+    await expect(page).toHaveURL(new RegExp(`doc=openspec%2Fchanges%2Fadd-2fa%2F${name}`));
+    await expect(selected).toHaveAttribute('data-key', file(name));
+  }
+  await page.getByText('Grafo', { exact: true }).click();
+  await expect(graph(page)).toHaveAttribute('data-view', 'change:add-2fa');
+  await expect(node(page, 'cap:auth/user-auth')).toBeAttached();
+
+  // Il design: la change e le sue decisioni, senza le capability che la change tocca.
+  await tree.locator(`[data-key="${file('design.md')}"]`).click();
+  await expect(graph(page)).toHaveAttribute('data-view', 'doc:changes/add-2fa/design.md');
+  await expect(graph(page)).toHaveAttribute('data-ready', 'true');
+  await expect(node(page, 'change:add-2fa/D1')).toBeVisible();
+  await expect(node(page, 'change:add-2fa')).toBeVisible();
+  await expect(node(page, 'cap:auth/user-auth')).toHaveCount(0);
+  await expect(selected).toHaveAttribute('data-key', file('design.md'));
+  // Il selettore apre design.md, il file da cui si è arrivati, non la proposta della change.
+  await page.getByText('Documento', { exact: true }).click();
+  await expect(page).toHaveURL(/mode=document/);
+  await expect(page).toHaveURL(/doc=openspec%2Fchanges%2Fadd-2fa%2Fdesign\.md/);
+});
+
+test('una change senza proposal.md: il selettore apre il suo primo documento, e da un suo file torna a quel file', async ({
+  page,
+}) => {
+  const path = 'openspec/changes/no-proposal';
+  const doc = (name: string) => new RegExp(`doc=${encodeURIComponent(`${path}/${name}`)}`);
+  write({
+    [`${path}/design.md`]: '## Decisions\n\n### One\nText.\n',
+    [`${path}/specs/audit/spec.md`]: '## ADDED Requirements\n\n### Requirement: Trail\nText.\n',
+  });
+  await page.goto(`${URL}/?token=${TOKEN}`);
+  await expect(graph(page)).toHaveAttribute('data-ready', 'true');
+  const tree = page.getByRole('tree', { name: 'File del progetto' });
+  const folderEntry = tree.locator('[data-key="dir:changes/no-proposal"]');
+  await expect(folderEntry).toBeVisible();
+  // Dalla cartella: il selettore c'è, e apre il primo documento della change.
+  await folderEntry.click();
+  await expect(graph(page)).toHaveAttribute('data-view', 'change:no-proposal');
+  await expect(graph(page)).toHaveAttribute('data-ready', 'true');
+  await page.getByText('Documento', { exact: true }).click();
+  await expect(page).toHaveURL(/mode=document/);
+  await expect(page).toHaveURL(doc('design.md'));
+
+  // Dai compiti: il grafo della change, e di nuovo i compiti.
+  write({ [`${path}/tasks.md`]: '- [x] Done\n- [ ] To do\n' });
+  await tree.locator(`[data-key="file:${path}/tasks.md"]`).click();
+  await expect(page).toHaveURL(doc('tasks.md'));
+  await page.getByText('Grafo', { exact: true }).click();
+  await expect(graph(page)).toHaveAttribute('data-view', 'change:no-proposal');
+  await expect(graph(page)).toHaveAttribute('data-ready', 'true');
+  await page.getByText('Documento', { exact: true }).click();
+  await expect(page).toHaveURL(/mode=document/);
+  await expect(page).toHaveURL(doc('tasks.md'));
 });
 
 test("l'archiviazione di una change non sposta i nodi e non riscrive il layout (Requisito 22.5)", async ({
@@ -169,7 +245,7 @@ test("l'archiviazione di una change non sposta i nodi e non riscrive il layout (
       const r = await page.request.get(`${URL}/api/element?id=change:add-2fa`);
       return r.ok() ? ((await r.json()) as { status?: string }).status : undefined;
     })
-    .toBe('implementato');
+    .toBe('archived');
 
   await open(page, 'change:add-2fa');
   expect(await position(page, 'change:add-2fa')).toEqual(change);
@@ -179,7 +255,8 @@ test("l'archiviazione di una change non sposta i nodi e non riscrive il layout (
   await open(page, 'cap:auth/user-auth');
   expect(await position(page, 'cap:auth/user-auth#two-factor-login')).toEqual(added);
   await node(page, 'cap:auth/user-auth#two-factor-login').click();
-  await expect(page.getByTestId('detail')).toContainText('implementato');
+  // Lo stato con il nome di OpenSpec (ADR-014 D6): il requisito, ora nella specifica, è in vigore.
+  await expect(page.getByTestId('detail')).toContainText('in vigore');
   expect(layout()).toBe(saved);
 });
 
@@ -187,7 +264,7 @@ test('una vista creata sul disco mentre la sua richiesta è in corso si apre, se
   page,
 }) => {
   await page.goto(`${URL}/?token=${TOKEN}`);
-  await expect(graph(page)).toHaveAttribute('data-view', 'capabilities');
+  await expect(graph(page)).toHaveAttribute('data-view', 'dir:specs');
   // La prima richiesta della vista ha la risposta di prima (404), ma arriva dopo la notifica del cambiamento.
   let release!: () => void;
   const released = new Promise<void>((r) => (release = r));
@@ -207,7 +284,8 @@ test('una vista creata sul disco mentre la sua richiesta è in corso si apre, se
   await answeredBefore;
   write({ 'openspec/changes/late/proposal.md': '# Proposal: Late\n' });
   // La notifica è arrivata: l'elenco dei file è già quello nuovo.
-  await expect(page.getByRole('treeitem', { name: /Late/ })).toBeVisible();
+  // La cartella della change e la sua proposta.
+  await expect(page.getByRole('treeitem', { name: /Late/ }).first()).toBeVisible();
   release();
   await expect(graph(page)).toHaveAttribute('data-view', 'change:late');
   await expect(graph(page)).toHaveAttribute('data-ready', 'true');
@@ -226,15 +304,18 @@ test('una change con molti requisiti: la capability li raccoglie, la delta si ap
     'openspec/changes/many-rules/specs/rules/spec.md': `## ADDED Requirements\n\n${requirements.join('\n')}`,
   });
   await page.goto(`${URL}/?token=${TOKEN}`);
+  // Il server deve aver visto i file nuovi (ADR-008): la change compare nell'elenco dei file.
+  await expect(page.getByRole('treeitem', { name: /Many rules/ }).first()).toBeVisible();
   await open(page, 'change:many-rules');
   // Nella vista della change i requisiti sono rappresentati dalla loro capability, con il loro numero.
   await expect(node(page, 'cap:rules')).toBeInViewport();
   await expect(node(page, 'cap:rules#rule-1')).toHaveCount(0);
   await expect(graph(page)).toContainText('×60');
-  // La vista della delta, da sinistra a destra come quella della change: intera, una colonna di 62 nodi sarebbe
-  // illeggibile, quindi si adatta alla larghezza e parte dall'alto.
-  await open(page, 'change:many-rules/specs/rules');
-  await expect(node(page, 'change:many-rules')).toBeInViewport();
+  // La vista della delta: i requisiti che aggiunge, da sinistra a destra con la change esterna; intera, una colonna di
+  // 60 nodi sarebbe illeggibile, quindi si adatta alla larghezza e parte dall'alto.
+  await open(page, 'doc:changes/many-rules/specs/rules/spec.md');
+  await expect(graph(page)).toHaveAttribute('data-direction', 'right');
+  await expect(node(page, 'change:many-rules')).toHaveAttribute('data-external', 'true');
   await expect(node(page, 'cap:rules#rule-1')).toBeInViewport();
   await expect(node(page, 'cap:rules#rule-60')).not.toBeInViewport();
   // Almeno alla scala che si legge (0,5: i nodi sono alti 50).

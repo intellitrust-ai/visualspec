@@ -8,37 +8,28 @@ import type {
 import type { FormatContent } from '../adapter';
 import { folderKey } from './discover';
 import { capabilityId, changeId, shownId } from './ids';
-import { FORMAT_TYPES } from './read';
 import { anchorIndex, resolveTarget } from './references';
-import { os, type Operation, type OsDocument, type OsElement, type Purpose } from './types';
+import {
+  os,
+  type ChangeFolder,
+  type Operation,
+  type OsDocument,
+  type OsElement,
+  type Purpose,
+} from './types';
 
-/** Le relazioni delle delta (ADR-014 D5), di ruolo `modifies`, con il nome nelle due lingue. */
+/** Le relazioni delle delta (ADR-014 D5): relazioni tipizzate, con i nomi nel dizionario del formato. */
 export const DELTA_RELATIONS: Record<Operation, RelationKind> = {
-  ADDED: {
-    type: 'adds',
-    label: 'adds',
-    names: { it: 'Aggiunge', en: 'Adds' },
-    role: 'modifies',
-  },
-  MODIFIED: {
-    type: 'modifies',
-    label: 'modifies',
-    names: { it: 'Modifica', en: 'Modifies' },
-    role: 'modifies',
-  },
-  REMOVED: {
-    type: 'removes',
-    label: 'removes',
-    names: { it: 'Rimuove', en: 'Removes' },
-    role: 'modifies',
-  },
-  RENAMED: {
-    type: 'renames',
-    label: 'renames',
-    names: { it: 'Rinomina', en: 'Renames' },
-    role: 'modifies',
-  },
+  ADDED: { kind: 'typed', type: 'adds' },
+  MODIFIED: { kind: 'typed', type: 'modifies' },
+  REMOVED: { kind: 'typed', type: 'removes' },
+  RENAMED: { kind: 'typed', type: 'renames' },
 };
+
+/** I tipi delle relazioni delle delta. */
+export const DELTA_TYPES: ReadonlySet<string> = new Set(
+  Object.values(DELTA_RELATIONS).map((r) => r.type),
+);
 
 /** Ordine dei documenti: le spec, poi le change in corso, poi quelle archiviate (ADR-014 D3). */
 const rank = (d: OsDocument) => (d.type === 'capability' ? 0 : d.change?.archived ? 2 : 1);
@@ -71,7 +62,7 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
     // Due requisiti con lo stesso nome nella stessa capability (Requisito 22.6). Le capability e le change hanno un
     // solo documento ciascuna, e una change si scarta prima, con tutta la sua cartella. Due change in corso che
     // aggiungono lo stesso requisito lo propongono entrambe: è un solo elemento, senza avviso (ADR-014 D3).
-    if (e.role !== 'requirement') return;
+    if (e.type !== 'requirement') return;
     const by = addedBy.get(e.id);
     if (change && by && by !== change) return;
     warnings.push({
@@ -92,7 +83,11 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
   const discarded = new Map<string, OsDocument>();
   for (const d of docs) {
     if (d.type === 'capability') {
-      for (const e of d.elements) add(e);
+      for (const e of d.elements) {
+        // La capability è la cartella della sua spec (ADR-012 D2).
+        if (e.type === 'capability') e.folder = d.path.slice(0, d.path.lastIndexOf('/'));
+        add(e);
+      }
       continue;
     }
     const key = folderKey(d.change!);
@@ -110,7 +105,8 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
     const first = kept.find((k) => k.type === 'proposal') ?? kept[0]!;
     warnings.push({
       kind: 'cambiamento-duplicato',
-      params: { name: d.change!.name, first: { path: first.path, line: 1 } },
+      format: true,
+      params: { name: d.change!.name, first: first.path },
       path: d.path,
       line: 1,
       element: changeId(d.change!.name),
@@ -135,12 +131,24 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
   const changes: { change: OsElement; docs: OsDocument[] }[] = [];
   for (const list of folders.values()) {
     const change = changeElement(list);
+    change.folder = changeFolder(list[0]!.path, list[0]!.change!);
     add(change);
+    // Una change senza proposta si legge comunque (Requisito 22.6; ADR-014 D2).
+    if (change.undefinedInPath) {
+      warnings.push({
+        kind: 'proposta-mancante',
+        format: true,
+        params: { name: list[0]!.change!.name },
+        path: change.path,
+        line: 1,
+        element: change.id,
+      });
+    }
     changes.push({ change, docs: list });
     for (const d of list) {
       for (const e of d.elements) {
-        if (e.role === 'requirement' && !elements.has(e.parent!)) {
-          add(newCapability(d, purposeOf(list, e.parent!)));
+        if (e.type === 'requirement' && !elements.has(e.parent!)) {
+          add(newCapability(d, purposeOf(list, e.parent!), change.folder!));
         }
         add(e, d.type === 'delta' ? d.change!.name : undefined);
       }
@@ -148,13 +156,9 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
   }
 
   // I link scritti con un'ancora indicano un requisito del progetto, o la sua capability (ADR-014 D5).
-  // I link per percorso vanno al file di un altro formato, che li riconduce con `locate`: restano come sono, e solo
-  // se la pipeline li ha tenuti tra i riferimenti, perché il file appartiene a un formato attivo (ADR-012 D5).
   const anchors = anchorIndex(elements.values());
   const cited = (e: Element) => {
-    const kept = new Set(e.references.filter((r) => r.byPath));
     return (os(e).citations ?? []).flatMap((r): RawReference[] => {
-      if (r.byPath) return kept.has(r) ? [r] : [];
       const target = resolveTarget(anchors, r.target);
       return [{ ...r, target, ...(elements.has(target) ? {} : { label: shownId(target) }) }];
     });
@@ -193,12 +197,15 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
     const progress = list.find((d) => d.type === 'tasks')?.progress;
     if (progress && progress.total > 0) change.progress = progress;
     else delete change.progress;
-    change.status = archived ? 'implementato' : progress?.done ? 'in corso' : 'proposto';
+    change.status = archived ? 'archived' : progress?.done ? 'in-progress' : 'proposed';
   }
   return { elements, warnings };
 }
 
-/** La change di una cartella: dalla proposta, oppure dal primo documento se la proposta manca. */
+/**
+ * La change di una cartella: dalla proposta, oppure, se manca, senza titolo né testo e con il primo documento della
+ * cartella da aprire.
+ */
 function changeElement(list: OsDocument[]): OsElement {
   const proposal = list.find((d) => d.type === 'proposal')?.elements[0] as OsElement | undefined;
   if (proposal) return proposal;
@@ -206,8 +213,7 @@ function changeElement(list: OsDocument[]): OsElement {
   const change = d.change!;
   return {
     id: changeId(change.name),
-    role: 'change',
-    formatType: FORMAT_TYPES.change,
+    type: 'change',
     header: change.name,
     title: '',
     path: d.path,
@@ -215,6 +221,7 @@ function changeElement(list: OsDocument[]): OsElement {
     lineStart: 0,
     lineEnd: 0,
     text: '',
+    undefinedInPath: true,
     attributes: [],
     references: [],
     change,
@@ -226,7 +233,11 @@ function changeElement(list: OsDocument[]): OsElement {
  * Una capability che esiste solo nelle delta di una change in corso: è proposta, come i suoi requisiti, e ha come
  * testo lo scopo scritto dalla change che la crea, o dalla prima delta che lo scrive (ADR-014 D2).
  */
-function newCapability(d: OsDocument, written?: { doc: OsDocument; purpose: Purpose }): OsElement {
+function newCapability(
+  d: OsDocument,
+  written: { doc: OsDocument; purpose: Purpose } | undefined,
+  changeAt: string,
+): OsElement {
   const at = written
     ? {
         path: written.doc.path,
@@ -238,13 +249,24 @@ function newCapability(d: OsDocument, written?: { doc: OsDocument; purpose: Purp
     : { path: d.path, line: 1, lineStart: 0, lineEnd: 0, text: '' };
   return {
     id: capabilityId(d.capability!),
-    role: 'group',
-    formatType: FORMAT_TYPES.capability,
+    type: 'capability',
     header: d.capability!,
     title: '',
     ...at,
+    // La cartella che avrà tra le specifiche, quando la change sarà archiviata: la capability sta con le altre.
+    folder: `${changeAt.slice(0, changeAt.length - changesPath(d.change!).length)}specs/${d.capability!}`,
     attributes: [],
     references: [],
-    status: 'proposto',
+    status: 'proposed',
   };
+}
+
+/** La cartella di una change sotto la cartella del formato: `changes/<nome>` o `changes/archive/<data>-<nome>`. */
+const changesPath = (c: ChangeFolder) => `changes/${c.archived ? 'archive/' : ''}${c.folder}`;
+
+/** La cartella di una change, relativa al progetto, dal percorso di un suo documento. */
+function changeFolder(path: string, c: ChangeFolder): string {
+  const segment = changesPath(c);
+  const at = path.startsWith(`${segment}/`) ? 0 : path.indexOf(`/${segment}/`) + 1;
+  return path.slice(0, at) + segment;
 }

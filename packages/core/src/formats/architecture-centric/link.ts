@@ -1,4 +1,3 @@
-import type { FormatCategory } from '@visualspec/protocol';
 import type { DocumentContent, Element, Warning } from '../../model/types';
 import type { FormatContent } from '../adapter';
 import { readingOrder } from './discover';
@@ -7,13 +6,9 @@ import { ac, type RequirementElement } from './types';
 
 /**
  * I legami tra i documenti del formato: toglie i duplicati (vale il primo nell'ordine dei Requisiti 21.3, 21.4 e
- * 21.7), ricava la gerarchia dei requisiti (format-archcentric.md, sezione 3.4) e segnala l'assenza di requisiti o di ADR, per le
- * categorie in cui il formato è attivo.
+ * 21.7), ricava la gerarchia dei requisiti (format-archcentric.md, sezione 3.4) e segnala l'assenza di requisiti o di ADR.
  */
-export function link(
-  documents: readonly DocumentContent[],
-  categories: ReadonlySet<FormatCategory>,
-): FormatContent {
+export function link(documents: readonly DocumentContent[]): FormatContent {
   const warnings: Warning[] = [];
   const elements = new Map<string, Element>();
   const rank = new Map(documents.map((d) => [d.path, readingOrder(d)]));
@@ -41,7 +36,7 @@ export function link(
         path: e.path,
         line: e.line,
         element: e.id,
-      });
+      } as Warning);
     }
   }
   // Le decisioni di un ADR duplicato appartengono all'ADR scartato, anche nello stesso file: si tolgono anche loro.
@@ -55,11 +50,11 @@ export function link(
   assignParents(elements);
 
   const all = [...elements.values()].map(ac);
-  if (categories.has('specifications') && !all.some((e) => e.kind === 'requirement')) {
-    warnings.push({ kind: 'requisiti-mancanti', params: {}, path: '' });
+  if (!all.some((e) => e.kind === 'requirement')) {
+    warnings.push({ kind: 'requisiti-mancanti', format: true, params: {}, path: '' });
   }
-  if (categories.has('adrs') && !all.some((e) => e.kind === 'adr')) {
-    warnings.push({ kind: 'adr-mancanti', params: {}, path: '' });
+  if (!all.some((e) => e.kind === 'adr')) {
+    warnings.push({ kind: 'adr-mancanti', format: true, params: {}, path: '' });
   }
   return { elements, warnings };
 }

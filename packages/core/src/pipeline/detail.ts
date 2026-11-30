@@ -1,7 +1,7 @@
 import type { DetailRelation, ElementDetail, ProposedText } from '@visualspec/protocol';
 import { renderElement } from '../render/document';
-import type { Relation, ResolvedProject } from '../model/types';
-import { adapterAt } from './adapters';
+import { statusOf, type Relation, type ResolvedProject } from '../model/types';
+import { structureOf } from './structure';
 import { shownName, viewOf } from './views';
 
 /**
@@ -19,19 +19,17 @@ export function elementDetail(
   const e = project.elements.get(id);
   if (!e) return undefined;
   const { html, diagrams, attributes } = renderElement(project, e, text);
-  const adapter = adapterAt(project, e.path);
 
   const relation = (r: Relation, other: string): DetailRelation => {
     const o = project.elements.get(other)!;
     const subtree = r.sources[0]?.subtree;
     return {
+      kind: r.kind,
       type: r.type,
-      label: r.label,
-      ...(r.names ? { names: r.names } : {}),
-      role: r.role,
+      ...(r.label !== undefined ? { label: r.label } : {}),
       element: {
         id: o.id,
-        role: o.role,
+        type: o.type,
         header: shownName(project, o),
         title: o.title,
         view: viewOf(project, o),
@@ -47,11 +45,7 @@ export function elementDetail(
 
   const detail: ElementDetail = {
     id: e.id,
-    role: e.role,
-    formatType: e.formatType,
-    format: adapter
-      ? { id: adapter.id, name: adapter.name, categories: [...adapter.categories] }
-      : { id: '', name: '', categories: [] },
+    type: e.type,
     header: e.header,
     title: e.title,
     path: e.path,
@@ -72,31 +66,28 @@ export function elementDetail(
       })),
     warnings: project.warnings.filter((w) => w.element === id),
   };
-  if (e.status) detail.status = e.status;
-  if (e.priority) detail.priority = e.priority;
+  const status = statusOf(project, e);
+  if (status) detail.status = status;
+  if (e.values && Object.keys(e.values).length) detail.values = { ...e.values };
   if (e.date) detail.date = e.date;
   if (e.progress) detail.progress = e.progress;
   if (e.summary) detail.summary = e.summary;
-  if (project.superseded.has(id)) detail.superseded = true;
-  // Il contenitore e gli elementi contenuti: per una decisione il suo registro o il suo cambiamento, per un registro o
-  // un cambiamento le sue decisioni.
+  // Il contenitore e gli elementi contenuti (ADR-012 D2): quelli autonomi e le parti. Un contenitore di parti le
+  // elenca anche se non ne ha.
+  const structure = structureOf(project);
   const children = project.children.get(id) ?? [];
-  if (e.role === 'decision') {
-    if (e.parent) detail.adr = e.parent;
-  } else if (e.parent) detail.parent = e.parent;
-  const isDecision = (c: string) => project.elements.get(c)?.role === 'decision';
-  const decisions = children.filter(isDecision);
-  const others = children.filter((c) => !isDecision(c));
-  if (e.role === 'record' || (e.role === 'change' && decisions.length)) {
-    detail.decisions = decisions;
-  }
+  if (e.parent) detail.parent = e.parent;
+  const isPart = (c: string) => structure.isPart(project.elements.get(c)!);
+  const parts = children.filter(isPart);
+  const others = children.filter((c) => !isPart(c));
+  if (structure.hasParts(e.type)) detail.parts = parts;
   if (others.length) detail.children = others;
   const named = [e.parent, ...children].filter((x): x is string => !!x && project.elements.has(x));
   if (named.length) {
     detail.related = Object.fromEntries(
       named.map((x) => {
         const o = project.elements.get(x)!;
-        return [x, { header: o.header, role: o.role, formatType: o.formatType }];
+        return [x, { header: o.header, type: o.type }];
       }),
     );
   }

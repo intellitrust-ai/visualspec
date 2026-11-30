@@ -13,7 +13,7 @@ import {
 } from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import {
-  ADAPTERS,
+  adapterById,
   availableFormats,
   detectAndRead,
   emptyLayout,
@@ -37,8 +37,10 @@ import type {
   DiagramConflict,
   DiagramSource,
   DiagramWrite,
-  FormatChoice,
-  ProjectFormats,
+  FormatDescription,
+  FormatId,
+  Language,
+  ProjectFormat,
   Warning,
 } from '@visualspec/protocol';
 import { inside, listProject, readText, safePath, type ListedFile } from './fs';
@@ -51,18 +53,19 @@ export interface Refresh {
   layout: boolean;
   /** I file di diagramma (`.mermaid`) cambiati da fuori. */
   diagrams: string[];
-  /** Sono cambiati i formati attivi, o il progetto è passato dallo stato "formato da scegliere" o vi è entrato. */
+  /** È cambiato il formato del progetto, o il progetto è passato dallo stato "formato da scegliere" o vi è entrato. */
   formats: boolean;
   /**
-   * Con gli stessi formati attivi, è cambiato ciò che `/api/project` dice dei formati: l'origine della scelta, le
-   * candidate o le combinazioni da proporre.
+   * Con lo stesso formato, è cambiato ciò che `/api/project` dice del formato: l'origine della scelta, le candidate o
+   * i formati da proporre.
    */
   formatInfo: boolean;
 }
 
-/** Il file delle impostazioni (ADR-012 D4): i formati che indica e gli avvisi della sua lettura. */
+/** Il file delle impostazioni (ADR-012 D4): se c'è, il formato che indica e gli avvisi della sua lettura. */
 interface Settings {
-  formats?: FormatChoice;
+  present: boolean;
+  format?: FormatId;
   warnings: Warning[];
 }
 
@@ -81,24 +84,28 @@ export class Project {
     private layoutFile: LayoutFile,
     /** Dove sta la cartella aperta nel suo repository, per mostrare il nome del progetto (`projectName`). */
     private readonly place: ProjectPlace,
-    /** Il file delle impostazioni e il riconoscimento dei formati (ADR-012 D4). */
+    /** Il file delle impostazioni e il riconoscimento del formato (ADR-012 D4). */
     private settings: Settings,
     private detection: Detection,
     private unreadableLayout?: string,
   ) {}
 
-  /** I formati del progetto, per `/api/project` (Requisito 20.3). */
-  get formats(): ProjectFormats {
-    const { categories, choose, choices } = this.detection;
-    return { available: availableFormats(), categories, choose, choices };
+  /** Il formato del progetto, per `/api/project` (Requisito 20.3). */
+  get format(): ProjectFormat {
+    return { ...this.detection.format, available: availableFormats() };
+  }
+
+  /** La descrizione del formato del progetto nella lingua chiesta; assente mentre il progetto aspetta la scelta. */
+  describe(language: Language): FormatDescription | undefined {
+    return this.detection.adapter?.describe(language);
   }
 
   /** Il riconoscimento è ambiguo e non c'è una scelta salvata: il progetto aspetta l'utente (ADR-012 D4). */
   get choosing(): boolean {
-    return this.detection.choose;
+    return this.detection.format.choose;
   }
 
-  /** Gli avvisi delle impostazioni e del riconoscimento dei formati: riguardano il progetto, non un documento. */
+  /** Gli avvisi delle impostazioni e del riconoscimento del formato: riguardano il progetto, non un documento. */
   get formatWarnings(): Warning[] {
     return [...this.settings.warnings, ...this.detection.warnings];
   }
@@ -178,30 +185,25 @@ export class Project {
   }
 
   /**
-   * Salva la scelta dei formati dell'utente in `visualspec.settings` (Requisito 20.3; ADR-012 D4), per intero, e
-   * rilegge il progetto con quei formati. Ogni categoria deve avere un formato che la serve; le categorie della scelta
-   * sostituiscono quelle salvate prima. Passa dalla coda degli aggiornamenti.
+   * Salva il formato scelto dall'utente in `visualspec.settings` (Requisito 20.3; ADR-012 D4) e rilegge il progetto
+   * con quel formato. Passa dalla coda degli aggiornamenti.
    */
-  chooseFormats(choice: FormatChoice): Promise<void> {
-    const next = this.refreshing.catch(() => {}).then(() => this.applyChoice(choice));
+  chooseFormat(format: FormatId): Promise<void> {
+    const next = this.refreshing.catch(() => {}).then(() => this.applyChoice(format));
     this.refreshing = next;
     return next;
   }
 
-  private async applyChoice(choice: FormatChoice): Promise<void> {
-    for (const [category, id] of Object.entries(choice)) {
-      const adapter = ADAPTERS.find((a) => a.id === id);
-      if (!adapter?.categories.includes(category as never))
-        throw new ProjectError(`Formato non valido: ${String(id)}`);
-    }
-    if (!Object.keys(choice).length) throw new ProjectError('Indicare i formati');
+  private async applyChoice(format: FormatId): Promise<void> {
+    if (typeof format !== 'string' || !adapterById(format))
+      throw new ProjectError(`Formato non valido: ${String(format)}`);
     const specRoot = this.resolvedProject.content.specRoot;
     const path = settingsPath(specRoot);
-    const text = serializeSettings(choice);
+    const text = serializeSettings(format);
     const target = await this.diskPathFor(path);
     this.remember(path, text);
     await atomicWrite(target, text);
-    this.settings = { formats: choice, warnings: [] };
+    this.settings = { present: true, format, warnings: [] };
     const { detection, content } = detect([...this.files.values()], this.settings, specRoot);
     this.detection = detection;
     this.resolvedProject = resolveProject(content);
@@ -244,14 +246,14 @@ export class Project {
       if (!isLayout(path) && !next.has(path)) documents.add(path);
 
     // Il riconoscimento si ripete quando cambiano i documenti o le impostazioni (ADR-012 D4). Le impostazioni cambiate
-    // da fuori valgono come all'apertura, e così ogni cambiamento mentre il progetto aspetta la scelta dei formati:
-    // la domanda resta finché il riconoscimento è ambiguo. Altrimenti i formati in uso restano, con un avviso per le
+    // da fuori valgono come all'apertura, e così ogni cambiamento mentre il progetto aspetta la scelta del formato:
+    // la domanda resta finché il riconoscimento è ambiguo. Altrimenti il formato in uso resta, con un avviso per le
     // candidate nuove.
     const settings = await this.readChangedSettings(listed, specRoot, changed);
     let detection = this.detection;
     let resolved = this.resolvedProject;
     if (documents.size || settings) {
-      const keep = !settings && !this.detection.choose;
+      const keep = !settings && !this.detection.format.choose;
       const found = detect(
         read,
         settings ?? this.settings,
@@ -259,7 +261,7 @@ export class Project {
         keep ? this.detection : undefined,
       );
       detection = found.detection;
-      // Una modifica delle sole impostazioni che non cambia i formati non rilegge i documenti.
+      // Una modifica delle sole impostazioni che non cambia il formato non rilegge i documenti.
       if (documents.size || !sameFormats(detection, this.detection))
         resolved = resolveProject(found.content);
     }
@@ -294,8 +296,7 @@ export class Project {
     const expected = settingsPath(specRoot).toLowerCase();
     const touched = [...changed].some((p) => p.toLowerCase() === expected);
     const found = listed.find((f) => f.path.toLowerCase() === expected);
-    const had = this.settings.formats !== undefined || this.settings.warnings.length > 0;
-    if (!touched && !!found === had) return undefined;
+    if (!touched && !!found === this.settings.present) return undefined;
     if (found) {
       const read = await readText(found);
       if (read.text !== undefined && this.isOwnWrite(found.path, read.text)) return undefined;
@@ -372,12 +373,12 @@ export class Project {
     const files = new Map(this.files);
     files.set(path, { path, text: normalizeBom(written) });
     this.files = files;
+    const specRoot = this.resolvedProject.content.specRoot;
+    const adapter = this.detection.adapter;
     this.resolvedProject = resolveProject(
-      readProject(
-        [...files.values()],
-        this.detection.active,
-        this.resolvedProject.content.specRoot,
-      ),
+      adapter
+        ? readProject([...files.values()], adapter, specRoot)
+        : detect([...files.values()], this.settings, specRoot).content,
     );
     this.orphanCount = undefined;
     return { path, block, text: findDiagramBlocks(normalizeBom(written))[block]!.code };
@@ -403,15 +404,17 @@ export class Project {
   }
 
   /**
-   * Crea un file di diagramma (Requisito 15): dentro la cartella delle specifiche, con estensione `.mermaid`, in una
-   * cartella non nascosta; le cartelle mancanti si creano. Il file non deve esistere.
+   * Crea un file di diagramma (Requisito 15): dentro la cartella del formato, che è quella che l'elenco dei file
+   * mostra (ADR-012 D4), con estensione `.mermaid`, in una cartella non nascosta; le cartelle mancanti si creano. Il
+   * file non deve esistere.
    */
   async createDiagram(path: string): Promise<DiagramSource> {
-    const specRoot = this.resolvedProject.content.specRoot;
+    const { specRoot, format } = this.resolvedProject.content;
+    const listed = format?.root ?? specRoot;
     const parts = path.split('/');
     const valid =
       isDiagramFile(path) &&
-      (specRoot === '' || (parts[0] === specRoot && parts.length > 1)) &&
+      (listed === '' || path.startsWith(`${listed}/`)) &&
       parts.every((p) => p !== '' && !p.startsWith('.') && p !== 'node_modules');
     if (!valid) throw new ProjectError(`Percorso non valido per un diagramma: ${path}`);
     const root = await realpath(this.folder);
@@ -617,8 +620,8 @@ async function atomicWrite(target: string, text: string): Promise<void> {
 const isLayout = (path: string) => /(^|\/)visualspec\.(layout|settings)$/i.test(path);
 
 /**
- * I formati del progetto (ADR-012 D4), dai documenti letti e dalle impostazioni. `before` è il riconoscimento
- * precedente, durante un aggiornamento: i formati in uso restano.
+ * Il formato del progetto (ADR-012 D4), dai documenti letti e dalle impostazioni. `before` è il riconoscimento
+ * precedente, durante un aggiornamento: il formato in uso resta.
  */
 function detect(
   files: ProjectFile[],
@@ -628,36 +631,39 @@ function detect(
 ): ReturnType<typeof detectAndRead> {
   return detectAndRead(files, {
     specRoot,
-    ...(settings.formats ? { settings: settings.formats } : {}),
-    ...(before ? { current: before.categories } : {}),
+    ...(settings.format !== undefined ? { settings: settings.format } : {}),
+    ...(before ? { current: before.format } : {}),
   });
 }
 
-/** Gli stessi formati attivi per le stesse categorie, e lo stesso stato di scelta. */
+/** Lo stesso formato del progetto, e lo stesso stato di scelta. */
 const sameFormats = (a: Detection, b: Detection) =>
-  a.choose === b.choose &&
-  JSON.stringify(a.active.map((f) => [f.adapter.id, f.categories])) ===
-    JSON.stringify(b.active.map((f) => [f.adapter.id, f.categories]));
+  a.format.choose === b.format.choose && a.adapter === b.adapter;
 
-/** Le stesse informazioni sui formati, oltre a quelli attivi: origine, candidate e combinazioni da proporre. */
+/** Le stesse informazioni sul formato, oltre a quello in uso: origine, candidate e formati da proporre. */
 const sameFormatInfo = (a: Detection, b: Detection) =>
-  JSON.stringify([a.categories, a.choices]) === JSON.stringify([b.categories, b.choices]);
+  JSON.stringify(a.format) === JSON.stringify(b.format);
 
 /** Le impostazioni del progetto: il file si riconosce senza badare alle maiuscole, come il layout. */
 async function readSettings(listed: ListedFile[], specRoot: string): Promise<Settings> {
   const expected = settingsPath(specRoot).toLowerCase();
   const found = listed.find((f) => f.path.toLowerCase() === expected);
-  if (!found) return { warnings: [] };
+  if (!found) return { present: false, warnings: [] };
   const read = await readText(found);
   if (read.unreadable !== undefined) {
     return {
+      present: true,
       warnings: [
         { kind: 'file-non-leggibile', params: { reason: read.unreadable }, path: found.path },
       ],
     };
   }
   const parsed = parseSettings(read.text ?? '', found.path);
-  return { formats: parsed.formats, warnings: parsed.warnings };
+  return {
+    present: true,
+    ...(parsed.format !== undefined ? { format: parsed.format } : {}),
+    warnings: parsed.warnings,
+  };
 }
 
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');

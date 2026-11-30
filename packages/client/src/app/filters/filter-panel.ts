@@ -1,19 +1,11 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
-import type { FilesResponse, PriorityFilter, StatusFilter } from '@visualspec/protocol';
+import type { FilesResponse } from '@visualspec/protocol';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { Dismiss } from '../content/dismiss';
-import { relationLabel } from '../graph/notation';
+import { Format, heading } from '../format/format';
 import { I18n } from '../i18n';
-import {
-  KIND_OPTIONS,
-  PRIORITIES,
-  STATUSES,
-  ViewFilters,
-  toggle,
-  type FilterState,
-  type KindOption,
-} from './filters';
+import { NONE, ViewFilters, filterTypes, toggle, type FilterState } from './filters';
 
 interface Option {
   id: string;
@@ -23,8 +15,9 @@ interface Option {
 }
 
 /**
- * Il pulsante dei filtri delle viste grafiche e il pannello che apre (Requisito 11): tipo di elemento, priorità,
- * stato, tipo di relazione, citazioni, nodi esterni e relazioni in ingresso.
+ * Il pulsante dei filtri delle viste grafiche e il pannello che apre (Requisito 11): tipo di elemento, stato, attributi
+ * filtrabili, tipo di relazione, citazioni, nodi esterni e relazioni in ingresso. Tipi, stati e attributi sono quelli
+ * della descrizione del formato (ADR-012 D3).
  */
 @Component({
   selector: 'app-filter-panel',
@@ -122,43 +115,56 @@ export class FilterPanel {
 
   protected readonly filters = inject(ViewFilters);
   protected readonly t = inject(I18n).t;
+  private readonly format = inject(Format);
   protected readonly open = signal(false);
 
   protected readonly groups = computed(() => {
     const s = this.filters.state();
     const t = this.t();
+    const d = this.format.description();
+    const notation = this.format.notation();
     const set = (change: Partial<FilterState>) => this.filters.update(change);
     const unset = t.filters.unset;
     return [
       {
         key: 'kinds',
         title: t.filters.kinds,
-        options: (Object.keys(KIND_OPTIONS) as KindOption[]).map<Option>((k) => ({
-          id: `kind-${k}`,
-          label: t.filters.kind[k],
-          checked: KIND_OPTIONS[k].every((r) => s.kinds.includes(r)),
-          set: (on) =>
-            set({ kinds: KIND_OPTIONS[k].reduce((kinds, r) => toggle(kinds, r, on), s.kinds) }),
+        options: filterTypes(d).map<Option>((id) => ({
+          id: `element-type-${id}`,
+          label: heading(notation.type(id)?.plural ?? id),
+          checked: !s.types.includes(id),
+          set: (on) => set({ types: toggle(s.types, id, !on) }),
         })),
       },
-      {
-        key: 'priorities',
-        title: t.filters.priority,
-        options: PRIORITIES.map<Option>((p: PriorityFilter) => ({
-          id: `priority-${p}`,
-          label: p === 'nessuna' ? unset : t.filters.priorities[p],
-          checked: s.priorities.includes(p),
-          set: (on) => set({ priorities: toggle(s.priorities, p, on) }),
-        })),
-      },
+      ...(d?.attributes ?? [])
+        .filter((a) => a.filter)
+        .map((a) => {
+          const hidden = s.values[a.id] ?? [];
+          return {
+            key: `attribute-${a.id}`,
+            title: a.label,
+            options: [
+              ...a.values.map((v) => ({ id: v.id, label: v.label })),
+              { id: NONE, label: unset },
+            ].map<Option>((v) => ({
+              id: `attribute-${a.id}-${v.id}`,
+              label: v.label,
+              checked: !hidden.includes(v.id),
+              set: (on) => set({ values: { ...s.values, [a.id]: toggle(hidden, v.id, !on) } }),
+            })),
+          };
+        }),
       {
         key: 'statuses',
         title: t.filters.status,
-        options: STATUSES.map<Option>((st: StatusFilter) => ({
-          id: `status-${st.replace(' ', '-')}`,
-          label: st === 'nessuno' ? unset : t.notation.status[st],
-          checked: s.statuses.includes(st),
-          set: (on) => set({ statuses: toggle(s.statuses, st, on) }),
+        options: [
+          ...(d?.statuses ?? []).map((v) => ({ id: v.id, label: v.label })),
+          { id: NONE, label: unset },
+        ].map<Option>((v) => ({
+          id: `status-${v.id}`,
+          label: v.label,
+          checked: !s.statuses.includes(v.id),
+          set: (on) => set({ statuses: toggle(s.statuses, v.id, !on) }),
         })),
       },
       {
@@ -166,8 +172,8 @@ export class FilterPanel {
         title: t.filters.relations,
         options: [
           ...this.relationTypes().map<Option>((r) => ({
-            id: `type-${r.type}`,
-            label: relationLabel(r, t.notation),
+            id: `relation-type-${r.type}`,
+            label: notation.relation(r.type, r.label).label,
             checked: !s.hiddenTypes.includes(r.type),
             set: (on) => set({ hiddenTypes: toggle(s.hiddenTypes, r.type, !on) }),
           })),

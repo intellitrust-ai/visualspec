@@ -105,7 +105,7 @@ describe('aggiornamento dal disco (ADR-008 D1)', () => {
     const event = await tab.next((e) => e.type === 'progetto');
     expect(event).toMatchObject({ type: 'progetto', paths: ['spec/requirements.md'] });
     expect(event.revision).toBeGreaterThan(0);
-    const view = await get<View>('/api/view?id=requirements');
+    const view = await get<View>('/api/view?id=doc:requirements.md');
     expect(view.nodes.map((n) => n.id)).toEqual(['Req-1', 'Req-2']);
     tab.socket.close();
   });
@@ -146,7 +146,7 @@ describe('aggiornamento dal disco (ADR-008 D1)', () => {
     // I requisiti restano nel formato in uso; il nuovo formato si segnala.
     const files = await get<FilesResponse>('/api/files');
     expect(files.warnings.map((w) => w.kind)).toContain('formato-diverso');
-    expect(files.roots).toEqual(['spec']);
+    expect(files.root).toBe('spec');
     rmSync(join(root, 'openspec'), { recursive: true });
     await tab.next((e) => e.type === 'progetto' && e.revision > before + 1);
     tab.socket.close();
@@ -161,12 +161,12 @@ describe('aggiornamento dal disco (ADR-008 D1)', () => {
         'content-type': 'application/json',
         'x-visualspec-tab': 'scheda-1',
       },
-      body: JSON.stringify({ view: 'requirements', nodes: { 'Req-1': { x: 1, y: 2 } } }),
+      body: JSON.stringify({ view: 'Req-1', nodes: { 'Req-1': { x: 1, y: 2 } } }),
     });
     expect(put.status).toBe(200);
     // La notifica porta la scheda che ha causato il cambiamento.
     expect(await tab.next((e) => e.type === 'layout')).toMatchObject({
-      views: ['requirements'],
+      views: ['Req-1'],
       source: 'scheda-1',
     });
     // L'osservatore vede la scrittura, ma riconosce il contenuto: nessuna notifica `layout` senza vista.
@@ -175,12 +175,12 @@ describe('aggiornamento dal disco (ADR-008 D1)', () => {
 
     writeFileSync(
       file('visualspec.layout'),
-      '%% visualspec:layout v1\n%% requirements node Req-1 {"x":50,"y":60}\n',
+      '%% visualspec:layout v1\n%% Req-1 node Req-1 {"x":50,"y":60}\n',
     );
     expect(await tab.next((e) => e.type === 'layout' && e.views === null)).toMatchObject({
       type: 'layout',
     });
-    const view = await get<View>('/api/view?id=requirements');
+    const view = await get<View>('/api/view?id=Req-1');
     expect(view.layout?.nodes['Req-1']).toEqual({ x: 50, y: 60 });
     tab.socket.close();
   });

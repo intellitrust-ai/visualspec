@@ -15,10 +15,8 @@
   vengono applicate alle specifiche.
 
 OpenSpec non ha identificatori (un requisito si riconosce dal nome), non ha riferimenti né relazioni tipizzate, e non
-scrive lo stato negli attributi. L'applicazione legge questo formato per la categoria delle specifiche
-(Requisito 20.2): le decisioni del design di un cambiamento ne fanno parte, e le decisioni architetturali di un
-progetto OpenSpec possono essere scritte in un altro formato. Il riconoscimento
-(Requisito 20.3) avviene dalla cartella `openspec/` con `specs/` o `changes/`, oppure, se si apre direttamente la
+scrive lo stato negli attributi. Le decisioni di un progetto OpenSpec sono quelle del design di ogni cambiamento.
+Il riconoscimento (Requisito 20.3) avviene dalla cartella `openspec/` con `specs/` o `changes/`, oppure, se si apre direttamente la
 cartella `openspec/`, dai documenti del formato che contiene. I figli di questo requisito precisano
 per OpenSpec i Requisiti 1 (requisiti), 9 (riferimenti) e 17 (cambiamenti).
 
@@ -68,10 +66,11 @@ requisito se l'ancora è il suo nome.
 - **Priorità:** media
 - **Stato:** 🟢 implementato
 
-Lo stato di requisiti e cambiamenti si ricava da dove stanno: un requisito della specifica è implementato, uno
-aggiunto da un cambiamento in corso è proposto; un cambiamento in corso è proposto finché nessun compito è
-completato, poi in corso; un cambiamento archiviato è implementato. Filtri e colori di stato funzionano come negli
-altri formati.
+Lo stato di requisiti, capability e cambiamenti si ricava da dove stanno, e ha i nomi di OpenSpec: un requisito della
+specifica è in vigore, uno aggiunto da un cambiamento in corso è proposto, come una capability che esiste solo nelle
+delta; un cambiamento in corso è proposto finché nessun compito è completato, poi in corso; un cambiamento
+archiviato è archiviato. Filtri e colori di stato funzionano come negli altri formati: in vigore e archiviato hanno il
+colore di ciò che è concluso.
 
 ---
 
@@ -79,20 +78,21 @@ altri formati.
 - **Priorità:** media
 - **Stato:** 🟢 implementato
 
-Oltre alla vista d'insieme (Requisito 3), l'elenco dei file offre:
-- la vista di tutte le capability, con i loro requisiti;
+Le viste sono quelle di ogni formato (Requisiti 3 e 4), e in OpenSpec mostrano capability e impatto dei
+cambiamenti:
+- la vista della cartella `specs/`, con tutte le capability e i loro requisiti;
 - la vista di una capability, con i suoi requisiti e, come nodi esterni, i cambiamenti che li toccano;
-- la vista di tutti i cambiamenti, in cui gli archiviati si possono escludere con un filtro;
-- la vista di un cambiamento, con le sue decisioni e, come nodi esterni, le capability che tocca e come le tocca, così
-  che l'impatto di un cambiamento si veda prima di archiviarlo;
-- la vista di ogni delta di un cambiamento in corso, come un documento a sé del cambiamento: il cambiamento, la
-  capability e i requisiti che la delta aggiunge, modifica, rimuove o rinomina.
+- la vista della cartella `changes/`, con tutti i cambiamenti, in cui gli archiviati si possono escludere con un
+  filtro, e quella di `changes/archive/`, con i soli cambiamenti archiviati;
+- la vista di un cambiamento, che si apre dalla sua cartella, con le sue decisioni e, come nodi esterni, le
+  capability che tocca e come le tocca, così che l'impatto di un cambiamento si veda prima di archiviarlo;
+- la vista di ogni delta di un cambiamento in corso, che è la vista del suo documento (Requisito 4.2): i requisiti
+  che la delta aggiunge, modifica, rimuove o rinomina e, come nodo esterno, il cambiamento.
 
-Nelle viste dei cambiamenti e delle loro delta un requisito esterno non ha un nodo proprio: lo rappresenta la sua
-capability, se non è già nella vista, con un collegamento per operazione che indica quanti requisiti tocca, come un
-ADR esterno rappresenta le sue decisioni. Così anche un cambiamento che tocca decine di requisiti si legge. Dal nodo
-della capability, nella vista di un cambiamento, si apre la vista della delta; il file di una delta apre la stessa
-vista.
+Nelle viste in cui un cambiamento è interno un requisito esterno non ha un nodo proprio: lo rappresenta la sua
+capability (Requisito 4.4), con un collegamento per operazione che indica quanti requisiti tocca, come un ADR
+esterno rappresenta le sue decisioni. Così anche un cambiamento che tocca decine di requisiti si legge. Dal nodo
+della capability, nella vista di un cambiamento, si apre la vista della delta.
 
 ---
 
@@ -116,6 +116,7 @@ Vengono segnalati come avviso (Requisito 14), con il file e la riga:
   due cambiamenti in corso, che lo propongono entrambi;
 - un cambiamento presente due volte, in corso e in archivio o in due archivi (vale quello in corso, poi il primo
   archivio in ordine di data);
+- un cambiamento senza `proposal.md`;
 - due decisioni di design con lo stesso numero, e un elenco numerato di decisioni che non riprende la numerazione,
   come per le decisioni di un ADR (Requisito 2.2);
 - una delta di un cambiamento in corso che modifica, rimuove o rinomina un requisito che non esiste (come un

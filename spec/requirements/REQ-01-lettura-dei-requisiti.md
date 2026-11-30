@@ -3,7 +3,7 @@
 - **Stato:** 🟢 implementato
 
 L'applicazione deve essere in grado di leggere e individuare la struttura di un documento dei requisiti scritto in
-linguaggio naturale (come esemplificato nella proposal), nel formato che il progetto usa per le specifiche
+linguaggio naturale (come esemplificato nella proposal), nel formato del progetto
 (Requisito 20.2), e deve essere in grado di visualizzare graficamente i diversi requisiti utilizzando
 rappresentazioni grafiche appropriate per facilitare la comprensione e l'analisi.
 A seconda del formato, i requisiti possono essere scritti in un unico documento, in un file per requisito o in un

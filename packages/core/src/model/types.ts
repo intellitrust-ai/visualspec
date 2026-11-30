@@ -3,21 +3,15 @@
 // Convenzione sulle righe: `line` è da 1 (come la mostra un editor), `lineStart`/`lineEnd` sono da 0 con la fine
 // esclusa (come la `map` di markdown-it).
 
-import type {
-  ElementRole,
-  FileKind,
-  FormatCategory,
-  FormatId,
-  FormatType,
-  LocalizedText,
-  Priority,
-  Progress,
-  RelationRole,
-  Status,
-  Warning,
-} from '@visualspec/protocol';
+import type { FormatId, Progress, RelationKindName, Warning } from '@visualspec/protocol';
 
-export type { FileKind, Priority, Progress, Status };
+export type { Progress };
+
+/**
+ * Il tipo di un file: quello che gli dà il formato che lo rivendica (`requirement-file`, `adr-file`, ...; ADR-015
+ * D4), oppure, per gli altri file, un documento markdown qualsiasi, un diagramma o il file di layout.
+ */
+export type FileKind = string;
 
 /**
  * Un file del progetto e il tipo di documento con cui si legge: rivendicato da un formato (ADR-015 D4), oppure un
@@ -30,8 +24,6 @@ export interface FileClaim {
   kind: FileKind;
   /** Il formato che lo rivendica; assente per un documento markdown qualsiasi, un diagramma o il layout. */
   format?: FormatId;
-  /** Il ruolo degli elementi del file, se è un documento di elementi: ne decide l'icona (ADR-012 D2). */
-  role?: ElementRole;
 }
 
 /**
@@ -57,11 +49,6 @@ export interface RawReference {
    * requisito di OpenSpec. Lo usano l'avviso e il dettaglio di un riferimento non risolto.
    */
   label?: string;
-  /**
-   * Un link a un file che il formato del documento non riconosce: `target` è il percorso del file, relativo al
-   * progetto, con l'ancora dopo `#`. La risoluzione lo affida al formato che rivendica il file (ADR-012 D5).
-   */
-  byPath?: boolean;
 }
 
 export interface Attribute {
@@ -92,9 +79,8 @@ export interface Section {
 export interface Element {
   /** Identificatore, unico nel progetto: è anche la chiave del nodo nel layout. */
   id: string;
-  /** Ruolo e tipo del formato (ADR-012 D2). */
-  role: ElementRole;
-  formatType: FormatType;
+  /** Il tipo, uno di quelli della descrizione del formato (ADR-012 D3). */
+  type: string;
   /** Intestazione del nodo (Requisito 3.1). */
   header: string;
   /** Titolo in testo semplice, senza numero né separatore. */
@@ -110,18 +96,34 @@ export interface Element {
   attributes: Attribute[];
   /** Riferimenti scritti nel testo dell'elemento: citazioni (format-archcentric.md, sezione 6.2). */
   references: RawReference[];
-  status?: Status;
-  priority?: Priority;
+  /** Lo stato scritto, uno di quelli della descrizione; quello effettivo lo dà la risoluzione (`statusOf`). */
+  status?: string;
+  /** I valori riconosciuti degli attributi della descrizione, per attributo (la priorità: `priority: 'high'`). */
+  values?: Record<string, string>;
   date?: string;
   /** Avanzamento di un cambiamento (ADR-012 D2). */
   progress?: Progress;
   /** Il contenitore: il padre di un requisito, il registro di una decisione. */
   parent?: string;
+  /**
+   * La cartella che l'elemento è, relativa al progetto, se è una cartella (la capability e la change di OpenSpec,
+   * ADR-012 D2): cartella ed elemento sono un solo contenitore, e la cartella apre la vista dell'elemento.
+   */
+  folder?: string;
+  /**
+   * Nessun documento definisce l'elemento: `path` è solo un documento della sua cartella da aprire (una change di
+   * OpenSpec senza proposta). Quel documento non conta come suo, e ha la vista che avrebbe comunque.
+   */
+  undefinedInPath?: true;
   /** Le sezioni dell'elemento, nell'ordine del documento, se il formato le prevede. */
   sections?: Section[];
   /** I testi che i cambiamenti in corso propongono per l'elemento (ADR-015 D4; un `MODIFIED` di OpenSpec). */
   proposals?: Proposal[];
 }
+
+/** Il documento che definisce un elemento; `undefined` se non ce n'è uno. */
+export const definedIn = (e: Element): string | undefined =>
+  e.undefinedInPath ? undefined : e.path;
 
 /** Il testo che un cambiamento propone per un elemento: il cambiamento e le righe del file in cui è scritto. */
 export interface Proposal {
@@ -148,10 +150,10 @@ export interface ProjectContent {
   /** Cartella delle specifiche, relativa al progetto: `spec` oppure `''` (format-archcentric.md, sezione 1). */
   specRoot: string;
   /**
-   * I formati attivi, con le categorie che servono, nell'ordine delle categorie (ADR-012 D3), e le cartelle dei loro
-   * documenti relative al progetto.
+   * Il formato del progetto e la cartella dei suoi documenti, relativa al progetto (ADR-012 D4); assente se il
+   * progetto aspetta che l'utente scelga il formato.
    */
-  formats: { id: FormatId; categories: FormatCategory[]; root: string }[];
+  format?: { id: FormatId; root: string };
   files: FileClaim[];
   documents: DocumentContent[];
   /** Elementi del progetto senza duplicati: per ogni identificatore vale il primo trovato (Requisiti 21.3, 21.4, 21.7). */
@@ -159,33 +161,27 @@ export interface ProjectContent {
   warnings: Warning[];
 }
 
-/** Tipo, nome da mostrare e ruolo di una relazione (ADR-012 D2). */
+/** La specie e il tipo di una relazione (ADR-012 D2). */
 export interface RelationKind {
-  /** Tipo normalizzato, senza spazi (model.md, sezione 5): `related`, `derives-from`, ..., `citation`. */
+  kind: RelationKindName;
+  /** Tipo normalizzato, senza spazi (model.md, sezione 5): un tipo della descrizione, `citation`, `containment`. */
   type: string;
-  /** Nome da mostrare: il nome del tipo per i tipi noti, il nome scritto per gli altri. */
-  label: string;
-  /** Il nome nelle due lingue, per i tipi che il formato nomina (ADR-015 D4). */
-  names?: LocalizedText;
-  role: RelationRole;
+  /** Il nome scritto, per un tipo che il formato non riconosce: testo dell'autore (ADR-012 D3). */
+  label?: string;
 }
 
 /** Le citazioni: riferimenti nel testo, o in attributi che non sono di relazione. */
-export const CITATION_KIND: RelationKind = {
-  type: 'citation',
-  label: 'citation',
-  role: 'citation',
-};
+export const CITATION_KIND: RelationKind = { kind: 'citation', type: 'citation' };
 
 /** I contenimenti: un elemento e il suo contenitore (`parent`). */
-export const CONTAINMENT_KIND: RelationKind = {
-  type: 'containment',
-  label: 'containment',
-  role: 'containment',
-};
+export const CONTAINMENT_KIND: RelationKind = { kind: 'containment', type: 'containment' };
 
-/** I ruoli delle relazioni tipizzate, nell'ordine in cui si elencano (format-archcentric.md, sezione 6.3). */
-export const RELATION_ROLES: readonly RelationRole[] = [
+/**
+ * I tipi di relazione che hanno un significato per l'applicazione: quelli dei formati, le citazioni e i contenimenti
+ * (ADR-013 D2, ADR-014 D5). Il nome di un attributo che il formato non riconosce non deve produrne uno, altrimenti la
+ * sua relazione si confonderebbe con quelle di quel tipo (nel filtro, nelle chiavi del layout).
+ */
+export const RESERVED_RELATION_TYPES: ReadonlySet<string> = new Set([
   'related',
   'depends-on',
   'satisfies',
@@ -194,19 +190,10 @@ export const RELATION_ROLES: readonly RelationRole[] = [
   'refines',
   'supersedes',
   'superseded-by',
-  'modifies',
-];
-
-/**
- * I tipi di relazione che hanno un significato per l'applicazione: i ruoli, le citazioni, i contenimenti e le operazioni
- * delle delta di OpenSpec (ADR-014 D5). Il nome di un attributo che il formato non riconosce non deve produrne uno,
- * altrimenti la sua relazione si confonderebbe con quelle di quel tipo (nel filtro, nelle chiavi del layout).
- */
-export const RESERVED_RELATION_TYPES: ReadonlySet<string> = new Set([
-  ...RELATION_ROLES,
   'citation',
   'containment',
   'adds',
+  'modifies',
   'removes',
   'renames',
 ]);
@@ -254,8 +241,15 @@ export interface ResolvedProject {
   unresolved: UnresolvedReference[];
   /** Gli elementi contenuti direttamente in ciascun elemento (`parent`), in ordine di lettura. */
   children: Map<string, string[]>;
-  /** Gli elementi superati, secondo le regole del formato (per un ADR: model.md, sezione 3). */
-  superseded: Set<string>;
+  /**
+   * Gli stati effettivi che le regole del formato danno a qualche elemento, al posto di quello scritto (un ADR
+   * superato da un altro, model.md, sezione 3). Lo stato di un elemento è `statusOf`.
+   */
+  statuses: Map<string, string>;
   /** Tutti gli avvisi: quelli della lettura e quelli della risoluzione. */
   warnings: Warning[];
 }
+
+/** Lo stato effettivo di un elemento: quello che gli danno le regole del formato, altrimenti quello scritto. */
+export const statusOf = (project: ResolvedProject, e: Element): string | undefined =>
+  project.statuses.get(e.id) ?? e.status;

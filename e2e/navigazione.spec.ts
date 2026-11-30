@@ -16,11 +16,11 @@ test.beforeEach(async ({ page }) => {
   await page.goto(`/?token=${TOKEN}`);
 });
 
-test('si apre la vista dei requisiti, con la gerarchia e gli ADR come nodi esterni', async ({
+test('si apre la vista della cartella dei requisiti, con la gerarchia e gli ADR come nodi esterni', async ({
   page,
 }) => {
-  await ready(page, 'requirements');
-  await expect(page).toHaveURL(/view=requirements/);
+  await ready(page, 'dir:requirements');
+  await expect(page).toHaveURL(/view=dir%3Arequirements/);
   await expect(node(page, 'Req-1')).toBeVisible();
   await expect(node(page, 'Req-1.1')).toBeAttached();
   await expect(page.locator('[model-id="Req-1>containment>Req-1.1"]')).toBeAttached();
@@ -30,7 +30,7 @@ test('si apre la vista dei requisiti, con la gerarchia e gli ADR come nodi ester
 test("dall'elenco dei file si apre un ADR, e da un nodo esterno la vista del suo documento", async ({
   page,
 }) => {
-  await ready(page, 'requirements');
+  await ready(page, 'dir:requirements');
   await entry(page, /^ADR-004 /).click();
   await ready(page, 'ADR-004');
   await expect(node(page, 'ADR-004/D1')).toBeVisible();
@@ -63,9 +63,9 @@ test("la vista d'insieme sceglie quali elementi contiene", async ({ page }) => {
   await ready(page, 'all');
   await expect(node(page, 'ADR-004')).toBeAttached();
   await expect(node(page, 'ADR-004/D1')).toHaveCount(0); // niente decisioni nella vista d'insieme
-  // Le opzioni sono le viste di raccolta, con il nome che dà loro il formato (ADR-015 D4).
-  await page.getByRole('checkbox', { name: 'Decisioni', exact: true }).click();
-  await expect(page).toHaveURL(/without=record/);
+  // Le opzioni sono i tipi del formato che non sono parti, con il nome che dà loro il formato (Requisito 3).
+  await page.getByRole('checkbox', { name: 'ADR', exact: true }).click();
+  await expect(page).toHaveURL(/without=adr/);
   await expect(node(page, 'ADR-004')).toHaveCount(0);
   await expect(node(page, 'Req-1')).toBeAttached();
 });
@@ -128,15 +128,15 @@ test('un nodo esterno apre la vista intera, con l’elemento selezionato anche n
 test("sulla stessa vista, un luogo senza elemento toglie la selezione e Indietro ritrova l'inquadratura", async ({
   page,
 }) => {
-  await page.goto('/?view=requirements&focus=Req-15');
-  await ready(page, 'requirements');
+  await page.goto('/?view=dir:requirements&focus=Req-15');
+  await ready(page, 'dir:requirements');
   await expect(node(page, 'Req-15')).toHaveClass(/vs-selected/);
   await page.getByRole('button', { name: 'Ingrandisci' }).click();
   await page.getByRole('button', { name: 'Ingrandisci' }).click();
   const zoomed = await transform(page);
 
   // La stessa vista dall'elenco dei file: niente elemento, quindi niente selezione.
-  await entry(page, 'Requisiti').click();
+  await page.locator('[data-key="dir:requirements"]').click();
   await expect(page).not.toHaveURL(/focus=/);
   await expect(node(page, 'Req-15')).not.toHaveClass(/vs-selected/);
   await expect(page.getByTestId('detail')).toHaveCount(0);
@@ -196,13 +196,13 @@ test('i nodi selezionati sono nella cronologia: Indietro torna alla selezione di
   await expect(page).toHaveURL(/view=ADR-004/);
   await expect(detail).toHaveCount(0);
   await page.goBack();
-  await expect(page).toHaveURL(/view=requirements/);
+  await expect(page).toHaveURL(/view=dir%3Arequirements/);
 });
 
 test('un clic sulla vista vecchia, mentre arriva quella nuova, non entra nella cronologia', async ({
   page,
 }) => {
-  await ready(page, 'requirements');
+  await ready(page, 'dir:requirements');
   let held!: () => void;
   const requested = new Promise<void>((r) => (held = r));
   await page.route(/\/api\/view\?.*id=ADR-004/, async (route) => {
@@ -216,7 +216,7 @@ test('un clic sulla vista vecchia, mentre arriva quella nuova, non entra nella c
   await ready(page, 'ADR-004');
   await expect(page).not.toHaveURL(/focus=/);
   await page.getByRole('button', { name: '← Indietro' }).click();
-  await ready(page, 'requirements');
+  await ready(page, 'dir:requirements');
   await expect(page).not.toHaveURL(/focus=/);
 });
 
@@ -235,7 +235,7 @@ test('una vista che non esiste non lascia disegnata la vista precedente', async 
 test('mentre arriva la vista nuova, la vista vecchia non si sposta sul suo elemento', async ({
   page,
 }) => {
-  await ready(page, 'requirements');
+  await ready(page, 'dir:requirements');
   let held!: () => void;
   const requested = new Promise<void>((r) => (held = r));
   await page.route(/\/api\/view\?.*id=ADR-001/, async (route) => {
@@ -247,7 +247,7 @@ test('mentre arriva la vista nuova, la vista vecchia non si sposta sul suo eleme
   await node(page, 'ADR-001').click();
   await requested;
   await page.waitForTimeout(300);
-  await expect(graph(page)).toHaveAttribute('data-view', 'requirements');
+  await expect(graph(page)).toHaveAttribute('data-view', 'dir:requirements');
   await expect(node(page, 'ADR-001')).not.toHaveClass(/vs-selected/);
   expect(await transform(page)).toBe(before);
   await ready(page, 'ADR-001');
@@ -264,7 +264,7 @@ test('se il worker del layout non si carica, la vista lo segnala', async ({ page
 test('la rotella ingrandisce attorno al puntatore, Shift + rotella sposta la vista', async ({
   page,
 }) => {
-  await ready(page, 'requirements');
+  await ready(page, 'dir:requirements');
   const box = (await graph(page).boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   const scale = async () => (await transform(page))?.match(/matrix\(([-\d.e]+)/)?.[1];
@@ -328,61 +328,75 @@ test('il selettore del tema passa al tema scuro, anche nella vista grafica, e la
   await expect.poll(fill).not.toBe(light);
 });
 
-test('in cima, separate dai file, le viste di tutti i requisiti, di tutte le decisioni e di tutti i piani', async ({
+test("in cima la vista d'insieme; una cartella con elementi apre la sua vista (Requisito 4.2)", async ({
   page,
 }) => {
-  await ready(page, 'requirements');
+  await ready(page, 'dir:requirements');
   const views = page.locator('[role=treeitem] .entry[data-key^="view:"]');
-  await expect(views).toHaveText([/Vista d'insieme/, /Requisiti/, /Decisioni/, /Piani/]);
-  await expect(page.locator('[role=treeitem].vs-last-view [data-key="view:plans"]')).toBeAttached();
-  // Lo stesso contrassegno sulla vista e sui file della sua categoria.
-  await expect(page.locator('[data-key="view:decisions"] [data-category=decisions]')).toBeVisible();
-  await expect(
-    page.locator(
-      '[data-key="file:decisions/ADR-004-diagrammi-con-archyne-incorporato.md"] [data-category=decisions]',
-    ),
-  ).toBeVisible();
+  await expect(views).toHaveText([/Vista d'insieme/]);
+  await expect(page.locator('[role=treeitem].vs-last-view [data-key="view:all"]')).toBeAttached();
+  // Le cartelle hanno la loro icona; un file di elementi quella degli elementi, con il colore del suo tipo.
+  const icon = (key: string) => page.locator(`[data-key="${key}"] app-category-icon`);
+  const adrFile = 'file:decisions/ADR-004-diagrammi-con-archyne-incorporato.md';
+  const reqFile = 'file:requirements/REQ-01-lettura-dei-requisiti.md';
+  await expect(icon('dir:decisions').locator('[data-category=folder]')).toBeVisible();
+  await expect(icon(adrFile).locator('[data-category=elements]')).toBeVisible();
+  const color = (key: string) => icon(key).evaluate((e) => getComputedStyle(e).color);
+  expect(await color(adrFile)).not.toBe(await color(reqFile));
   await expect(
     page.locator('[data-key="file:proposal.md"] [data-category=document]'),
   ).toBeVisible();
 
-  await entry(page, 'Decisioni').click();
-  await ready(page, 'decisions');
+  await page.locator('[data-key="dir:decisions"]').click();
+  await ready(page, 'dir:decisions');
+  await expect(page.locator('.where')).toContainText('decisions');
   await expect(node(page, 'ADR-001')).not.toHaveAttribute('data-external');
   await expect(node(page, 'ADR-010')).not.toHaveAttribute('data-external');
   await expect(node(page, 'ADR-004/D1')).toBeAttached();
   await expect(page.locator('[model-id="ADR-004>containment>ADR-004/D1"]')).toBeAttached();
   await expect(node(page, 'PLAN-1')).toHaveAttribute('data-external', 'true');
 
-  await entry(page, 'Piani').click();
-  await ready(page, 'plans');
+  await page.locator('[data-key="dir:plans"]').click();
+  await ready(page, 'dir:plans');
   await expect(node(page, 'PLAN-1')).not.toHaveAttribute('data-external');
   await expect(node(page, 'ADR-004')).toHaveAttribute('data-external', 'true');
 });
 
 test("l'elenco dei file si usa da tastiera e si filtra", async ({ page }) => {
-  await ready(page, 'requirements');
+  await ready(page, 'dir:requirements');
   const tree = page.getByRole('tree', { name: 'File del progetto' });
   const selected = tree.locator('[role=treeitem][aria-selected=true] > div > .entry');
-  await expect(selected).toHaveAttribute('data-key', 'view:requirements');
-
-  // Dalla voce selezionata, freccia giù e Invio aprono la vista delle decisioni.
-  await entry(page, 'Requisiti').click();
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
-  await ready(page, 'decisions');
-  await expect(selected).toHaveAttribute('data-key', 'view:decisions');
+  await expect(selected).toHaveAttribute('data-key', 'dir:requirements');
 
   // Freccia sinistra chiude la cartella che ha il focus, freccia destra la riapre.
   const adr = tree.locator('[role=treeitem]:has(> div > [data-key="dir:decisions"])');
   await tree.locator('[data-key="dir:decisions"]').click();
+  await ready(page, 'dir:decisions');
+  await expect(selected).toHaveAttribute('data-key', 'dir:decisions');
+  await page.keyboard.press('ArrowLeft');
   await expect(adr).toHaveAttribute('aria-expanded', 'false');
   await page.keyboard.press('ArrowRight');
   await expect(adr).toHaveAttribute('aria-expanded', 'true');
+
+  // Freccia destra entra nella cartella aperta, e Invio apre il suo primo ADR; freccia sinistra torna alla cartella.
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await ready(page, 'ADR-001');
+  await expect(selected).toHaveAttribute('data-key', /^file:decisions\/ADR-001-/);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await ready(page, 'ADR-002');
   await page.keyboard.press('ArrowLeft');
-  await expect(adr).toHaveAttribute('aria-expanded', 'false');
+
+  // Chiusa la cartella, freccia giù e Invio aprono la vista della cartella successiva.
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await ready(page, 'dir:plans');
+  await expect(selected).toHaveAttribute('data-key', 'dir:plans');
 
   // Il filtro mostra solo le voci che corrispondono, con le cartelle che le contengono aperte.
+  await expect(adr).toHaveAttribute('aria-expanded', 'false');
   await page.getByRole('searchbox', { name: 'Filtra i file' }).fill('archyne');
   await expect(adr).toHaveAttribute('aria-expanded', 'true');
   await expect(entry(page, /^ADR-004 /)).toBeVisible();

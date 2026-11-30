@@ -5,7 +5,7 @@
 La proposal chiede di mostrare in modo chiaro i rimandi tra requisiti e decisioni architetturali, con link e
 riferimenti incrociati. L'applicazione riconosce i riferimenti in tutti i documenti che contengono elementi, nelle
 forme previste dal loro formato (Requisiti 21 e 22), e li mostra come collegamenti tra i nodi. Sono ammessi
-riferimenti tra qualunque coppia di elementi, in entrambe le direzioni, anche tra formati diversi (Requisito 20.4).
+riferimenti tra qualunque coppia di elementi, in entrambe le direzioni.
 
 ---
 

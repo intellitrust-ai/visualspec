@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import type { ElementRole, ViewId } from '@visualspec/protocol';
+import type { ViewId } from '@visualspec/protocol';
 import type { Viewport } from './graph/diagram';
 
 /**
@@ -8,7 +8,7 @@ import type { Viewport } from './graph/diagram';
  * di raccolta dei formati attivi.
  */
 export interface OverviewOptions {
-  without: ElementRole[];
+  without: string[];
 }
 
 /** Dove si trova l'utente: una vista grafica, oppure un documento (Requisito 4). */
@@ -32,10 +32,8 @@ export interface Place {
 
 export const ALL_OVERVIEW: OverviewOptions = { without: [] };
 
-const ROLES: readonly ElementRole[] = ['group', 'requirement', 'record', 'decision', 'change'];
-
 /**
- * Le opzioni della vista d'insieme come parametri: i ruoli esclusi in `without`, separati da virgole, se ce ne sono. È
+ * Le opzioni della vista d'insieme come parametri: i tipi esclusi in `without`, separati da virgole, se ce ne sono. È
  * la stessa forma per l'indirizzo della pagina e per `/api/view` (vedi `ViewResponse` in protocol).
  */
 export function overviewParams(o: OverviewOptions): Record<string, string> {
@@ -77,8 +75,9 @@ export function decodePlace(search: string): Place | undefined {
     if (q.get('edit') === '1') place.edit = true;
   }
   if (view === 'all') {
-    const without = (q.get('without') ?? '').split(',');
-    place.overview = { without: ROLES.filter((r) => without.includes(r)) };
+    // I tipi esclusi sono identificatori del formato: uno che il formato non ha non esclude niente.
+    const without = (q.get('without') ?? '').split(',').filter(Boolean);
+    place.overview = { without: [...new Set(without)] };
   }
   return place;
 }

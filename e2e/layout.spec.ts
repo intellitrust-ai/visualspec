@@ -51,7 +51,7 @@ test.afterEach(stop);
 const graph = (page: Page) => page.getByTestId('graph');
 const node = (page: Page, id: string) => page.locator(`[data-testid=graph] [model-id="${id}"]`);
 
-async function open(page: Page, view = 'requirements') {
+async function open(page: Page, view = 'doc:requirements.md') {
   await page.goto(`${URL}/?token=${TOKEN}`);
   await page.goto(`${URL}/?view=${view}`);
   await expect(graph(page)).toHaveAttribute('data-view', view);
@@ -87,13 +87,43 @@ test('una vista resta automatica finché non la si modifica, poi è fissata per 
   await expect(graph(page)).toHaveAttribute('data-fixed', 'true');
   await expect
     .poll(() => existsSync(layoutFile()) && readFileSync(layoutFile(), 'utf8'))
-    .toContain('%% requirements node Req-2 ');
+    .toContain('%% doc:requirements.md node Req-2 ');
   const text = readFileSync(layoutFile(), 'utf8');
   // Tutti i nodi e tutti i collegamenti, non solo quello spostato (ADR-007 D2).
   for (const id of ['Req-1', 'Req-1.1', 'Req-1.2', 'Req-2'])
-    expect(text).toContain(`%% requirements node ${id} `);
-  expect(text).toContain('%% requirements edge Req-1>containment>Req-1.1 ');
-  expect(text).toContain('%% requirements edge Req-2>related>Req-1 ');
+    expect(text).toContain(`%% doc:requirements.md node ${id} `);
+  expect(text).toContain('%% doc:requirements.md edge Req-1>containment>Req-1.1 ');
+  expect(text).toContain('%% doc:requirements.md edge Req-2>related>Req-1 ');
+});
+
+test('dopo il trascinamento la piega di un collegamento sta a metà strada tra i nodi (ADR-007 D4)', async ({
+  page,
+}) => {
+  await open(page);
+  await drag(page, 'Req-1.1', 300, 200);
+  const key = 'Req-1>containment>Req-1.1';
+  await expect
+    .poll(() => existsSync(layoutFile()) && readFileSync(layoutFile(), 'utf8'))
+    .toContain(`%% doc:requirements.md edge ${key} `);
+  const line = readFileSync(layoutFile(), 'utf8')
+    .split('\n')
+    .find((l) => l.includes(` edge ${key} `))!;
+  const shape = JSON.parse(line.slice(line.indexOf('{'))) as { points: [number, number][] };
+  // Il riquadro di un nodo nel modello: posizione e misure, senza zoom né spostamento della vista.
+  const box = async (id: string) => {
+    const { y } = await position(page, id);
+    const height = await node(page, id).evaluate((e) => (e as SVGGraphicsElement).getBBox().height);
+    return { top: y, bottom: y + height };
+  };
+  const parent = await box('Req-1');
+  const child = await box('Req-1.1');
+  // Il tratto orizzontale, tra il fondo del padre e la cima del figlio, non è addossato a nessuno dei due.
+  const ys = shape.points.map((p) => p[1]);
+  expect(ys.length).toBeGreaterThan(0);
+  for (const y of ys) {
+    expect(y).toBeGreaterThan(parent.bottom + 20);
+    expect(y).toBeLessThan(child.top - 20);
+  }
 });
 
 test('sposta un nodo, riavvia il server e ritrova la posizione', async ({ page }) => {
@@ -104,7 +134,7 @@ test('sposta un nodo, riavvia il server e ritrova la posizione', async ({ page }
   expect(moved.x).not.toBe(before.x);
   await expect
     .poll(() => existsSync(layoutFile()) && readFileSync(layoutFile(), 'utf8'))
-    .toContain(`%% requirements node Req-2 {"x":${Math.round(moved.x)},`);
+    .toContain(`%% doc:requirements.md node Req-2 {"x":${Math.round(moved.x)},`);
 
   await stop();
   await start();
@@ -120,7 +150,7 @@ test('un requisito nuovo in una vista fissata va sotto il padre, senza spostare 
   await drag(page, 'Req-2', 100, 0);
   await expect
     .poll(() => existsSync(layoutFile()) && readFileSync(layoutFile(), 'utf8'))
-    .toContain('%% requirements node Req-2 ');
+    .toContain('%% doc:requirements.md node Req-2 ');
   const others = Object.fromEntries(
     await Promise.all(
       ['Req-1', 'Req-1.1', 'Req-1.2', 'Req-2'].map(async (id) => [id, await position(page, id)]),
@@ -141,7 +171,7 @@ test('un requisito nuovo in una vista fissata va sotto il padre, senza spostare 
   // La posizione del nodo nuovo è salvata subito (ADR-007 D3).
   await expect
     .poll(() => readFileSync(layoutFile(), 'utf8'))
-    .toContain('%% requirements node Req-1.3 ');
+    .toContain('%% doc:requirements.md node Req-1.3 ');
 });
 
 test('si modifica il percorso di un collegamento e si torna al layout automatico', async ({
@@ -159,25 +189,25 @@ test('si modifica il percorso di un collegamento e si torna al layout automatico
   );
   await expect
     .poll(() => existsSync(layoutFile()) && readFileSync(layoutFile(), 'utf8'))
-    .toMatch(/%% requirements edge Req-2>related>Req-1 \{"route":"straight"/);
+    .toMatch(/%% doc:requirements.md edge Req-2>related>Req-1 \{"route":"straight"/);
   // Il percorso diretto perde subito gli snodi (ADR-007 D4).
   expect(readFileSync(layoutFile(), 'utf8')).not.toMatch(
-    /%% requirements edge Req-2>related>Req-1 \{"route":"straight","points"/,
+    /%% doc:requirements.md edge Req-2>related>Req-1 \{"route":"straight","points"/,
   );
   // Spostando un nodo, il collegamento diretto resta diretto (ADR-007 D4).
   await drag(page, 'Req-2', 60, 40);
   await expect
     .poll(() => readFileSync(layoutFile(), 'utf8'))
-    .toMatch(/%% requirements node Req-2 /);
+    .toMatch(/%% doc:requirements.md node Req-2 /);
   await page.waitForTimeout(800);
   expect(readFileSync(layoutFile(), 'utf8')).toMatch(
-    /%% requirements edge Req-2>related>Req-1 \{"route":"straight"/,
+    /%% doc:requirements.md edge Req-2>related>Req-1 \{"route":"straight"/,
   );
   await link.click({ force: true });
   await bar.getByRole('button', { name: 'Ortogonale' }).click();
   await expect
     .poll(() => readFileSync(layoutFile(), 'utf8'))
-    .toMatch(/%% requirements edge Req-2>related>Req-1 \{"route":"orthogonal"/);
+    .toMatch(/%% doc:requirements.md edge Req-2>related>Req-1 \{"route":"orthogonal"/);
 
   // Il layout automatico nella direzione predefinita non scrive nulla (ADR-001 D2).
   await page.getByRole('button', { name: 'Layout automatico verso il basso' }).click();
@@ -189,7 +219,7 @@ test('le voci orfane si eliminano con il comando dedicato', async ({ page }) => 
   await stop();
   writeFileSync(
     layoutFile(),
-    '%% visualspec:layout v1\n%% requirements node Req-9 {"x":0,"y":0}\n%% requirements node Req-1 {"x":0,"y":0}\n',
+    '%% visualspec:layout v1\n%% doc:requirements.md node Req-9 {"x":0,"y":0}\n%% doc:requirements.md node Req-1 {"x":0,"y":0}\n',
   );
   await start();
   await open(page);
@@ -215,7 +245,7 @@ test('si sceglie la direzione del layout automatico, e il layout manuale fissa l
   expect((await position(page, 'Req-1.1')).y).toBeGreaterThan(req1.y);
   await expect
     .poll(() => existsSync(layoutFile()) && readFileSync(layoutFile(), 'utf8'))
-    .toBe('%% visualspec:layout v1\n%% requirements view {"direction":"up"}\n');
+    .toBe('%% visualspec:layout v1\n%% doc:requirements.md view {"direction":"up"}\n');
 
   // La direzione resta dopo un riavvio.
   await stop();
@@ -227,7 +257,7 @@ test('si sceglie la direzione del layout automatico, e il layout manuale fissa l
   await expect(graph(page)).toHaveAttribute('data-fixed', 'true');
   await expect
     .poll(() => readFileSync(layoutFile(), 'utf8'))
-    .toMatch(/%% requirements view \{"direction":"up"}\n%% requirements node Req-1 /);
+    .toMatch(/%% doc:requirements.md view \{"direction":"up"}\n%% doc:requirements.md node Req-1 /);
 });
 
 /** Zoom e spostamento della vista disegnata. */
@@ -246,7 +276,7 @@ const same = (a: number[], b: number[]) =>
 test("l'inquadratura di una vista si salva e si ritrova, anche arrivando da un nodo esterno", async ({
   page,
 }) => {
-  // Un ADR che soddisfa Req-2: nella sua vista Req-2 è un nodo esterno, che apre la vista dei requisiti.
+  // Un ADR che soddisfa Req-2: nella sua vista Req-2 è un nodo esterno, che apre la vista di Req-2.
   await stop();
   mkdirSync(join(folder, 'spec', 'decisions'));
   writeFileSync(
@@ -254,7 +284,7 @@ test("l'inquadratura di una vista si salva e si ritrova, anche arrivando da un n
     '# ADR 001 - Prova\n\n- **Stato:** ✅ accettato\n- **Soddisfa:** Req-2\n',
   );
   await start();
-  await open(page);
+  await open(page, 'Req-2');
   await page.getByRole('button', { name: 'Riduci' }).click();
   // L'inquadratura si salva dopo una pausa, e l'utente vede lo stato del salvataggio (Requisito 5).
   const state = page.getByTestId('save-state');
@@ -264,9 +294,7 @@ test("l'inquadratura di una vista si salva e si ritrova, anche arrivando da un n
   await expect(state).toHaveText('');
   await expect
     .poll(() => existsSync(layoutFile()) && readFileSync(layoutFile(), 'utf8'))
-    .toMatch(
-      /^%% visualspec:layout v1\n%% requirements view \{"zoom":0\.8,"origin":\[-?\d+,-?\d+\]\}\n$/,
-    );
+    .toMatch(/^%% visualspec:layout v1\n%% Req-2 view \{"zoom":0\.8,"origin":\[-?\d+,-?\d+\]\}\n$/);
   // L'inquadratura non fissa la vista (ADR-007 D2).
   await expect(graph(page)).toHaveAttribute('data-fixed', 'false');
   const left = await transform(page);
@@ -274,15 +302,15 @@ test("l'inquadratura di una vista si salva e si ritrova, anche arrivando da un n
   // Arrivando da un nodo esterno la vista è come l'utente l'ha lasciata, con il nodo selezionato.
   await open(page, 'ADR-001');
   await node(page, 'Req-2').click();
-  await expect(graph(page)).toHaveAttribute('data-view', 'requirements');
+  await expect(graph(page)).toHaveAttribute('data-view', 'Req-2');
   await expect(graph(page)).toHaveAttribute('data-ready', 'true');
   await expect(page.getByTestId('detail')).toContainText('Req-2');
   await expect.poll(async () => same(await transform(page), left)).toBe(true);
 
-  // E dopo un riavvio, dall'elenco dei file.
+  // E dopo un riavvio.
   await stop();
   await start();
-  await open(page);
+  await open(page, 'Req-2');
   await expect.poll(async () => same(await transform(page), left)).toBe(true);
 });
 
@@ -304,7 +332,7 @@ test('si cambia progetto: le modifiche in attesa vengono scritte e si apre un al
   await expect(
     page.getByRole('heading', { name: 'Scegli la cartella del progetto' }),
   ).toBeVisible();
-  expect(readFileSync(layoutFile(), 'utf8')).toContain('%% requirements node Req-2 ');
+  expect(readFileSync(layoutFile(), 'utf8')).toContain('%% doc:requirements.md node Req-2 ');
   expect(page.url()).not.toContain('view=');
 
   await page.getByRole('button', { name: 'secondo' }).click();

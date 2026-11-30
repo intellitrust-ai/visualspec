@@ -4,7 +4,6 @@
 import type { Token } from 'markdown-it';
 import { isLineBreakTag } from '../html';
 import type { RawReference } from '../model/types';
-import { fileLink } from './links';
 
 /** Un identificatore trovato in un testo, con la sua posizione: serve anche a marcarlo nell'HTML (ADR-006 D1). */
 export interface IdentifierMatch {
@@ -22,12 +21,6 @@ export interface IdentifierMatch {
 export interface LineScanner {
   identifiers(text: string): IdentifierMatch[];
   link(href: string): string | undefined;
-  /**
-   * Il percorso del documento, relativo al progetto. Se c'è, un link relativo a un file markdown che `link` non
-   * riconosce resta un riferimento per percorso (`byPath`), che la risoluzione affida al formato che rivendica il
-   * file (ADR-012 D5).
-   */
-  path?: string;
 }
 
 /**
@@ -125,10 +118,6 @@ export function inlineReferences(inline: Token, scan: LineScanner): RawReference
     const target = scan.link(href);
     const ref: RawReference = { form: 'link', target: '', subtree: false, line: l.line };
     if (target) refs.push({ child: l.child, ref: { ...ref, target } });
-    else {
-      const file = scan.path === undefined ? undefined : fileLink(scan.path, href);
-      if (file) refs.push({ child: l.child, ref: { ...ref, target: file, byPath: true } });
-    }
   }
   for (const r of runs) {
     const lineOf = (i: number) => r.breaks.filter((x) => x.at <= i).pop()!.line;

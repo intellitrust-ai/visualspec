@@ -1,5 +1,4 @@
 import { numberedTitle } from '../../kit/text';
-import type { Priority, Status } from '../../model/types';
 import type { SectionType } from './types';
 
 const REQ_TITLE = /^(?:requisito|requirement)\s+(\d+(?:\.\d+)*)(?![\d.]*\d)(.*)$/iu;
@@ -23,22 +22,22 @@ export function sectionType(title: string): SectionType {
   return 'altra';
 }
 
-const STATUS_WORDS: [RegExp, Status][] = [
-  [/\b(?:proposto|proposta|proposed|bozza|draft)\b/iu, 'proposto'],
-  [/\b(?:accettato|accettata|accepted|deciso|decisa)\b/iu, 'accettato'],
-  [/\b(?:in corso|in progress)\b/iu, 'in corso'],
+const STATUS_WORDS: [RegExp, string][] = [
+  [/\b(?:proposto|proposta|proposed|bozza|draft)\b/iu, 'proposed'],
+  [/\b(?:accettato|accettata|accepted|deciso|decisa)\b/iu, 'accepted'],
+  [/\b(?:in corso|in progress)\b/iu, 'in-progress'],
   [
     /\b(?:implementato|implementata|implemented|completato|completata|completed|done)\b/iu,
-    'implementato',
+    'implemented',
   ],
-  [/\b(?:rifiutato|rifiutata|rejected)\b/iu, 'rifiutato'],
-  [/\b(?:deprecato|deprecata|deprecated)\b/iu, 'deprecato'],
-  [/\b(?:superato|superata|superseded)\b/iu, 'superato'],
+  [/\b(?:rifiutato|rifiutata|rejected)\b/iu, 'rejected'],
+  [/\b(?:deprecato|deprecata|deprecated)\b/iu, 'deprecated'],
+  [/\b(?:superato|superata|superseded)\b/iu, 'superseded'],
 ];
 
 /** Lo stato è la prima parola riconosciuta nel valore (format-archcentric.md, sezione 2.4). */
-export function recognizeStatus(value: string): Status | undefined {
-  let best: { at: number; status: Status } | undefined;
+export function recognizeStatus(value: string): string | undefined {
+  let best: { at: number; status: string } | undefined;
   for (const [re, status] of STATUS_WORDS) {
     const m = re.exec(value);
     if (m && (!best || m.index < best.at)) best = { at: m.index, status };
@@ -46,14 +45,14 @@ export function recognizeStatus(value: string): Status | undefined {
   return best?.status;
 }
 
-const PRIORITY_WORDS: [RegExp, Priority][] = [
-  [/\b(?:alta|high)\b/iu, 'alta'],
-  [/\b(?:media|medium)\b/iu, 'media'],
-  [/\b(?:bassa|low)\b/iu, 'bassa'],
+const PRIORITY_WORDS: [RegExp, string][] = [
+  [/\b(?:alta|high)\b/iu, 'high'],
+  [/\b(?:media|medium)\b/iu, 'medium'],
+  [/\b(?:bassa|low)\b/iu, 'low'],
 ];
 
-export function recognizePriority(value: string): Priority | undefined {
-  let best: { at: number; priority: Priority } | undefined;
+export function recognizePriority(value: string): string | undefined {
+  let best: { at: number; priority: string } | undefined;
   for (const [re, priority] of PRIORITY_WORDS) {
     const m = re.exec(value);
     if (m && (!best || m.index < best.at)) best = { at: m.index, priority };

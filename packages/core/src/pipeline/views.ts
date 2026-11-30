@@ -1,115 +1,21 @@
 import type { View, ViewId, ViewLink, ViewNode, ViewOptions } from '@visualspec/protocol';
-import type {
-  Collection,
-  FileView,
-  FormatAdapter,
-  Representative,
-  ViewCatalog,
-} from '../formats/adapter';
 import {
   CONTAINMENT_KIND,
-  type DocumentContent,
+  definedIn,
+  statusOf,
   type Element,
-  type FileClaim,
   type Relation,
   type ResolvedProject,
 } from '../model/types';
-import { adapterAt, adaptersOf } from './adapters';
+import { containersOf, OVERVIEW, type Containers } from './containers';
+import { structureOf } from './structure';
+
+export { OVERVIEW };
 
 const CITATION = 'citation';
 
-/** Una decisione con il suo registro: senza un nodo proprio, il nodo del registro la rappresenta. */
-const isDecision = (e: Element): e is Element & { parent: string } =>
-  e.role === 'decision' && e.parent !== undefined;
-
-/** La vista d'insieme (Requisito 3): è della pipeline, con gli elementi di tutti i formati attivi. */
-export const OVERVIEW: ViewId = 'all';
-
-/** Le viste di tutti i formati attivi di un progetto (ADR-012 D3). */
-export interface ProjectCatalog {
-  /** Tutte le viste, nell'ordine dell'elenco dei file: la vista d'insieme, le viste di raccolta, le altre. */
-  ids: readonly ViewId[];
-  /** Le viste di raccolta dei formati, nell'ordine. */
-  collections: ReadonlyMap<ViewId, Collection>;
-  internal(id: ViewId, options: ViewOptions): ReadonlySet<string> | undefined;
-  viewOf(e: Element): ViewId;
-  represent(view: ViewId, e: Element): Representative | undefined;
-  file(document: DocumentContent | undefined, claim: FileClaim): FileView;
-}
-
-/** Le viste di ciascun progetto, calcolate una volta. */
-const catalogs = new WeakMap<ResolvedProject, ProjectCatalog>();
-
-export function catalogOf(project: ResolvedProject): ProjectCatalog {
-  let catalog = catalogs.get(project);
-  if (!catalog) catalogs.set(project, (catalog = compose(project)));
-  return catalog;
-}
-
-/**
- * Le viste dei formati attivi riunite: ogni adattatore vede solo i suoi elementi e i suoi file, così le sue viste non
- * comprendono quelli di un altro formato; la vista d'insieme è generica, per ruolo (ADR-015 D4).
- */
-function compose(project: ResolvedProject): ProjectCatalog {
-  const adapters = adaptersOf(project);
-  const ownerOf = (e: Element) => adapterAt(project, e.path);
-  const parts: { adapter: FormatAdapter; catalog: ViewCatalog }[] = adapters.map((adapter) => {
-    const elements = new Map([...project.elements].filter(([, e]) => ownerOf(e) === adapter));
-    const files = project.content.files.filter((f) => f.format === adapter.id);
-    const own: ResolvedProject = {
-      ...project,
-      elements,
-      content: { ...project.content, files, elements },
-    };
-    return { adapter, catalog: adapter.views(own) };
-  });
-  const collections = new Map<ViewId, Collection>();
-  for (const { catalog } of parts) for (const [v, c] of catalog.collections) collections.set(v, c);
-  const ids = [
-    OVERVIEW,
-    ...collections.keys(),
-    ...parts.flatMap(({ catalog }) => catalog.ids.filter((v) => !collections.has(v))),
-  ];
-  const catalogFor = (e: Element) => parts.find((p) => p.adapter === ownerOf(e))?.catalog;
-  // Il catalogo che dichiara una vista, e che quindi decide come vi si rappresentano gli elementi esterni.
-  const declaring = new Map<ViewId, ViewCatalog>();
-  for (const { catalog } of parts) for (const v of catalog.ids) declaring.set(v, catalog);
-
-  const overview = (options: ViewOptions): Set<string> => {
-    const without = new Set(options.without ?? []);
-    const set = new Set<string>();
-    for (const e of project.elements.values()) {
-      if (e.role !== 'decision' && !without.has(e.role)) set.add(e.id);
-    }
-    // Una decisione segue il suo contenitore.
-    for (const e of project.elements.values()) {
-      if (isDecision(e) && set.has(e.parent)) set.add(e.id);
-    }
-    return set;
-  };
-
-  return {
-    ids,
-    collections,
-    internal: (id, options) => {
-      if (id === OVERVIEW) return overview(options);
-      for (const { catalog } of parts) {
-        const found = catalog.internal(id, options);
-        if (found) return found;
-      }
-      return undefined;
-    },
-    viewOf: (e) => catalogFor(e)?.viewOf(e) ?? e.id,
-    represent: (view, e) => declaring.get(view)?.represent?.(view, e),
-    file: (document, claim) => {
-      const part = parts.find((p) => p.adapter.id === claim.format);
-      return part ? part.catalog.file(document, claim) : {};
-    },
-  };
-}
-
 /** Le viste grafiche del progetto (model.md, sezione 5), nell'ordine dell'elenco dei file (Requisito 4). */
-export const viewIds = (project: ResolvedProject): ViewId[] => [...catalogOf(project).ids];
+export const viewIds = (project: ResolvedProject): ViewId[] => [...containersOf(project).ids];
 
 /**
  * Come si nomina un elemento fuori dal suo nodo (nel dettaglio di un altro elemento, tra i risultati della ricerca):
@@ -117,13 +23,13 @@ export const viewIds = (project: ResolvedProject): ViewId[] => [...catalogOf(pro
  * cambiamento è (`ADR-004/D2`, `add-2fa/D1`).
  */
 export function shownName(project: ResolvedProject, e: Element): string {
-  const parent = isDecision(e) ? project.elements.get(e.parent) : undefined;
+  const parent = structureOf(project).isPart(e) ? project.elements.get(e.parent) : undefined;
   return parent ? `${parent.header}/${e.header}` : e.header;
 }
 
-/** La vista del documento che contiene un elemento: quella che si apre dal suo nodo esterno (Requisito 4). */
+/** La vista che si apre dal nodo esterno di un elemento (Requisito 4): quella del suo elemento più esterno. */
 export const viewOf = (project: ResolvedProject, e: Element): ViewId =>
-  catalogOf(project).viewOf(e);
+  containersOf(project).viewOf(e);
 
 /**
  * Proietta il progetto risolto su una vista (model.md, sezione 5): nodi interni ed esterni, collegamenti uniti per
@@ -134,52 +40,66 @@ export function projectView(
   id: ViewId,
   options: ViewOptions = {},
 ): View | undefined {
-  const catalog = catalogOf(project);
-  const internal = catalog.internal(id, options);
+  const containers = containersOf(project);
+  const internal = containers.internal(id, options);
   if (!internal) return undefined;
-  const overview = id === 'all';
+  const overview = id === OVERVIEW;
   const { elements } = project;
+  const structure = structureOf(project);
+  const isPart = (e: Element) => structure.isPart(e);
+  // I tipi che gli elementi interni chiedono di mostrare sul loro contenitore (ADR-012 D5).
+  const gathered = new Set<string>();
+  if (!overview) {
+    for (const eid of internal)
+      for (const t of structure.gathers(elements.get(eid)!.type)) gathered.add(t);
+  }
 
-  // Il nodo che rappresenta un elemento nella vista, e la decisione che il nodo del suo registro rappresenta: una
-  // decisione senza nodo proprio (esterna, o nella vista d'insieme) è rappresentata dal suo registro, un altro
-  // elemento esterno dal nodo che l'adattatore sceglie, se ne sceglie uno (ADR-015 D4), con la vista che quel nodo apre.
-  // Un nodo interno non rappresenta altri elementi: il collegamento andrebbe verso il loro contenitore, che è nella vista.
-  const nodeFor = (eid: string): { node: string; decision?: string; view?: ViewId } | undefined => {
+  // Il nodo che rappresenta un elemento nella vista, e la parte che il nodo del suo contenitore rappresenta: una
+  // parte senza nodo proprio (esterna, o nella vista d'insieme) è rappresentata dal suo contenitore, e così un
+  // elemento esterno di un tipo che un elemento interno raccoglie (`gathers`). Un nodo interno non rappresenta altri
+  // elementi: il collegamento andrebbe verso il loro contenitore, che è nella vista.
+  const nodeFor = (
+    eid: string,
+  ): { node: string; part?: string; gathered?: boolean } | undefined => {
     const e = elements.get(eid)!;
-    if (internal.has(eid) && !(overview && isDecision(e))) return { node: eid };
-    if (isDecision(e)) {
+    if (internal.has(eid) && !(overview && isPart(e))) return { node: eid };
+    if (isPart(e)) {
       if (overview && !internal.has(e.parent)) return undefined;
-      return { node: e.parent, decision: eid };
+      return { node: e.parent, part: eid };
     }
     if (overview) return undefined;
-    const rep = catalog.represent(id, e);
-    return rep && elements.has(rep.node) && !internal.has(rep.node) ? rep : { node: eid };
+    const parent = e.parent !== undefined ? elements.get(e.parent) : undefined;
+    if (gathered.has(e.type) && parent && !internal.has(parent.id)) {
+      return { node: parent.id, gathered: true };
+    }
+    return { node: eid };
   };
 
   const nodes = new Map<string, ViewNode>();
-  // Gli elementi di cui ogni nodo esterno tiene il posto: il suo, le decisioni del registro, quelli che rappresenta.
+  // Gli elementi di cui ogni nodo esterno tiene il posto: il suo, le sue parti, quelli che rappresenta.
   const standsFor = new Map<string, Set<string>>();
-  // La vista scelta dall'adattatore vale anche se il nodo è già entrato per una relazione con l'elemento stesso.
-  const addNode = (eid: string, external: boolean, view: ViewId | undefined, element: string) => {
-    let n = nodes.get(eid);
-    if (!n) {
-      n = node(project, catalog, elements.get(eid)!, external);
-      nodes.set(eid, n);
+  const addNode = (eid: string, external: boolean, element: string) => {
+    if (!nodes.has(eid)) {
+      nodes.set(eid, node(project, containers, elements.get(eid)!, external, structure));
       standsFor.set(eid, new Set());
     }
-    if (view && n.external) n.view = view;
     standsFor.get(eid)!.add(element);
   };
   for (const eid of internal) {
-    if (!(overview && isDecision(elements.get(eid)!))) addNode(eid, false, undefined, eid);
+    if (!(overview && isPart(elements.get(eid)!))) addNode(eid, false, eid);
   }
 
-  const links = new Map<string, ViewLink & { relations: Set<Relation>; collapsed: Set<string> }>();
+  const links = new Map<
+    string,
+    ViewLink & { relations: Set<Relation>; collapsed: Set<string>; partIds: Set<string> }
+  >();
+  // I collegamenti che arrivano a un nodo che raccoglie elementi esterni (`gathers`).
+  const gathering = new Set<string>();
   const addLink = (
     from: string,
     to: string,
     r: Relation,
-    decisions: (string | undefined)[],
+    parts: (string | undefined)[],
     collapsed?: string,
   ) => {
     const key = `${from}>${r.type}>${to}`;
@@ -189,28 +109,26 @@ export function projectView(
         key,
         from,
         to,
+        kind: r.kind,
         type: r.type,
-        label: r.label,
-        ...(r.names ? { names: r.names } : {}),
-        role: r.role,
+        ...(r.label !== undefined ? { label: r.label } : {}),
         count: 0,
         relations: new Set(),
         collapsed: new Set(),
+        partIds: new Set(),
       };
       links.set(key, l);
     }
     l.relations.add(r);
-    for (const d of decisions) {
-      if (!d) continue;
-      l.decisions ??= [];
-      if (!l.decisions.includes(d)) l.decisions.push(d);
-    }
+    for (const d of parts) if (d) l.partIds.add(d);
     if (collapsed) l.collapsed.add(collapsed);
   };
 
+  // I contenitori di contesto (la change nella vista di `design.md`) sono interni, ma le loro relazioni non contano.
+  const context = containers.contextOf(id);
   for (const r of project.relations) {
-    const fromInternal = internal.has(r.from);
-    const toInternal = internal.has(r.to);
+    const fromInternal = internal.has(r.from) && !context.has(r.from);
+    const toInternal = internal.has(r.to) && !context.has(r.to);
     if (!fromInternal && !toInternal) continue;
     const a = nodeFor(r.from);
     // Un riferimento `Req-N.*` verso requisiti esterni è raccolto sul nodo di `Req-N` (Requisito 4).
@@ -218,13 +136,14 @@ export function projectView(
     const to = root ?? r.to;
     const b = nodeFor(to);
     if (!a || !b || a.node === b.node) continue;
-    addNode(a.node, !internal.has(a.node), a.view, r.from);
-    addNode(b.node, !internal.has(b.node), b.view, to);
-    addLink(a.node, b.node, r, [a.decision, b.decision], root && root !== r.to ? r.to : undefined);
+    addNode(a.node, !internal.has(a.node), r.from);
+    addNode(b.node, !internal.has(b.node), to);
+    addLink(a.node, b.node, r, [a.part, b.part], root && root !== r.to ? r.to : undefined);
+    for (const end of [a, b]) if (end.gathered) gathering.add(`${a.node}>${r.type}>${b.node}`);
   }
 
   // Contenimenti: un elemento e il suo contenitore, se hanno entrambi un nodo interno (la gerarchia dei requisiti,
-  // un ADR e le sue decisioni).
+  // un ADR e le sue parti).
   const containments: ViewLink[] = [];
   for (const n of nodes.values()) {
     if (n.external) continue;
@@ -242,14 +161,38 @@ export function projectView(
     }
   }
 
-  let result: ViewLink[] = [...links.values()].map(({ relations, collapsed, ...l }) => ({
+  let result: ViewLink[] = [...links.values()].map(({ relations, collapsed, partIds, ...l }) => ({
     ...l,
     count: relations.size,
+    ...(partIds.size ? { parts: [...partIds].map((p) => elements.get(p)!.header) } : {}),
     ...(collapsed.size ? { descendants: collapsed.size } : {}),
   }));
   // Prima i filtri: una citazione è nascosta solo da un collegamento tipizzato che resta nella vista.
   result = filterLinks(result, nodes, options);
   result = hideCitationsUnderTypedLinks(result);
+
+  // Un nodo che raccoglie relazioni scritte tutte in un documento apre la vista di quel documento (Requisito 4.4):
+  // contano i collegamenti rimasti dopo i filtri, non le citazioni nascoste.
+  const writtenIn = new Map<string, Set<string>>();
+  for (const l of result) {
+    if (!gathering.has(l.key)) continue;
+    for (const end of [l.from, l.to]) {
+      if (!nodes.get(end)!.external) continue;
+      const paths = writtenIn.get(end) ?? new Set();
+      // Contano le relazioni scritte fuori dal documento della loro origine, come quelle di una delta: una citazione
+      // nel design di una change è del suo documento, e la capability citata apre la sua vista.
+      for (const r of links.get(l.key)!.relations) {
+        const from = definedIn(elements.get(r.from)!);
+        for (const s of r.sources) paths.add(s.path === from ? '' : s.path);
+      }
+      writtenIn.set(end, paths);
+    }
+  }
+  for (const [eid, paths] of writtenIn) {
+    const only = paths.size === 1 ? [...paths][0]! : '';
+    const view = only ? containers.documentView(only) : undefined;
+    if (view !== undefined && view !== id) nodes.get(eid)!.view = view;
+  }
 
   // I nodi esterni rimasti senza collegamenti escono dalla vista (model.md, sezione 5).
   const linked = new Set(result.flatMap((l) => [l.from, l.to]));
@@ -258,7 +201,7 @@ export function projectView(
   // capability che rappresenta i requisiti toccati da una change resta se almeno uno di loro passa il filtro.
   for (const n of finalNodes) {
     const held = n.external ? standsFor.get(n.id)! : [n.id];
-    if (![...held].some((h) => passesElementFilters(elements.get(h)!, options, elements))) {
+    if (![...held].some((h) => passesElementFilters(project, elements.get(h)!, options))) {
       n.filteredOut = true;
     }
   }
@@ -274,31 +217,31 @@ function subtreeRoot(r: Relation): string | undefined {
 
 function node(
   project: ResolvedProject,
-  catalog: ProjectCatalog,
+  containers: Containers,
   e: Element,
   external: boolean,
+  structure: ReturnType<typeof structureOf>,
 ): ViewNode {
   const n: ViewNode = {
     id: e.id,
-    role: e.role,
-    formatType: e.formatType,
+    type: e.type,
     header: e.header,
     title: e.title,
     external,
-    view: catalog.viewOf(e),
+    view: containers.viewOf(e),
   };
+  if (structure.isPart(e)) n.part = true;
   if (e.summary) n.summary = e.summary;
-  if (e.status) n.status = e.status;
-  if (e.priority) n.priority = e.priority;
+  const status = statusOf(project, e);
+  if (status) n.status = status;
+  if (e.values && Object.keys(e.values).length) n.values = { ...e.values };
   if (e.progress) n.progress = e.progress;
-  // Le decisioni contenute: sempre per un registro, per un cambiamento se ne ha (le decisioni di design di una change).
-  if (e.role === 'record' || e.role === 'change') {
-    const decisions = (project.children.get(e.id) ?? []).filter(
-      (c) => project.elements.get(c)?.role === 'decision',
+  // Un contenitore di parti ne mostra il numero, anche zero (ADR-012 D3).
+  if (structure.hasParts(e.type)) {
+    n.parts = (project.children.get(e.id) ?? []).filter((c) =>
+      structure.isPart(project.elements.get(c)!),
     ).length;
-    if (decisions || e.role === 'record') n.decisions = decisions;
   }
-  if (project.superseded.has(e.id)) n.superseded = true;
   return n;
 }
 
@@ -333,18 +276,21 @@ function filterLinks(
 }
 
 /**
- * Filtri sugli elementi (Requisito 11): il tipo è il ruolo (ADR-012 D2); per il tipo e per lo stato una decisione
- * vale come il suo registro; la priorità riguarda solo i requisiti. `nessuna` e `nessuno` scelgono gli elementi
- * senza un valore riconosciuto.
+ * Filtri sugli elementi (Requisito 11), con gli identificatori del formato: per il tipo e per lo stato una parte vale
+ * come il suo contenitore; un attributo filtra solo i tipi che lo hanno. `none` sceglie gli elementi senza un valore
+ * riconosciuto.
  */
-function passesElementFilters(e: Element, o: ViewOptions, elements: Map<string, Element>): boolean {
-  const owner = isDecision(e) ? elements.get(e.parent) : e;
-  if (!owner || owner.role === 'decision') return true;
-  if (o.kinds && !o.kinds.includes(owner.role)) return false;
-  if (o.priorities && owner.role === 'requirement') {
-    if (!o.priorities.includes(owner.priority ?? 'nessuna')) return false;
+function passesElementFilters(project: ResolvedProject, e: Element, o: ViewOptions): boolean {
+  const structure = structureOf(project);
+  const owner = structure.isPart(e) ? project.elements.get(e.parent) : e;
+  if (!owner || structure.isPart(owner)) return true;
+  if (o.types && !o.types.includes(owner.type)) return false;
+  if (o.statuses && !o.statuses.includes(statusOf(project, owner) ?? 'none')) return false;
+  for (const [attribute, values] of Object.entries(o.attributes ?? {})) {
+    const a = structure.description?.attributes.find((x) => x.id === attribute);
+    if (!a || !a.types.includes(owner.type)) continue;
+    if (!values.includes(owner.values?.[attribute] ?? 'none')) return false;
   }
-  if (o.statuses && !o.statuses.includes(owner.status ?? 'nessuno')) return false;
   return true;
 }
 

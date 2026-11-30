@@ -1,23 +1,34 @@
-import type { FileElement, FileEntry, FilesResponse, Status, ViewId } from '@visualspec/protocol';
-import { MESSAGES, type Lang } from '../i18n';
+import type {
+  FileElement,
+  FileEntry,
+  FileFolder,
+  FilesResponse,
+  ViewId,
+} from '@visualspec/protocol';
+import { MESSAGES } from '../i18n';
 import { ALL_OVERVIEW, type Place } from '../navigation';
-import { ROLE_CATEGORY, type Category } from './category-icon';
+import type { Category } from './category-icon';
 
 /** I dati di una voce dell'elenco dei file (Requisito 4). */
 export interface FileItem {
-  kind: 'view' | 'folder' | 'file' | 'adr';
-  /** La categoria, mostrata con un'icona; le cartelle non ne hanno (Requisito 4). */
+  kind: 'view' | 'folder' | 'file' | 'entry';
+  /** Il genere, mostrato con un'icona (Requisito 4). */
   category?: Category;
+  /** Il tipo dell'elemento principale, che dà il colore all'icona. */
+  type?: string;
   /** Testo principale: identificatore dell'elemento, nome della vista o del file. */
   name: string;
   /** Titolo dell'elemento o del documento. */
   title?: string;
-  status?: Status;
+  /** Lo stato, uno della descrizione del formato. */
+  status?: string;
   /** Numero degli avvisi del file (Requisito 14). */
   warnings: number;
-  /** Il luogo che si apre selezionando la voce; le cartelle non ne hanno. */
+  /** Il luogo che si apre selezionando la voce; una cartella senza elementi non ne ha. */
   place?: Place;
   diagram?: boolean;
+  /** Per una cartella che è un elemento, il documento da aprire per l'elemento. */
+  document?: string;
   /**
    * Il file contiene l'elemento principale della sua vista (la proposta di una change, non una sua delta): tra i file
    * di una vista è quello che la rappresenta.
@@ -27,79 +38,67 @@ export interface FileItem {
 
 /** Una voce dell'albero dei file. */
 export interface FileNode {
-  /** Chiave stabile: `view:…`, `dir:…`, `file:…` o `adr:…`; tiene aperte le cartelle quando l'albero si ricostruisce. */
+  /**
+   * Chiave stabile: `view:…`, `dir:…`, `file:…` o `entry:…`; tiene aperte le cartelle quando l'albero si ricostruisce.
+   */
   key: string;
   /** Il testo su cui agisce il filtro. */
   label: string;
   data: FileItem;
   children?: FileNode[];
-  /** Aperta all'inizio (cartelle e `decisions.md`). */
+  /** Aperta all'inizio (cartelle e documenti con più elementi, come `decisions.md`). */
   expanded?: boolean;
   leaf?: boolean;
   selectable?: boolean;
-  /** Classe della voce: `LAST_VIEW_CLASS` sull'ultima vista in cima. */
+  /** Classe della voce: `LAST_VIEW_CLASS` sulla vista d'insieme in cima. */
   styleClass?: string;
 }
 
-/** La categoria di una vista di raccolta: dal ruolo dei suoi elementi; la vista d'insieme ha la sua. */
-function viewCategory(files: FilesResponse, view: ViewId): Category | undefined {
-  if (view === 'all') return 'overview';
-  const role = files.collections[view]?.roles[0];
-  return role ? ROLE_CATEGORY[role] : undefined;
+/** Il genere e il tipo di un file: dal tipo del suo elemento principale, altrimenti documento o diagramma. */
+function fileCategory(f: FileEntry): Pick<FileItem, 'category' | 'type'> {
+  if (f.type) return { category: 'elements', type: f.type };
+  return { category: f.kind === 'diagram' ? 'diagram' : 'document' };
 }
 
-const withCategory = (category: Category | undefined) => (category ? { category } : {});
-
-/** La categoria di un file: dal ruolo dei suoi elementi, altrimenti documento o diagramma. */
-function fileCategory(f: FileEntry): Category | undefined {
-  if (f.role) return ROLE_CATEGORY[f.role];
-  if (f.kind === 'diagram') return 'diagram';
-  return f.kind === 'layout' ? undefined : 'document';
-}
-
-/** La classe dell'ultima vista in cima, che la separa dai file (lo stile è in `file-list.ts`). */
+/** La classe della vista d'insieme in cima, che la separa dai file (lo stile è in `file-list.ts`). */
 export const LAST_VIEW_CLASS = 'vs-last-view';
 
 const byName = (a: string, b: string) => a.localeCompare(b, 'it', { numeric: true });
 
-/** Il prefisso da togliere ai percorsi: la sola radice dell'elenco, se è una; con più radici restano tutte. */
-export function rootPrefix(files: Pick<FilesResponse, 'roots'>): string {
-  const only = files.roots.length === 1 ? files.roots[0]! : '';
-  return only ? `${only}/` : '';
+/** Il prefisso da togliere ai percorsi: la radice dell'elenco, la cartella del formato (ADR-012 D4). */
+export function rootPrefix(files: Pick<FilesResponse, 'root'>): string {
+  return files.root ? `${files.root}/` : '';
 }
 
 /**
- * L'albero dei file: in cima le viste di raccolta (la vista d'insieme, poi quelle dei formati attivi, con il nome che
- * il formato dà loro), poi i file organizzati per cartelle, con gli ADR di `decisions.md` sotto il file (Requisito 4).
- * Con una sola radice (la cartella delle specifiche) i percorsi sono relativi a essa; con più radici ciascuna è una
- * cartella in cima (ADR-012 D3). L'etichetta di ogni voce è il testo su cui agisce il filtro. `viewNames` sono i nomi
- * delle viste dell'applicazione nella lingua dell'interfaccia (Requisito 18), `lang` la lingua dei nomi dei formati.
+ * L'albero dei file (Requisito 4; ADR-012 D5): in cima la vista d'insieme, poi le cartelle e i file della cartella del
+ * formato, con gli elementi principali di un documento che ne ha più di uno sotto il documento. Una cartella con
+ * elementi apre la sua vista; una cartella che è un elemento (una change, una capability) ne mostra intestazione,
+ * titolo e stato, e apre la sua vista. I percorsi sono relativi alla cartella del formato. L'etichetta di ogni voce è
+ * il testo su cui agisce il filtro. `viewNames` sono i nomi delle viste dell'applicazione nella lingua dell'interfaccia
+ * (Requisito 18).
  */
 export function fileTree(
   files: FilesResponse,
   viewNames: Record<string, string> = MESSAGES.it.views,
-  lang: Lang = 'it',
 ): FileNode[] {
-  const nameOf = (v: ViewId) => files.collections[v]?.label[lang] ?? viewNames[v] ?? v;
-  const top: FileNode[] = files.views.map((v, i) => ({
-    key: `view:${v}`,
-    label: nameOf(v),
+  const overview = viewNames['all'] ?? 'all';
+  const top: FileNode = {
+    key: 'view:all',
+    label: overview,
     leaf: true,
-    ...(i === files.views.length - 1 ? { styleClass: LAST_VIEW_CLASS } : {}),
+    styleClass: LAST_VIEW_CLASS,
     data: {
       kind: 'view',
-      name: nameOf(v),
-      ...withCategory(viewCategory(files, v)),
+      name: overview,
+      category: 'overview',
       warnings: 0,
-      place: {
-        mode: 'graph',
-        view: v,
-        ...(v === 'all' ? { overview: ALL_OVERVIEW } : {}),
-      },
+      place: { mode: 'graph', view: 'all', overview: ALL_OVERVIEW },
     },
-  }));
+  };
 
   const prefix = rootPrefix(files);
+  const shown = new Map(files.folders.map((f) => [f.path, f]));
   const root: FileNode[] = [];
   const folders = new Map<string, FileNode>();
   const folderOf = (dir: string): FileNode[] => {
@@ -107,15 +106,7 @@ export function fileTree(
     let node = folders.get(dir);
     if (!node) {
       const slash = dir.lastIndexOf('/');
-      const name = dir.slice(slash + 1);
-      node = {
-        key: `dir:${dir}`,
-        label: name,
-        selectable: false,
-        expanded: true,
-        children: [],
-        data: { kind: 'folder', name, warnings: 0 },
-      };
+      node = folderNode(dir, dir.slice(slash + 1), shown.get(prefix + dir));
       folders.set(dir, node);
       folderOf(slash < 0 ? '' : dir.slice(0, slash)).push(node);
     }
@@ -125,50 +116,92 @@ export function fileTree(
   for (const f of files.files) {
     const rel = f.path.startsWith(prefix) ? f.path.slice(prefix.length) : f.path;
     const slash = rel.lastIndexOf('/');
-    folderOf(slash < 0 ? '' : rel.slice(0, slash)).push(fileNode(f, rel.slice(slash + 1)));
+    const dir = slash < 0 ? '' : rel.slice(0, slash);
+    // Il documento che definisce l'elemento della sua cartella (la proposta di una change): l'elemento lo mostra già
+    // la cartella, il file si mostra con il suo nome.
+    const owner = shown.get(prefix + dir)?.element?.id;
+    const entry = owner && f.element?.id === owner ? withoutElement(f) : f;
+    folderOf(dir).push(fileNode(entry, rel.slice(slash + 1), f.element));
   }
   sortNodes(root);
-  return [...top, ...root];
+  return [top, ...root];
 }
 
-function fileNode(f: FileEntry, name: string): FileNode {
+/** Una cartella: con la sua vista, se ne ha una, e con l'elemento che è, se lo è. */
+function folderNode(dir: string, name: string, folder: FileFolder | undefined): FileNode {
+  const e = folder?.element;
+  const item: FileItem = {
+    kind: 'folder',
+    name: e?.header ?? name,
+    category: 'folder',
+    warnings: 0,
+  };
+  if (e) {
+    item.type = e.type;
+    if (e.title) item.title = e.title;
+    if (e.status) item.status = e.status;
+  }
+  if (folder?.document) item.document = folder.document;
+  if (folder) item.place = { mode: 'graph', view: folder.view };
+  return {
+    key: `dir:${dir}`,
+    label: [item.name, item.title, e && e.header !== name ? name : ''].filter(Boolean).join(' '),
+    selectable: !!folder,
+    expanded: true,
+    children: [],
+    data: item,
+  };
+}
+
+/** Un file senza il suo elemento e il suo titolo, che si mostrano già sulla cartella. */
+function withoutElement(f: FileEntry): FileEntry {
+  const rest = { ...f };
+  delete rest.element;
+  delete rest.title;
+  return rest;
+}
+
+function fileNode(f: FileEntry, name: string, main = f.element): FileNode {
   const e = f.element;
   const item: FileItem = {
     kind: 'file',
     name: e?.header ?? name,
-    ...withCategory(fileCategory(f)),
+    ...fileCategory(f),
     warnings: f.warnings.length,
+    // Un file che si apre come testo (la proposta di una change) tiene la vista grafica per il selettore.
     place: f.view
-      ? { mode: 'graph', view: f.view, path: f.path }
+      ? { mode: f.document ? 'document' : 'graph', view: f.view, path: f.path }
       : { mode: 'document', path: f.path },
   };
   const title = e?.title ?? f.title;
   if (title) item.title = title;
   if (e?.status) item.status = e.status;
   if (f.kind === 'diagram') item.diagram = true;
-  if (e && f.view && e.view === f.view) item.main = true;
+  if (main && f.view && main.view === f.view) item.main = true;
   const node: FileNode = {
     key: `file:${f.path}`,
     label: [item.name, title, e ? name : ''].filter(Boolean).join(' '),
     data: item,
   };
-  if (f.adrs?.length) {
+  if (f.entries?.length) {
     node.expanded = true;
-    node.children = f.adrs.map((a, i) => adrNode(a, f.path, i));
+    node.children = f.entries.map((a, i) => entryNode(a, f.path, i));
   } else node.leaf = true;
   return node;
 }
 
-function adrNode(a: FileElement, path: string, index: number): FileNode {
+/** Un elemento principale di un documento che ne ha più di uno (un ADR di `decisions.md`). */
+function entryNode(a: FileElement, path: string, index: number): FileNode {
   return {
-    // Lo stesso ADR può comparire in più file o due volte nello stesso file (un duplicato con avviso).
-    key: `adr:${path}#${a.id}#${index}`,
-    label: `${a.id} ${a.title}`,
+    // Lo stesso elemento può comparire in più file o due volte nello stesso file (un duplicato con avviso).
+    key: `entry:${path}#${a.id}#${index}`,
+    label: `${a.header} ${a.title}`,
     leaf: true,
     data: {
-      kind: 'adr',
+      kind: 'entry',
       name: a.header,
-      category: ROLE_CATEGORY.record,
+      category: 'elements',
+      type: a.type,
       title: a.title,
       ...(a.status ? { status: a.status } : {}),
       warnings: 0,
@@ -196,12 +229,22 @@ export function* allNodes(nodes: FileNode[]): Generator<FileNode> {
 }
 
 /**
- * La voce che corrisponde a un luogo, da mostrare selezionata: quella con la stessa vista grafica (le viste in cima
- * prima dei file, e tra i file di una vista quello del suo elemento principale), oppure quella dello stesso file.
+ * La voce che corrisponde a un luogo, da mostrare selezionata: quella con la stessa vista grafica e lo stesso file,
+ * se il luogo ne ha uno; altrimenti quella con la stessa vista (la cartella o la vista in cima prima dei file, e tra i
+ * file di una vista quello del suo elemento principale), oppure quella dello stesso file.
  */
 export function nodeForPlace(nodes: FileNode[], place: Place | undefined): FileNode | undefined {
   if (!place) return undefined;
-  if (place.view) return viewNode(nodes, place.view);
+  if (place.view) {
+    // Il file da cui si è arrivati, se apre la stessa vista: `tasks.md` di una change, non la sua cartella.
+    if (place.path) {
+      for (const n of allNodes(nodes)) {
+        const p = n.data?.place;
+        if (p?.view === place.view && p.path === place.path) return n;
+      }
+    }
+    return viewNode(nodes, place.view);
+  }
   for (const n of allNodes(nodes)) {
     const p = n.data?.place;
     if (place.path && p?.path === place.path && n.data?.kind === 'file') return n;
@@ -227,9 +270,14 @@ function viewNode(
   return first;
 }
 
-/** Il file da mostrare nella vista documento di una vista grafica (selettore Grafo / Documento, Requisito 4). */
+/**
+ * Il file da mostrare nella vista documento di una vista grafica (selettore Grafo / Documento, Requisito 4): per una
+ * cartella che è un elemento, il documento dell'elemento, anche se apre un'altra vista (il design di una change senza
+ * proposta).
+ */
 export function documentOf(nodes: FileNode[], view: ViewId): string | undefined {
-  return viewNode(nodes, view, (n) => !!n.data.place?.path)?.data.place?.path;
+  const data = viewNode(nodes, view, (n) => !!(n.data.document ?? n.data.place?.path))?.data;
+  return data?.document ?? data?.place?.path;
 }
 
 /**

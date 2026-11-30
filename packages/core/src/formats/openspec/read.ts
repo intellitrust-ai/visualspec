@@ -8,21 +8,10 @@ import {
 import { endOf, linesText, type Heading, type Parsed } from '../../kit/parse';
 import { checkboxes } from '../../kit/tasks';
 import { plainText } from '../../kit/text';
-import type { FormatType } from '@visualspec/protocol';
 import type { DocumentContent, RawReference, Warning } from '../../model/types';
 import { capabilityId, changeId, decisionId, requirementId } from './ids';
 import { scannerOf } from './references';
 import type { Delta, Operation, OsClaim, OsDocument, OsElement, Purpose } from './types';
-
-const label = (it: string, en: string) => ({ it, en });
-
-/** I tipi del formato (ADR-014 D2). */
-export const FORMAT_TYPES = {
-  capability: { id: 'capability', label: label('Capability', 'Capability') },
-  requirement: { id: 'requirement', label: label('Requisito', 'Requirement') },
-  change: { id: 'change', label: label('Change', 'Change') },
-  decision: { id: 'design-decision', label: label('Decisione di design', 'Design decision') },
-} satisfies Record<string, FormatType>;
 
 const REQUIREMENT = /^Requirement:\s*(.+)$/i;
 const SCENARIO = /^Scenario:\s*(.*)$/i;
@@ -96,15 +85,14 @@ function readCapability(
 ): OsElement[] {
   const capability = file.capability!;
   const scan = scannerOf(file);
-  const requirements = requirementsIn(file, p, 0, p.lineCount, 'implementato');
+  const requirements = requirementsIn(file, p, 0, p.lineCount, 'current');
   const skip = new Set<number>();
   for (const r of requirements) for (let l = r.lineStart; l < r.lineEnd; l++) skip.add(l);
   const purpose = section(p, /^Purpose$/i);
   const start = h1?.line ?? 0;
   const cap: OsElement = {
     id: capabilityId(capability),
-    role: 'group',
-    formatType: FORMAT_TYPES.capability,
+    type: 'capability',
     header: capability,
     title: own?.text ?? '',
     path: file.path,
@@ -124,7 +112,7 @@ function requirementsIn(
   p: Parsed,
   from: number,
   to: number,
-  status: 'implementato' | 'proposto',
+  status: 'current' | 'proposed',
 ): OsElement[] {
   const capability = file.capability!;
   const scan = scannerOf(file);
@@ -135,8 +123,7 @@ function requirementsIn(
     const end = Math.min(endOf(p, p.headings, i), to);
     out.push({
       id: requirementId(capability, name),
-      role: 'requirement',
-      formatType: FORMAT_TYPES.requirement,
+      type: 'requirement',
       // OpenSpec identifica un requisito per nome: il nome è l'intestazione, e il titolo non lo ripete (Req. 22.1).
       header: name,
       title: '',
@@ -170,6 +157,7 @@ function scenarios(file: OsClaim, p: Parsed, warnings: Warning[]) {
     if (!m) continue;
     warnings.push({
       kind: 'scenario-livello-errato',
+      format: true,
       params: { name: m[1]!.trim(), level: h.level },
       path: file.path,
       line: h.line + 1,
@@ -191,8 +179,7 @@ export function readProposal(
   const references = citations(p, 0, p.lineCount, scannerOf(file));
   return {
     id: changeId(change.name),
-    role: 'change',
-    formatType: FORMAT_TYPES.change,
+    type: 'change',
     header: change.name,
     title: (own?.text ?? '').replace(PROPOSAL_PREFIX, '').trim(),
     path: file.path,
@@ -203,7 +190,7 @@ export function readProposal(
     attributes: [],
     ...cited(references),
     change,
-    ...(change.archived ? { status: 'implementato' as const } : {}),
+    ...(change.archived ? { status: 'archived' as const } : {}),
     ...(change.date ? { date: change.date } : {}),
   };
 }
@@ -276,8 +263,7 @@ function readDesign(file: OsClaim, p: Parsed, warnings: Warning[]): OsElement[] 
     seen.add(d.number);
     out.push({
       id,
-      role: 'decision',
-      formatType: FORMAT_TYPES.decision,
+      type: 'design-decision',
       // Il numero dell'autore, come per la decisione di un ADR; altrimenti il titolo, o l'inizio del testo
       // (Requisito 22.1).
       header: authored ? `D${d.number}` : d.title || d.summary || `D${d.number}`,
@@ -322,6 +308,7 @@ function readDelta(
     if (name === undefined || sections.some((s) => h.line > s.line && h.line < s.end)) continue;
     warnings.push({
       kind: 'requisito-fuori-da-operazione',
+      format: true,
       params: { name },
       path: file.path,
       line: h.line + 1,
@@ -337,7 +324,7 @@ function readDelta(
   const elements: OsElement[] = [];
   for (const { operation, line, end } of sections) {
     if (operation === 'RENAMED') continue;
-    for (const r of requirementsIn(file, p, line, end, 'proposto')) {
+    for (const r of requirementsIn(file, p, line, end, 'proposed')) {
       const before = operation === 'ADDED' ? undefined : renamed.get(r.id);
       deltas.push({
         operation,
@@ -372,6 +359,7 @@ function renames(file: OsClaim, p: Parsed, from: number, to: number, warnings: W
   const incomplete = (missing: 'from' | 'to', name: string, line: number) =>
     warnings.push({
       kind: 'rinomina-incompleta',
+      format: true,
       params: { missing, name },
       path: file.path,
       line,

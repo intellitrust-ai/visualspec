@@ -133,3 +133,28 @@ export function orthogonalRoute(
   }
   return out;
 }
+
+/**
+ * Il percorso, dato dai suoi punti dall'origine alla destinazione, passa dentro uno dei riquadri allargati di
+ * `margin`? Un tratto ortogonale si confronta esattamente; uno obliquo con il riquadro che lo contiene, per eccesso.
+ */
+export function crossesBoxes(points: readonly Point[], boxes: readonly Box[], margin = 4): boolean {
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]!;
+    const b = points[i]!;
+    const left = Math.min(a.x, b.x);
+    const right = Math.max(a.x, b.x);
+    const top = Math.min(a.y, b.y);
+    const bottom = Math.max(a.y, b.y);
+    for (const r of boxes) {
+      if (
+        right > r.x - margin &&
+        left < r.x + r.width + margin &&
+        bottom > r.y - margin &&
+        top < r.y + r.height + margin
+      )
+        return true;
+    }
+  }
+  return false;
+}

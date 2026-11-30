@@ -44,12 +44,16 @@ le posizioni mancanti, in un web worker. Il risultato è deterministico: nodi e 
 per identificatore e per chiave, così gli stessi dati producono lo stesso layout.
 
 Impostazioni di ELK (algoritmo `layered`, percorsi ortogonali):
-- la direzione predefinita dipende dai ruoli degli elementi della vista (ADR-012 D2), non dal formato:
-  - vista d'insieme, e viste i cui nodi interni sono requisiti e gruppi (tutti i requisiti, un file di requisito, le
-    capability di OpenSpec): dall'alto in basso, così la gerarchia scende;
-  - viste con nodi interni di registri o di cambiamenti (un ADR e le decisioni, un piano e i piani, le change di
-    OpenSpec e le loro delta): da sinistra a destra, con il registro o il cambiamento a sinistra, le decisioni al centro e i nodi
-    esterni a destra;
+- la direzione predefinita dipende dalla struttura degli elementi interni della vista (ADR-012 D2), non dal formato:
+  - la vista d'insieme: dall'alto in basso;
+  - le viste con un contenitore di parti tra gli elementi interni (un ADR, la cartella degli ADR, una change, la
+    cartella delle change): da sinistra a destra, con gli elementi interni a sinistra, le parti al centro e i nodi
+    esterni a destra. Un elemento con decine di parti o di collegamenti, tutti allo stesso livello, da sinistra a
+    destra forma una colonna che si legge scorrendo, invece di una riga molto più larga dello schermo;
+  - le altre viste con un elemento interno il cui tipo contiene elementi autonomi, cioè una gerarchia, anche senza
+    figli nella vista (la cartella dei requisiti, un requisito, una capability di OpenSpec): dall'alto in basso, così
+    la gerarchia scende;
+  - le altre (un piano, la cartella dei piani, la delta di una change): da sinistra a destra;
 - l'utente può scegliere per ogni vista un'altra direzione (D2), salvata nel file (ADR-001 D2);
 - dall'alto in basso e da sinistra a destra, i nodi esterni stanno dopo gli elementi del documento, qualunque sia il
   verso della relazione;
@@ -96,12 +100,15 @@ instradati una volta con `manhattan`. Posizioni e percorsi nuovi vengono salvati
 Per rispettare ADR-003 D2 senza instradare tutto con `manhattan`:
 - in una vista automatica i collegamenti usano come snodi il percorso ortogonale calcolato da ELK;
 - in una vista fissata usano la forma salvata;
-- quando l'utente sposta un nodo, i collegamenti ortogonali che lo toccano vengono instradati di nuovo con
-  `manhattan` alla fine del trascinamento, e la nuova forma viene salvata. I collegamenti diretti restano diretti:
-  seguono il nodo, con i loro snodi e i loro ancoraggi;
+- quando l'utente sposta un nodo, i collegamenti ortogonali che lo toccano vengono instradati di nuovo alla fine del
+  trascinamento, e la nuova forma viene salvata. Vale il percorso che l'utente vede mentre trascina, con la piega a
+  metà strada tra i due nodi, dove le etichette stanno nello spazio libero; se attraversa un altro nodo, vale quello di
+  `manhattan`, che lo aggira. `manhattan` da solo piega appena può: i collegamenti che partono da un nodo
+  correrebbero tutti accanto ai nodi di destinazione, con le etichette sopra di essi. I collegamenti diretti restano
+  diretti: seguono il nodo, con i loro snodi e i loro ancoraggi;
 - quando l'utente cambia il percorso di un collegamento, la forma si ricalcola subito: un percorso diretto perde gli
-  snodi e diventa un segmento solo tra i due ancoraggi, un percorso ortogonale viene instradato di nuovo con
-  `manhattan`. Gli snodi aggiunti dopo restano.
+  snodi e diventa un segmento solo tra i due ancoraggi, un percorso ortogonale viene instradato di nuovo come alla
+  fine di un trascinamento. Gli snodi aggiunti dopo restano.
 
 ## Conseguenze
 

@@ -1,11 +1,12 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, output } from '@angular/core';
-import type { DetailRelation, ElementDetail, Status } from '@visualspec/protocol';
+import type { DetailRelation, ElementDetail } from '@visualspec/protocol';
 import { HlmAlert } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmSpinner } from '@spartan-ng/helm/spinner';
 import { RichHtml } from '../content/rich-html';
-import { STATUS_COLOR, relationLabel } from '../graph/notation';
+import { Format, heading } from '../format/format';
+import { TONE_COLOR } from '../graph/notation';
 import { I18n, warningText } from '../i18n';
 import { Live, onNotice } from '../live/live';
 
@@ -28,10 +29,7 @@ export interface DetailTarget {
     <div class="head">
       <span class="text-muted-foreground text-xs">
         @if (detail(); as d) {
-          {{ d.formatType.label[lang()] }}
-          @if (showFormat() && d.format.name) {
-            · <span [title]="t().detail.format">{{ d.format.name }}</span>
-          }
+          {{ typeName(d.type) }}
         }
       </span>
       <button
@@ -51,14 +49,16 @@ export interface DetailTarget {
         {{ d.title || (d.summary === d.header ? '' : d.summary) }}
       </h2>
       <div class="tags">
-        @if (d.status; as s) {
-          <span class="chip" [style.background]="color(s)">{{ t().notation.status[s] }}</span>
+        @if (status(d); as s) {
+          <span class="chip" [style.background]="s.color">{{ s.label }}</span>
         }
-        @if (d.priority; as p) {
-          <span class="chip muted">{{ t().notation.priority(p) }}</span>
+        @for (v of values(d); track v) {
+          <span class="chip muted">{{ v }}</span>
         }
-        @if (d.superseded && d.status !== 'superato') {
-          <span class="chip muted">{{ t().detail.superseded }}</span>
+        @if (d.progress; as p) {
+          <span class="text-muted-foreground text-xs">{{
+            t().notation.progress(p.done, p.total)
+          }}</span>
         }
         @if (d.date) {
           <span class="text-muted-foreground text-xs">{{ t().detail.date }}: {{ d.date }}</span>
@@ -75,32 +75,26 @@ export interface DetailTarget {
         }
       </div>
 
-      @if (d.parent || d.adr || d.children?.length || d.decisions?.length) {
+      @if (d.parent || d.children?.length || d.parts?.length) {
         <dl class="links">
           @if (d.parent; as p) {
-            <dt>{{ containerLabel(d, p, t().detail.parent) }}</dt>
+            <dt>{{ typeName(d.related?.[p]?.type) }}</dt>
             <dd>
               <button class="ref" (click)="go.emit({ id: p })">{{ header(d, p) }}</button>
             </dd>
           }
-          @if (d.adr; as a) {
-            <dt>{{ containerLabel(d, a, t().detail.adr) }}</dt>
-            <dd>
-              <button class="ref" (click)="go.emit({ id: a })">{{ header(d, a) }}</button>
-            </dd>
-          }
           @if (d.children?.length) {
-            <dt>{{ t().detail.children }}</dt>
+            <dt>{{ typeName(d.related?.[d.children![0]!]?.type, true) }}</dt>
             <dd>
               @for (c of d.children; track c) {
                 <button class="ref" (click)="go.emit({ id: c })">{{ header(d, c) }}</button>
               }
             </dd>
           }
-          @if (d.decisions?.length) {
-            <dt>{{ t().detail.decisions }}</dt>
+          @if (d.parts?.length) {
+            <dt>{{ typeName(d.related?.[d.parts![0]!]?.type, true) }}</dt>
             <dd>
-              @for (c of d.decisions; track c) {
+              @for (c of d.parts; track c) {
                 <button class="ref" (click)="go.emit({ id: c })">{{ header(d, c) }}</button>
               }
             </dd>
@@ -183,7 +177,7 @@ export interface DetailTarget {
         <ul class="relations">
           @for (u of d.unresolved; track $index) {
             <li>
-              <span class="type">{{ u.attribute ?? t().notation.relation['citation'] }}</span>
+              <span class="type">{{ u.attribute ?? t().detail.citation }}</span>
               <span class="unresolved">{{ u.target }}</span>
               <span class="text-muted-foreground text-xs">{{ u.path }}:{{ u.line }}</span>
             </li>
@@ -310,8 +304,6 @@ export class DetailPanel {
   readonly element = input.required<string>();
   /** La vista grafica aperta: se l'elemento è di un altro documento, il pannello offre di aprirne la vista. */
   readonly currentView = input<string | undefined>();
-  /** Il progetto usa più formati: il pannello indica anche il formato dell'elemento (ADR-012 D2). */
-  readonly showFormat = input(false);
 
   /** Un elemento nominato nel pannello: relazione, gerarchia o riferimento nel testo. */
   readonly go = output<DetailTarget>();
@@ -323,7 +315,8 @@ export class DetailPanel {
   readonly closed = output<void>();
 
   protected readonly t = inject(I18n).t;
-  protected readonly lang = inject(I18n).lang;
+  private readonly format = inject(Format).notation;
+  private readonly description = inject(Format).description;
   protected readonly resource = httpResource<ElementDetail>(() => ({
     url: '/api/element',
     params: { id: this.element() },
@@ -347,8 +340,13 @@ export class DetailPanel {
     ];
   });
 
+  /** Il nome di una relazione: citazione, oppure il nome che il formato dà al tipo, o quello scritto. */
   protected typeLabel(r: DetailRelation): string {
-    return relationLabel(r, this.t().notation);
+    return r.kind === 'typed'
+      ? this.format().relation(r.type, r.label).label
+      : r.kind === 'citation'
+        ? this.t().detail.citation
+        : r.type;
   }
 
   protected sources(r: DetailRelation): string {
@@ -357,9 +355,20 @@ export class DetailPanel {
       .join('\n');
   }
 
-  /** L'elemento del dettaglio: l'intestazione, preceduta da quella del contenitore per una decisione (`ADR-004/D2`). */
+  /** Il nome di un tipo del formato, come titolo; al plurale per gli elementi contenuti. */
+  protected typeName(type: string | undefined, plural = false): string {
+    const t = type === undefined ? undefined : this.format().type(type);
+    return t ? heading(plural ? t.plural : t.label) : (type ?? '');
+  }
+
+  /**
+   * L'elemento del dettaglio: l'intestazione, preceduta da quella del contenitore per una parte, che da sola non dice
+   * di quale contenitore è (`ADR-004/D2`).
+   */
   protected shown(d: ElementDetail): string {
-    return d.adr ? `${this.header(d, d.adr)}/${d.header}` : d.header;
+    const parent = d.parent ? d.related?.[d.parent] : undefined;
+    const part = parent && this.format().partType(parent.type)?.id === d.type;
+    return part ? `${parent.header}/${d.header}` : d.header;
   }
 
   /** Come si mostra un elemento nominato nel dettaglio: la sua intestazione (Requisito 3.1). */
@@ -367,22 +376,21 @@ export class DetailPanel {
     return d.related?.[id]?.header ?? id;
   }
 
-  /**
-   * Il nome del contenitore: `fallback` (requisito padre, ADR) se è un requisito o un registro, altrimenti il tipo del
-   * formato del contenitore (la capability di un requisito, la change di una decisione di design).
-   */
-  protected containerLabel(d: ElementDetail, id: string, fallback: string): string {
-    const r = d.related?.[id];
-    return !r || r.role === 'requirement' || r.role === 'record'
-      ? fallback
-      : r.formatType.label[this.lang()];
+  /** Lo stato, con il nome e il colore del suo tono. */
+  protected status(d: ElementDetail): { label: string; color: string } | undefined {
+    const s = this.format().status(d.status);
+    return s ? { label: s.label, color: TONE_COLOR[s.tone] } : undefined;
   }
 
-  protected color(s: Status): string {
-    return STATUS_COLOR[s];
+  /** I valori degli attributi che il formato riconosce, come si mostrano nel nodo (`priorità alta`). */
+  protected values(d: ElementDetail): string[] {
+    return this.format().attributes.flatMap((a) => {
+      const v = a.values.find((x) => x.id === d.values?.[a.id]);
+      return v ? [v.short ?? v.label] : [];
+    });
   }
 
   protected warning(w: ElementDetail['warnings'][number]): string {
-    return warningText(w, this.t());
+    return warningText(w, this.t(), {}, this.description());
   }
 }

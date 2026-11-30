@@ -152,3 +152,32 @@ test('un file di diagramma si apre dall’elenco, si modifica, e se ne crea uno 
   await expect(page.getByRole('treeitem', { name: /stati\.mermaid/ })).toBeVisible();
   expect(readFileSync(file('diagrammi/stati.mermaid'), 'utf8')).toBe('flowchart TD\n');
 });
+
+test("un diagramma creato mentre l'elenco dei file si sta rileggendo compare lo stesso", async ({
+  page,
+}) => {
+  await open(page, 'doc=spec%2Fmodel.md');
+  await expect(page.getByRole('treeitem', { name: /contesto\.mermaid/ })).toBeVisible();
+  // La rilettura di una modifica sul disco risponde con l'elenco di prima del diagramma.
+  let release = () => {};
+  let answered = () => {};
+  const released = new Promise<void>((ok) => (release = ok));
+  const read = new Promise<void>((ok) => (answered = ok));
+  let first = true;
+  await page.route('**/api/files', async (route) => {
+    if (!first) return route.continue();
+    first = false;
+    const response = await route.fetch();
+    answered();
+    await released;
+    await route.fulfill({ response });
+  });
+  writeFileSync(file('requirements.md'), '# Requisiti\n\n## Requisito 1 - Altro titolo\n');
+  await read;
+  await page.getByRole('button', { name: '+ Nuovo diagramma' }).click();
+  await page.getByRole('textbox', { name: 'Percorso del nuovo diagramma' }).fill('diagrammi/stati');
+  await page.getByRole('button', { name: 'Crea' }).click();
+  await expect(page).toHaveURL(/doc=spec%2Fdiagrammi%2Fstati\.mermaid/);
+  release();
+  await expect(page.getByRole('treeitem', { name: /stati\.mermaid/ })).toBeVisible();
+});

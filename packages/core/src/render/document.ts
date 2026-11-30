@@ -5,8 +5,8 @@ import { attributeBlock } from '../kit/attributes';
 import { parseDocument } from '../kit/parse';
 import type { DocumentContent, Element, ResolvedProject } from '../model/types';
 import type { LineScanner } from '../kit/inline';
-import { fileLink, splitFileLink } from '../kit/links';
-import { adapterAt, adapterFor } from '../pipeline/adapters';
+import { adapterFor } from '../pipeline/adapters';
+import { structureOf } from '../pipeline/structure';
 import { renderInline, renderMarkdown, type RenderOptions } from './html';
 
 /**
@@ -48,7 +48,7 @@ export function renderElement(
   const lines = p.lines.slice(start, e.lineEnd);
   // Una decisione scritta come voce di un elenco numerato (format-archcentric.md, sezione 4.4): il suo testo è il contenuto della
   // voce, senza il numero, che il titolo dell'elemento già indica.
-  if (!heading && e.role === 'decision') unwrapListItem(lines);
+  if (!heading && structureOf(project).isPart(e)) unwrapListItem(lines);
   const diagramOffset = p.tokens.filter((t) => isDiagramFence(t) && t.map![0] < start).length;
   const body = renderMarkdown(lines.join('\n'), {
     ...options,
@@ -110,13 +110,12 @@ function indexOf(project: ResolvedProject): RenderIndex {
   return index;
 }
 
-/** Nessun riferimento: un documento fuori dalle cartelle dei formati attivi ha solo i link tra formati. */
+/** Nessun riferimento: un documento fuori dalla cartella del formato. */
 const NO_REFERENCES: LineScanner = { identifiers: () => [], link: () => undefined };
 
 /**
  * Le opzioni di rendering di un documento del progetto; `undefined` se non è un documento markdown. I riferimenti si
- * riconoscono come nella lettura: con il formato del documento, e i link ai file di un altro formato con l'indice dei
- * percorsi (ADR-012 D5).
+ * riconoscono come nella lettura, con il formato del progetto.
  */
 function renderOptions(project: ResolvedProject, path: string): RenderOptions | undefined {
   const index = indexOf(project);
@@ -124,21 +123,9 @@ function renderOptions(project: ResolvedProject, path: string): RenderOptions | 
   if (!document) return undefined;
   const adapter = adapterFor(project, path);
   const scanner = adapter?.references(document, project.content);
-  const located = (href: string): string | undefined => {
-    const file = fileLink(path, href);
-    if (file === undefined) return undefined;
-    const target = splitFileLink(file);
-    const owner = adapterAt(project, target.path);
-    return owner && owner !== adapter
-      ? owner.locate(target.path, target.anchor, project.content)
-      : undefined;
-  };
   return {
     path,
-    scanAt: (line) => {
-      const own = scanner?.at(line) ?? NO_REFERENCES;
-      return { ...own, link: (href) => own.link(href) ?? located(href) };
-    },
+    scanAt: (line) => scanner?.at(line) ?? NO_REFERENCES,
     exists: (id) => project.elements.has(id),
     files: index.paths,
   };

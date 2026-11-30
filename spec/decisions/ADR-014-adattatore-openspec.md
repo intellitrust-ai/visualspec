@@ -1,7 +1,7 @@
-# ADR 014 - OpenSpec è letto da un adattatore per la categoria delle specifiche
+# ADR 014 - OpenSpec è letto da un adattatore
 
 - **Stato:** ✅ accettato
-- **Data:** 2026-11-21
+- **Data:** 2026-11-27
 - **Soddisfa:** [Req-22](../requirements/REQ-22-formato-openspec.md)
 - **Correlato:** [Req-5](../requirements/REQ-05-posizionamento-dei-nodi.md), [Req-9](../requirements/REQ-09-riferimenti-incrociati.md)
 - **Presuppone:** [ADR-1](./ADR-001-posizionamento-nodi-tramite-annotazioni.md), [ADR-12](./ADR-012-formati-di-documentazione.md)
@@ -46,17 +46,18 @@ delta alle specifiche correnti e sposta la change in `archive/`. Rispetto al for
 - **non ha attributi di stato**: lo stato si ricava dalla posizione del file;
 - tiene le decisioni nella sezione `## Decisions` di `design.md`, in testo libero, una per change e non per tema.
 
-Da decidere: come si riconducono gli elementi di OpenSpec ai ruoli di ADR-012, quali identificatori stabili hanno per
-il layout, come si rappresentano le delta, e quali viste offre l'adattatore.
+Da decidere: quali tipi hanno gli elementi di OpenSpec e come si dispongono nella struttura comune (ADR-012 D2),
+quali identificatori stabili hanno per il layout, come si rappresentano le delta, e come si leggono le viste comuni
+(ADR-012 D5) su un progetto OpenSpec.
 
 ## Decisioni
 
-### D1. Categoria, file rivendicati e riconoscimento
+### D1. File rivendicati e riconoscimento
 
-L'adattatore `openspec` serve solo la categoria delle specifiche (ADR-012 D3): le decisioni di design di `design.md` fanno
-parte della change, e un progetto OpenSpec può avere le decisioni architetturali in un altro formato. Rivendica tutti i file sotto `openspec/`, e
-il riconoscimento è certo (ADR-012 D4) se `openspec/` contiene `specs/` o `changes/`: la cartella è un segno che
-nessun altro formato noto usa.
+L'adattatore `openspec` rivendica tutti i file sotto `openspec/`, e il riconoscimento è certo (ADR-012 D4) se
+`openspec/` contiene `specs/` o `changes/`: la cartella è un segno che nessun altro formato noto usa. Le decisioni
+sono quelle di design, in `design.md`, che fanno parte della change; un registro di ADR fuori da `openspec/` non si
+vede (ADR-012 D4).
 
 Come il formato architecture-centric si apre anche dalla cartella delle specifiche (format-archcentric.md, sezione 1), OpenSpec si
 apre anche dalla cartella `openspec/`: se il progetto non ha né `openspec/` né `spec/`, la cartella del formato è il
@@ -66,18 +67,24 @@ riconoscimento è certo solo se il progetto contiene un documento del formato, u
 delta). Con `spec/` e senza `openspec/` la cartella del formato resta `openspec/`, che non c'è: i documenti di
 OpenSpec non si cercano dentro la cartella delle specifiche.
 
-### D2. Elementi e ruoli
+### D2. Tipi e struttura
 
-| OpenSpec | Ruolo | Tipo del formato (it / en) | Contenuto da |
-|---|---|---|---|
-| capability (`specs/<capability>/spec.md`) | `group` | capability / capability | i suoi requisiti; `## Purpose` è il testo |
-| `### Requirement: <nome>` | `requirement`, contenuto nella capability | requisito / requirement | testo e scenari |
-| `#### Scenario: <nome>` | nessun elemento: fa parte del testo del requisito | | |
-| change (`changes/<change>/` e `changes/archive/AAAA-MM-GG-<change>/`) | `change` | change / change | `proposal.md` (titolo e testo), avanzamento da `tasks.md` |
-| decisione di `design.md` | `decision`, contenuta nella change | decisione di design / design decision | sezione `## Decisions` |
+| OpenSpec | Tipo | Nel dizionario (it / en) | Contiene | Testo da |
+|---|---|---|---|---|
+| capability (la cartella `specs/<capability>/`) | `capability` | capability / capability | requisiti, autonomi | `## Purpose` di `spec.md` |
+| `### Requirement: <nome>` | `requirement` | requisito / requirement | niente | testo e scenari |
+| `#### Scenario: <nome>` | nessun elemento: fa parte del testo del requisito | | | |
+| change (la cartella `changes/<change>/` o `changes/archive/AAAA-MM-GG-<change>/`) | `change` | change / change | decisioni di design, come parti | `proposal.md` (titolo e testo), avanzamento da `tasks.md` |
+| decisione di `design.md` | `design-decision` | decisione di design / design decision | niente | sezione `## Decisions` |
+
+- La capability e la change sono cartelle che sono elementi (ADR-012 D2): selezionare la cartella apre la vista
+  dell'elemento.
+- Nelle viste in cui una change è interna, i requisiti che la change tocca si mostrano sulla loro capability (D7).
 
 - Gli scenari non sono nodi: in una capability media sarebbero più dei requisiti e renderebbero il grafo illeggibile.
-- Una change senza `proposal.md` è comunque un elemento, senza titolo né testo. Una capability che esiste solo nelle
+- Una change senza `proposal.md` è comunque un elemento, senza titolo né testo, con un avviso (Requisito 22.6). Nessun
+  documento la definisce: il primo della sua cartella è solo quello che si apre da lei, e le sue delta, il design e i
+  compiti hanno le viste che avrebbero con la proposta (D7). Una capability che esiste solo nelle
   delta di una change in corso è un elemento, con i requisiti che la change le aggiunge e, come testo, lo scopo
   (`## Purpose`) scritto nella delta della change che la crea o, se quella non lo ha, nella prima delta che lo ha.
 - I titoli di livello 1 dei modelli di OpenSpec (`# Proposal`, `# Design`, `# Tasks`, `# Spec Delta`) non sono
@@ -96,7 +103,7 @@ OpenSpec non si cercano dentro la cartella delle specifiche.
 
   Due decisioni con lo stesso numero, e un elenco che non riprende la numerazione, danno gli stessi avvisi che in un
   ADR (Requisito 22.6). Una change senza `design.md` non ha decisioni, e il suo nodo indica quante ne ha.
-- L'avanzamento di una change è il numero di caselle spuntate (`[x]`) su quelle di `tasks.md` (ADR-012 D2).
+- L'avanzamento di una change è il numero di caselle spuntate (`[x]`) su quelle di `tasks.md` (ADR-012 D3).
 
 ### D3. Identificatori sintetici, stabili rispetto all'archiviazione
 
@@ -109,7 +116,7 @@ OpenSpec non si cercano dentro la cartella delle specifiche.
 
 - Il nome normalizzato di un requisito è il titolo in minuscolo, con ogni sequenza di caratteri diversi da lettere e
   cifre sostituita da `-`, senza `-` all'inizio e alla fine. Gli identificatori non contengono spazi né `>`, come richiede il file di layout (ADR-001 D2),
-  e i prefissi li separano da quelli degli altri adattatori (ADR-012 D3).
+  e i prefissi li separano dalle forme degli identificatori delle viste di cartelle e documenti (ADR-012 D5).
 - L'identificatore di un requisito segue il suo nome, come in OpenSpec, che riconosce un requisito dal titolo anche
   nelle delta. Rinominare un requisito ne cambia l'identificatore, e la posizione salvata resta al vecchio (D4).
   L'alternativa, la posizione nella capability, cambierebbe a ogni inserimento o riordino e passerebbe la posizione
@@ -125,7 +132,7 @@ OpenSpec non si cercano dentro la cartella delle specifiche.
 
 ### D4. Le delta delle change archiviate non si leggono
 
-Una change archiviata è un elemento, con le sue decisioni, l'avanzamento e lo stato `implementato`, ma le sue delta
+Una change archiviata è un elemento, con le sue decisioni, l'avanzamento e lo stato archiviata (D6), ma le sue delta
 non creano relazioni né requisiti: sono già applicate alle specifiche correnti, che dicono come stanno le cose oggi.
 Collegarle ai requisiti di oggi vorrebbe dire seguire la storia, cioè cercare con il nome nuovo un requisito
 rinominato da un archivio successivo e tacere su quelli rimossi poi, per un'informazione che serve poco.
@@ -137,9 +144,10 @@ il file di layout solo perché una change è stata archiviata (Requisito 22.5).
 
 ### D5. Relazioni dalle delta
 
-Ogni requisito di un file delta di una change in corso crea una relazione di ruolo `modifies` (ADR-012 D2) dalla change al requisito, con il
-tipo dell'operazione: `adds` (`ADDED`), `modifies` (`MODIFIED`), `removes` (`REMOVED`), `renames` (`RENAMED`,
-verso il nome nuovo), che si mostra come Aggiunge, Modifica, Rimuove, Rinomina in italiano e Adds, Modifies, Removes, Renames in inglese.
+Ogni requisito di un file delta di una change in corso crea una relazione tipizzata (ADR-012 D2) dalla change al
+requisito, con il tipo dell'operazione: `adds` (`ADDED`), `modifies` (`MODIFIED`), `removes` (`REMOVED`), `renames` (`RENAMED`,
+verso il nome nuovo). Le etichette vengono dal dizionario del formato (Aggiunge, Modifica, Rimuove, Rinomina; Adds,
+Modifies, Removes, Renames), non dal titolo scritto nella delta.
 - Un requisito `MODIFIED` è un solo nodo, quello della specifica corrente; il pannello di dettaglio mostra il testo
   proposto accanto a quello corrente.
 - Un requisito `ADDED` da una change in corso, che non è ancora nella specifica corrente, è un nodo della sua
@@ -150,7 +158,7 @@ verso il nome nuovo), che si mostra come Aggiunge, Modifica, Rimuove, Rinomina i
   come chiede OpenSpec, tocca anch'esso il requisito con il nome di adesso.
 - `MODIFIED`, `REMOVED` o `RENAMED` di un requisito che non esiste sono riferimenti non risolti (Requisito 9.3).
 - Le delta di una change archiviata non creano relazioni (D4).
-- I link markdown verso un file di OpenSpec, scritti in OpenSpec o in un altro formato (ADR-012 D5), indicano la
+- I link markdown verso un file di OpenSpec indicano la
   capability se puntano a `spec.md`, il requisito se l'ancora è quella che GitHub dà al suo titolo
   (`#requirement-user-login`) o al suo nome, oppure il suo nome normalizzato; vale prima il titolo, poi il nome, poi il
   nome normalizzato. Un'ancora che non indica un requisito (`#purpose`, uno scenario) indica la capability. Nel testo
@@ -158,47 +166,60 @@ verso il nome nuovo), che si mostra come Aggiunge, Modifica, Rimuove, Rinomina i
 
 ### D6. Stato ricavato
 
-| Elemento | Stato |
-|---|---|
-| requisito della specifica corrente | `implementato` |
-| requisito aggiunto da una change in corso | `proposto` |
-| capability che esiste solo nelle delta di una change in corso | `proposto` |
-| change in corso senza caselle spuntate | `proposto` |
-| change in corso con almeno una casella spuntata | `in corso` |
-| change archiviata | `implementato` |
+Gli stati sono quelli che OpenSpec fa capire dalla posizione dei file, con i loro nomi (ADR-012 D3):
 
-Un requisito modificato o rimosso da una change in corso resta `implementato`: il collegamento con la change dice che
-sta per cambiare.
+| Elemento | Stato (identificatore: it / en) | Tono |
+|---|---|---|
+| requisito della specifica corrente | `current`: in vigore / current | `done` |
+| requisito aggiunto da una change in corso | `proposed`: proposto / proposed | `proposed` |
+| capability che esiste solo nelle delta di una change in corso | `proposed`: proposto / proposed | `proposed` |
+| change in corso senza caselle spuntate | `proposed`: proposto / proposed | `proposed` |
+| change in corso con almeno una casella spuntata | `in-progress`: in corso / in progress | `in-progress` |
+| change archiviata | `archived`: archiviata / archived | `done` |
+
+Un requisito modificato o rimosso da una change in corso resta in vigore: il collegamento con la change dice che sta
+per cambiare. Uno stato ha un nome solo, qualunque sia il tipo dell'elemento: `proposed` è "proposto" anche per una
+capability o una change.
 
 ### D7. Viste
 
+Le viste sono quelle dei contenitori (ADR-012 D5):
+
 | Vista | Identificatore | Contenuto |
 |---|---|---|
-| tutte le capability | `capabilities` | capability e requisiti, con il contenimento |
+| vista d'insieme | `all` | capability, requisiti e change |
+| la cartella `specs/` | `dir:specs` | le capability e i loro requisiti, con il contenimento |
 | una capability | `cap:<percorso>` | la capability, i suoi requisiti e, come nodi esterni, le change che li toccano |
-| tutte le change | `changes` | le change con le decisioni; le archiviate si possono escludere con un filtro |
+| la cartella `changes/` | `dir:changes` | le change, in corso e archiviate, con le decisioni; `changes/archive/` ha la sua vista |
 | una change | `change:<nome>` | la change, le sue decisioni e, come nodi esterni, le capability che tocca, con l'operazione e il numero dei requisiti sul collegamento |
-| una delta | `change:<nome>/specs/<percorso>` | la change, la capability della delta e i requisiti che la delta tocca, con l'operazione sul collegamento |
+| una delta | `doc:<percorso del file>` | i requisiti che la delta tocca e, come nodo esterno, la change, con l'operazione sul collegamento |
 
 La vista di una change è quella che il formato architecture-centric non ha: mostra l'impatto di una modifica prima di
-archiviarla. Nelle viste `changes`, `change:<nome>` e delle delta un requisito esterno è rappresentato dalla sua
-capability, come una decisione esterna dal suo registro, salvo che la capability sia interna alla vista (un requisito
-che la delta non tocca ha allora un nodo esterno suo, non un collegamento verso il proprio contenitore): i collegamenti dello stesso tipo verso i requisiti di una capability diventano
-uno solo, con il loro numero, e la capability è esclusa da un filtro sugli elementi solo se lo sono tutti i requisiti
-che rappresenta. Una change reale tocca spesso decine di requisiti in poche capability (nel progetto di
-prova del PO 50 requisiti in 4 capability): un nodo per requisito faceva della vista una colonna di 70 nodi, mentre i
-requisiti si leggono nella vista di ciascuna delta, che il file della delta apre come un documento a sé, al modo di un
-ADR distinto. Dal nodo di una capability nella vista di una change si apre la vista della delta di quella change;
-nella vista `changes`, dove la capability può essere toccata da più change, si apre la vista della capability. Nella
-vista di una delta la change è un nodo interno, come l'ADR nella vista di un ADR, perché la delta è un file della
-change; per questo la vista si dispone da sinistra a destra, come quella della change (ADR-007 D1), e anche una delta
-con decine di requisiti si legge in colonna. Le delta delle change archiviate non si leggono (D5), quindi non hanno
-una vista: il loro file apre la vista della change.
+archiviarla. Una change reale tocca spesso decine di requisiti in poche capability (nel progetto di prova del PO 50
+requisiti in 4 capability): un nodo per requisito farebbe della vista una colonna di 70 nodi. Per questo, nelle viste
+in cui una change è interna, un requisito esterno si mostra sulla sua capability (ADR-012 D3, D5): i collegamenti dello
+stesso tipo verso i requisiti di una capability diventano uno solo, con il loro numero, e la capability è esclusa da un
+filtro sugli elementi solo se lo sono tutti i requisiti che rappresenta. Un requisito interno alla vista non si
+raccoglie.
 
-Il layout automatico (ADR-007 D1) dispone le viste delle capability dall'alto in basso, come quelle dei requisiti, e le
-viste delle change e delle delta da sinistra a destra, come quella di un ADR, perché la direzione segue i ruoli dei nodi: una change ha spesso decine di decisioni e requisiti
-toccati, tutti allo stesso livello, che da sinistra a destra stanno in colonna e si leggono scorrendo, invece di
-formare una riga molto più larga dello schermo.
+I requisiti si leggono nella vista di ciascuna delta: un documento con relazioni scritte per elementi di altri
+documenti ha come elementi interni quelli verso cui vanno (ADR-012 D5), qui i requisiti che la delta tocca, compresi
+quelli che aggiunge. La capability non è nella vista, nemmeno quella che la delta crea: una capability è una cartella, e
+sta nella sua. Dal nodo di una capability nella vista di una change si apre la vista della delta di quella change sulla
+capability, il documento in cui le relazioni sono scritte; nella vista `dir:changes` la capability toccata da una sola
+change apre la delta di quella change, quella toccata da più change la sua vista.
+
+I file di una change si aprono come dice ADR-012 D5. La cartella della change apre la vista della change, e nell'elenco
+dei file ne mostra intestazione, titolo e stato. `design.md` ha la sua vista: la change e le sue decisioni, con le
+relazioni delle decisioni ma senza quelle della change, cioè senza le capability che tocca. `proposal.md`, che
+definisce solo la change, `tasks.md` e le delta delle change archiviate, che non creano relazioni (D4), si aprono come
+documenti; il selettore Grafo / Documento porta alla vista della change. La `spec.md` di una capability, che definisce
+anche i requisiti, apre la vista della capability.
+
+La direzione del layout segue la struttura (ADR-007 D1): le viste delle capability e di `specs/` dall'alto in basso,
+come quelle dei requisiti, perché una capability contiene requisiti autonomi; quelle delle change, di `changes/`, del
+design e delle delta da sinistra a destra, come quella di un ADR, così le decine di decisioni e di requisiti toccati stanno in
+colonna e si leggono scorrendo.
 
 ### D8. Cosa resta fuori
 
@@ -211,17 +232,16 @@ Gli schemi personalizzati di `config.yaml` e gli store esterni: si legge lo sche
   cita la documentazione di OpenSpec senza ripeterla.
 - I casi di prova sono un progetto OpenSpec di esempio nei test di `core`, con specifiche, change in corso e
   change archiviate.
-- Gli avvisi del Requisito 22.6 hanno ciascuno un `kind` nel protocollo e le voci nei due dizionari: quelli che
-  esistono già per il formato architecture-centric (requisito e decisione duplicati, elenco non continuo, riferimento
-  non risolto) si riusano, con l'intestazione dell'elemento al posto del suo identificatore sintetico (ADR-015 D4);
-  gli altri (change duplicata, rinomina incompleta, requisito fuori da un'operazione, scenario di livello sbagliato)
-  sono nuovi.
+- Gli avvisi del Requisito 22.6 che sono generici (requisito e decisione duplicati, elenco non continuo, riferimento
+  non risolto) usano le voci comuni del protocollo, con l'intestazione dell'elemento al posto del suo identificatore
+  sintetico (ADR-015 D4); gli altri (change duplicata, rinomina incompleta, requisito fuori da un'operazione, scenario
+  di livello sbagliato) hanno i testi nel dizionario del formato (ADR-012 D3).
 
 ## Questioni rimandate
 
 Le due questioni seguenti non servono al Requisito 22 e sono rimandate a una versione successiva, senza un piano:
 
-1. Gli scenari potrebbero diventare nodi facoltativi, nascosti di default come le citazioni; servirebbe un ruolo
-   `criterio` (ADR-012 D2).
+1. Gli scenari potrebbero diventare parti di un requisito (ADR-012 D2), con un nodo proprio solo nella vista del
+   requisito.
 2. Una vista con le differenze tra testo corrente e testo proposto da un `MODIFIED`: oggi il pannello di dettaglio
    mostra i due testi uno accanto all'altro (Requisito 22.2).

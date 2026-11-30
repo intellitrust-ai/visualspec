@@ -19,6 +19,7 @@ export function read(
     kind: file.kind,
     elements: [],
     ...(file.number ? { number: file.number } : {}),
+    ...(file.area ? { area: file.area } : {}),
   };
   switch (file.kind) {
     case 'requirements': {

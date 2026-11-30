@@ -39,7 +39,7 @@ describe('i documenti di spec/', () => {
         (n) => `ADR-${String(n).padStart(3, '0')}`,
       ),
     );
-    expect(of('plan').map((p) => p.id)).toEqual(['PLAN-1', 'PLAN-2']);
+    expect(of('plan').map((p) => p.id)).toEqual(['PLAN-1', 'PLAN-2', 'PLAN-3']);
     // Ogni ADR di spec/ usa le sottosezioni ### Dn: tante decisioni quante sottosezioni.
     for (const f of spec.files.filter((x) => x.kind === 'adr-file')) {
       const text = readFileSync(join(repoRoot, f.path), 'utf8');
@@ -86,7 +86,7 @@ describe('le viste di spec/', () => {
           (l) =>
             l.key +
             (l.count > 1 ? ` x${l.count}` : '') +
-            (l.decisions ? ` [${l.decisions.join(' ')}]` : '') +
+            (l.parts ? ` [${l.parts.join(' ')}]` : '') +
             (l.descendants ? ` +${l.descendants}` : ''),
         ),
       };
@@ -120,7 +120,7 @@ describe('le risposte su spec/ (rete di sicurezza di PLAN-2)', () => {
           (l) =>
             l.key +
             (l.count > 1 ? ` x${l.count}` : '') +
-            (l.decisions ? ` [${l.decisions.join(' ')}]` : '') +
+            (l.parts ? ` [${l.parts.join(' ')}]` : '') +
             (l.descendants ? ` +${l.descendants}` : ''),
         ),
       };

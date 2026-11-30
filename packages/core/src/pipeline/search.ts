@@ -1,7 +1,7 @@
 import type { SearchResult } from '@visualspec/protocol';
-import type { Element } from '../model/types';
-import type { ResolvedProject } from '../model/types';
-import { adaptersOf } from './adapters';
+import { definedIn, type Element, type ResolvedProject } from '../model/types';
+import { adapterOf } from './adapters';
+import { structureOf } from './structure';
 import { shownName, viewOf } from './views';
 
 const fold = (s: string) =>
@@ -17,16 +17,18 @@ export function search(project: ResolvedProject, query: string, limit = 100): Se
   const q = fold(query).trim();
   if (!q) return [];
   const words = q.split(' ');
-  const ids = new Set(adaptersOf(project).flatMap((a) => a.identifiers(query)));
+  const ids = new Set(adapterOf(project)?.identifiers(query) ?? []);
   const hits: { rank: number; result: SearchResult }[] = [];
 
   for (const e of project.elements.values()) {
+    const path = definedIn(e);
     const result = (field: SearchResult['field'], excerpt?: string): SearchResult => ({
       id: e.id,
-      role: e.role,
+      type: e.type,
+      ...(structureOf(project).isPart(e) ? { part: e.parent! } : {}),
       header: shownName(project, e),
       title: title(e),
-      path: e.path,
+      ...(path !== undefined ? { path } : {}),
       view: viewOf(project, e),
       field,
       ...(excerpt ? { excerpt } : {}),

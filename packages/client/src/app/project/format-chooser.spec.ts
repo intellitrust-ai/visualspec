@@ -1,37 +1,23 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import type { ProjectFormats, ProjectInfo } from '@visualspec/protocol';
-import { activeChoice, choiceName, FormatChooser } from './format-chooser';
+import type { ProjectFormat, ProjectInfo } from '@visualspec/protocol';
+import { FormatChooser, formatName } from './format-chooser';
 
-const available: ProjectFormats['available'] = [
-  {
-    id: 'architecture-centric',
-    name: 'architecture-centric',
-    categories: ['specifications', 'adrs'],
-  },
-  { id: 'openspec', name: 'OpenSpec', categories: ['specifications'] },
+const available: ProjectFormat['available'] = [
+  { id: 'architecture-centric', name: 'architecture-centric' },
+  { id: 'openspec', name: 'OpenSpec' },
 ];
 
 /** Un progetto con OpenSpec e requisiti architecture-centric: il riconoscimento è ambiguo. */
-const ambiguous: ProjectFormats = {
+const ambiguous: ProjectFormat = {
   available,
   choose: true,
-  categories: {
-    specifications: { candidates: ['architecture-centric', 'openspec'] },
-    adrs: {
-      format: 'architecture-centric',
-      source: 'riconoscimento',
-      candidates: ['architecture-centric'],
-    },
-  },
-  choices: [
-    { specifications: 'architecture-centric', adrs: 'architecture-centric' },
-    { specifications: 'openspec', adrs: 'architecture-centric' },
-  ],
+  candidates: ['architecture-centric', 'openspec'],
+  choices: ['architecture-centric', 'openspec'],
 };
 
-describe('la scelta dei formati (Requisito 20.3)', () => {
+describe('la scelta del formato (Requisito 20.3)', () => {
   beforeEach(() => {
     localStorage.setItem('visualspec.lang', 'it');
     TestBed.configureTestingModule({
@@ -39,17 +25,17 @@ describe('la scelta dei formati (Requisito 20.3)', () => {
     });
   });
 
-  it('nomina le combinazioni con i formati, senza categorie', () => {
-    expect(ambiguous.choices.map((c) => choiceName(c, ambiguous))).toEqual([
+  it('nomina i formati con i nomi che dà il server', () => {
+    expect(ambiguous.choices.map((id) => formatName(id, ambiguous))).toEqual([
       'architecture-centric',
-      'OpenSpec + architecture-centric',
+      'OpenSpec',
     ]);
-    expect(activeChoice(ambiguous)).toEqual({ adrs: 'architecture-centric' });
+    expect(formatName('altro', ambiguous)).toBe('altro');
   });
 
-  it('chiede prima di mostrare il progetto, senza annullare, e salva la combinazione scelta', async () => {
+  it('chiede prima di mostrare il progetto, senza annullare, e salva il formato scelto', async () => {
     const fixture = TestBed.createComponent(FormatChooser);
-    fixture.componentRef.setInput('formats', ambiguous);
+    fixture.componentRef.setInput('format', ambiguous);
     const chosen: ProjectInfo[] = [];
     fixture.componentInstance.chosen.subscribe((i) => chosen.push(i));
     fixture.detectChanges();
@@ -62,33 +48,30 @@ describe('la scelta dei formati (Requisito 20.3)', () => {
     el.querySelectorAll('input')[1]!.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     buttons()[0]!.click();
-    const req = TestBed.inject(HttpTestingController).expectOne('/api/formats');
-    expect([req.request.method, req.request.body]).toEqual([
+    const req = TestBed.inject(HttpTestingController).expectOne((r) => r.url === '/api/format');
+    // La risposta diventa il progetto mostrato, con la descrizione nella lingua dell'interfaccia.
+    expect([req.request.method, req.request.body, req.request.params.get('lang')]).toEqual([
       'PUT',
-      { formats: { specifications: 'openspec', adrs: 'architecture-centric' } },
+      { format: 'openspec' },
+      'it',
     ]);
     req.flush({ folder: '/p' });
     expect(chosen).toEqual([{ folder: '/p' }]);
   });
 
-  it('dal comando dei formati parte da quella in uso, e si può annullare', () => {
+  it('dal comando del formato parte da quello in uso, e si può annullare', () => {
     const fixture = TestBed.createComponent(FormatChooser);
-    fixture.componentRef.setInput('formats', {
+    fixture.componentRef.setInput('format', {
       ...ambiguous,
       choose: false,
-      categories: {
-        ...ambiguous.categories,
-        specifications: {
-          format: 'openspec',
-          source: 'impostazioni',
-          candidates: ['architecture-centric', 'openspec'],
-        },
-      },
-    });
+      id: 'openspec',
+      source: 'impostazioni',
+      choices: ['openspec', 'architecture-centric'],
+    } satisfies ProjectFormat);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const inputs = el.querySelectorAll('input');
-    expect([inputs[0]!.checked, inputs[1]!.checked]).toEqual([false, true]);
+    expect([inputs[0]!.checked, inputs[1]!.checked]).toEqual([true, false]);
     expect(el.textContent).toContain('(in uso)');
     expect([...el.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual([
       'Usa questo formato',
@@ -96,25 +79,19 @@ describe('la scelta dei formati (Requisito 20.3)', () => {
     ]);
   });
 
-  it('riconosce quella in uso anche con una categoria servita per impostazione predefinita', () => {
+  it('un formato usato per impostazione predefinita non si propone come quello in uso', () => {
     const fixture = TestBed.createComponent(FormatChooser);
-    // Un progetto con i soli ADR: le specifiche le serve l'adattatore delle decisioni, e non si propongono.
-    fixture.componentRef.setInput('formats', {
+    fixture.componentRef.setInput('format', {
       available,
       choose: false,
-      categories: {
-        specifications: { format: 'architecture-centric', source: 'predefinito', candidates: [] },
-        adrs: {
-          format: 'architecture-centric',
-          source: 'riconoscimento',
-          candidates: ['architecture-centric'],
-        },
-      },
-      choices: [{ adrs: 'architecture-centric' }],
-    } satisfies ProjectFormats);
+      id: 'architecture-centric',
+      source: 'predefinito',
+      candidates: [],
+      choices: [],
+    } satisfies ProjectFormat);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelectorAll('input')[0]!.checked).toBe(true);
-    expect(el.textContent).toContain('(in uso)');
+    expect(el.querySelectorAll('input').length).toBe(0);
+    expect(el.textContent).not.toContain('(in uso)');
   });
 });

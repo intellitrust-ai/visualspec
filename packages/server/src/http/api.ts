@@ -18,6 +18,7 @@ import type {
   DiagramWrite,
   ErrorResponse,
   FormatChoiceRequest,
+  Language,
   HealthResponse,
   LayoutDirection,
   LayoutResponse,
@@ -89,7 +90,7 @@ export async function handleApi(
         version: state.version,
       } satisfies HealthResponse);
     case 'GET /api/project':
-      return sendJson(res, 200, projectInfo(state.project));
+      return sendJson(res, 200, projectInfo(state.project, q));
     case 'POST /api/project': {
       const body = await readJson<OpenProjectRequest>(req).catch((e: Error) => e);
       if (body instanceof Error) return fail(res, 400, body.message);
@@ -111,18 +112,17 @@ export async function handleApi(
         return fail(res, 409, "Apertura annullata: nel frattempo è stata scelta un'altra cartella");
       }
       await setProject(state, project, tabOf(req));
-      return sendJson(res, 200, projectInfo(project));
+      return sendJson(res, 200, projectInfo(project, q));
     }
-    case 'PUT /api/formats': {
+    case 'PUT /api/format': {
       const body = await readJson<FormatChoiceRequest>(req).catch((e: Error) => e);
       const project = state.project;
       if (!project) return fail(res, 409, 'Nessun progetto aperto');
       if (body instanceof Error) return fail(res, 400, body.message);
-      const formats: unknown = body?.formats;
-      if (typeof formats !== 'object' || formats === null || Array.isArray(formats))
-        return fail(res, 400, 'Indicare i formati');
+      const format: unknown = body?.format;
+      if (typeof format !== 'string') return fail(res, 400, 'Indicare il formato');
       try {
-        await project.chooseFormats(formats as FormatChoiceRequest['formats']);
+        await project.chooseFormat(format);
       } catch (e) {
         if (e instanceof ProjectError) return fail(res, 400, e.message);
         const code = (e as NodeJS.ErrnoException).code;
@@ -132,12 +132,12 @@ export async function handleApi(
       // Le schede rileggono il progetto con i formati nuovi; questa compresa, che lo fa con la risposta.
       const source = tabOf(req);
       state.live?.events.send({ type: 'apertura', ...(source ? { source } : {}) });
-      return sendJson(res, 200, projectInfo(project));
+      return sendJson(res, 200, projectInfo(project, q));
     }
     case 'DELETE /api/project':
       state.openRequest = (state.openRequest ?? 0) + 1;
       await setProject(state, undefined, tabOf(req));
-      return sendJson(res, 200, projectInfo(undefined));
+      return sendJson(res, 200, projectInfo(undefined, q));
     case 'GET /api/folders':
       try {
         return sendJson(
@@ -151,7 +151,7 @@ export async function handleApi(
       }
   }
 
-  if (url.pathname === '/api/formats') return fail(res, 405, 'Metodo non ammesso');
+  if (url.pathname === '/api/format') return fail(res, 405, 'Metodo non ammesso');
   if (LAYOUT_ROUTES.includes(url.pathname)) return handleLayout(req, res, url, state);
   if (url.pathname === '/api/diagram') return handleDiagram(req, res, url, state);
 
@@ -360,14 +360,21 @@ function diagramWrite(body: Record<string, unknown> | undefined): DiagramWrite |
   return { path, base, text, ...(block !== undefined ? { block: block as number } : {}) };
 }
 
-function projectInfo(project: Project | undefined): ProjectInfo {
+/**
+ * Il progetto aperto, con la descrizione del suo formato nella lingua chiesta con `lang` (ADR-012 D3); senza, o con
+ * una lingua che l'interfaccia non ha, in inglese.
+ */
+function projectInfo(project: Project | undefined, q: URLSearchParams): ProjectInfo {
   if (!project) return { folder: null };
+  const language: Language = q.get('lang') === 'it' ? 'it' : 'en';
+  const description = project.describe(language);
   return {
     folder: project.folder,
     name: project.name,
     ...(project.subfolder ? { subfolder: project.subfolder } : {}),
     specRoot: project.resolved.content.specRoot,
-    formats: project.formats,
+    format: project.format,
+    ...(description ? { description } : {}),
   };
 }
 

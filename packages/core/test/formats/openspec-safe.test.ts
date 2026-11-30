@@ -28,7 +28,7 @@ describe.skipIf(!dir)('progetto OpenSpec reale (OPENSPEC_DOCS)', () => {
     const textOf = (path: string) => files.find((f) => f.path === path)?.text ?? '';
 
     const roles = new Map<string, number>();
-    for (const e of project.elements.values()) roles.set(e.role, (roles.get(e.role) ?? 0) + 1);
+    for (const e of project.elements.values()) roles.set(e.type, (roles.get(e.type) ?? 0) + 1);
     const warnings = project.warnings;
     console.log(
       'elementi',

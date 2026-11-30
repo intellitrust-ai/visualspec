@@ -14,6 +14,7 @@ export function readPlanFile(p: Parsed, path: string, number: number, warnings: 
   if (!h1) {
     warnings.push({
       kind: 'titolo-mancante',
+      format: true,
       params: { id },
       path,
       line: 1,
@@ -26,6 +27,7 @@ export function readPlanFile(p: Parsed, path: string, number: number, warnings: 
       if (+t.number !== number) {
         warnings.push({
           kind: 'numero-diverso',
+          format: true,
           params: { title: planId(+t.number), file: id },
           path,
           line: h1.line + 1,

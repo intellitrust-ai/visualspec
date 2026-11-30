@@ -1,16 +1,13 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import type {
-  FormatType,
+  FormatDescription,
+  FormatWarning,
   Language,
-  Priority,
-  RelationRole,
-  Status,
   Warning,
   WarningKind,
   WarningParams,
 } from '@visualspec/protocol';
-import type { KindOption } from './filters/filters';
 
 /**
  * Le lingue dell'interfaccia (Requisito 18). I testi sono in un dizionario letto tramite un signal, così si cambia
@@ -20,25 +17,16 @@ export type Lang = Language;
 
 export const LANGS: readonly Lang[] = ['it', 'en'];
 
-/** I testi delle etichette dei nodi e dei collegamenti, usati da `notation.ts`. */
+/**
+ * I testi dell'applicazione nelle etichette dei nodi e dei collegamenti, usati da `notation.ts`. I nomi dei tipi, degli
+ * stati e delle relazioni sono del formato: vengono dalla sua descrizione (ADR-012 D3).
+ */
 export interface NotationText {
-  /** La lingua dei testi: sceglie il nome di una relazione che il formato dà nelle due lingue. */
   lang: Lang;
-  status: Record<Status, string>;
-  /** Il contrassegno della priorità di un requisito, es. "priorità alta". */
-  priority(p: Priority): string;
-  decisions(n: number): string;
+  /** I discendenti raccolti sul nodo di un elemento da un riferimento a un sottoalbero (`+ 4 figli`). */
   children(n: number): string;
-  /**
-   * Il nome di ogni ruolo di relazione (ADR-012 D2), per le relazioni con un nome noto; per le altre si usa il nome che
-   * dà il formato nelle due lingue, o il nome scritto (`relationLabel` in `notation.ts`).
-   */
-  relation: Record<RelationRole, string>;
-  /**
-   * Il tipo del formato di un nodo, mostrato quando il progetto usa più formati (ADR-012 D2); senza, il nodo non lo
-   * mostra.
-   */
-  formatType?: (type: FormatType) => string;
+  /** L'avanzamento di un elemento che lo prevede, come i compiti di una change (Requisito 3.1). */
+  progress(done: number, total: number): string;
 }
 
 export interface Messages {
@@ -55,12 +43,9 @@ export interface Messages {
   modes: { graph: string; document: string };
   /** I nomi delle viste dell'applicazione; quelli delle viste di raccolta li dà il loro formato (ADR-012 D3). */
   views: Record<string, string>;
-  /** I formati dei documenti (Requisito 20.3): quelli in uso, la domanda all'apertura e il comando per cambiarli. */
+  /** Il formato dei documenti (Requisito 20.3): quello in uso, la domanda all'apertura e il comando per cambiarlo. */
   formats: {
-    /**
-     * Il pulsante con il formato in uso, che apre la scelta: una combinazione come `OpenSpec + architecture-centric`
-     * conta come un formato solo.
-     */
+    /** Il pulsante con il formato in uso, che apre la scelta. */
     button: string;
     hint: string;
     title: string;
@@ -98,14 +83,9 @@ export interface Messages {
     openDocument: string;
     openView: string;
     notFound: string;
-    /** Il formato dell'elemento (ADR-012 D2). */
-    format: string;
     date: string;
-    superseded: string;
-    parent: string;
-    children: string;
-    decisions: string;
-    adr: string;
+    /** Il tipo di una relazione che è una citazione (Requisito 9.2). */
+    citation: string;
     attributes: string;
     outgoing: string;
     incoming: string;
@@ -130,11 +110,8 @@ export interface Messages {
     button: string;
     label: string;
     kinds: string;
-    kind: Record<KindOption, string>;
-    priority: string;
-    priorities: Record<Priority, string>;
     status: string;
-    /** Il valore "non indicato" dei filtri per priorità e per stato (Requisito 11). */
+    /** Il valore "non indicato" dei filtri per stato e per attributo (Requisito 11). */
     unset: string;
     relations: string;
     citations: string;
@@ -277,13 +254,8 @@ const IT: Messages = {
     openDocument: 'Apri nel documento',
     openView: 'Apri la sua vista',
     notFound: 'Elemento non trovato',
-    format: 'Formato',
     date: 'Data',
-    superseded: 'superato',
-    parent: 'Requisito padre',
-    children: 'Requisiti figli',
-    decisions: 'Decisioni',
-    adr: 'ADR',
+    citation: 'Citazione',
     attributes: 'Attributi',
     outgoing: 'Relazioni in uscita',
     incoming: 'Relazioni in ingresso',
@@ -305,9 +277,6 @@ const IT: Messages = {
     button: 'Filtri',
     label: 'Filtri della vista',
     kinds: 'Tipo di elemento',
-    kind: { requirement: 'Requisito', decision: 'Decisione', change: 'Piano' },
-    priority: 'Priorità',
-    priorities: { alta: 'alta', media: 'media', bassa: 'bassa' },
     status: 'Stato',
     unset: 'non indicato',
     relations: 'Tipo di relazione',
@@ -324,25 +293,12 @@ const IT: Messages = {
     project: 'Progetto',
     line: (n) => `riga ${n}`,
     kinds: {
-      'titolo-non-riconosciuto': (p) =>
-        `"${p.heading}" non è il titolo di ${p.expected === 'adr' ? 'un ADR con il suo numero' : 'un requisito'}: la sezione è ignorata`,
-      'titolo-mancante': (p) => `Il file di ${p.id} non ha un titolo di livello 1`,
-      'numero-diverso': (p) =>
-        `Il titolo indica ${p.title}, il nome del file ${p.file}: vale ${p.file}`,
-      'titolo-livello-1-in-piu': (p) =>
-        `Titolo di livello 1 in più ("${p.heading}"): è trattato come titolo di livello 2`,
-      'figlio-fuori-dal-file': (p) =>
-        `${p.id} non è un discendente di ${p.file}, che dà il nome al file`,
-      'valore-non-riconosciuto': (p) =>
-        `${p.attribute === 'status' ? 'Stato' : 'Priorità'} non riconosciuto: "${p.value}"`,
       'requisito-duplicato': (p) => duplicateIt(p.id, p.first, 'il primo'),
       'adr-duplicato': (p) => duplicateIt(p.id, p.first, 'il primo'),
       'piano-duplicato': (p) => duplicateIt(p.id, p.first, 'il primo'),
       'decisione-duplicata': (p) => duplicateIt(p.id, undefined, 'la prima'),
       'elenco-non-continuo': (p) =>
         `L'elenco numerato non riprende la numerazione delle decisioni (dopo D${p.after}): le sue voci non sono decisioni`,
-      'requisiti-mancanti': () => 'Nessun requisito trovato nella cartella delle specifiche',
-      'adr-mancanti': () => 'Nessun ADR trovato nella cartella delle specifiche',
       'riferimento-non-risolto': (p) => `${p.target} non esiste: il riferimento non è risolto`,
       'codifica-non-valida': () =>
         'Il file contiene sequenze UTF-8 non valide: i caratteri sono stati sostituiti',
@@ -354,26 +310,12 @@ const IT: Messages = {
         `${p.key} ha già una voce nel layout della vista ${p.view}: vale la prima`,
       'osservazione-non-riuscita': (p) =>
         `Impossibile osservare la cartella (${p.reason}): le viste non si aggiornano da sole`,
-      'elemento-duplicato': (p) => duplicateIt(p.id, p.first, 'il primo'),
-      'file-di-due-formati': (p) =>
-        `Il file è riconosciuto da ${p.first} e da ${p.second}: vale ${p.first}`,
       'impostazioni-non-valide': (p) =>
         p.format
           ? `visualspec.settings indica un formato che non si può usare qui (${p.format}): i documenti sono riconosciuti da soli`
           : 'visualspec.settings non è valido: i documenti sono riconosciuti da soli',
       'formato-diverso': (p) =>
-        p.format
-          ? `I documenti sono riconosciuti da ${p.candidates.join(', ')}, ma resta in uso ${p.format}${p.saved ? ', salvato nelle impostazioni' : ''}: scegli per cambiare`
-          : `I documenti sono riconosciuti da più formati (${p.candidates.join(', ')}): scegli quale usare`,
-      'cambiamento-duplicato': (p) => `La change ${p.name} c'è già in ${p.first.path}: vale quella`,
-      'rinomina-incompleta': (p) =>
-        p.missing === 'to'
-          ? `La rinomina di "${p.name}" non ha il TO con il nome nuovo: è ignorata`
-          : `La rinomina verso "${p.name}" non ha il FROM con il nome di prima: è ignorata`,
-      'requisito-fuori-da-operazione': (p) =>
-        `Il requisito "${p.name}" non è in una sezione ADDED, MODIFIED, REMOVED o RENAMED: è ignorato`,
-      'scenario-livello-errato': (p) =>
-        `Lo scenario "${p.name}" ha un titolo di livello ${p.level}: OpenSpec riconosce solo #### Scenario:`,
+        `I documenti sono riconosciuti da ${p.candidates.join(', ')}, ma resta in uso ${p.format}${p.saved ? ', salvato nelle impostazioni' : ''}: scegli per cambiare`,
     },
     reasons: {
       EACCES: 'permesso negato',
@@ -482,31 +424,8 @@ const IT: Messages = {
   },
   notation: {
     lang: 'it',
-    status: {
-      proposto: 'proposto',
-      accettato: 'accettato',
-      'in corso': 'in corso',
-      implementato: 'implementato',
-      rifiutato: 'rifiutato',
-      deprecato: 'deprecato',
-      superato: 'superato',
-    },
-    priority: (p) => `priorità ${p}`,
-    decisions: (n) => (n === 1 ? '1 decisione' : `${n} decisioni`),
     children: (n) => `+ ${n} ${n === 1 ? 'figlio' : 'figli'}`,
-    relation: {
-      related: 'Correlato',
-      'depends-on': 'Presuppone',
-      satisfies: 'Soddisfa',
-      implements: 'Realizza',
-      'derives-from': 'Deriva da',
-      refines: 'Raffina',
-      supersedes: 'Sostituisce',
-      'superseded-by': 'Sostituito da',
-      citation: 'Citazione',
-      containment: 'Contenimento',
-      modifies: 'Modifica',
-    },
+    progress: (done, total) => `${done} di ${total} fatti`,
   },
 };
 
@@ -521,8 +440,6 @@ function duplicateEn(id: string, first: WarningParams['adr-duplicato']['first'])
     ? `${id} is already defined in ${first.path} (line ${first.line}): that one applies`
     : `${id} appears more than once in the file: the first one applies`;
 }
-
-const PRIORITY_EN: Record<Priority, string> = { alta: 'high', media: 'medium', bassa: 'low' };
 
 const EN: Messages = {
   langName: 'English',
@@ -569,13 +486,8 @@ const EN: Messages = {
     openDocument: 'Open in the document',
     openView: 'Open its view',
     notFound: 'Element not found',
-    format: 'Format',
     date: 'Date',
-    superseded: 'superseded',
-    parent: 'Parent requirement',
-    children: 'Child requirements',
-    decisions: 'Decisions',
-    adr: 'ADR',
+    citation: 'Citation',
     attributes: 'Attributes',
     outgoing: 'Outgoing relations',
     incoming: 'Incoming relations',
@@ -597,9 +509,6 @@ const EN: Messages = {
     button: 'Filters',
     label: 'View filters',
     kinds: 'Element type',
-    kind: { requirement: 'Requirement', decision: 'Decision', change: 'Plan' },
-    priority: 'Priority',
-    priorities: PRIORITY_EN,
     status: 'Status',
     unset: 'not set',
     relations: 'Relation type',
@@ -616,25 +525,12 @@ const EN: Messages = {
     project: 'Project',
     line: (n) => `line ${n}`,
     kinds: {
-      'titolo-non-riconosciuto': (p) =>
-        `"${p.heading}" is not the heading of ${p.expected === 'adr' ? 'a numbered ADR' : 'a requirement'}: the section is ignored`,
-      'titolo-mancante': (p) => `The file of ${p.id} has no level-1 heading`,
-      'numero-diverso': (p) =>
-        `The heading says ${p.title}, the file name ${p.file}: ${p.file} applies`,
-      'titolo-livello-1-in-piu': (p) =>
-        `Extra level-1 heading ("${p.heading}"): it is treated as a level-2 heading`,
-      'figlio-fuori-dal-file': (p) =>
-        `${p.id} is not a descendant of ${p.file}, which names the file`,
-      'valore-non-riconosciuto': (p) =>
-        `Unrecognized ${p.attribute === 'status' ? 'status' : 'priority'}: "${p.value}"`,
       'requisito-duplicato': (p) => duplicateEn(p.id, p.first),
       'adr-duplicato': (p) => duplicateEn(p.id, p.first),
       'piano-duplicato': (p) => duplicateEn(p.id, p.first),
       'decisione-duplicata': (p) => duplicateEn(p.id, undefined),
       'elenco-non-continuo': (p) =>
         `The numbered list does not continue the decision numbering (after D${p.after}): its items are not decisions`,
-      'requisiti-mancanti': () => 'No requirements found in the specification folder',
-      'adr-mancanti': () => 'No ADRs found in the specification folder',
       'riferimento-non-risolto': (p) => `${p.target} does not exist: the reference is unresolved`,
       'codifica-non-valida': () =>
         'The file contains invalid UTF-8 sequences: the characters were replaced',
@@ -645,27 +541,12 @@ const EN: Messages = {
         `${p.key} already has an entry in the layout of view ${p.view}: the first one applies`,
       'osservazione-non-riuscita': (p) =>
         `Unable to watch the folder (${p.reason}): the views do not update by themselves`,
-      'elemento-duplicato': (p) => duplicateEn(p.id, p.first),
-      'file-di-due-formati': (p) =>
-        `The file is recognised by ${p.first} and by ${p.second}: ${p.first} is used`,
       'impostazioni-non-valide': (p) =>
         p.format
           ? `visualspec.settings names a format that cannot be used here (${p.format}): the documents are recognised automatically`
           : 'visualspec.settings is not valid: the documents are recognised automatically',
       'formato-diverso': (p) =>
-        p.format
-          ? `The documents are recognised by ${p.candidates.join(', ')}, but ${p.format} stays in use${p.saved ? ', as saved in the settings' : ''}: choose to change`
-          : `The documents are recognised by more than one format (${p.candidates.join(', ')}): choose which one to use`,
-      'cambiamento-duplicato': (p) =>
-        `The change ${p.name} already exists in ${p.first.path}: that one applies`,
-      'rinomina-incompleta': (p) =>
-        p.missing === 'to'
-          ? `The rename of "${p.name}" has no TO with the new name: it is ignored`
-          : `The rename to "${p.name}" has no FROM with the previous name: it is ignored`,
-      'requisito-fuori-da-operazione': (p) =>
-        `The requirement "${p.name}" is not in an ADDED, MODIFIED, REMOVED or RENAMED section: it is ignored`,
-      'scenario-livello-errato': (p) =>
-        `The scenario "${p.name}" has a level-${p.level} heading: OpenSpec only recognises #### Scenario:`,
+        `The documents are recognised by ${p.candidates.join(', ')}, but ${p.format} stays in use${p.saved ? ', as saved in the settings' : ''}: choose to change`,
     },
     reasons: {
       EACCES: 'permission denied',
@@ -773,31 +654,8 @@ const EN: Messages = {
   },
   notation: {
     lang: 'en',
-    status: {
-      proposto: 'proposed',
-      accettato: 'accepted',
-      'in corso': 'in progress',
-      implementato: 'implemented',
-      rifiutato: 'rejected',
-      deprecato: 'deprecated',
-      superato: 'superseded',
-    },
-    priority: (p) => `${PRIORITY_EN[p]} priority`,
-    decisions: (n) => (n === 1 ? '1 decision' : `${n} decisions`),
     children: (n) => `+ ${n} ${n === 1 ? 'child' : 'children'}`,
-    relation: {
-      related: 'Related',
-      'depends-on': 'Depends on',
-      satisfies: 'Satisfies',
-      implements: 'Implements',
-      'derives-from': 'Derives from',
-      refines: 'Refines',
-      supersedes: 'Supersedes',
-      'superseded-by': 'Superseded by',
-      citation: 'Citation',
-      containment: 'Containment',
-      modifies: 'Modifies',
-    },
+    progress: (done, total) => `${done} of ${total} done`,
   },
 };
 
@@ -808,7 +666,10 @@ export function warningText(
   w: Warning,
   t: Messages,
   formatNames: Record<string, string> = {},
+  description?: FormatDescription,
 ): string {
+  // Un avviso proprio del formato ha il testo nella sua descrizione, nella lingua dell'interfaccia (ADR-012 D3).
+  if (w.format) return formatWarningText(w, description);
   if (w.kind === 'file-non-leggibile' || w.kind === 'osservazione-non-riuscita') {
     const text = t.warnings.kinds[w.kind] as (p: { reason: string }) => string;
     return text({ reason: t.warnings.reasons[w.params.reason] ?? w.params.reason });
@@ -819,15 +680,29 @@ export function warningText(
     const { format, candidates } = w.params;
     return t.warnings.kinds[w.kind]({
       ...w.params,
-      ...(format ? { format: name(format) } : {}),
+      format: name(format),
       candidates: candidates.map(name),
     });
   }
-  if (w.kind === 'file-di-due-formati') {
-    return t.warnings.kinds[w.kind]({ first: name(w.params.first), second: name(w.params.second) });
-  }
   const text = t.warnings.kinds[w.kind] as (p: Warning['params']) => string;
   return text(w.params);
+}
+
+/**
+ * Il testo di un avviso del formato, dalla sua descrizione: `{nome}` diventa il valore del parametro. Senza testo
+ * (una descrizione che non si è ancora letta) resta il tipo dell'avviso, con i parametri.
+ */
+export function formatWarningText(w: FormatWarning, description?: FormatDescription): string {
+  const written = description?.warnings[w.kind];
+  const template =
+    typeof written === 'string' ? written : written?.texts[String(w.params[written.by])];
+  if (template === undefined) {
+    const params = Object.entries(w.params).map(([k, v]) => `${k}: ${v}`);
+    return params.length ? `${w.kind} (${params.join(', ')})` : w.kind;
+  }
+  return template.replace(/\{(\w+)\}/g, (all, name: string) =>
+    name in w.params ? String(w.params[name]) : all,
+  );
 }
 
 const STORAGE_KEY = 'visualspec.lang';

@@ -36,11 +36,11 @@ describe('ricerca (Requisito 11)', () => {
     const [r] = search(project, 'testuale');
     expect(r).toEqual({
       id: 'Req-4',
-      role: 'requirement',
+      type: 'requirement',
       header: 'Req-4',
       title: 'Ricerca',
       path: 'spec/requirements.md',
-      view: 'requirements',
+      view: 'Req-4',
       field: 'text',
       excerpt: 'La ricerca è testuale, anche negli ADR.',
     });

@@ -129,7 +129,7 @@ export default tseslint.config(
           '**/formats/*',
           '**/formats/*/**',
           '!**/formats/adapter',
-          '!**/formats/compose',
+          '!**/formats/select',
           '!**/formats/index',
         ],
         message:

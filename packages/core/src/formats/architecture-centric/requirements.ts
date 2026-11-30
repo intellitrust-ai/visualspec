@@ -39,6 +39,7 @@ export function readRequirementFile(
   if (!h1) {
     warnings.push({
       kind: 'titolo-mancante',
+      format: true,
       params: { id },
       path,
       line: 1,
@@ -52,6 +53,7 @@ export function readRequirementFile(
     if (reqId(parseNumber(numbered.number)) !== id) {
       warnings.push({
         kind: 'numero-diverso',
+        format: true,
         params: { title: reqId(parseNumber(numbered.number)), file: id },
         path,
         line: h1!.line + 1,
@@ -72,6 +74,7 @@ export function readRequirementFile(
     if (!isPrefix(number, r.number)) {
       warnings.push({
         kind: 'figlio-fuori-dal-file',
+        format: true,
         params: { id: r.id, file: id },
         path,
         line: r.line,
@@ -95,6 +98,7 @@ function readRequirement(
   if (!t) {
     warnings.push({
       kind: 'titolo-non-riconosciuto',
+      format: true,
       params: { heading: h.text, expected: 'requirement' },
       path,
       line: h.line + 1,
@@ -132,7 +136,7 @@ function requirement(
     attributes: body.attributes,
     references: body.references,
     ...(body.status ? { status: body.status } : {}),
-    ...(body.priority ? { priority: body.priority } : {}),
+    ...(body.priority ? { values: { priority: body.priority } } : {}),
   };
 }
 
@@ -152,6 +156,7 @@ export function levelOneExtrasAsTwo(
     }
     warnings.push({
       kind: 'titolo-livello-1-in-piu',
+      format: true,
       params: { heading: h.text },
       path,
       line: h.line + 1,

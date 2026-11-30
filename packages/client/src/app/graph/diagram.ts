@@ -4,7 +4,7 @@ import type {
   LinkShape,
   NodePosition,
   View,
-  RelationRole,
+  RelationKindName,
   ViewFrame,
   ViewId,
   ViewLayout,
@@ -25,8 +25,10 @@ import type { LayoutEngine } from './layout-engine';
 import {
   FONT,
   LIGHT_COLORS,
+  formatNotation,
   linkStyle,
   nodeShape,
+  type FormatNotation,
   type Measure,
   type NodeShape,
   type NotationColors,
@@ -34,6 +36,7 @@ import {
 import {
   anchorAt,
   anchorOffset,
+  crossesBoxes,
   elkShape,
   formatAnchor,
   orthogonalRoute,
@@ -126,6 +129,8 @@ const SAVE_DELAY = 300;
  */
 const FRAME_SAVE_DELAY = 1500;
 const MANHATTAN = { name: 'manhattan', args: { padding: 12, maxAllowedDirectionChange: 90 } };
+/** Il percorso ad angoli retti del trascinamento: una piega a metà strada tra i due nodi. */
+const RIGHT_ANGLE = { name: 'rightAngle', args: { margin: 12 } };
 
 export class Diagram {
   private readonly graph = new dia.Graph({}, { cellNamespace: shapes });
@@ -241,13 +246,15 @@ export class Diagram {
    * Disegna una vista: misura i nodi, calcola il layout automatico nel web worker e crea le celle (ADR-007 D1), poi
    * porta la vista nel luogo chiesto (`apply`). Restituisce `false` se nel frattempo è stata chiesta un'altra vista.
    * Se il layout non si può calcolare la promessa è rifiutata, la tela resta vuota e `data-ready` vale `error`.
-   * `text` sono le etichette nella lingua dell'interfaccia (Requisito 18), `colors` i colori del tema (Requisito 19).
+   * `text` sono le etichette nella lingua dell'interfaccia (Requisito 18), `colors` i colori del tema (Requisito 19),
+   * `format` ciò che la descrizione del formato dice di tipi, stati e relazioni (ADR-012 D3).
    */
   async show(
     view: View,
     options: ShowOptions = {},
     text: NotationText = MESSAGES.it.notation,
     colors: NotationColors = LIGHT_COLORS,
+    format: FormatNotation = formatNotation(undefined),
   ): Promise<boolean> {
     const request = ++this.request;
     // Un aggiornamento non interrompe un trascinamento: la vista si ridisegna alla sua fine (ADR-008 D4; ADR-005 D3).
@@ -259,7 +266,7 @@ export class Diagram {
     this.flush();
     this.host.dataset['ready'] = 'false';
     const shapesById = new Map(
-      view.nodes.map((n) => [n.id, nodeShape(n, this.measure, text, colors)]),
+      view.nodes.map((n) => [n.id, nodeShape(n, this.measure, format, text, colors)]),
     );
     const sizes = new Map(
       [...shapesById].map(([id, s]) => [id, { width: s.width, height: s.height }]),
@@ -268,7 +275,7 @@ export class Diagram {
     // layout di questo disegno, che comprende le modifiche appena fatte; una vista nuova porta il suo layout salvato.
     const same = view.id === this.viewId && !options.serverLayout;
     const saved = same ? (this.fixedView ? this.saved : undefined) : view.layout;
-    const direction = same ? this.direction : directionOf(view);
+    const direction = same ? this.direction : directionOf(view, format);
     const frame = same ? this.savedFrame : view.frame;
 
     const positions = new Map<string, Point>();
@@ -346,8 +353,8 @@ export class Diagram {
     for (const l of view.links) {
       if (!this.nodes.has(l.from) || !this.nodes.has(l.to) || l.from === l.to) continue;
       const shape = shapesOf.get(l.key);
-      if (saved && !shape && shapesLayout(l.role)) unrouted.push(l.key);
-      cells.push(linkCell(l, shape, text, colors));
+      if (saved && !shape && shapesLayout(l.kind)) unrouted.push(l.key);
+      cells.push(linkCell(l, shape, text, colors, format));
     }
     this.paper.freeze();
     this.paper.drawBackground({ color: colors.background });
@@ -414,7 +421,7 @@ export class Diagram {
 
   /**
    * Il percorso del collegamento selezionato diventa diretto od ortogonale (Requisito 5), con la forma ricalcolata
-   * subito (ADR-007 D4): diretto senza snodi, ortogonale instradato di nuovo con `manhattan`.
+   * subito (ADR-007 D4): diretto senza snodi, ortogonale instradato di nuovo (`reroute`).
    */
   setRoute(route: LinkRoute): void {
     const link = this.selectedLink ? this.graph.getCell(this.selectedLink) : undefined;
@@ -453,7 +460,8 @@ export class Diagram {
           .getLinks()
           .filter(
             (l) =>
-              shapesLayout(l.get('vsRole') as RelationRole) || this.dirtyLinks.has(String(l.id)),
+              shapesLayout(l.get('vsKind') as RelationKindName) ||
+              this.dirtyLinks.has(String(l.id)),
           )
           .map((l) => String(l.id))
       : [...this.dirtyLinks];
@@ -792,17 +800,26 @@ export class Diagram {
   }
 
   /**
-   * Instrada un collegamento con `manhattan`, una volta, e ne fissa il percorso come snodi ortogonali: i disegni
-   * successivi non lo ricalcolano (ADR-003 D2).
+   * Instrada un collegamento, una volta, e ne fissa il percorso come snodi ortogonali: i disegni successivi non lo
+   * ricalcolano (ADR-003 D2). Vale il percorso che si vede durante il trascinamento, con la piega a metà strada tra
+   * i due nodi, dove le etichette stanno nello spazio libero; se attraversa un altro nodo, quello di `manhattan`, che
+   * lo aggira (ADR-007 D4).
    */
   private reroute(link: dia.Link): void {
-    link.set({
-      source: { id: link.source().id },
-      target: { id: link.target().id },
-      vertices: [],
-      router: MANHATTAN,
-    });
-    const route = (this.paper.findViewByModel(link) as dia.LinkView | undefined)?.route ?? [];
+    const source = link.source().id;
+    const target = link.target().id;
+    link.set({ source: { id: source }, target: { id: target }, vertices: [], router: RIGHT_ANGLE });
+    const view = this.paper.findViewByModel(link) as dia.LinkView | undefined;
+    const points = view ? [view.sourcePoint, ...view.route, view.targetPoint] : [];
+    const elements = this.graph.getElements();
+    const others = elements
+      .filter((e) => e.id !== source && e.id !== target)
+      .map((e) => e.getBBox());
+    // Il percorso non ripassa nemmeno dentro i suoi due nodi: fuori dal primo e dall'ultimo tratto, che li toccano.
+    const ends = elements.filter((e) => e.id === source || e.id === target).map((e) => e.getBBox());
+    if (!view || crossesBoxes(points, others) || crossesBoxes(points.slice(1, -1), ends))
+      link.set({ router: MANHATTAN });
+    const route = view?.route ?? [];
     link.set({
       vertices: route.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) })),
       vsRoute: 'orthogonal',
@@ -821,11 +838,11 @@ export class Diagram {
     const cell = this.graph.getCell(this.drag.id);
     if (!cell?.isElement()) return;
     for (const l of this.graph.getConnectedLinks(cell)) {
-      if (!shapesLayout(l.get('vsRole') as RelationRole) || l.get('vsRoute') === 'straight')
+      if (!shapesLayout(l.get('vsKind') as RelationKindName) || l.get('vsRoute') === 'straight')
         continue;
       l.set({
         vertices: [],
-        router: { name: 'rightAngle', args: { margin: 12 } },
+        router: RIGHT_ANGLE,
         source: { id: l.source().id },
         target: { id: l.target().id },
       });
@@ -840,8 +857,8 @@ export class Diagram {
   }
 
   /**
-   * Alla fine del trascinamento i collegamenti del nodo si instradano con `manhattan`, una volta (ADR-007 D4), e nodo
-   * e collegamenti si salvano. I collegamenti diretti non cambiano forma: ancoraggi proporzionali e snodi restano.
+   * Alla fine del trascinamento i collegamenti del nodo si instradano di nuovo, una volta (`reroute`, ADR-007 D4), e
+   * nodo e collegamenti si salvano. I collegamenti diretti non cambiano forma: ancoraggi proporzionali e snodi restano.
    */
   private dragEnd(): void {
     const drag = this.drag;
@@ -851,7 +868,7 @@ export class Diagram {
     if (!cell?.isElement()) return;
     this.dirtyNodes.add(drag.id);
     for (const l of this.graph.getConnectedLinks(cell)) {
-      if (!shapesLayout(l.get('vsRole') as RelationRole) || l.get('vsRoute') === 'straight')
+      if (!shapesLayout(l.get('vsKind') as RelationKindName) || l.get('vsRoute') === 'straight')
         continue;
       this.reroute(l);
       this.dirtyLinks.add(String(l.id));
@@ -911,7 +928,7 @@ const clamp = (s: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
 function nodeCell(n: ViewNode, shape: NodeShape, position: Point): dia.Element {
   const markup: dia.MarkupJSON = [{ tagName: 'rect', selector: 'body' }];
   const attrs: Record<string, Record<string, unknown>> = {
-    root: { 'data-role': n.role, ...(n.external ? { 'data-external': 'true' } : {}) },
+    root: { 'data-element-type': n.type, ...(n.external ? { 'data-external': 'true' } : {}) },
     body: {
       width: shape.width,
       height: shape.height,
@@ -979,8 +996,9 @@ function linkCell(
   shape: LinkShape | undefined,
   text: NotationText,
   colors: NotationColors,
+  format: FormatNotation,
 ): dia.Link {
-  const style = linkStyle(l, text, colors);
+  const style = linkStyle(l, format, text, colors);
   const source: dia.Link.EndJSON = { id: l.from };
   const target: dia.Link.EndJSON = { id: l.to };
   // La forma salvata o calcolata da ELK: snodi, percorso e ancoraggi proporzionali (ADR-007 D4).
@@ -988,10 +1006,10 @@ function linkCell(
   const to = anchorJson(shape?.to);
   if (from) Object.assign(source, { anchor: from, connectionPoint: { name: 'anchor' } });
   if (to) Object.assign(target, { anchor: to, connectionPoint: { name: 'anchor' } });
-  const route: LinkRoute = shape?.route ?? (shapesLayout(l.role) ? 'orthogonal' : 'straight');
+  const route: LinkRoute = shape?.route ?? (shapesLayout(l.kind) ? 'orthogonal' : 'straight');
   return new shapes.standard.Link({
     id: l.key,
-    vsRole: l.role,
+    vsKind: l.kind,
     vsRoute: route,
     source,
     target,
