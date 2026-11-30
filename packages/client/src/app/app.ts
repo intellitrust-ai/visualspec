@@ -555,7 +555,7 @@ export class App {
   }
 
   protected openResult(r: SearchResult): void {
-    this.open({ mode: 'graph', view: r.view, path: r.path, focus: r.id });
+    this.open({ mode: 'graph', view: r.view, ...(r.path ? { path: r.path } : {}), focus: r.id });
   }
 
   /**

@@ -370,7 +370,8 @@ export interface SearchResult {
   /** Come si mostra: l'intestazione, preceduta da quella del contenitore per una decisione (`ADR-004/D2`). */
   header: string;
   title: string;
-  path: string;
+  /** Il documento che definisce l'elemento, se c'è. */
+  path?: string;
   view: ViewId;
   /** Dove è stato trovato il testo cercato. */
   field: 'id' | 'title' | 'text';
@@ -538,6 +539,8 @@ export interface FileFolder {
   view: ViewId;
   /** L'elemento che la cartella è, con intestazione, titolo e stato. */
   element?: FileElement;
+  /** Il documento da aprire per quell'elemento: quello che lo definisce, o il primo della cartella se non c'è. */
+  document?: string;
 }
 
 /** Un file dell'elenco a sinistra (Requisito 4). */

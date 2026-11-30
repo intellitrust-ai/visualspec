@@ -142,5 +142,35 @@ describe("l'elenco dei file", () => {
       await press('ArrowDown');
       expect(focused()).toBe('file:adr/ADR-001-a.md');
     });
+
+    it('anche quando più cartelle si riaprono insieme, con lo stesso elenco', async () => {
+      fixture.componentRef.setInput(
+        'nodes',
+        fileTree({
+          ...files,
+          files: [...files.files, { path: 'plans/PLAN-1-a.md', kind: 'document', warnings: [] }],
+        }),
+      );
+      fixture.detectChanges();
+      await fixture.whenStable();
+      for (const key of ['dir:adr', 'dir:plans']) {
+        await focus(key);
+        await press('ArrowLeft');
+      }
+      // Uno spazio nel filtro non filtra niente, ma riapre le cartelle.
+      const box = host().querySelector<HTMLInputElement>('input[type=search]')!;
+      box.value = ' ';
+      box.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      await fixture.whenStable();
+      for (const [folder, file] of [
+        ['dir:adr', 'file:adr/ADR-001-a.md'],
+        ['dir:plans', 'file:plans/PLAN-1-a.md'],
+      ]) {
+        await focus(folder!);
+        await press('ArrowDown');
+        expect(focused()).toBe(file);
+      }
+    });
   });
 });

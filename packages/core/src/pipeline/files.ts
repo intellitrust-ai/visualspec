@@ -84,7 +84,7 @@ export function fileList(
   for (const [path, view] of containers.folders) {
     if (!shown.has(path)) continue;
     const e = containers.folderElements.get(path);
-    folders.push({ path, view, ...(e ? { element: entry(e) } : {}) });
+    folders.push({ path, view, ...(e ? { element: entry(e), document: e.path } : {}) });
   }
   return {
     root: containers.root,

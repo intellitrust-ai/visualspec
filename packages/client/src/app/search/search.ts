@@ -78,7 +78,7 @@ export function matchedPlaces(results: readonly SearchResult[]): {
   const paths = new Set<string>();
   const elements = new Set<string>();
   for (const r of results) {
-    paths.add(r.path);
+    if (r.path) paths.add(r.path);
     elements.add(r.view);
   }
   return { paths, elements };

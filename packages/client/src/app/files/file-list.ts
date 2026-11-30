@@ -186,6 +186,8 @@ export class FileList {
   constructor() {
     afterRenderEffect(() => {
       this.shown();
+      // Anche le voci che si riaprono insieme, con lo stesso elenco, si aprono durante il disegno.
+      this.collapsed();
       untracked(() => this.drawn.update((n) => n + 1));
     });
   }

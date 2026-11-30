@@ -936,6 +936,16 @@ describe('una change senza proposal.md (Req. 22.6; ADR-014 D2, D7)', () => {
     ]);
   });
 
+  it('la cartella indica il documento da aprire; la ricerca trova la change, non in un documento', () => {
+    const { p } = open(design, modified);
+    const folder = fileList(p).folders.find((f) => f.path === FOLDER)!;
+    expect(folder.document).toBe(design.path);
+    const [found] = search(p, 'no-proposal');
+    expect([found!.id, found!.path]).toEqual(['change:no-proposal', undefined]);
+    // Una change con la proposta si trova nella proposta.
+    expect(search(p, 'add-2fa')[0]!.path).toBe('openspec/changes/add-2fa/proposal.md');
+  });
+
   it('la change si apre nel primo documento, con un avviso che manca la proposta', () => {
     const { p } = open(design, modified);
     const detail = elementDetail(p, 'change:no-proposal', design.text)!;

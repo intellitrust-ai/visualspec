@@ -173,6 +173,40 @@ test('i file di una change: la proposta e i compiti come testo, il design con le
   await expect(page).toHaveURL(/doc=openspec%2Fchanges%2Fadd-2fa%2Fdesign\.md/);
 });
 
+test('una change senza proposal.md: il selettore apre il suo primo documento, e da un suo file torna a quel file', async ({
+  page,
+}) => {
+  const path = 'openspec/changes/no-proposal';
+  const doc = (name: string) => new RegExp(`doc=${encodeURIComponent(`${path}/${name}`)}`);
+  write({
+    [`${path}/design.md`]: '## Decisions\n\n### One\nText.\n',
+    [`${path}/specs/audit/spec.md`]: '## ADDED Requirements\n\n### Requirement: Trail\nText.\n',
+  });
+  await page.goto(`${URL}/?token=${TOKEN}`);
+  await expect(graph(page)).toHaveAttribute('data-ready', 'true');
+  const tree = page.getByRole('tree', { name: 'File del progetto' });
+  const folderEntry = tree.locator('[data-key="dir:changes/no-proposal"]');
+  await expect(folderEntry).toBeVisible();
+  // Dalla cartella: il selettore c'è, e apre il primo documento della change.
+  await folderEntry.click();
+  await expect(graph(page)).toHaveAttribute('data-view', 'change:no-proposal');
+  await expect(graph(page)).toHaveAttribute('data-ready', 'true');
+  await page.getByText('Documento', { exact: true }).click();
+  await expect(page).toHaveURL(/mode=document/);
+  await expect(page).toHaveURL(doc('design.md'));
+
+  // Dai compiti: il grafo della change, e di nuovo i compiti.
+  write({ [`${path}/tasks.md`]: '- [x] Done\n- [ ] To do\n' });
+  await tree.locator(`[data-key="file:${path}/tasks.md"]`).click();
+  await expect(page).toHaveURL(doc('tasks.md'));
+  await page.getByText('Grafo', { exact: true }).click();
+  await expect(graph(page)).toHaveAttribute('data-view', 'change:no-proposal');
+  await expect(graph(page)).toHaveAttribute('data-ready', 'true');
+  await page.getByText('Documento', { exact: true }).click();
+  await expect(page).toHaveURL(/mode=document/);
+  await expect(page).toHaveURL(doc('tasks.md'));
+});
+
 test("l'archiviazione di una change non sposta i nodi e non riscrive il layout (Requisito 22.5)", async ({
   page,
 }) => {

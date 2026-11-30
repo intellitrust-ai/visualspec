@@ -27,6 +27,8 @@ export interface FileItem {
   /** Il luogo che si apre selezionando la voce; una cartella senza elementi non ne ha. */
   place?: Place;
   diagram?: boolean;
+  /** Per una cartella che è un elemento, il documento da aprire per l'elemento. */
+  document?: string;
   /**
    * Il file contiene l'elemento principale della sua vista (la proposta di una change, non una sua delta): tra i file
    * di una vista è quello che la rappresenta.
@@ -139,6 +141,7 @@ function folderNode(dir: string, name: string, folder: FileFolder | undefined): 
     if (e.title) item.title = e.title;
     if (e.status) item.status = e.status;
   }
+  if (folder?.document) item.document = folder.document;
   if (folder) item.place = { mode: 'graph', view: folder.view };
   return {
     key: `dir:${dir}`,
@@ -267,9 +270,14 @@ function viewNode(
   return first;
 }
 
-/** Il file da mostrare nella vista documento di una vista grafica (selettore Grafo / Documento, Requisito 4). */
+/**
+ * Il file da mostrare nella vista documento di una vista grafica (selettore Grafo / Documento, Requisito 4): per una
+ * cartella che è un elemento, il documento dell'elemento, anche se apre un'altra vista (il design di una change senza
+ * proposta).
+ */
 export function documentOf(nodes: FileNode[], view: ViewId): string | undefined {
-  return viewNode(nodes, view, (n) => !!n.data.place?.path)?.data.place?.path;
+  const data = viewNode(nodes, view, (n) => !!(n.data.document ?? n.data.place?.path))?.data;
+  return data?.document ?? data?.place?.path;
 }
 
 /**
