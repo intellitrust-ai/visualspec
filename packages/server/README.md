@@ -29,6 +29,25 @@ npx visualspec
 | `--poll` | watch files by polling (network drives, containers) |
 | `--version`, `--help` | |
 
+## Using the graph
+
+| To… | Do this |
+|---|---|
+| **open a view** | pick a folder, a document or an element in the file list on the left; the overview is at the top |
+| **read an element** | click its node: the detail panel opens with its text, attributes and relations, and the nodes linked to it are highlighted; the browser's Back returns to the previous selection |
+| **go to a related element** | click a greyed *external* node, or a relation in the detail panel: its view opens with the element selected |
+| **switch to the text** | use the Graph / Document switch above the view: you land on the same element in the document |
+| **move a node** | drag it: its links follow and are rerouted when you drop it |
+| **select several nodes** | Shift (or ⌘ / Ctrl) + click adds or removes a node; Shift + drag on the background draws a rectangle that selects the nodes fully inside it; a click on the background clears the selection, Esc keeps only the node shown in the detail panel |
+| **move several nodes** | drag one of the selected nodes: they all move, links between them keep their shape, links to the other nodes are rerouted |
+| **reshape a link** | click it, then drag its bends or ends; click the line to add a bend, double-click a bend to remove it; *Straight* / *Orthogonal* in the toolbar change its route |
+| **pan and zoom** | drag the background or use Shift + wheel to pan; the wheel (or a trackpad pinch) zooms around the pointer; *Fit* shows the whole view |
+| **lay out a view again** | *auto ↓*, *auto →*, *auto ↑* in the toolbar forget your positions and lay the view out in that direction; *manual* fixes it as drawn |
+
+Layout changes, and the zoom and position you leave a view at, are saved on their own in `visualspec.layout`; the
+toolbar shows when they are being saved and when they are saved. Search, in the header, highlights the matching
+nodes; the filters above the view choose which types, statuses and relations to show.
+
 ## What you get
 
 - **Graph views.** Requirements, ADRs and plans become nodes; their cross-references become typed links (*satisfies*,

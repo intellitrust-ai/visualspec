@@ -106,6 +106,9 @@ Per rispettare ADR-003 D2 senza instradare tutto con `manhattan`:
   `manhattan`, che lo aggira. `manhattan` da solo piega appena può: i collegamenti che partono da un nodo
   correrebbero tutti accanto ai nodi di destinazione, con le etichette sopra di essi. I collegamenti diretti restano
   diretti: seguono il nodo, con i loro snodi e i loro ancoraggi;
+- quando l'utente sposta insieme più nodi selezionati, i collegamenti tra due nodi spostati si spostano interi, con
+  i loro snodi, e restano come sono; quelli tra un nodo spostato e uno fermo si comportano come nello spostamento di
+  un nodo solo;
 - quando l'utente cambia il percorso di un collegamento, la forma si ricalcola subito: un percorso diretto perde gli
   snodi e diventa un segmento solo tra i due ancoraggi, un percorso ortogonale viene instradato di nuovo come alla
   fine di un trascinamento. Gli snodi aggiunti dopo restano.

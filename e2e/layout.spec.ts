@@ -126,6 +126,81 @@ test('dopo il trascinamento la piega di un collegamento sta a metà strada tra i
   }
 });
 
+/** Le voci salvate di una vista: posizioni dei nodi e snodi dei collegamenti. */
+function saved(view: string): {
+  nodes: Record<string, [number, number]>;
+  links: Record<string, [number, number][]>;
+} {
+  const nodes: Record<string, [number, number]> = {};
+  const links: Record<string, [number, number][]> = {};
+  for (const line of readFileSync(layoutFile(), 'utf8').split('\n')) {
+    const m = /^%% (\S+) (node|edge) (\S+) (.*)$/.exec(line);
+    if (!m || m[1] !== view) continue;
+    if (m[2] === 'node') {
+      const { x, y } = JSON.parse(m[4]!) as { x: number; y: number };
+      nodes[m[3]!] = [x, y];
+    } else links[m[3]!] = (JSON.parse(m[4]!) as { points?: [number, number][] }).points ?? [];
+  }
+  return { nodes, links };
+}
+
+test('più nodi selezionati si spostano insieme, con i collegamenti tra loro (Requisito 5)', async ({
+  page,
+}) => {
+  await open(page);
+  // Prima si fissa la vista, così le posizioni di partenza sono nel file.
+  await page.getByRole('button', { name: 'Layout manuale' }).click();
+  const view = 'doc:requirements.md';
+  await expect.poll(() => existsSync(layoutFile()) && saved(view).nodes['Req-1.1']).toBeTruthy();
+  const before = saved(view);
+  const inner = 'Req-1>containment>Req-1.1';
+  const fixedNode = 'Req-1.2';
+
+  await node(page, 'Req-1').click();
+  await node(page, 'Req-1.1').click({ modifiers: ['Shift'] });
+  await expect(node(page, 'Req-1.1')).toHaveClass(/vs-selected/);
+  await expect(node(page, 'Req-1')).toHaveClass(/vs-selected/);
+  await drag(page, 'Req-1.1', 120, 80);
+
+  await expect.poll(() => saved(view).nodes['Req-1']?.[0]).not.toBe(before.nodes['Req-1']![0]);
+  const after = saved(view);
+  const delta = (id: string) => [
+    after.nodes[id]![0] - before.nodes[id]![0],
+    after.nodes[id]![1] - before.nodes[id]![1],
+  ];
+  const [dx, dy] = delta('Req-1.1');
+  expect(Math.abs(dx!)).toBeGreaterThan(20);
+  expect(delta('Req-1')).toEqual([dx, dy]);
+  expect(delta(fixedNode)).toEqual([0, 0]);
+  // Il collegamento tra i due nodi spostati si è spostato intero.
+  expect(after.links[inner]).toEqual(before.links[inner]!.map(([x, y]) => [x + dx!, y + dy!]));
+
+  // Un clic sullo sfondo toglie la selezione; con Shift un riquadro seleziona i nodi interamente al suo interno.
+  const box = (await graph(page).boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height - 5);
+  await expect(page.locator('[data-testid=graph] .vs-selected')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Adatta' }).click();
+  const a = (await node(page, 'Req-2').boundingBox())!;
+  const b = (await node(page, 'Req-1').boundingBox())!;
+  const left = Math.min(a.x, b.x) - 10;
+  const top = Math.min(a.y, b.y) - 10;
+  const right = Math.max(a.x + a.width, b.x + b.width) + 10;
+  const bottom = Math.max(a.y + a.height, b.y + b.height) + 10;
+  await page.keyboard.down('Shift');
+  await page.mouse.move(left, top);
+  await page.mouse.down();
+  await page.mouse.move((left + right) / 2, (top + bottom) / 2, { steps: 5 });
+  await expect(page.locator('[data-testid=graph] .vs-lasso')).toHaveCount(1);
+  await page.mouse.move(right, bottom, { steps: 5 });
+  await page.mouse.up();
+  await page.keyboard.up('Shift');
+  await expect(page.locator('[data-testid=graph] .vs-lasso')).toHaveCount(0);
+  await expect(node(page, 'Req-1')).toHaveClass(/vs-selected/);
+  await expect(node(page, 'Req-2')).toHaveClass(/vs-selected/);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-testid=graph] .vs-selected')).toHaveCount(0);
+});
+
 test('sposta un nodo, riavvia il server e ritrova la posizione', async ({ page }) => {
   await open(page);
   const before = await position(page, 'Req-2');
