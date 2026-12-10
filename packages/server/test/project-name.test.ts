@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { updateView } from '@visualspec/core';
@@ -146,6 +146,8 @@ describe('layout e impostazioni nella cartella del repository (ADR-001 D1)', () 
     async () => {
       const root = repo();
       writeFileSync(join(root, 'index.ts'), 'codice\n');
+      // Con un altro nome sul disco il file si scriverebbe al suo posto: il collegamento scartato non si attraversa.
+      linkSync(join(root, 'index.ts'), join(root, 'copia.ts'));
       symlinkSync(join(root, 'index.ts'), join(root, 'visualspec.layout'));
       const project = await Project.open(join(root, 'spec'));
       expect(project.layout.views.size).toBe(0);
@@ -153,6 +155,34 @@ describe('layout e impostazioni nella cartella del repository (ADR-001 D1)', () 
         updateView(l, 'all', { nodes: { 'Req-1': { x: 1, y: 2 } } }),
       ).saved;
       expect(readFileSync(join(root, 'index.ts'), 'utf8')).toBe('codice\n');
+      expect(readFileSync(join(root, 'visualspec.layout'), 'utf8')).toContain('"x":1');
+    },
+  );
+
+  it('si cercano i file rimasti nelle cartelle che gli adattatori conoscono, anche senza spec/', async () => {
+    const root = tempFolder({
+      'openspec/specs/auth/spec.md': '# auth\n',
+      'openspec/visualspec.layout': '%% visualspec:layout v1\n',
+    });
+    expect((await Project.open(root)).ignoredWarnings).toEqual([
+      {
+        kind: 'file-ignorato',
+        params: { expected: 'visualspec.layout' },
+        path: 'openspec/visualspec.layout',
+      },
+    ]);
+  });
+
+  it.skipIf(process.platform === 'win32')(
+    'non si guardano le cartelle fuori dal progetto, né il file in uso tramite un collegamento',
+    async () => {
+      const outside = tempFolder({ 'visualspec.layout': '%% visualspec:layout v1\n' });
+      const root = repo();
+      symlinkSync(outside, join(root, 'openspec'));
+      symlinkSync(join(root, 'spec/visualspec.layout'), join(root, 'visualspec.layout'));
+      const project = await Project.open(root);
+      expect(project.layout.views.get('all')?.nodes.get('Req-1')).toEqual({ x: 9, y: 9 });
+      expect(project.ignoredWarnings).toEqual([]);
     },
   );
 
@@ -170,6 +200,27 @@ describe('layout e impostazioni nella cartella del repository (ADR-001 D1)', () 
       writeFileSync(join(root, 'visualspec.layout'), '%% visualspec:layout v1\n');
       await expect.poll(() => seen, { timeout: 3000 }).toContain('../visualspec.layout');
       expect(seen).not.toContain('../README.md');
+    } finally {
+      await stop();
+    }
+  });
+
+  it('si osserva un file rimasto in cima alla cartella aperta, anche se ha spec/', async () => {
+    const root = tempFolder({
+      '.git/HEAD': 'x\n',
+      'sub/spec/requirements.md': '# R\n',
+      'sub/visualspec.layout': '%% visualspec:layout v1\n',
+    });
+    const seen: string[] = [];
+    const stop = await watchProject(join(root, 'sub'), {
+      home: root,
+      poll: false,
+      failed: () => {},
+      changed: (paths) => seen.push(...paths),
+    });
+    try {
+      rmSync(join(root, 'sub/visualspec.layout'));
+      await expect.poll(() => seen, { timeout: 3000 }).toContain('visualspec.layout');
     } finally {
       await stop();
     }

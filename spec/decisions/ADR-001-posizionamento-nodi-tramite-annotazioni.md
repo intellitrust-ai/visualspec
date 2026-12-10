@@ -52,8 +52,12 @@ versionabile, non è condivisibile e si perde cambiando browser o macchina.
 Il file si chiama `visualspec.layout` e si trova nella cartella del progetto, la stessa che gli dà il nome:
 - in un repository git, la cartella del repository: risalendo dalla cartella aperta, la prima che contiene `.git`
   (una cartella, o un file in un worktree);
-- senza repository, la cartella aperta; ma se la cartella aperta è quella dei documenti di un formato (`spec/`,
-  `openspec/`), la cartella che la contiene.
+- senza repository, la cartella aperta; ma se la cartella aperta è quella che un formato prevede per i suoi
+  documenti (`spec/` per il formato architecture-centric, `openspec/` per OpenSpec), la cartella che la contiene.
+
+Se i documenti stanno in una cartella con un altro nome, l'utente apre quella: in un repository i file stanno
+comunque nella cartella del repository; senza, nella cartella aperta, perché non c'è modo di sapere dove sia il
+progetto.
 
 Se il file non esiste, viene creato al primo salvataggio del layout.
 
@@ -66,8 +70,9 @@ viste con lo stesso identificatore (`all`, `dir:requirements`) hanno un solo lay
 È l'unico file, con `visualspec.settings` (ADR-012 D4), che l'applicazione legge e scrive fuori dalla cartella
 aperta: nella cartella del progetto non legge nient'altro e non scende nelle sue cartelle. Un collegamento simbolico
 con quel nome vale solo se punta dentro la cartella aperta, come per i documenti (ADR-002 D3), perché l'applicazione
-scrive attraverso di esso. Un file con lo stesso nome rimasto nella cartella aperta o in quella di un formato non si
-legge: un avviso dice dove si cerca.
+scrive attraverso di esso. Un file con lo stesso nome rimasto nella cartella aperta o in quella che un formato prevede
+per i suoi documenti non si legge: un avviso dice dove si cerca. Non lo ha il file a cui punta un collegamento in
+uso.
 
 ### D2. Ogni annotazione occupa una riga e descrive un solo elemento di una vista
 

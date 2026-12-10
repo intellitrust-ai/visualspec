@@ -48,7 +48,6 @@ import type {
 import {
   findOwnFile,
   OWN_FILE,
-  projectRoots,
   inside,
   listProject,
   ownPath,
@@ -635,7 +634,10 @@ const CONFLICTS: Record<'missing' | 'changed' | 'invalid', DiagramConflict> = {
  * perché la sostituzione lo staccherebbe dagli altri nomi.
  */
 async function atomicWrite(target: string, text: string): Promise<void> {
-  const before = await stat(target).catch(() => undefined);
+  // Un collegamento simbolico non si attraversa: si sostituisce con il file. I file dell'applicazione passano di qui
+  // anche quando un collegamento con il loro nome è stato scartato perché punta fuori (`findOwnFile`).
+  const link = await lstat(target).catch(() => undefined);
+  const before = link?.isSymbolicLink() ? undefined : link;
   if (before && before.nlink > 1) return writeFile(target, text, 'utf8');
   const temp = join(dirname(target), `.${basename(target)}.${process.pid}.tmp`);
   try {
@@ -703,17 +705,26 @@ async function readSettings(place: ProjectPlace): Promise<Settings> {
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');
 
 /**
- * I file dell'applicazione rimasti nella cartella aperta o in quelle dei formati (`spec/`, `openspec/`), che non sono
- * la cartella del progetto: non si leggono, e un avviso dice dove si cercano (ADR-001 D1).
+ * I file dell'applicazione rimasti nella cartella aperta o in quelle che gli adattatori conoscono (`spec/`,
+ * `openspec/`), che non sono la cartella del progetto: non si leggono, e un avviso dice dove si cercano (ADR-001 D1).
+ * Le cartelle fuori dalla cartella aperta, raggiunte con un collegamento, non si guardano; un file che è il
+ * bersaglio di un collegamento in uso nella cartella del progetto non è rimasto indietro.
  */
 async function ignoredOwnFiles(place: ProjectPlace): Promise<Warning[]> {
-  const { roots } = await projectRoots(place.folder);
+  const used = new Set<string>();
+  for (const name of [LAYOUT_FILE, SETTINGS_FILE]) {
+    const found = await findOwnFile(place, name);
+    if (found) used.add(found.disk);
+  }
+  const seen = new Set<string>([place.home]);
   const out: Warning[] = [];
-  for (const root of [...new Set(['', ...roots])]) {
-    const dir = join(place.folder, ...(root ? root.split('/') : []));
-    if ((await realpath(dir).catch(() => dir)) === place.home) continue;
+  for (const root of ['', ...rootFolders()]) {
+    const dir = await realpath(join(place.folder, root)).catch(() => undefined);
+    if (!dir || seen.has(dir) || !inside(place.folder, dir)) continue;
+    seen.add(dir);
     const names = (await readdir(dir).catch(() => [] as string[])).filter((n) => OWN_FILE.test(n));
     for (const name of names.sort()) {
+      if (used.has(await realpath(join(dir, name)).catch(() => join(dir, name)))) continue;
       out.push({
         kind: 'file-ignorato',
         params: { expected: ownPath(place.prefix, name.toLowerCase()) },
