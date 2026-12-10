@@ -17,6 +17,10 @@ plans and models stay plain Markdown and Mermaid files in your repository; Visua
 explore, so you can see at a glance what depends on what, which decision satisfies which requirement, and which plan
 implements it.
 
+<p align="center">
+  <img src="docs/screenshots/graph.png" width="640" alt="VisualSpec showing a requirement of its own specification as a graph, with the ADRs and the plan related to it and the requirement's text in the detail panel">
+</p>
+
 > [!NOTE]
 > VisualSpec is young: 0.x versions may still change the format of `visualspec.layout`. The specification behind
 > every feature is in [`spec/`](spec/).
@@ -137,6 +141,10 @@ The browser opens on your project. Requires Node 22.22 or later.
 
 ## Using the graph
 
+<p align="center">
+  <img src="docs/screenshots/decisions.png" width="560" alt="The view of an ADR: the ADR, its decisions and the elements they relate to, with the selected decision in the detail panel">
+</p>
+
 | To… | Do this |
 |---|---|
 | **open a view** | pick a folder, a document or an element in the file list on the left; the overview is at the top |
@@ -153,6 +161,12 @@ The browser opens on your project. Requires Node 22.22 or later.
 Layout changes, and the zoom and position you leave a view at, are saved on their own in `visualspec.layout`; the
 toolbar shows when they are being saved and when they are saved. Search, in the header, highlights the matching
 nodes; the filters above the view choose which types, statuses and relations to show.
+
+The interface is in English and Italian, with a light and a dark theme (or the system's), chosen in the header:
+
+<p align="center">
+  <img src="docs/screenshots/dark.png" width="560" alt="The same requirement view in the dark theme">
+</p>
 
 Open your project's root folder, the one that holds `spec/` or `openspec/`: `visualspec.layout` and
 `visualspec.settings` are kept there. In a monorepo, open each project from its own folder; each gets its own files
@@ -181,6 +195,11 @@ VisualSpec uses it in two places:
 - **to edit a diagram**, the edit command opens the archyne editor inside VisualSpec: move elements, change the
   diagram graphically or as text, and the result is written back into the `.mermaid` file or into the block of the
   Markdown document, leaving the rest of the document untouched.
+
+<p align="center">
+  <img src="docs/screenshots/document.png" width="420" alt="The document view: a Markdown document with a Mermaid component diagram drawn in place by archyne">
+  <img src="docs/screenshots/editor.png" width="420" alt="The same diagram open in the archyne editor inside VisualSpec, with the canvas and the Mermaid text side by side">
+</p>
 
 VisualSpec uses a fork, [intellitrust-ai/archyne](https://github.com/intellitrust-ai/archyne), only for a few
 adjustments needed to embed the editor.
