@@ -310,6 +310,8 @@ const IT: Messages = {
         `${p.key} ha già una voce nel layout della vista ${p.view}: vale la prima`,
       'osservazione-non-riuscita': (p) =>
         `Impossibile osservare la cartella (${p.reason}): le viste non si aggiornano da sole`,
+      'file-ignorato': (p) =>
+        `Questo file non si usa più: layout e impostazioni del progetto stanno in ${p.expected}. Spostalo lì, o eliminalo`,
       'impostazioni-non-valide': (p) =>
         p.format
           ? `visualspec.settings indica un formato che non si può usare qui (${p.format}): i documenti sono riconosciuti da soli`
@@ -541,6 +543,8 @@ const EN: Messages = {
         `${p.key} already has an entry in the layout of view ${p.view}: the first one applies`,
       'osservazione-non-riuscita': (p) =>
         `Unable to watch the folder (${p.reason}): the views do not update by themselves`,
+      'file-ignorato': (p) =>
+        `This file is no longer used: the project's layout and settings are in ${p.expected}. Move it there, or delete it`,
       'impostazioni-non-valide': (p) =>
         p.format
           ? `visualspec.settings names a format that cannot be used here (${p.format}): the documents are recognised automatically`

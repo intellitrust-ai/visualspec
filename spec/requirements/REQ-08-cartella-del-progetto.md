@@ -5,7 +5,9 @@
 L'applicazione alla partenza chiede all'utente di selezionare una cartella, che diventa il progetto corrente.
 Si può aprire il progetto dalla sua cartella o da una cartella di documenti al suo interno, come `spec/`: il layout
 delle viste (Requisito 5) e il formato scelto (Requisito 20.3) sono gli stessi, perché stanno nella cartella del
-repository che contiene la cartella aperta (ADR-001 D1).
+progetto: quella del repository git che contiene la cartella aperta, oppure, senza repository, la cartella che
+contiene `spec/` o `openspec/` (ADR-001 D1). Un file di layout o di impostazioni rimasto in un'altra cartella del
+progetto non si usa, e l'applicazione lo segnala.
 
 ---
 

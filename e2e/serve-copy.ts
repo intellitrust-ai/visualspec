@@ -12,12 +12,14 @@ const root = mkdtempSync(join(tmpdir(), 'visualspec-e2e-'));
 const folder = join(root, basename(source));
 cpSync(source, folder, { recursive: true });
 
-// Layout e impostazioni stanno nella cartella del repository (ADR-001 D1): se la cartella copiata è dentro un
-// repository, vanno accanto alla copia, che non ne ha uno.
+// Layout e impostazioni stanno nella cartella del progetto (ADR-001 D1): se la cartella copiata è dentro un
+// repository, vanno dove la copia, che non ne ha uno, li cerca: nella cartella che la contiene se è `spec/` o
+// `openspec/`, altrimenti nella copia stessa.
 for (let dir = realpathSync(source); dirname(dir) !== dir; dir = dirname(dir)) {
   if (!existsSync(join(dir, '.git'))) continue;
   for (const name of ['visualspec.layout', 'visualspec.settings']) {
-    if (existsSync(join(dir, name))) cpSync(join(dir, name), join(folder, name));
+    const home = ['spec', 'openspec'].includes(basename(folder)) ? root : folder;
+    if (existsSync(join(dir, name))) cpSync(join(dir, name), join(home, name));
   }
   break;
 }

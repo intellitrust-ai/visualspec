@@ -29,8 +29,7 @@ export interface ProjectFile {
 /**
  * Riconosce i file del progetto (format-archcentric.md, sezione 1; Requisito 8.1; ADR-012 D4). Riceve tutti i percorsi
  * del progetto, relativi alla sua cartella e separati da `/`, e restituisce quelli della cartella del formato (i
- * documenti che il formato rivendica, gli altri documenti markdown, i diagrammi) e il file di layout, nella cartella
- * delle specifiche. Cartelle e file nascosti e le dipendenze restano fuori. Con `null` (il formato è da scegliere)
+ * documenti che il formato rivendica, gli altri documenti markdown, i diagrammi). Cartelle e file nascosti e le dipendenze restano fuori. Con `null` (il formato è da scegliere)
  * la cartella è quella delle specifiche e nessun file è rivendicato.
  */
 export function discoverFiles(
@@ -42,10 +41,6 @@ export function discoverFiles(
   const files: FileClaim[] = [];
   for (const path of [...paths].sort()) {
     const own = underRoot(path, root);
-    if (underRoot(path, specRoot)?.toLowerCase() === 'visualspec.layout') {
-      files.push({ path, kind: 'layout' });
-      continue;
-    }
     if (own === undefined) continue;
     const lower = path.toLowerCase();
     if (lower.endsWith('.mermaid')) files.push({ path, kind: 'diagram' });
@@ -58,7 +53,7 @@ export function discoverFiles(
 }
 
 /** Il file si legge come documento: un documento del formato o un altro documento markdown. */
-export const isDocument = (f: FileClaim) => f.kind !== 'diagram' && f.kind !== 'layout';
+export const isDocument = (f: FileClaim) => f.kind !== 'diagram';
 
 /**
  * Legge un documento (ADR-006 D3): funzione pura, che non vede gli altri documenti e non lancia eccezioni. Un

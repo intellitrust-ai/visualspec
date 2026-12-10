@@ -475,6 +475,11 @@ export interface WarningParams {
    */
   'osservazione-non-riuscita': { reason: string };
   /**
+   * Un file `visualspec.layout` o `visualspec.settings` in una cartella in cui non si cerca: non si legge, perché il
+   * progetto usa quello nella sua cartella, `expected` come lo si vede dalla cartella aperta (ADR-001 D1).
+   */
+  'file-ignorato': { expected: string };
+  /**
    * `visualspec.settings` non vale: non è JSON nella forma attesa, oppure indica un formato (`format`) sconosciuto; il
    * formato si riconosce come se il file non lo indicasse (ADR-012 D4).
    */

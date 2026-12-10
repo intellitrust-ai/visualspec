@@ -171,6 +171,7 @@ export async function handleApi(
           warnings: [
             ...project.watchWarnings,
             ...project.formatWarnings,
+            ...project.ignoredWarnings,
             ...project.layout.warnings,
           ],
           orphans: project.layoutOrphans,

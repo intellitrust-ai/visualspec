@@ -49,16 +49,25 @@ versionabile, non è condivisibile e si perde cambiando browser o macchina.
 
 ### D1. Il layout è salvato come annotazioni in un file di testo dedicato nella cartella del progetto
 
-Il file si chiama `visualspec.layout` e si trova nella cartella del repository git che contiene la cartella aperta,
-la stessa che dà il nome al progetto: risalendo dalla cartella aperta, la prima che contiene `.git` (una cartella, o
-un file in un worktree). Senza repository si trova nella cartella aperta. Se il file non esiste, viene creato al
-primo salvataggio del layout.
+Il file si chiama `visualspec.layout` e si trova nella cartella del progetto, la stessa che gli dà il nome:
+- in un repository git, la cartella del repository: risalendo dalla cartella aperta, la prima che contiene `.git`
+  (una cartella, o un file in un worktree);
+- senza repository, la cartella aperta; ma se la cartella aperta è quella dei documenti di un formato (`spec/`,
+  `openspec/`), la cartella che la contiene.
+
+Se il file non esiste, viene creato al primo salvataggio del layout.
 
 Così il progetto ha un solo file di layout, da qualunque sua cartella lo si apra: dalla cartella del progetto, da
 `spec/` o da `openspec/` (Requisito 8). Le chiavi del file non cambiano, perché gli identificatori delle viste e gli
-elementi sono relativi alla cartella del formato (ADR-012 D5), non alla cartella aperta. È l'unico file, con
-`visualspec.settings` (ADR-012 D4), che l'applicazione legge e scrive fuori dalla cartella aperta: nella cartella del
-repository non legge nient'altro e non scende nelle sue cartelle.
+elementi sono relativi alla cartella del formato (ADR-012 D5), non alla cartella aperta. I progetti di un monorepo
+condividono quindi un solo file di layout e un solo `visualspec.settings`: devono usare lo stesso formato, e le
+viste con lo stesso identificatore (`all`, `dir:requirements`) hanno un solo layout.
+
+È l'unico file, con `visualspec.settings` (ADR-012 D4), che l'applicazione legge e scrive fuori dalla cartella
+aperta: nella cartella del progetto non legge nient'altro e non scende nelle sue cartelle. Un collegamento simbolico
+con quel nome vale solo se punta dentro la cartella aperta, come per i documenti (ADR-002 D3), perché l'applicazione
+scrive attraverso di esso. Un file con lo stesso nome rimasto nella cartella aperta o in quella di un formato non si
+legge: un avviso dice dove si cerca.
 
 ### D2. Ogni annotazione occupa una riga e descrive un solo elemento di una vista
 

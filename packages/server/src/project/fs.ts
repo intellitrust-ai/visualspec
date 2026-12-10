@@ -132,24 +132,37 @@ export async function safePath(folder: string, path: string): Promise<string> {
   return real;
 }
 
+/** Dove stanno i file dell'applicazione (ADR-001 D1), e da dove li si guarda. */
+export interface OwnFolder {
+  /** La cartella dei file, percorso reale: quella del repository, o quella che dà il nome al progetto. */
+  home: string;
+  /** `home` vista dalla cartella aperta: vuoto se coincidono, altrimenti `..`, `../..`. */
+  prefix: string;
+  /** La cartella aperta, percorso reale. */
+  folder: string;
+}
+
 /**
- * Un file dell'applicazione (`OWN_FILE`) nella cartella `home`, il cui nome si riconosce senza badare alle maiuscole:
- * su un disco che non le distingue, un `VisualSpec.layout` non trovato verrebbe sostituito dal primo salvataggio.
- * `prefix` è il percorso di `home` dalla cartella aperta (`..`, o vuoto), con cui il file si nomina negli avvisi. Un
- * collegamento simbolico vale solo se punta dentro `home` (ADR-002 D3).
+ * Un file dell'applicazione (`OWN_FILE`) nella cartella `home`. Il nome si riconosce senza badare alle maiuscole: su
+ * un disco che non le distingue, un `VisualSpec.layout` non trovato verrebbe sostituito dal primo salvataggio; se più
+ * file differiscono solo per le maiuscole vale il nome esatto, poi il primo in ordine. Il file si nomina con `prefix`
+ * (`../visualspec.layout`). Un collegamento simbolico vale solo se punta dentro la cartella aperta, come per i
+ * documenti (ADR-002 D3): l'applicazione scrive attraverso di esso.
  */
-export async function findOwnFile(
-  home: string,
-  prefix: string,
-  name: string,
-): Promise<ListedFile | undefined> {
-  const entries = await readdir(home, { withFileTypes: true }).catch(() => []);
-  const entry = entries.find((e) => e.name.toLowerCase() === name.toLowerCase());
+export async function findOwnFile(place: OwnFolder, name: string): Promise<ListedFile | undefined> {
+  const entries = await readdir(place.home, { withFileTypes: true }).catch(() => []);
+  const lower = name.toLowerCase();
+  const entry =
+    entries.find((e) => e.name === name) ??
+    entries
+      .filter((e) => e.name.toLowerCase() === lower)
+      .sort((a, b) => (a.name < b.name ? -1 : 1))[0];
   if (!entry) return undefined;
-  const real = await realpath(join(home, entry.name)).catch(() => undefined);
-  if (!real || !inside(home, real) || !(await stat(real).catch(() => undefined))?.isFile())
-    return undefined;
-  return { path: ownPath(prefix, entry.name), disk: real };
+  const disk = join(place.home, entry.name);
+  const real = entry.isSymbolicLink() ? await realpath(disk).catch(() => undefined) : disk;
+  if (!real || (real !== disk && !inside(place.folder, real))) return undefined;
+  if (!(await stat(real).catch(() => undefined))?.isFile()) return undefined;
+  return { path: ownPath(place.prefix, entry.name), disk: real };
 }
 
 /** Il percorso con cui il progetto nomina un file della cartella del repository: `visualspec.layout`, `../visualspec.layout`. */
