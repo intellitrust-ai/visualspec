@@ -61,10 +61,12 @@ your documents are (say `docs/specs`) and remembers it in `visualspec.settings` 
 - **Traceability, both ways.** From a requirement, see the decisions that satisfy it and the plans that implement it.
   From a plan, see everything it covers.
 - **Document view.** Any Markdown file rendered with clickable references and its diagrams drawn in place.
-- **Diagrams.** UML and SysML diagrams in Mermaid, as `.mermaid` files or blocks inside Markdown, edited both
-  graphically and as text with the embedded [archyne](https://github.com/archyne/archyne) editor.
+- **Diagrams.** UML and SysML diagrams in Mermaid, as `.mermaid` files or blocks inside Markdown, drawn and edited
+  with the embedded [archyne](https://github.com/archyne/archyne): place every element where you want it, and the
+  diagram stays standard Mermaid (positions are saved as `%%` comments that Mermaid ignores), drawn much more cleanly
+  than Mermaid's own rendering.
 - **Your layout, in git.** Arrange the graph as you like; positions are saved in `visualspec.layout`, a plain-text
-  file at the root of your repository, versioned and shared with the team.
+  file in your project folder, versioned and shared with the team.
 - **Always in sync.** Views update as soon as files change on disk, from your editor or from `git pull`.
 - **Search, filters, warnings.** Find elements by ID, title or text; hide relation types; see every malformed or
   unresolved reference with the line it comes from.

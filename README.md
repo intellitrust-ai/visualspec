@@ -63,8 +63,8 @@ to the requirements, its changes or additions to the decisions, and a plan to im
 | 🕸️ **Graph views** | Requirements, ADRs and plans become nodes; their cross-references become typed links: *satisfies*, *implements*, *depends on*, *supersedes*. One view per folder, document and element, plus an overview of the whole project. |
 | 🔗 **Traceability, both ways** | From a requirement, see the decisions that satisfy it and the plans that implement it. From a plan, see everything it covers. |
 | 📖 **Document view** | Any Markdown file rendered with clickable references and its diagrams drawn in place. |
-| ✏️ **Models and diagrams** | UML and SysML diagrams in Mermaid, as `.mermaid` files or blocks inside Markdown, editable both graphically and as text. |
-| 📐 **Your layout, in git** | Arrange the graph as you like; positions live in a plain-text file at the root of your repository, versioned and shared with the team. |
+| ✏️ **Models and diagrams** | UML and SysML diagrams in Mermaid, as `.mermaid` files or blocks inside Markdown, drawn and edited with [archyne](#diagrams-with-archyne): arrange them as you like, and they stay standard Mermaid. |
+| 📐 **Your layout, in git** | Arrange the graph as you like; positions live in a plain-text file in your project folder, versioned and shared with the team. |
 | ⚡ **Always in sync** | Views update as soon as files change on disk, from your editor or from `git pull`. |
 | 🔒 **Local and safe** | Runs on your machine, bound to `127.0.0.1` with a session token. It never rewrites the text of your requirements and decisions. |
 
@@ -159,10 +159,38 @@ Open your project's root folder, the one that holds `spec/` or `openspec/`: `vis
 and may use its own format. If the root has neither folder and no documents are recognised, VisualSpec asks where
 your documents are (say `docs/specs`) and remembers it in `visualspec.settings` (`"folder": "docs/specs"`).
 
+## Diagrams with archyne
+
+<p align="center">
+  <a href="https://github.com/archyne/archyne"><img src="https://raw.githubusercontent.com/archyne/archyne/main/public/logo.svg" alt="Archyne" width="100"></a>
+</p>
+
+Diagrams are drawn and edited with [archyne](https://github.com/archyne/archyne):
+
+> A draw.io-style diagram editor with **two-way sync to Mermaid code**. Edit visually (drag-and-drop, connect,
+> rename) or edit the Mermaid text — each side updates the other. Because the document _is_ standard Mermaid, LLMs
+> can generate, read, and modify your diagrams as plain text, and anything they produce opens on the canvas.
+
+Positions and bends are saved as `%%` comments inside the diagram itself, which Mermaid ignores: GitHub, editor
+previews and any other Mermaid tool still draw the same diagram, and the text stays the source of truth. Diagrams
+also look much cleaner and more readable than Mermaid's own automatic rendering.
+
+VisualSpec uses it in two places:
+- **in the document view**, every ` ```mermaid ` block and `.mermaid` file is drawn with archyne's renderer, laid out
+  as you arranged it (Mermaid is the fallback for the diagram types archyne doesn't draw);
+- **to edit a diagram**, the edit command opens the archyne editor inside VisualSpec: move elements, change the
+  diagram graphically or as text, and the result is written back into the `.mermaid` file or into the block of the
+  Markdown document, leaving the rest of the document untouched.
+
+VisualSpec uses a fork, [intellitrust-ai/archyne](https://github.com/intellitrust-ai/archyne), only for a few
+adjustments needed to embed the editor.
+
+<ins>Many thanks to the archyne authors for building it and making it freely available to everyone under the MIT license.</ins>
+
 ## Built with
 
 TypeScript everywhere · Node · Angular with Spartan UI and Tailwind · JointJS · ELK · markdown-it ·
-[archyne](https://github.com/archyne/archyne) for editing diagrams
+[archyne](https://github.com/archyne/archyne) for drawing and editing diagrams
 
 ## Contributing
 

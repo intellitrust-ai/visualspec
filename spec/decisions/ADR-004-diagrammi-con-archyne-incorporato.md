@@ -113,8 +113,9 @@ pubblicati su npm.
 - npm li installa dall'indirizzo del file della release, con i nomi originali dei pacchetti. VisualSpec usa la stessa
   versione per i due pacchetti, e il `package-lock.json` ne fissa il contenuto con l'impronta del file. Si aggiornano
   insieme, cambiando i due indirizzi.
-- Il fork è il progetto originale con in più tre modifiche che servono a VisualSpec:
-  - i diagrammi dei requisiti SysML (`requirementDiagram`), che l'editor modifica e `archyne-render` disegna (D5);
+- Il progetto originale modifica e disegna anche i diagrammi SysML, come i diagrammi dei requisiti
+  (`requirementDiagram`). Il fork è il progetto originale con in più due modifiche che servono a incorporarlo in
+  VisualSpec:
   - il caricamento corretto nel modo incorporato: archyne non apre un diagramma suo, ma aspetta quello inviato con
     `load`; prima del primo `load` risponde a `getCode` senza testo, e invia `change` solo per le modifiche
     dell'utente fatte dopo di esso;
