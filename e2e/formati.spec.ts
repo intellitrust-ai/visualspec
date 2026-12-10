@@ -12,7 +12,7 @@ const URL = `http://127.0.0.1:${PORT}`;
 
 let server: ChildProcess | undefined;
 let folder: string;
-const settingsFile = () => join(folder, 'spec', 'visualspec.settings');
+const settingsFile = () => join(folder, 'visualspec.settings');
 
 async function start(): Promise<void> {
   server = spawn(
@@ -153,7 +153,7 @@ test.describe('un progetto ambiguo', () => {
     page,
   }) => {
     await stop();
-    write({ 'spec/visualspec.settings': '{ "format": "openspec" }' });
+    write({ 'visualspec.settings': '{ "format": "openspec" }' });
     await start();
     await page.goto(`${URL}/?token=${TOKEN}`);
     await ready(page, 'dir:specs');

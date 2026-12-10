@@ -12,7 +12,7 @@ const URL = `http://127.0.0.1:${PORT}`;
 
 let server: ChildProcess | undefined;
 let folder: string;
-const layoutFile = () => join(folder, 'spec', 'visualspec.layout');
+const layoutFile = () => join(folder, 'visualspec.layout');
 
 async function start(): Promise<void> {
   server = spawn(

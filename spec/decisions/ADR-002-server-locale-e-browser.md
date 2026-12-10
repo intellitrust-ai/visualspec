@@ -66,7 +66,8 @@ stessa macchina. Per questo:
   del client deve presentarlo, altrimenti viene rifiutata;
 - il server rifiuta le richieste con un'intestazione `Host` o `Origin` diversa dalla propria, per difendersi dagli
   attacchi di DNS rebinding;
-- il server legge solo i documenti del progetto e scrive solo `visualspec.layout`, i file di diagramma e il
+- il server legge solo i documenti del progetto e i suoi file `visualspec.layout` e `visualspec.settings`, che
+  stanno nella cartella del repository (ADR-001 D1), e scrive solo questi due file, i file di diagramma e il
   contenuto dei blocchi di diagramma dei documenti (ADR-004 D3): non espone percorsi arbitrari.
   L'unica eccezione è il selettore di cartelle, che restituisce solo nomi di cartelle.
 

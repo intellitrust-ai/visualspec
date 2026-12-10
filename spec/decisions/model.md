@@ -124,7 +124,8 @@ Il server è il pacchetto pubblicato `visualspec` (ADR-009), che include il nucl
   formato del progetto (o lo stato "formato da scegliere") e scrive la scelta dell'utente. Il cambio di
   progetto e l'avvio dell'osservazione sono in `http/live.ts`.
 - **Osservazione della cartella** (`project/watch.ts`): chokidar segnala i cambiamenti della cartella delle
-  specifiche e delle cartelle dei formati, anche se compaiono dopo, raggruppati dopo un breve silenzio (ADR-008
+  specifiche e delle cartelle dei formati, anche se compaiono dopo, e quelli di `visualspec.layout` e
+  `visualspec.settings` nella cartella del repository (ADR-001 D1), raggruppati dopo un breve silenzio (ADR-008
   D1).
 - **File system** (`project/fs.ts`, `project/folders.ts`): l'unico punto che tocca il disco. Elenca e legge i file
   del progetto senza uscire dalla sua cartella; il selettore delle cartelle restituisce solo nomi di sottocartelle

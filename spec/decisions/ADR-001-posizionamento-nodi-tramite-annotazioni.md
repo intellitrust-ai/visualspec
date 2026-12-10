@@ -49,8 +49,16 @@ versionabile, non è condivisibile e si perde cambiando browser o macchina.
 
 ### D1. Il layout è salvato come annotazioni in un file di testo dedicato nella cartella del progetto
 
-Il file si chiama `visualspec.layout` e si trova nella cartella delle specifiche ([format-archcentric.md](../format-archcentric.md),
-sezione 1; Requisito 8.1). Se il file non esiste, viene creato al primo salvataggio del layout.
+Il file si chiama `visualspec.layout` e si trova nella cartella del repository git che contiene la cartella aperta,
+la stessa che dà il nome al progetto: risalendo dalla cartella aperta, la prima che contiene `.git` (una cartella, o
+un file in un worktree). Senza repository si trova nella cartella aperta. Se il file non esiste, viene creato al
+primo salvataggio del layout.
+
+Così il progetto ha un solo file di layout, da qualunque sua cartella lo si apra: dalla cartella del progetto, da
+`spec/` o da `openspec/` (Requisito 8). Le chiavi del file non cambiano, perché gli identificatori delle viste e gli
+elementi sono relativi alla cartella del formato (ADR-012 D5), non alla cartella aperta. È l'unico file, con
+`visualspec.settings` (ADR-012 D4), che l'applicazione legge e scrive fuori dalla cartella aperta: nella cartella del
+repository non legge nient'altro e non scende nelle sue cartelle.
 
 ### D2. Ogni annotazione occupa una riga e descrive un solo elemento di una vista
 

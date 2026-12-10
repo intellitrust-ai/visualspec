@@ -44,8 +44,9 @@ npx visualspec
 | **pan and zoom** | drag the background or use Shift + wheel to pan; the wheel (or a trackpad pinch) zooms around the pointer; *Fit* shows the whole view |
 | **lay out a view again** | *auto ↓*, *auto →*, *auto ↑* in the toolbar forget your positions and lay the view out in that direction; *manual* fixes it as drawn |
 
-Layout changes, and the zoom and position you leave a view at, are saved on their own in `visualspec.layout`; the
-toolbar shows when they are being saved and when they are saved. Search, in the header, highlights the matching
+Layout changes, and the zoom and position you leave a view at, are saved on their own in `visualspec.layout`, at
+the root of your git repository (or in the folder you opened, outside a repository), so opening the project from its
+root or from `spec/` gives the same layout; the toolbar shows when they are being saved and when they are saved. Search, in the header, highlights the matching
 nodes; the filters above the view choose which types, statuses and relations to show.
 
 ## What you get
@@ -59,7 +60,7 @@ nodes; the filters above the view choose which types, statuses and relations to 
 - **Diagrams.** UML and SysML diagrams in Mermaid, as `.mermaid` files or blocks inside Markdown, edited both
   graphically and as text with the embedded [archyne](https://github.com/archyne/archyne) editor.
 - **Your layout, in git.** Arrange the graph as you like; positions are saved in `visualspec.layout`, a plain-text
-  file next to the documents, versioned and shared with the team.
+  file at the root of your repository, versioned and shared with the team.
 - **Always in sync.** Views update as soon as files change on disk, from your editor or from `git pull`.
 - **Search, filters, warnings.** Find elements by ID, title or text; hide relation types; see every malformed or
   unresolved reference with the line it comes from.

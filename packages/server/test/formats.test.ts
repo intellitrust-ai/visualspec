@@ -54,7 +54,7 @@ describe('il formato del progetto (ADR-012 D4)', () => {
       'openspec',
       ['openspec/specs/auth/spec.md'],
     ]);
-    expect(existsSync(join(root, 'spec', 'visualspec.settings'))).toBe(false);
+    expect(existsSync(join(root, 'visualspec.settings'))).toBe(false);
   });
 
   it('con un riconoscimento ambiguo il progetto aspetta la scelta, che si salva e vale alla riapertura', async () => {
@@ -63,12 +63,12 @@ describe('il formato del progetto (ADR-012 D4)', () => {
     expect([p.choosing, ids(p)]).toEqual([true, []]);
     expect(p.format.choices).toEqual(['architecture-centric', 'openspec']);
     await p.chooseFormat('openspec');
-    const file = join(root, 'spec', 'visualspec.settings');
+    const file = join(root, 'visualspec.settings');
     const text = readFileSync(file, 'utf8');
     expect(JSON.parse(text)).toEqual({ format: 'openspec' });
     expect([p.choosing, ids(p)]).toEqual([false, ['cap:auth', 'cap:auth#user-login']]);
     // La notifica della propria scrittura non cambia niente.
-    expect((await p.refresh(['spec/visualspec.settings'])).formats).toBe(false);
+    expect((await p.refresh(['visualspec.settings'])).formats).toBe(false);
 
     const again = await Project.open(root);
     expect([again.choosing, again.format.id, again.format.source, again.format.candidates]).toEqual(
@@ -93,9 +93,9 @@ describe('il formato del progetto (ADR-012 D4)', () => {
     const root = tempFolder({ 'spec/helper_spec.rb': '', 'openspec/specs/auth/spec.md': SPEC });
     const p = await Project.open(root);
     expect(p.resolved.content.specRoot).toBe('spec');
-    expect(p.layout.path).toBe('spec/visualspec.layout');
+    expect(p.layout.path).toBe('visualspec.layout');
     await p.chooseFormat('openspec');
-    expect(existsSync(join(root, 'spec', 'visualspec.settings'))).toBe(true);
+    expect(existsSync(join(root, 'visualspec.settings'))).toBe(true);
     const again = await Project.open(root);
     expect(again.format.source).toBe('impostazioni');
   });
@@ -107,37 +107,37 @@ describe('il formato del progetto (ADR-012 D4)', () => {
 
   it('le impostazioni scritte a mano valgono, anche cambiate a progetto aperto, e quelle non valide si segnalano', async () => {
     const root = ambiguous();
-    const file = join(root, 'spec', 'visualspec.settings');
+    const file = join(root, 'visualspec.settings');
     writeFileSync(file, '{ "format": "architecture-centric" }');
     const p = await Project.open(root);
     expect([p.choosing, ids(p)]).toEqual([false, ['Req-1', 'ADR-001', 'ADR-001/D1']]);
 
     writeFileSync(file, '{ "format": "openspec" }');
-    const changed = await p.refresh(['spec/visualspec.settings']);
+    const changed = await p.refresh(['visualspec.settings']);
     expect(changed.formats).toBe(true);
     expect(ids(p)).toEqual(['cap:auth', 'cap:auth#user-login']);
 
     // La forma con un formato per categoria non vale: il riconoscimento è ambiguo, e si chiede di nuovo.
     writeFileSync(file, '{ "formats": { "specifications": "openspec" } }');
-    await p.refresh(['spec/visualspec.settings']);
+    await p.refresh(['visualspec.settings']);
     expect(p.choosing).toBe(true);
     expect(p.formatWarnings).toEqual([
-      { kind: 'impostazioni-non-valide', params: {}, path: 'spec/visualspec.settings' },
+      { kind: 'impostazioni-non-valide', params: {}, path: 'visualspec.settings' },
     ]);
 
     writeFileSync(file, '{ non è JSON');
-    await p.refresh(['spec/visualspec.settings']);
+    await p.refresh(['visualspec.settings']);
     expect(p.formatWarnings.map((w) => w.kind)).toEqual(['impostazioni-non-valide']);
 
     rmSync(file);
-    await p.refresh(['spec/visualspec.settings']);
+    await p.refresh(['visualspec.settings']);
     expect([p.choosing, p.formatWarnings]).toEqual([true, []]);
   });
 
   it('un file delle impostazioni senza formato non fa dimenticare il formato in uso; un formato vuoto si segnala', async () => {
     const root = tempFolder({
       'spec/requirements/REQ-1-accesso.md': REQ,
-      'spec/visualspec.settings': '{}',
+      'visualspec.settings': '{}',
     });
     const p = await Project.open(root);
     const nested = join(root, 'openspec', 'specs', 'auth');
@@ -146,8 +146,8 @@ describe('il formato del progetto (ADR-012 D4)', () => {
     await p.refresh(['openspec/specs/auth/spec.md']);
     expect([p.choosing, p.format.id]).toEqual([false, 'architecture-centric']);
 
-    writeFileSync(join(root, 'spec', 'visualspec.settings'), '{ "format": "" }');
-    await p.refresh(['spec/visualspec.settings']);
+    writeFileSync(join(root, 'visualspec.settings'), '{ "format": "" }');
+    await p.refresh(['visualspec.settings']);
     expect(p.formatWarnings.map((w) => w.kind)).toContain('impostazioni-non-valide');
   });
 
