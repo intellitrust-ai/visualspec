@@ -261,7 +261,7 @@ tocca il client.
   e salva la scelta allo stesso modo.
 
 **File delle impostazioni.**
-- Si chiama `visualspec.settings` e sta accanto al file di layout (ADR-001), nella cartella delle specifiche. È JSON:
+- Si chiama `visualspec.settings` e sta accanto al file di layout, nella cartella del repository (ADR-001 D1). È JSON:
   `{ "format": "openspec" }`.
 - L'applicazione lo scrive solo per una scelta dell'utente (Requisito 12), per intero e in modo deterministico.
   L'utente può scriverlo a mano.

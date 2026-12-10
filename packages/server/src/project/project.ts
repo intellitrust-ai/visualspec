@@ -27,7 +27,7 @@ import {
   resolveProject,
   serializeLayout,
   serializeSettings,
-  settingsPath,
+  SETTINGS_FILE,
   type Detection,
   type LayoutFile,
   type ProjectFile,
@@ -43,7 +43,15 @@ import type {
   ProjectFormat,
   Warning,
 } from '@visualspec/protocol';
-import { inside, listProject, readText, safePath, type ListedFile } from './fs';
+import {
+  findOwnFile,
+  inside,
+  listProject,
+  ownPath,
+  readText,
+  safePath,
+  type ListedFile,
+} from './fs';
 
 /** Cosa ha cambiato un aggiornamento dal disco (ADR-008 D1). */
 export interface Refresh {
@@ -82,7 +90,10 @@ export class Project {
     private resolvedProject: ResolvedProject,
     /** Il layout salvato (ADR-001), modificato in memoria subito e scritto sul disco poco dopo. */
     private layoutFile: LayoutFile,
-    /** Dove sta la cartella aperta nel suo repository, per mostrare il nome del progetto (`projectName`). */
+    /**
+     * Dove sta la cartella aperta nel suo repository (`projectName`): il nome del progetto, e la cartella di
+     * `visualspec.layout` e `visualspec.settings` (ADR-001 D1).
+     */
     private readonly place: ProjectPlace,
     /** Il file delle impostazioni e il riconoscimento del formato (ADR-012 D4). */
     private settings: Settings,
@@ -154,6 +165,11 @@ export class Project {
     return this.place.name;
   }
 
+  /** La cartella di `visualspec.layout` e `visualspec.settings` (ADR-001 D1): quella del repository, o quella aperta. */
+  get home(): string {
+    return this.place.home;
+  }
+
   /** La cartella aperta relativa al repository (es. `spec`); vuota se coincidono o se non c'è un repository. */
   get subfolder(): string {
     return this.place.subfolder;
@@ -167,11 +183,11 @@ export class Project {
     const { specRoot, files: listed } = await listProject(path);
     const read = await mapLimited(listed, READ_CONCURRENCY, readListed);
     const files = new Map(read.map((f) => [f.path, f]));
-    const settings = await readSettings(listed, specRoot);
-    const { detection, content } = detect(read, settings, specRoot);
-    const resolved = resolveProject(content);
-    const layout = await readLayout(listed, specRoot);
     const place = await projectName(path);
+    const settings = await readSettings(place);
+    const { detection, content } = detect(read, settings, specRoot, place);
+    const resolved = resolveProject(content);
+    const layout = await readLayout(place);
     return new Project(
       path,
       files,
@@ -198,13 +214,19 @@ export class Project {
     if (typeof format !== 'string' || !adapterById(format))
       throw new ProjectError(`Formato non valido: ${String(format)}`);
     const specRoot = this.resolvedProject.content.specRoot;
-    const path = settingsPath(specRoot);
+    const { home, prefix } = this.place;
+    const found = await findOwnFile(home, prefix, SETTINGS_FILE);
+    const path = found?.path ?? ownPath(prefix, SETTINGS_FILE);
     const text = serializeSettings(format);
-    const target = await this.diskPathFor(path);
     this.remember(path, text);
-    await atomicWrite(target, text);
+    await atomicWrite(found?.disk ?? join(home, SETTINGS_FILE), text);
     this.settings = { present: true, format, warnings: [] };
-    const { detection, content } = detect([...this.files.values()], this.settings, specRoot);
+    const { detection, content } = detect(
+      [...this.files.values()],
+      this.settings,
+      specRoot,
+      this.place,
+    );
     this.detection = detection;
     this.resolvedProject = resolveProject(content);
     this.orphanCount = undefined;
@@ -249,7 +271,7 @@ export class Project {
     // da fuori valgono come all'apertura, e così ogni cambiamento mentre il progetto aspetta la scelta del formato:
     // la domanda resta finché il riconoscimento è ambiguo. Altrimenti il formato in uso resta, con un avviso per le
     // candidate nuove.
-    const settings = await this.readChangedSettings(listed, specRoot, changed);
+    const settings = await this.readChangedSettings(changed);
     let detection = this.detection;
     let resolved = this.resolvedProject;
     if (documents.size || settings) {
@@ -258,6 +280,7 @@ export class Project {
         read,
         settings ?? this.settings,
         specRoot,
+        this.place,
         keep ? this.detection : undefined,
       );
       detection = found.detection;
@@ -267,7 +290,7 @@ export class Project {
     }
     const formats = !sameFormats(detection, this.detection);
     const formatInfo = !formats && !sameFormatInfo(detection, this.detection);
-    const layout = await this.readChangedLayout(listed, specRoot, changed);
+    const layout = await this.readChangedLayout(changed);
 
     // Da qui in poi nessuna attesa: le richieste vedono il progetto vecchio o quello nuovo, mai uno a metà.
     this.files = next;
@@ -288,30 +311,17 @@ export class Project {
    * Le impostazioni rilette, se `visualspec.settings` è cambiato da fuori: comparso, sparito o modificato, e non con
    * un contenuto scritto dall'applicazione (ADR-008 D2).
    */
-  private async readChangedSettings(
-    listed: ListedFile[],
-    specRoot: string,
-    changed: Set<string>,
-  ): Promise<Settings | undefined> {
-    const expected = settingsPath(specRoot).toLowerCase();
+  private async readChangedSettings(changed: Set<string>): Promise<Settings | undefined> {
+    const { home, prefix } = this.place;
+    const expected = ownPath(prefix, SETTINGS_FILE).toLowerCase();
     const touched = [...changed].some((p) => p.toLowerCase() === expected);
-    const found = listed.find((f) => f.path.toLowerCase() === expected);
+    const found = await findOwnFile(home, prefix, SETTINGS_FILE);
     if (!touched && !!found === this.settings.present) return undefined;
     if (found) {
       const read = await readText(found);
       if (read.text !== undefined && this.isOwnWrite(found.path, read.text)) return undefined;
     }
-    return readSettings(listed, specRoot);
-  }
-
-  /** Il file sul disco per un percorso del progetto: quello che esiste già, oppure uno nuovo dentro il progetto. */
-  private async diskPathFor(path: string): Promise<string> {
-    const existing = await safePath(this.folder, path).catch(() => undefined);
-    if (existing) return existing;
-    const root = await realpath(this.folder);
-    const target = join(root, ...path.split('/'));
-    if (!inside(root, target)) throw new Error(`Percorso fuori dal progetto: ${path}`);
-    return target;
+    return readSettings(this.place);
   }
 
   /** I file di diagramma esistenti tra quelli cambiati, il cui contenuto non è stato scritto dall'applicazione (D2). */
@@ -378,7 +388,7 @@ export class Project {
     this.resolvedProject = resolveProject(
       adapter
         ? readProject([...files.values()], adapter, specRoot)
-        : detect([...files.values()], this.settings, specRoot).content,
+        : detect([...files.values()], this.settings, specRoot, this.place).content,
     );
     this.orphanCount = undefined;
     return { path, block, text: findDiagramBlocks(normalizeBom(written))[block]!.code };
@@ -450,25 +460,23 @@ export class Project {
   }
 
   /**
-   * Il layout riletto, se è cambiato da fuori: il file è tra quelli cambiati (o è comparso, o sparito, o la cartella
-   * delle specifiche è cambiata) e il suo contenuto non è quello scritto dall'applicazione (ADR-008 D2).
+   * Il layout riletto, se è cambiato da fuori: il file è tra quelli cambiati (o è comparso, o sparito, o ha cambiato
+   * nome) e il suo contenuto non è quello scritto dall'applicazione (ADR-008 D2).
    */
   private async readChangedLayout(
-    listed: ListedFile[],
-    specRoot: string,
     changed: Set<string>,
   ): Promise<{ file: LayoutFile; unreadable?: string } | undefined> {
-    const expected = layoutPathOf(specRoot).toLowerCase();
-    const found = listed.find((f) => f.path.toLowerCase() === expected);
+    const { home, prefix } = this.place;
+    const found = await findOwnFile(home, prefix, LAYOUT_FILE);
     const current = this.layoutFile.path;
     const touched =
       [...changed].some((p) => p.toLowerCase() === current.toLowerCase()) ||
-      (found?.path ?? layoutPathOf(specRoot)) !== current;
+      (found?.path ?? ownPath(prefix, LAYOUT_FILE)) !== current;
     if (!touched) return undefined;
     if (!found) {
       // Eliminato da fuori: senza file il layout è vuoto, come all'apertura.
       if (!this.layoutFile.views.size && this.unreadableLayout === undefined) return undefined;
-      return { file: emptyLayout(layoutPathOf(specRoot)) };
+      return { file: emptyLayout(ownPath(prefix, LAYOUT_FILE)) };
     }
     const text = await readText(found);
     if (text.text !== undefined && !text.invalidEncoding && this.isOwnWrite(found.path, text.text))
@@ -560,9 +568,13 @@ export class Project {
     await atomicWrite(target, text);
   }
 
-  /** Il file sul disco: quello che esiste già (anche tramite un collegamento interno), oppure uno nuovo. */
-  private layoutDiskPath(): Promise<string> {
-    return this.diskPathFor(this.layoutFile.path);
+  /**
+   * Il file sul disco, nella cartella del repository (ADR-001 D1): quello che esiste già (anche tramite un collegamento
+   * interno), oppure uno nuovo.
+   */
+  private async layoutDiskPath(): Promise<string> {
+    const { home, prefix } = this.place;
+    return (await findOwnFile(home, prefix, LAYOUT_FILE))?.disk ?? join(home, LAYOUT_FILE);
   }
 }
 
@@ -627,10 +639,12 @@ function detect(
   files: ProjectFile[],
   settings: Settings,
   specRoot: string,
+  place: ProjectPlace,
   before?: Detection,
 ): ReturnType<typeof detectAndRead> {
   return detectAndRead(files, {
     specRoot,
+    settingsFile: ownPath(place.prefix, SETTINGS_FILE),
     ...(settings.format !== undefined ? { settings: settings.format } : {}),
     ...(before ? { current: before.format } : {}),
   });
@@ -644,10 +658,9 @@ const sameFormats = (a: Detection, b: Detection) =>
 const sameFormatInfo = (a: Detection, b: Detection) =>
   JSON.stringify(a.format) === JSON.stringify(b.format);
 
-/** Le impostazioni del progetto: il file si riconosce senza badare alle maiuscole, come il layout. */
-async function readSettings(listed: ListedFile[], specRoot: string): Promise<Settings> {
-  const expected = settingsPath(specRoot).toLowerCase();
-  const found = listed.find((f) => f.path.toLowerCase() === expected);
+/** Le impostazioni del progetto, nella cartella del repository (ADR-012 D4; ADR-001 D1). */
+async function readSettings(place: ProjectPlace): Promise<Settings> {
+  const found = await findOwnFile(place.home, place.prefix, SETTINGS_FILE);
   if (!found) return { present: false, warnings: [] };
   const read = await readText(found);
   if (read.unreadable !== undefined) {
@@ -668,17 +681,10 @@ async function readSettings(listed: ListedFile[], specRoot: string): Promise<Set
 
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');
 
-/**
- * Il layout del progetto. Il file si riconosce senza badare alle maiuscole, come nel nucleo: su un disco che non le
- * distingue, un file `VisualSpec.layout` non trovato verrebbe sostituito dal primo salvataggio.
- */
-async function readLayout(
-  listed: ListedFile[],
-  specRoot: string,
-): Promise<{ file: LayoutFile; unreadable?: string }> {
-  const expected = layoutPathOf(specRoot).toLowerCase();
-  const found = listed.find((f) => f.path.toLowerCase() === expected);
-  if (!found) return { file: emptyLayout(layoutPathOf(specRoot)) };
+/** Il layout del progetto, nella cartella del repository (ADR-001 D1). */
+async function readLayout(place: ProjectPlace): Promise<{ file: LayoutFile; unreadable?: string }> {
+  const found = await findOwnFile(place.home, place.prefix, LAYOUT_FILE);
+  if (!found) return { file: emptyLayout(ownPath(place.prefix, LAYOUT_FILE)) };
   return layoutOf(found.path, await readText(found));
 }
 
@@ -692,9 +698,7 @@ function layoutOf(path: string, read: ProjectFile): { file: LayoutFile; unreadab
   return { file: read.text === undefined ? emptyLayout(path) : parseLayout(read.text, path) };
 }
 
-/** `visualspec.layout` nella cartella delle specifiche (ADR-001 D1). */
-const layoutPathOf = (specRoot: string) =>
-  specRoot ? `${specRoot}/visualspec.layout` : 'visualspec.layout';
+const LAYOUT_FILE = 'visualspec.layout';
 
 /** Letture contemporanee all'apertura: abbastanza per non aspettare il disco, poche per non esaurire i descrittori. */
 const READ_CONCURRENCY = 32;
@@ -734,24 +738,35 @@ export class LayoutUnreadableError extends Error {
   }
 }
 
-/** Il nome del progetto e la cartella aperta relativa a esso. */
+/** Il nome del progetto, la cartella aperta relativa a esso e la cartella dei file dell'applicazione. */
 export interface ProjectPlace {
   name: string;
   subfolder: string;
+  /**
+   * La cartella di `visualspec.layout` e `visualspec.settings` (ADR-001 D1), percorso reale: quella del repository, o
+   * la cartella aperta se non ce n'è uno.
+   */
+  home: string;
+  /** `home` vista dalla cartella aperta: vuoto se coincidono, altrimenti `..`, `../..`. */
+  prefix: string;
 }
 
 /**
- * Il nome del progetto di una cartella: si cerca `.git` (cartella, o file in un worktree) risalendo dalla cartella
- * reale (un collegamento simbolico si segue, così conta il repository dove sta davvero); la cartella che lo contiene è
- * il progetto. Senza repository il progetto è la cartella aperta, con il nome con cui è stata aperta. Così aprendo
- * `spec/` l'intestazione mostra il nome del progetto e non solo `spec`.
+ * Il progetto di una cartella: si cerca `.git` (cartella, o file in un worktree) risalendo dalla cartella reale (un
+ * collegamento simbolico si segue, così conta il repository dove sta davvero); la cartella che lo contiene è il
+ * progetto. Senza repository il progetto è la cartella aperta, con il nome con cui è stata aperta. Così aprendo
+ * `spec/` l'intestazione mostra il nome del progetto e non solo `spec`, e layout e impostazioni sono quelli che si
+ * trovano aprendo il progetto dalla sua cartella (ADR-001 D1).
  */
 export async function projectName(folder: string): Promise<ProjectPlace> {
   const real = await realpath(folder).catch(() => folder);
   for (let dir = real; ; dir = dirname(dir)) {
     if (await lstat(join(dir, '.git')).catch(() => undefined)) {
-      return { name: basename(dir) || dir, subfolder: relative(dir, real).split(sep).join('/') };
+      const subfolder = relative(dir, real).split(sep).join('/');
+      const prefix = relative(real, dir).split(sep).join('/');
+      return { name: basename(dir) || dir, subfolder, home: dir, prefix };
     }
-    if (dirname(dir) === dir) return { name: basename(folder) || folder, subfolder: '' };
+    if (dirname(dir) === dir)
+      return { name: basename(folder) || folder, subfolder: '', home: real, prefix: '' };
   }
 }

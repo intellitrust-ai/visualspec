@@ -117,9 +117,14 @@ describe('il riconoscimento del formato (ADR-012 D4)', () => {
       {
         kind: 'impostazioni-non-valide',
         params: { format: 'sconosciuto' },
-        path: 'spec/visualspec.settings',
+        path: 'visualspec.settings',
       },
     ]);
+    // Il percorso del file come lo vede il progetto, se chi legge lo conosce (ADR-001 D1).
+    expect(
+      detect(files, { settings: 'sconosciuto', settingsFile: '../visualspec.settings' }).warnings[0]
+        ?.path,
+    ).toBe('../visualspec.settings');
     expect(d.format.id).toBe('architecture-centric');
     // Un formato salvato diverso da quello che i documenti mostrano resta, con un avviso.
     const other = detect(files, { settings: 'openspec' });

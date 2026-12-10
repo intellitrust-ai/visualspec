@@ -35,6 +35,7 @@ async function watch(
   };
   try {
     const stopWatching = await watchProject(project.folder, {
+      home: project.home,
       poll: live.poll,
       failed,
       changed: (paths) => {

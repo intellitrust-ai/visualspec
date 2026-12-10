@@ -19,11 +19,8 @@ describe('adattatore per il file system (ADR-002 D1, ADR-006 D4)', () => {
       'spec/.bozze/segreto.md': '',
       'spec/node_modules/x/README.md': '',
     });
-    expect(await paths(root)).toEqual([
-      'spec/model/dominio.mermaid',
-      'spec/requirements.md',
-      'spec/visualspec.layout',
-    ]);
+    // `visualspec.layout` non è un documento: sta nella cartella del repository (ADR-001 D1).
+    expect(await paths(root)).toEqual(['spec/model/dominio.mermaid', 'spec/requirements.md']);
   });
 
   it('senza spec/ elenca la cartella del progetto', async () => {

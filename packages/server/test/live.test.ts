@@ -174,7 +174,7 @@ describe('aggiornamento dal disco (ADR-008 D1)', () => {
     expect(tab.events.filter((e) => e.type === 'layout')).toHaveLength(1);
 
     writeFileSync(
-      file('visualspec.layout'),
+      join(root, 'visualspec.layout'),
       '%% visualspec:layout v1\n%% Req-1 node Req-1 {"x":50,"y":60}\n',
     );
     expect(await tab.next((e) => e.type === 'layout' && e.views === null)).toMatchObject({

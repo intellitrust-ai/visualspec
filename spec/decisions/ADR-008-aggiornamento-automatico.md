@@ -46,7 +46,9 @@ la riconnessione va scritta da noi.
 ### D1. Il server osserva la cartella dei documenti con chokidar
 
 Il server osserva con chokidar la cartella delle specifiche e le sue sottocartelle, escluse quelle nascoste
-([format-archcentric.md](../format-archcentric.md), sezione 1). Considera i file `.md`, `.mermaid` e `visualspec.layout`.
+([format-archcentric.md](../format-archcentric.md), sezione 1). Considera i file `.md` e `.mermaid`. Osserva a parte
+`visualspec.layout` e `visualspec.settings` nella cartella del repository (ADR-001 D1), senza scendere nelle sue
+cartelle.
 - Gli eventi ravvicinati sono raggruppati: il server aspetta che i file restino fermi per un breve intervallo (circa
   200 ms) e poi li tratta insieme. Un `git checkout` che cambia molti file produce un solo aggiornamento.
 - Per ogni file cambiato il server rilegge solo quel file (ADR-006 D3). Se un file viene creato o eliminato, ricalcola

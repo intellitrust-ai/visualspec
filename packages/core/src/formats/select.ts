@@ -60,10 +60,6 @@ export const rootFolders = (adapters: readonly FormatAdapter[] = ADAPTERS): stri
 
 export const SETTINGS_FILE = 'visualspec.settings';
 
-/** `visualspec.settings` nella cartella delle specifiche, accanto al file di layout. */
-export const settingsPath = (specRoot: string) =>
-  specRoot ? `${specRoot}/${SETTINGS_FILE}` : SETTINGS_FILE;
-
 /**
  * Le impostazioni lette da `visualspec.settings`: il formato scelto. Un file che non è JSON nella forma
  * `{ "format": "<formato>" }` produce un avviso e non indica niente; le altre chiavi si ignorano, tranne `formats`, la
@@ -117,6 +113,11 @@ export interface DetectOptions {
    * (format-archcentric.md, sezione 1). Senza, si ricava dai percorsi (`specRootOf`).
    */
   specRoot?: string;
+  /**
+   * Il percorso di `visualspec.settings` come lo mostra il progetto, per i suoi avvisi: il file sta nella cartella del
+   * repository (ADR-001 D1), che può essere sopra la cartella aperta (`../visualspec.settings`).
+   */
+  settingsFile?: string;
 }
 
 /** Il risultato del riconoscimento: il formato del progetto e il suo adattatore. */
@@ -180,7 +181,7 @@ export function detectFormat(files: DetectFiles, options: DetectOptions = {}): D
     warnings.push({
       kind: 'impostazioni-non-valide',
       params: { format: settings },
-      path: settingsPath(specRoot),
+      path: options.settingsFile ?? SETTINGS_FILE,
     });
   }
   if (known(settings)) {

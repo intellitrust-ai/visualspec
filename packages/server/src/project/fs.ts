@@ -9,7 +9,12 @@ import { listingRoots, type ProjectFile } from '@visualspec/core';
  */
 
 /** File che il nucleo riconosce (format-archcentric.md, sezione 1; ADR-012 D4): solo questi si elencano. */
-export const RELEVANT = /\.(md|mermaid)$|^visualspec\.(layout|settings)$/i;
+export const RELEVANT = /\.(md|mermaid)$/i;
+/**
+ * I file dell'applicazione, `visualspec.layout` e `visualspec.settings` (ADR-001 D1; ADR-012 D4): non si elencano con
+ * i documenti, perché stanno nella cartella del repository, che può essere sopra la cartella aperta (`findOwnFile`).
+ */
+export const OWN_FILE = /^visualspec\.(layout|settings)$/i;
 /** Cartelle saltate: nascoste e dipendenze (format-archcentric.md, sezione 1). */
 export const skipDir = (name: string) => name.startsWith('.') || name === 'node_modules';
 
@@ -126,3 +131,26 @@ export async function safePath(folder: string, path: string): Promise<string> {
   if ((await lstat(real)).isDirectory()) throw new Error(`Non è un file: ${path}`);
   return real;
 }
+
+/**
+ * Un file dell'applicazione (`OWN_FILE`) nella cartella `home`, il cui nome si riconosce senza badare alle maiuscole:
+ * su un disco che non le distingue, un `VisualSpec.layout` non trovato verrebbe sostituito dal primo salvataggio.
+ * `prefix` è il percorso di `home` dalla cartella aperta (`..`, o vuoto), con cui il file si nomina negli avvisi. Un
+ * collegamento simbolico vale solo se punta dentro `home` (ADR-002 D3).
+ */
+export async function findOwnFile(
+  home: string,
+  prefix: string,
+  name: string,
+): Promise<ListedFile | undefined> {
+  const entries = await readdir(home, { withFileTypes: true }).catch(() => []);
+  const entry = entries.find((e) => e.name.toLowerCase() === name.toLowerCase());
+  if (!entry) return undefined;
+  const real = await realpath(join(home, entry.name)).catch(() => undefined);
+  if (!real || !inside(home, real) || !(await stat(real).catch(() => undefined))?.isFile())
+    return undefined;
+  return { path: ownPath(prefix, entry.name), disk: real };
+}
+
+/** Il percorso con cui il progetto nomina un file della cartella del repository: `visualspec.layout`, `../visualspec.layout`. */
+export const ownPath = (prefix: string, name: string) => (prefix ? `${prefix}/${name}` : name);
