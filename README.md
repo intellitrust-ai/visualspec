@@ -154,11 +154,10 @@ Layout changes, and the zoom and position you leave a view at, are saved on thei
 toolbar shows when they are being saved and when they are saved. Search, in the header, highlights the matching
 nodes; the filters above the view choose which types, statuses and relations to show.
 
-`visualspec.layout` and `visualspec.settings` live at the root of your git repository (outside a repository, in the
-folder that holds `spec/` or `openspec/`), so opening the project from its root or from `spec/` gives the same
-layout; the projects of a monorepo share them, and must use the same format. If your documents folder has another
-name (say `docs/specs`), open it once: VisualSpec remembers it in `visualspec.settings` (`"folder": "docs/specs"`),
-and from then on opening the project root is enough.
+Open your project's root folder, the one that holds `spec/` or `openspec/`: `visualspec.layout` and
+`visualspec.settings` are kept there. In a monorepo, open each project from its own folder; each gets its own files
+and may use its own format. If the root has neither folder and no documents are recognised, VisualSpec asks where
+your documents are (say `docs/specs`) and remembers it in `visualspec.settings` (`"folder": "docs/specs"`).
 
 ## Built with
 

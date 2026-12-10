@@ -1,6 +1,7 @@
-import { readdir, stat } from 'node:fs/promises';
+import { readdir, realpath, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import type { FolderListing } from '@visualspec/protocol';
+import type { FolderListing, ProjectFolderListing } from '@visualspec/protocol';
+import { inside, skipDir } from './fs';
 import { ProjectError } from './project';
 
 /**
@@ -29,4 +30,31 @@ export async function listFolders(path: string): Promise<FolderListing> {
   folders.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
   const parent = dirname(dir);
   return { path: dir, parent: parent === dir ? null : parent, folders, hasSpec };
+}
+
+/**
+ * Le sottocartelle di una cartella del progetto (`path`, relativa e con `/`), per la scelta della cartella dei
+ * documenti (ADR-012 D4): solo i nomi, senza cartelle nascoste né dipendenze, e mai fuori dal progetto, neanche
+ * attraverso un collegamento (ADR-002 D3).
+ */
+export async function listProjectFolders(
+  home: string,
+  path: string,
+): Promise<ProjectFolderListing> {
+  const parts = path ? path.split('/') : [];
+  if (parts.some((p) => p === '' || p === '.' || p === '..' || skipDir(p)))
+    throw new ProjectError(`Cartella non valida: ${path}`);
+  const dir = await realpath(join(home, ...parts)).catch(() => undefined);
+  if (!dir || !inside(home, dir) || !(await stat(dir)).isDirectory())
+    throw new ProjectError(`Non è una cartella del progetto: ${path}`);
+  const folders: string[] = [];
+  for (const e of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
+    if (skipDir(e.name)) continue;
+    const real = await realpath(join(dir, e.name)).catch(() => undefined);
+    if (!real || !inside(home, real) || !(await stat(real).catch(() => undefined))?.isDirectory())
+      continue;
+    folders.push(e.name);
+  }
+  folders.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+  return { path, folders };
 }

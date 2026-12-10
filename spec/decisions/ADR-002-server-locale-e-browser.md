@@ -69,7 +69,8 @@ stessa macchina. Per questo:
 - il server legge solo i documenti del progetto e i suoi file `visualspec.layout` e `visualspec.settings`, che
   stanno nella cartella del progetto (ADR-001 D1), e scrive solo questi due file, i file di diagramma e il
   contenuto dei blocchi di diagramma dei documenti (ADR-004 D3): non espone percorsi arbitrari.
-  L'unica eccezione è il selettore di cartelle, che restituisce solo nomi di cartelle.
+  L'unica eccezione è il selettore di cartelle, che restituisce solo nomi di cartelle; la scelta della cartella dei
+  documenti (ADR-012 D4) elenca solo nomi di cartelle del progetto.
 
 ### D4. Porta e browser
 

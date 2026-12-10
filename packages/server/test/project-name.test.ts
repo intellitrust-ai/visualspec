@@ -6,82 +6,7 @@ import { Project, projectName } from '../src/project/project';
 import { watchProject } from '../src/project/watch';
 import { tempFolder } from './helpers';
 
-describe('nome del progetto aperto', () => {
-  it('aprendo una cartella dentro un repository, il nome è quello del repository', async () => {
-    const root = tempFolder({
-      '.git/HEAD': 'ref: refs/heads/main\n',
-      'spec/requirements/REQ-1-a.md': '# Requisito 1 - A\n',
-    });
-    const project = await Project.open(join(root, 'spec'));
-    expect(project.name).toBe(basename(root));
-    expect(project.subfolder).toBe('spec');
-    expect(await projectName(join(root, 'spec', 'requirements'))).toEqual({
-      name: basename(root),
-      subfolder: 'spec/requirements',
-      home: root,
-      prefix: '../..',
-      folder: join(root, 'spec', 'requirements'),
-    });
-    expect(await projectName(root)).toEqual({
-      name: basename(root),
-      subfolder: '',
-      home: root,
-      prefix: '',
-      folder: root,
-    });
-  });
-
-  it('un worktree ha un file .git invece della cartella', async () => {
-    const root = tempFolder({ '.git': 'gitdir: /altrove\n', 'docs/a.md': '# A\n' });
-    expect(await projectName(join(root, 'docs'))).toEqual({
-      name: basename(root),
-      subfolder: 'docs',
-      home: root,
-      prefix: '..',
-      folder: join(root, 'docs'),
-    });
-  });
-
-  it('senza repository il progetto è la cartella aperta, o quella che contiene spec/ o openspec/', async () => {
-    const root = tempFolder({
-      'spec/a.md': '# A\n',
-      'openspec/specs/x/spec.md': '# x\n',
-      'docs/a.md': '',
-    });
-    const aperta = (folder: string) => ({ home: folder, prefix: '', folder, subfolder: '' });
-    expect(await projectName(join(root, 'docs'))).toEqual({
-      name: 'docs',
-      ...aperta(join(root, 'docs')),
-    });
-    expect(await projectName(root)).toEqual({ name: basename(root), ...aperta(root) });
-    for (const sub of ['spec', 'openspec'])
-      expect(await projectName(join(root, sub))).toEqual({
-        name: basename(root),
-        subfolder: sub,
-        home: root,
-        prefix: '..',
-        folder: join(root, sub),
-      });
-  });
-
-  it.skipIf(process.platform === 'win32')(
-    'aprendo un collegamento simbolico, il nome è quello del repository in cui sta la cartella',
-    async () => {
-      const repo = tempFolder({ '.git/HEAD': 'x\n', 'spec/a.md': '# A\n' });
-      const elsewhere = tempFolder();
-      symlinkSync(join(repo, 'spec'), join(elsewhere, 'scorciatoia'));
-      expect(await projectName(join(elsewhere, 'scorciatoia'))).toEqual({
-        name: basename(repo),
-        subfolder: 'spec',
-        home: repo,
-        prefix: '..',
-        folder: join(repo, 'spec'),
-      });
-    },
-  );
-});
-
-describe('layout e impostazioni nella cartella del repository (ADR-001 D1)', () => {
+describe('il progetto è la cartella aperta (ADR-001 D1)', () => {
   const repo = () =>
     tempFolder({
       '.git/HEAD': 'x\n',
@@ -90,38 +15,47 @@ describe('layout e impostazioni nella cartella del repository (ADR-001 D1)', () 
       'spec/visualspec.layout': '%% visualspec:layout v1\n%% all node Req-1 {"x":9,"y":9}\n',
     });
 
-  it('aprendo il progetto dalla sua cartella o da spec/ si usano gli stessi file', async () => {
+  it('il nome è quello della cartella aperta, anche dentro un repository', async () => {
     const root = repo();
-    const fromSpec = await Project.open(join(root, 'spec'));
-    expect(fromSpec.layout.path).toBe('../visualspec.layout');
-    expect(fromSpec.layout.views.size).toBe(0);
-    await fromSpec.changeLayout((l) => updateView(l, 'all', { nodes: { 'Req-1': { x: 1, y: 2 } } }))
+    expect(await projectName(join(root, 'spec'))).toEqual({
+      name: 'spec',
+      subfolder: '',
+      home: join(root, 'spec'),
+      prefix: '',
+      folder: join(root, 'spec'),
+    });
+    const project = await Project.open(root);
+    expect([project.name, project.subfolder, project.home]).toEqual([basename(root), '', root]);
+  });
+
+  it('layout e impostazioni stanno nella cartella aperta', async () => {
+    const root = repo();
+    const project = await Project.open(root);
+    expect(project.layout.path).toBe('visualspec.layout');
+    await project.changeLayout((l) => updateView(l, 'all', { nodes: { 'Req-1': { x: 1, y: 2 } } }))
       .saved;
-    await fromSpec.chooseFormat('architecture-centric');
+    await project.chooseFormat('architecture-centric');
     expect(readFileSync(join(root, 'visualspec.layout'), 'utf8')).toContain(
       '%% all node Req-1 {"x":1,"y":2}',
     );
     expect(existsSync(join(root, 'visualspec.settings'))).toBe(true);
-    expect(readFileSync(join(root, 'spec/visualspec.layout'), 'utf8')).toContain('"x":9');
-
-    const fromRoot = await Project.open(root);
-    expect(fromRoot.layout.path).toBe('visualspec.layout');
-    expect(fromRoot.layout.views.get('all')?.nodes.get('Req-1')).toEqual({ x: 1, y: 2 });
-    expect(fromRoot.format).toMatchObject({ id: 'architecture-centric', source: 'impostazioni' });
   });
 
-  it('le impostazioni non valide si segnalano con il loro percorso dalla cartella aperta', async () => {
+  it('aprendo spec/ un avviso suggerisce di aprire la cartella del progetto', async () => {
     const root = repo();
-    writeFileSync(join(root, 'visualspec.settings'), '{ "format": "nessuno" }');
     const project = await Project.open(join(root, 'spec'));
-    expect(project.formatWarnings).toContainEqual(
-      expect.objectContaining({ kind: 'impostazioni-non-valide', path: '../visualspec.settings' }),
-    );
+    expect(project.ignoredWarnings).toContainEqual({
+      kind: 'cartella-documenti-aperta',
+      params: { folder: 'spec' },
+      path: '',
+    });
+    expect(project.layout.views.get('all')?.nodes.get('Req-1')).toEqual({ x: 9, y: 9 });
   });
 
   it('un file rimasto in spec/ non si legge, e un avviso dice dove si cercano i file', async () => {
     const root = repo();
     const project = await Project.open(root);
+    expect(project.layout.views.size).toBe(0);
     expect(project.ignoredWarnings).toEqual([
       {
         kind: 'file-ignorato',
@@ -129,35 +63,10 @@ describe('layout e impostazioni nella cartella del repository (ADR-001 D1)', () 
         path: 'spec/visualspec.layout',
       },
     ]);
-    expect((await Project.open(join(root, 'spec'))).ignoredWarnings).toEqual([
-      {
-        kind: 'file-ignorato',
-        params: { expected: '../visualspec.layout' },
-        path: 'visualspec.layout',
-      },
-    ]);
     rmSync(join(root, 'spec/visualspec.layout'));
     expect((await project.refresh(['spec/visualspec.layout'])).warnings).toBe(true);
     expect(project.ignoredWarnings).toEqual([]);
   });
-
-  it.skipIf(process.platform === 'win32')(
-    'un collegamento che punta fuori dalla cartella aperta non si legge e non si scrive',
-    async () => {
-      const root = repo();
-      writeFileSync(join(root, 'index.ts'), 'codice\n');
-      // Con un altro nome sul disco il file si scriverebbe al suo posto: il collegamento scartato non si attraversa.
-      linkSync(join(root, 'index.ts'), join(root, 'copia.ts'));
-      symlinkSync(join(root, 'index.ts'), join(root, 'visualspec.layout'));
-      const project = await Project.open(join(root, 'spec'));
-      expect(project.layout.views.size).toBe(0);
-      await project.changeLayout((l) =>
-        updateView(l, 'all', { nodes: { 'Req-1': { x: 1, y: 2 } } }),
-      ).saved;
-      expect(readFileSync(join(root, 'index.ts'), 'utf8')).toBe('codice\n');
-      expect(readFileSync(join(root, 'visualspec.layout'), 'utf8')).toContain('"x":1');
-    },
-  );
 
   it('si cercano i file rimasti nelle cartelle che gli adattatori conoscono, anche senza spec/', async () => {
     const root = tempFolder({
@@ -174,6 +83,24 @@ describe('layout e impostazioni nella cartella del repository (ADR-001 D1)', () 
   });
 
   it.skipIf(process.platform === 'win32')(
+    'un collegamento che punta fuori dalla cartella aperta non si legge e non si scrive',
+    async () => {
+      const outside = tempFolder({ 'index.ts': 'codice\n' });
+      // Con un altro nome sul disco il file si scriverebbe al suo posto: il collegamento scartato non si attraversa.
+      linkSync(join(outside, 'index.ts'), join(outside, 'copia.ts'));
+      const root = repo();
+      symlinkSync(join(outside, 'index.ts'), join(root, 'visualspec.layout'));
+      const project = await Project.open(root);
+      expect(project.layout.views.size).toBe(0);
+      await project.changeLayout((l) =>
+        updateView(l, 'all', { nodes: { 'Req-1': { x: 1, y: 2 } } }),
+      ).saved;
+      expect(readFileSync(join(outside, 'index.ts'), 'utf8')).toBe('codice\n');
+      expect(readFileSync(join(root, 'visualspec.layout'), 'utf8')).toContain('"x":1');
+    },
+  );
+
+  it.skipIf(process.platform === 'win32')(
     'non si guardano le cartelle fuori dal progetto, né il file in uso tramite un collegamento',
     async () => {
       const outside = tempFolder({ 'visualspec.layout': '%% visualspec:layout v1\n' });
@@ -186,7 +113,7 @@ describe('layout e impostazioni nella cartella del repository (ADR-001 D1)', () 
     },
   );
 
-  it('si osservano i file della cartella del repository, e non le sue altre cartelle', async () => {
+  it('si osservano i file della cartella del progetto, e non le sue altre cartelle', async () => {
     const root = repo();
     const seen: string[] = [];
     const stop = await watchProject(join(root, 'spec'), {
@@ -205,9 +132,8 @@ describe('layout e impostazioni nella cartella del repository (ADR-001 D1)', () 
     }
   });
 
-  it('si osserva un file rimasto in cima alla cartella aperta, anche se ha spec/', async () => {
+  it('si osserva un file rimasto in cima alla cartella dei documenti, anche se ha spec/', async () => {
     const root = tempFolder({
-      '.git/HEAD': 'x\n',
       'sub/spec/requirements.md': '# R\n',
       'sub/visualspec.layout': '%% visualspec:layout v1\n',
     });
@@ -227,62 +153,76 @@ describe('layout e impostazioni nella cartella del repository (ADR-001 D1)', () 
   });
 });
 
-describe('la cartella dei documenti nelle impostazioni (ADR-012 D4)', () => {
-  const repo = () =>
+describe('la cartella dei documenti (ADR-012 D4)', () => {
+  const custom = () =>
     tempFolder({
-      '.git/HEAD': 'x\n',
+      'README.md': '# Progetto\n',
       'docs/specifiche/requirements.md': '# R\n\n## Requisito 1 - A\n',
       'docs/specifiche/requirements/REQ-2-b.md': '# Requisito 2 - B\n',
-      'spec/requirements.md': '# R\n\n## Requisito 9 - Z\n',
-      'spec/requirements/REQ-8-y.md': '# Requisito 8 - Y\n',
+      'src/index.md': '# Codice\n',
     });
   const settings = (root: string) =>
     JSON.parse(readFileSync(join(root, 'visualspec.settings'), 'utf8')) as unknown;
 
-  it('aperta una cartella con un altro nome, la si ricorda e la si riapre dalla cartella del progetto', async () => {
-    const root = repo();
-    await Project.open(join(root, 'docs/specifiche'));
+  it('senza documenti riconoscibili si chiede la cartella, che si ricorda e vale alle aperture successive', async () => {
+    const root = custom();
+    const first = await Project.open(root);
+    expect(first.choosingDocuments).toBe(true);
+    await first.chooseDocuments('docs/specifiche');
     expect(settings(root)).toEqual({ folder: 'docs/specifiche' });
 
     const project = await Project.open(root);
+    expect(project.choosingDocuments).toBe(false);
     expect(project.folder).toBe(join(root, 'docs/specifiche'));
-    expect(project.subfolder).toBe('docs/specifiche');
+    expect([project.home, project.subfolder]).toEqual([root, 'docs/specifiche']);
     expect(project.layout.path).toBe('../../visualspec.layout');
-    expect([...project.resolved.elements.keys()]).toContain('Req-1');
+    expect([...project.resolved.elements.keys()]).toEqual(
+      expect.arrayContaining(['Req-1', 'Req-2']),
+    );
 
     // La scelta del formato tiene la cartella.
     await project.chooseFormat('architecture-centric');
     expect(settings(root)).toEqual({ format: 'architecture-centric', folder: 'docs/specifiche' });
   });
 
-  it('non si ricordano le cartelle che gli adattatori conoscono, né quelle dentro la cartella ricordata', async () => {
-    const root = repo();
-    await Project.open(join(root, 'spec'));
-    await Project.open(join(root, 'spec/requirements'));
+  it('la cartella del progetto stessa si sceglie con "."', async () => {
+    const root = tempFolder({ 'note.md': '# Note\n' });
+    const project = await Project.open(root);
+    expect(project.choosingDocuments).toBe(true);
+    await project.chooseDocuments('.');
+    const again = await Project.open(root);
+    expect([again.choosingDocuments, again.folder]).toEqual([false, root]);
+  });
+
+  it('non si chiede se ci sono spec/ o openspec/, o se si riconoscono documenti nel progetto', async () => {
+    for (const files of <Record<string, string>[]>[
+      { 'spec/.gitkeep': '' },
+      { 'openspec/.gitkeep': '' },
+      { 'requirements.md': '# R\n\n## Requisito 1 - A\n' },
+    ]) {
+      expect((await Project.open(tempFolder(files))).choosingDocuments, Object.keys(files)[0]).toBe(
+        false,
+      );
+    }
+  });
+
+  it('si rifiutano le cartelle che non sono del progetto', async () => {
+    const root = custom();
+    const project = await Project.open(root);
+    for (const folder of ['../fuori', 'manca', '/etc', 'docs//specifiche'])
+      await expect(project.chooseDocuments(folder), folder).rejects.toThrow('Cartella non valida');
     expect(existsSync(join(root, 'visualspec.settings'))).toBe(false);
-    await Project.open(join(root, 'docs/specifiche'));
-    await Project.open(join(root, 'docs/specifiche/requirements'));
-    expect(settings(root)).toEqual({ folder: 'docs/specifiche' });
   });
 
   it('una cartella che non esiste si segnala, e si apre la cartella del progetto', async () => {
-    const root = repo();
+    const root = custom();
     writeFileSync(join(root, 'visualspec.settings'), '{ "folder": "sparita" }');
     const project = await Project.open(root);
-    expect(project.folder).toBe(root);
+    expect([project.folder, project.choosingDocuments]).toEqual([root, false]);
     expect(project.formatWarnings).toContainEqual({
       kind: 'cartella-documenti-mancante',
       params: { folder: 'sparita' },
       path: 'visualspec.settings',
     });
-  });
-
-  it('senza repository vale la cartella scritta a mano, e i file restano nella cartella del progetto', async () => {
-    const root = tempFolder({ 'docs/requirements.md': '# R\n\n## Requisito 1 - A\n' });
-    writeFileSync(join(root, 'visualspec.settings'), '{ "folder": "docs" }');
-    const project = await Project.open(root);
-    expect(project.folder).toBe(join(root, 'docs'));
-    expect(project.layout.path).toBe('../visualspec.layout');
-    expect(project.home).toBe(root);
   });
 });

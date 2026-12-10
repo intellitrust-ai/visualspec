@@ -60,6 +60,7 @@ import {
   type Place,
 } from './navigation';
 import { FolderPicker } from './project/folder-picker';
+import { DocumentsChooser } from './project/documents-chooser';
 import { FormatChooser, formatName } from './project/format-chooser';
 import { Search } from './search/search';
 import { SearchBox } from './search/search-box';
@@ -103,6 +104,7 @@ const sameSpot = (a: Place | undefined, b: Place | undefined) =>
     Resizer,
     FilterPanel,
     FolderPicker,
+    DocumentsChooser,
     FormatChooser,
     GraphView,
     HlmAlert,
@@ -694,7 +696,9 @@ export class App {
     this.nav.replace({ ...p, overview: { without } });
   }
 
-  /** Il formato scelto è salvato: il progetto riletto si mostra dalla vista iniziale. */
+  /**
+   * Il formato, o la cartella dei documenti, scelto è salvato: il progetto riletto si mostra dalla vista iniziale.
+   */
   protected formatChosen(info: ProjectInfo): void {
     this.choosingFormats.set(false);
     this.project.set(info);

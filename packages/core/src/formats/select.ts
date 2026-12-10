@@ -65,8 +65,9 @@ export interface ProjectSettings {
   /** Il formato scelto dall'utente. */
   format?: FormatId;
   /**
-   * La cartella dei documenti, relativa alla cartella del progetto, quando ha un nome diverso da quelli che gli
-   * adattatori conoscono (`docs/specifiche`): aprendo la cartella del progetto si apre questa (ADR-001 D1).
+   * La cartella dei documenti, relativa alla cartella del progetto, scelta dall'utente quando nella cartella del
+   * progetto non se ne riconosce nessuna (`docs/specifiche`, o `.` per la cartella stessa): aprendo la cartella del
+   * progetto si leggono i documenti di questa (ADR-012 D4).
    */
   folder?: string;
 }
@@ -103,8 +104,9 @@ export function parseSettings(
   return out;
 }
 
-/** Un percorso relativo dentro il progetto, con `/`: nessuna parte vuota, `.` o `..`. */
+/** Un percorso relativo dentro il progetto, con `/`: `.` (il progetto stesso), o nessuna parte vuota, `.` o `..`. */
 const validFolder = (folder: string) =>
+  folder === '.' ||
   folder.split('/').every((p) => p !== '' && p !== '.' && p !== '..' && !p.includes('\\'));
 
 /** Il testo di `visualspec.settings`: completo e deterministico, con le chiavi sempre nello stesso ordine. */

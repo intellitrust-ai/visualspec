@@ -104,8 +104,10 @@ export class Project {
     /** Il file delle impostazioni e il riconoscimento del formato (ADR-012 D4). */
     private settings: Settings,
     private detection: Detection,
-    /** Gli avvisi dei file dell'applicazione rimasti dove non si cercano più (`ignoredOwnFiles`). */
+    /** Gli avvisi sul luogo del progetto (`placeWarnings`): file rimasti dove non si cercano, cartella aperta. */
     private ignored: Warning[],
+    /** Non si sa dove sono i documenti (`documentsUnknown`). */
+    private unknownDocuments: boolean,
     private unreadableLayout?: string,
   ) {}
 
@@ -196,9 +198,9 @@ export class Project {
     let place = await projectName(path);
     const settings = await readSettings(place);
     // Aperta la cartella del progetto, se le impostazioni dicono dove sono i documenti si apre quella (ADR-012 D4).
-    if (settings.folder !== undefined && place.folder === place.home) {
+    if (settings.folder !== undefined && settings.folder !== '.' && place.folder === place.home) {
       const documents = await documentsFolder(place, settings.folder);
-      // Il progetto resta quello aperto, anche senza repository: lì stanno layout e impostazioni.
+      // Il progetto resta quello aperto: lì stanno layout e impostazioni.
       if (documents) place = within(place, (path = documents));
       else
         settings.warnings.push({
@@ -213,7 +215,7 @@ export class Project {
     const { detection, content } = detect(read, settings, specRoot, place);
     const resolved = resolveProject(content);
     const layout = await readLayout(place);
-    const project = new Project(
+    return new Project(
       path,
       files,
       resolved,
@@ -221,34 +223,37 @@ export class Project {
       place,
       settings,
       detection,
-      await ignoredOwnFiles(place),
+      await placeWarnings(place),
+      await documentsUnknown(place, settings, detection),
       layout.unreadable,
     );
-    await project.recordFolder();
-    return project;
   }
 
   /**
-   * Aperta una cartella di documenti con un nome che nessun adattatore conosce, dentro la cartella del progetto, la
-   * si ricorda nelle impostazioni: la volta dopo basta aprire la cartella del progetto (ADR-012 D4). Non la si ricorda
-   * se è dentro una cartella che un adattatore conosce (`spec/requirements`) o dentro quella già ricordata, né se le
-   * impostazioni non si leggono; una scrittura che non riesce non impedisce l'apertura.
+   * Salva la cartella dei documenti scelta dall'utente (`.` è la cartella del progetto) in `visualspec.settings`
+   * (ADR-012 D4), tenendo il formato. Il chiamante riapre poi il progetto dalla sua cartella (`home`).
    */
-  private async recordFolder(): Promise<void> {
-    const { subfolder, prefix } = this.place;
-    const known = this.settings.folder;
-    if (!prefix || !subfolder || this.settings.warnings.length) return;
-    if (subfolder.split('/').some((p) => rootFolders().includes(p))) return;
-    if (known !== undefined && (subfolder === known || subfolder.startsWith(`${known}/`))) return;
-    const settings: ProjectSettings = {
-      ...(this.settings.format !== undefined ? { format: this.settings.format } : {}),
-      folder: subfolder,
-    };
-    try {
-      await this.writeSettings(settings);
-    } catch (e) {
-      console.error('visualspec: impostazioni non scritte', e);
-    }
+  chooseDocuments(folder: string): Promise<void> {
+    const next = this.refreshing
+      .catch(() => {})
+      .then(async () => {
+        const valid =
+          folder === '.' || parseSettings(JSON.stringify({ folder }), '').folder === folder;
+        if (!valid || (folder !== '.' && !(await documentsFolder(this.place, folder))))
+          throw new ProjectError(`Cartella non valida: ${folder}`);
+        const { format } = this.settings;
+        await this.writeSettings({ ...(format !== undefined ? { format } : {}), folder });
+      });
+    this.refreshing = next;
+    return next;
+  }
+
+  /**
+   * Il progetto non dice dove sono i documenti e nella sua cartella non se ne riconosce nessuno: si chiede all'utente
+   * (Requisito 8.1; ADR-012 D4).
+   */
+  get choosingDocuments(): boolean {
+    return this.unknownDocuments;
   }
 
   /** Scrive `visualspec.settings` per intero, ricordando l'impronta del contenuto (ADR-008 D2). */
@@ -359,14 +364,18 @@ export class Project {
     }
     if (documents.size || layout) this.orphanCount = undefined;
     const diagrams = await this.changedDiagrams(listed, changed, documents);
-    const ignored = await ignoredOwnFiles(this.place);
+    const ignored = await placeWarnings(this.place);
     const warnings = JSON.stringify(ignored) !== JSON.stringify(this.ignored);
     this.ignored = ignored;
+    // Una cartella dei documenti comparsa, o sparita, cambia la domanda: per le schede è come riaprire il progetto.
+    const unknown = await documentsUnknown(this.place, this.settings, detection);
+    const asking = unknown !== this.unknownDocuments;
+    this.unknownDocuments = unknown;
     return {
       documents: [...documents].sort(),
       layout: !!layout,
       diagrams,
-      formats,
+      formats: formats || asking,
       formatInfo,
       warnings,
     };
@@ -740,6 +749,42 @@ async function readSettings(place: ProjectPlace): Promise<Settings> {
   return { present: true, ...parseSettings(read.text ?? '', found.path) };
 }
 
+/**
+ * Gli avvisi sul luogo del progetto: i file dell'applicazione rimasti dove non si cercano (`ignoredOwnFiles`) e,
+ * se la cartella aperta è quella dei documenti di un formato (`spec/`, `openspec/`), il suggerimento di aprire la
+ * cartella del progetto, dove stanno layout e impostazioni (ADR-001 D1).
+ */
+async function placeWarnings(place: ProjectPlace): Promise<Warning[]> {
+  const opened: Warning[] =
+    place.folder === place.home && rootFolders().includes(basename(place.folder))
+      ? [
+          {
+            kind: 'cartella-documenti-aperta',
+            params: { folder: basename(place.folder) },
+            path: '',
+          },
+        ]
+      : [];
+  return [...opened, ...(await ignoredOwnFiles(place))];
+}
+
+/**
+ * Non si sa dove sono i documenti (ADR-012 D4): le impostazioni non lo dicono, la cartella del progetto non ha
+ * nessuna delle cartelle che gli adattatori conoscono (`spec/`, `openspec/`) e nessun formato riconosce i suoi file.
+ */
+async function documentsUnknown(
+  place: ProjectPlace,
+  settings: Settings,
+  detection: Detection,
+): Promise<boolean> {
+  if (settings.folder !== undefined || place.folder !== place.home) return false;
+  if (detection.format.candidates.length || detection.format.choose) return false;
+  for (const name of rootFolders()) {
+    if ((await stat(join(place.folder, name)).catch(() => undefined))?.isDirectory()) return false;
+  }
+  return true;
+}
+
 /** Lo stesso progetto, aperto da una sua cartella (`folder`, percorso reale). */
 const within = (place: ProjectPlace, folder: string): ProjectPlace => ({
   ...place,
@@ -855,37 +900,10 @@ export interface ProjectPlace extends OwnFolder {
 }
 
 /**
- * Il progetto di una cartella (ADR-001 D1): si cerca `.git` (cartella, o file in un worktree) risalendo dalla cartella
- * reale (un collegamento simbolico si segue, così conta il repository dove sta davvero); la cartella che lo contiene è
- * il progetto. Senza repository il progetto è la cartella aperta, con il nome con cui è stata aperta, oppure, se la
- * cartella aperta è quella dei documenti di un formato (`spec/`, `openspec/`), la cartella che la contiene. Così
- * aprendo `spec/` l'intestazione mostra il nome del progetto e non solo `spec`, e layout e impostazioni, che stanno
- * nella cartella del progetto, sono quelli che si trovano aprendo il progetto dalla sua cartella.
+ * Il progetto di una cartella (ADR-001 D1): la cartella aperta è la cartella del progetto, e il suo nome è quello
+ * con cui è stata aperta. Lì stanno layout e impostazioni.
  */
 export async function projectName(folder: string): Promise<ProjectPlace> {
   const real = await realpath(folder).catch(() => folder);
-  const posix = (path: string) => path.split(sep).join('/');
-  for (let dir = real; ; dir = dirname(dir)) {
-    if (await lstat(join(dir, '.git')).catch(() => undefined)) {
-      return {
-        name: basename(dir) || dir,
-        subfolder: posix(relative(dir, real)),
-        home: dir,
-        prefix: posix(relative(real, dir)),
-        folder: real,
-      };
-    }
-    if (dirname(dir) === dir) break;
-  }
-  const parent = dirname(real);
-  if (parent !== real && rootFolders().includes(basename(real))) {
-    return {
-      name: basename(dirname(resolve(folder))) || parent,
-      subfolder: basename(real),
-      home: parent,
-      prefix: '..',
-      folder: real,
-    };
-  }
   return { name: basename(folder) || folder, subfolder: '', home: real, prefix: '', folder: real };
 }

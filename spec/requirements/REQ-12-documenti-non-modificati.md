@@ -8,6 +8,6 @@ testo dei documenti, in qualunque formato, né quello degli altri documenti mark
 - i diagrammi, quando l'utente li crea o li modifica (Requisito 15): i file di diagramma e il contenuto dei blocchi
   di diagramma dei documenti markdown. Il resto del documento che contiene un blocco resta identico;
 - le impostazioni del progetto (`visualspec.settings`), solo quando l'utente sceglie il formato dei documenti
-  (Requisito 20.3) o apre una cartella di documenti con un nome che nessun formato prevede (Requisito 8): il formato
+  (Requisito 20.3) o la cartella dei documenti, quando l'applicazione non la trova da sola (Requisito 8): il formato
   scelto e la cartella dei documenti, nella forma `{ "format": "openspec", "folder": "docs/specifiche" }`. Aprire
   di nuovo lo stesso progetto non scrive le impostazioni.

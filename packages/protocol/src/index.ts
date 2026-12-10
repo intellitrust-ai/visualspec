@@ -485,6 +485,11 @@ export interface WarningParams {
    */
   'cartella-documenti-mancante': { folder: string };
   /**
+   * La cartella aperta è quella dei documenti di un formato (`folder`, es. `spec`): layout e impostazioni stanno nella
+   * cartella aperta, quindi conviene aprire la cartella del progetto che la contiene (ADR-001 D1).
+   */
+  'cartella-documenti-aperta': { folder: string };
+  /**
    * `visualspec.settings` non vale: non è JSON nella forma attesa, oppure indica un formato (`format`) sconosciuto; il
    * formato si riconosce come se il file non lo indicasse (ADR-012 D4).
    */
@@ -606,9 +611,12 @@ export interface FilesResponse {
 export interface ProjectInfo {
   /** Percorso assoluto della cartella del progetto aperto; `null` se nessun progetto è aperto. */
   folder: string | null;
-  /** Nome del progetto, da mostrare: la cartella del repository git che contiene `folder`, altrimenti `folder`. */
+  /** Nome del progetto, da mostrare: il nome della cartella aperta. */
   name?: string;
-  /** `folder` relativa al repository (es. `spec`), con `/`; assente se coincidono o se non c'è un repository. */
+  /**
+   * La cartella dei documenti relativa alla cartella del progetto, con `/`, quando le impostazioni ne indicano una
+   * (es. `docs/specifiche`); assente altrimenti.
+   */
   subfolder?: string;
   /** Cartella delle specifiche, relativa al progetto: `spec` oppure `''` (format-archcentric.md, sezione 1). */
   specRoot?: string;
@@ -619,6 +627,24 @@ export interface ProjectInfo {
    * aspetta la scelta del formato.
    */
   description?: FormatDescription;
+  /**
+   * Non si sa dove sono i documenti: la cartella del progetto non ha `spec/` né `openspec/` e nessun formato riconosce
+   * i suoi file. Il client chiede la cartella (`PUT /api/documents`) prima di mostrare il progetto (ADR-012 D4).
+   */
+  chooseDocuments?: boolean;
+}
+
+/** Corpo di `PUT /api/documents`: la cartella dei documenti, relativa al progetto; `.` è il progetto stesso. */
+export interface DocumentsChoiceRequest {
+  folder: string;
+}
+
+/** Risposta di `GET /api/project/folders?path=...`: le sottocartelle di una cartella del progetto, solo i nomi. */
+export interface ProjectFolderListing {
+  /** La cartella elencata, relativa al progetto, con `/`; `''` è il progetto. */
+  path: string;
+  /** Nomi delle sottocartelle non nascoste, senza le dipendenze, in ordine alfabetico. */
+  folders: string[];
 }
 
 /** Corpo di `POST /api/project`: apre il progetto nella cartella indicata (Requisito 7). */

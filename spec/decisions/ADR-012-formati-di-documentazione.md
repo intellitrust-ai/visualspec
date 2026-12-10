@@ -263,14 +263,18 @@ tocca il client.
 **File delle impostazioni.**
 - Si chiama `visualspec.settings` e sta accanto al file di layout, nella cartella del progetto (ADR-001 D1). È JSON:
   `{ "format": "openspec", "folder": "docs/specifiche" }`, con entrambe le chiavi facoltative.
-- `format` è il formato scelto dall'utente. `folder` è la cartella dei documenti, relativa alla cartella del progetto,
-  quando ha un nome che nessun adattatore prevede: aprendo la cartella del progetto si apre quella, mentre il
-  progetto, con il suo nome, il layout e le impostazioni, resta lo stesso. Se la cartella non esiste, o non è dentro
-  il progetto, un avviso lo segnala e si apre la cartella del progetto. La cartella vale all'apertura: cambiata a
-  progetto aperto, vale alla prossima.
-- L'applicazione lo scrive, per intero e in modo deterministico, quando l'utente sceglie il formato e quando apre,
-  dentro un repository, una cartella che nessun adattatore prevede e che non sta dentro una cartella prevista o in
-  quella già ricordata (Requisito 12); ogni scrittura tiene l'altra chiave. L'utente può scriverlo a mano.
+- `format` è il formato scelto dall'utente. `folder` è la cartella dei documenti, relativa alla cartella del progetto
+  (`.` per la cartella stessa): i documenti si leggono da quella, mentre il progetto, con il suo nome, il layout e le
+  impostazioni, resta la cartella aperta. Se la cartella non esiste, o non è dentro il progetto, un avviso lo segnala
+  e si legge la cartella del progetto. La cartella vale all'apertura: cambiata a progetto aperto, vale alla prossima.
+- Se le impostazioni non indicano la cartella, nella cartella del progetto non ci sono le cartelle che gli adattatori
+  prevedono (`spec/`, `openspec/`) e nessun adattatore riconosce i suoi file, il server apre il progetto nello stato
+  "cartella da scegliere": `/api/project` lo dice, e il client, prima di mostrare il progetto, propone le cartelle del
+  progetto (`/api/project/folders`, solo nomi, senza cartelle nascoste né dipendenze) e la cartella stessa. La scelta
+  (`PUT /api/documents`) si salva in `folder` e il server riapre il progetto; il formato si riconosce poi nella
+  cartella scelta, e si chiede solo se il riconoscimento è ambiguo.
+- L'applicazione lo scrive, per intero e in modo deterministico, solo quando l'utente sceglie il formato o la
+  cartella dei documenti (Requisito 12); ogni scrittura tiene l'altra chiave. L'utente può scriverlo a mano.
 - Se c'è, prevale sul riconoscimento. Un formato sconosciuto, o un file che non si legge, produce un avviso e vale il
   riconoscimento. Se il riconoscimento trova candidate diverse dal formato salvato, un avviso lo segnala con il comando
   per scegliere di nuovo.

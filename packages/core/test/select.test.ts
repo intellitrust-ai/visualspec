@@ -194,7 +194,7 @@ describe('le cartelle e il file delle impostazioni', () => {
       warnings: [],
     });
     // Una cartella fuori dal progetto non vale; il formato sì.
-    for (const folder of ['/etc', '../altro', 'a//b', '.', 'a\\b', 3]) {
+    for (const folder of ['/etc', '../altro', 'a//b', './a', 'a\\b', 3]) {
       expect(parseSettings(JSON.stringify({ format: 'openspec', folder }), 'x')).toEqual({
         format: 'openspec',
         warnings: [{ kind: 'impostazioni-non-valide', params: {}, path: 'x' }],

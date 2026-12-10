@@ -22,10 +22,9 @@ test('con spec/ come progetto le API rispondono in sola lettura', async ({ page 
   };
 
   const project = await api<ProjectInfo>('/api/project');
-  // Senza repository, il progetto aperto da spec/ è la cartella che la contiene (ADR-001 D1): qui la copia temporanea.
+  // Si apre la cartella del progetto (ADR-001 D1): qui una copia temporanea di spec/, con i documenti al suo interno.
   expect(project).toMatchObject({
-    name: expect.stringMatching(/^visualspec-e2e-/),
-    subfolder: 'spec',
+    name: 'visualspec-e2e',
     specRoot: '',
   });
 
