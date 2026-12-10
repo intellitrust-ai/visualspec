@@ -137,10 +137,18 @@ export class Diagram {
   private readonly paper: dia.Paper;
   private nodes = new Map<string, ViewNode>();
   private selected: string | null = null;
+  /**
+   * Gli altri nodi selezionati, con Shift, ⌘ o Ctrl e un clic o con il riquadro (Requisito 5): si spostano insieme al
+   * nodo selezionato. Non fanno parte del luogo e non aprono il pannello di dettaglio, che resta di `selected`.
+   */
+  private group = new Set<string>();
   private matched: ReadonlySet<string> = new Set();
   private request = 0;
   private pan: { x: number; y: number; tx: number; ty: number } | undefined;
-  private drag: { id: string; moved: boolean } | undefined;
+  private drag: Drag | undefined;
+  /** Il riquadro di selezione, tracciato con Shift sullo sfondo: il punto di partenza e il suo disegno. */
+  private lasso: { x: number; y: number; el: HTMLElement } | undefined;
+  private readonly onKey = (e: KeyboardEvent) => this.key(e);
   /** Chi aspetta la fine di un trascinamento o di uno spostamento della vista per ridisegnare (ADR-008 D4). */
   private gestureWaiters: (() => void)[] = [];
   /** La vista disegnata, e se è fissata: allora `saved` è il suo layout come è stato salvato. */
@@ -189,13 +197,19 @@ export class Diagram {
       defaultConnector: { name: 'rounded', args: { radius: 6 } },
       clickThreshold: 3,
     });
-    this.paper.on('element:pointerclick', (v: dia.ElementView) => {
+    this.paper.on('element:pointerclick', (v: dia.ElementView, e: dia.Event) => {
       this.chooseLink(null);
-      this.click(String(v.model.id));
+      this.click(String(v.model.id), adds(e));
     });
-    this.paper.on('blank:pointerclick', () => {
+    this.paper.on('blank:pointerclick', (e: dia.Event) => {
+      // Con Shift un clic sullo sfondo è un riquadro vuoto: la selezione resta.
+      if (adds(e)) return;
       this.chooseLink(null);
-      this.choose(null, true);
+      const grouped = this.group.size > 0;
+      this.group.clear();
+      if (this.selected === null) {
+        if (grouped) this.paint();
+      } else this.choose(null, true);
     });
     this.paper.on('link:pointerclick', (v: dia.LinkView) => this.chooseLink(String(v.model.id)));
     // Gli strumenti del collegamento cambiano snodi ed estremi con `ui`: le modifiche del codice non hanno `ui`.
@@ -207,27 +221,28 @@ export class Diagram {
     );
     // Dopo un gesto dell'utente l'inquadratura è la sua: non la si rifà più.
     this.paper.on('cell:pointerdown blank:pointerdown', () => (this.framing = undefined));
-    this.paper.on('element:pointerdown', (v: dia.ElementView) => {
-      this.drag = { id: String(v.model.id), moved: false };
-    });
+    this.paper.on('element:pointerdown', (v: dia.ElementView) => this.dragStart(v.model));
     this.paper.on('element:pointermove', () => this.dragMove());
     this.paper.on('element:pointerup', () => {
       this.dragEnd();
       this.gestureEnded();
     });
     this.paper.on('blank:pointerdown', (e: dia.Event) => {
+      if (adds(e)) return this.lassoStart(e.clientX ?? 0, e.clientY ?? 0);
       const { tx, ty } = this.paper.translate();
       this.pan = { x: e.clientX ?? 0, y: e.clientY ?? 0, tx, ty };
     });
     this.paper.on('blank:pointermove', (e: dia.Event) => {
-      if (this.pan) {
+      if (this.lasso) this.lassoMove(e.clientX ?? 0, e.clientY ?? 0);
+      else if (this.pan) {
         this.paper.translate(
           this.pan.tx + (e.clientX ?? 0) - this.pan.x,
           this.pan.ty + (e.clientY ?? 0) - this.pan.y,
         );
       }
     });
-    this.paper.on('blank:pointerup', () => {
+    this.paper.on('blank:pointerup', (e: dia.Event) => {
+      if (this.lasso) this.lassoEnd(e.clientX ?? 0, e.clientY ?? 0);
       const pan = this.pan;
       this.pan = undefined;
       const { tx, ty } = this.paper.translate();
@@ -235,6 +250,7 @@ export class Diagram {
       this.gestureEnded();
     });
     host.addEventListener('wheel', this.onWheel, { passive: false });
+    host.ownerDocument.defaultView?.addEventListener('keydown', this.onKey);
     this.size = { width: host.clientWidth, height: host.clientHeight };
     if (typeof ResizeObserver !== 'undefined') {
       this.resizes = new ResizeObserver(() => this.resized());
@@ -258,7 +274,7 @@ export class Diagram {
   ): Promise<boolean> {
     const request = ++this.request;
     // Un aggiornamento non interrompe un trascinamento: la vista si ridisegna alla sua fine (ADR-008 D4; ADR-005 D3).
-    if (this.drag || this.pan) {
+    if (this.drag || this.pan || this.lasso) {
       await new Promise<void>((ok) => this.gestureWaiters.push(ok));
       if (request !== this.request) return false;
     }
@@ -274,6 +290,8 @@ export class Diagram {
     // Ridisegnando la stessa vista (altri filtri, altra lingua, ripristino del layout automatico) vale lo stato del
     // layout di questo disegno, che comprende le modifiche appena fatte; una vista nuova porta il suo layout salvato.
     const same = view.id === this.viewId && !options.serverLayout;
+    // Ridisegnando la stessa vista restano selezionati anche gli altri nodi del gruppo, se ci sono ancora.
+    const group = view.id === this.viewId ? [...this.group] : [];
     const saved = same ? (this.fixedView ? this.saved : undefined) : view.layout;
     const direction = same ? this.direction : directionOf(view, format);
     const frame = same ? this.savedFrame : view.frame;
@@ -309,6 +327,7 @@ export class Diagram {
         if (request !== this.request) return false;
         this.nodes = new Map();
         this.selected = null;
+        this.group = new Set();
         this.selectedLink = null;
         this.viewId = undefined;
         this.fixedView = false;
@@ -338,6 +357,7 @@ export class Diagram {
 
     this.nodes = new Map(view.nodes.map((n) => [n.id, n]));
     this.selected = null;
+    this.group = new Set(group.filter((id) => this.nodes.has(id)));
     const hadLink = this.selectedLink !== null;
     this.selectedLink = null;
     this.viewId = view.id;
@@ -578,9 +598,18 @@ export class Diagram {
     this.scheduleSave();
   }
 
-  /** Seleziona un nodo ed evidenzia quelli collegati direttamente (Requisito 10), senza avvisare il guscio. */
+  /**
+   * Seleziona un nodo ed evidenzia quelli collegati direttamente (Requisito 10), senza avvisare il guscio. Gli altri
+   * nodi selezionati restano tali.
+   */
   highlight(id: string | null): void {
     this.selected = id && this.graph.getCell(id) ? id : null;
+    if (this.selected) this.group.delete(this.selected);
+    this.paint();
+  }
+
+  /** Disegna la selezione: il nodo selezionato, quelli collegati a lui, gli altri nodi selezionati. */
+  private paint(): void {
     const cell = this.selected ? (this.graph.getCell(this.selected) as dia.Element) : undefined;
     const related = new Set<string>();
     const links = new Set<string>();
@@ -596,9 +625,10 @@ export class Diagram {
       const el = this.paper.findViewByModel(c)?.el;
       if (!el) continue;
       const id = String(c.id);
-      const on = c.isLink() ? links.has(id) : related.has(id);
-      el.classList.toggle('vs-selected', id === this.selected);
-      el.classList.toggle('vs-related', !!cell && on && id !== this.selected);
+      const grouped = this.group.has(id);
+      const on = c.isLink() ? links.has(id) : related.has(id) || grouped;
+      el.classList.toggle('vs-selected', id === this.selected || grouped);
+      el.classList.toggle('vs-related', !!cell && on && id !== this.selected && !grouped);
       el.classList.toggle('vs-dim', !!cell && !on);
     }
   }
@@ -675,6 +705,8 @@ export class Diagram {
     this.flush();
     this.request++;
     this.host.removeEventListener('wheel', this.onWheel);
+    this.host.ownerDocument.defaultView?.removeEventListener('keydown', this.onKey);
+    this.lasso?.el.remove();
     this.resizes?.disconnect();
     this.paper.remove();
   }
@@ -710,11 +742,83 @@ export class Diagram {
     }
   }
 
-  private click(id: string): void {
+  /**
+   * Un clic su un nodo. Con Shift, ⌘ o Ctrl (`add`) il nodo entra nella selezione o ne esce, anche se esterno
+   * (Requisito 5); senza, un nodo esterno apre la sua vista e un nodo del documento diventa l'unico selezionato.
+   */
+  private click(id: string, add: boolean): void {
     const node = this.nodes.get(id);
     if (!node) return;
-    if (node.external) this.events.open(node);
-    else this.choose(id, true);
+    if (add) return this.toggle(id);
+    if (node.external) return this.events.open(node);
+    const grouped = this.group.size > 0;
+    this.group.clear();
+    if (id !== this.selected) this.choose(id, true);
+    else if (grouped) this.paint();
+  }
+
+  /** Aggiunge un nodo alla selezione o lo toglie. Il nodo selezionato tolto chiude il pannello di dettaglio. */
+  private toggle(id: string): void {
+    if (id === this.selected) return this.choose(null, true);
+    if (!this.group.delete(id)) this.group.add(id);
+    this.paint();
+  }
+
+  /** Esc toglie la selezione degli altri nodi; il nodo del pannello di dettaglio resta. */
+  private key(e: KeyboardEvent): void {
+    if (e.key !== 'Escape' || !this.group.size || e.defaultPrevented) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest?.('input, textarea, select, [contenteditable], [role=dialog]')) return;
+    this.group.clear();
+    this.paint();
+  }
+
+  /** I nodi selezionati, che si spostano insieme: quello del pannello di dettaglio e gli altri. */
+  private movingSet(): Set<string> {
+    const ids = new Set(this.group);
+    if (this.selected) ids.add(this.selected);
+    return ids;
+  }
+
+  private lassoStart(x: number, y: number): void {
+    const el = this.host.ownerDocument.createElement('div');
+    el.className = 'vs-lasso';
+    this.host.append(el);
+    this.lasso = { x, y, el };
+    this.lassoMove(x, y);
+  }
+
+  private lassoMove(x: number, y: number): void {
+    if (!this.lasso) return;
+    const r = this.host.getBoundingClientRect();
+    const { el } = this.lasso;
+    el.style.left = `${Math.min(x, this.lasso.x) - r.left}px`;
+    el.style.top = `${Math.min(y, this.lasso.y) - r.top}px`;
+    el.style.width = `${Math.abs(x - this.lasso.x)}px`;
+    el.style.height = `${Math.abs(y - this.lasso.y)}px`;
+  }
+
+  /** I nodi interamente dentro il riquadro si aggiungono alla selezione. */
+  private lassoEnd(x: number, y: number): void {
+    const lasso = this.lasso;
+    this.lasso = undefined;
+    if (!lasso) return;
+    lasso.el.remove();
+    const area = this.paper.clientToLocalRect(
+      Math.min(x, lasso.x),
+      Math.min(y, lasso.y),
+      Math.abs(x - lasso.x),
+      Math.abs(y - lasso.y),
+    );
+    if (!area.width || !area.height) return;
+    let added = false;
+    for (const e of this.graph.findElementsInArea(area, { strict: true })) {
+      const id = String(e.id);
+      if (id === this.selected || this.group.has(id)) continue;
+      this.group.add(id);
+      added = true;
+    }
+    if (added) this.paint();
   }
 
   private choose(id: string | null, user = false): void {
@@ -828,24 +932,80 @@ export class Diagram {
   }
 
   /**
-   * Al primo movimento di un trascinamento i collegamenti del nodo lasciano il percorso calcolato da ELK e seguono
-   * un percorso ad angoli retti economico; `manhattan` si calcola una volta sola, alla fine (ADR-003 D2). I
-   * collegamenti diretti restano diretti: seguono il nodo con i loro snodi e ancoraggi (ADR-007 D4).
+   * Comincia un trascinamento: se il nodo è tra quelli selezionati si spostano tutti, altrimenti solo lui (Requisito
+   * 5).
+   */
+  private dragStart(cell: dia.Cell): void {
+    const id = String(cell.id);
+    const selection = this.movingSet();
+    const members = selection.has(id) ? selection : new Set([id]);
+    const others = new Map<string, Point>();
+    for (const m of members) {
+      const other = m === id ? undefined : this.graph.getCell(m);
+      if (other?.isElement()) others.set(m, other.position());
+    }
+    const origin = cell.isElement() ? cell.position() : { x: 0, y: 0 };
+    this.drag = { id, moved: false, members, others, origin, inner: new Map(), outer: [] };
+  }
+
+  /**
+   * Durante il trascinamento gli altri nodi selezionati seguono il nodo trascinato, e i collegamenti tra due nodi
+   * spostati si spostano interi, con i loro snodi. Al primo movimento i collegamenti verso i nodi fermi lasciano il
+   * percorso calcolato da ELK e seguono un percorso ad angoli retti economico; `manhattan` si calcola una volta sola,
+   * alla fine (ADR-003 D2). I collegamenti diretti restano diretti: seguono il nodo con i loro snodi e ancoraggi
+   * (ADR-007 D4).
    */
   private dragMove(): void {
-    if (!this.drag || this.drag.moved) return;
-    this.drag.moved = true;
-    const cell = this.graph.getCell(this.drag.id);
+    const drag = this.drag;
+    if (!drag) return;
+    const cell = this.graph.getCell(drag.id);
     if (!cell?.isElement()) return;
-    for (const l of this.graph.getConnectedLinks(cell)) {
-      if (!shapesLayout(l.get('vsKind') as RelationKindName) || l.get('vsRoute') === 'straight')
-        continue;
-      l.set({
-        vertices: [],
-        router: RIGHT_ANGLE,
-        source: { id: l.source().id },
-        target: { id: l.target().id },
-      });
+    if (!drag.moved) {
+      drag.moved = true;
+      this.dragLinks(drag);
+    }
+    if (!drag.others.size && !drag.inner.size) return;
+    const p = cell.position();
+    const dx = p.x - drag.origin.x;
+    const dy = p.y - drag.origin.y;
+    // Un solo aggiornamento della tela per tutti i nodi e i collegamenti spostati.
+    this.paper.freeze();
+    for (const [id, start] of drag.others)
+      this.graph.getCell(id)?.set('position', { x: start.x + dx, y: start.y + dy });
+    for (const [key, points] of drag.inner) {
+      const link = this.graph.getCell(key);
+      if (link?.isLink()) link.vertices(points.map((v) => ({ x: v.x + dx, y: v.y + dy })));
+    }
+    this.paper.unfreeze();
+  }
+
+  /** Divide i collegamenti dei nodi spostati: interni, che si spostano interi, ed esterni, da instradare di nuovo. */
+  private dragLinks(drag: Drag): void {
+    const seen = new Set<string>();
+    for (const id of drag.members) {
+      const cell = this.graph.getCell(id);
+      if (!cell?.isElement()) continue;
+      for (const l of this.graph.getConnectedLinks(cell)) {
+        const key = String(l.id);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        if (drag.members.has(String(l.source().id)) && drag.members.has(String(l.target().id))) {
+          drag.inner.set(
+            key,
+            l.vertices().map((v) => ({ x: v.x, y: v.y })),
+          );
+          continue;
+        }
+        if (!shapesLayout(l.get('vsKind') as RelationKindName) || l.get('vsRoute') === 'straight')
+          continue;
+        drag.outer.push(key);
+        l.set({
+          vertices: [],
+          router: RIGHT_ANGLE,
+          source: { id: l.source().id },
+          target: { id: l.target().id },
+        });
+      }
     }
   }
 
@@ -857,21 +1017,26 @@ export class Diagram {
   }
 
   /**
-   * Alla fine del trascinamento i collegamenti del nodo si instradano di nuovo, una volta (`reroute`, ADR-007 D4), e
-   * nodo e collegamenti si salvano. I collegamenti diretti non cambiano forma: ancoraggi proporzionali e snodi restano.
+   * Alla fine del trascinamento i collegamenti verso i nodi fermi si instradano di nuovo, una volta (`reroute`,
+   * ADR-007 D4), e nodi e collegamenti si salvano. I collegamenti diretti verso i nodi fermi non cambiano forma:
+   * ancoraggi proporzionali e snodi restano; quelli tra due nodi spostati si sono spostati interi.
    */
   private dragEnd(): void {
     const drag = this.drag;
     this.drag = undefined;
     if (!drag?.moved) return;
-    const cell = this.graph.getCell(drag.id);
-    if (!cell?.isElement()) return;
-    this.dirtyNodes.add(drag.id);
-    for (const l of this.graph.getConnectedLinks(cell)) {
-      if (!shapesLayout(l.get('vsKind') as RelationKindName) || l.get('vsRoute') === 'straight')
-        continue;
-      this.reroute(l);
-      this.dirtyLinks.add(String(l.id));
+    for (const id of [drag.id, ...drag.others.keys()]) this.dirtyNodes.add(id);
+    for (const [key, points] of drag.inner) {
+      const link = this.graph.getCell(key);
+      if (!link?.isLink()) continue;
+      if (points.length || shapesLayout(link.get('vsKind') as RelationKindName))
+        this.dirtyLinks.add(key);
+    }
+    for (const key of drag.outer) {
+      const link = this.graph.getCell(key);
+      if (!link?.isLink()) continue;
+      this.reroute(link);
+      this.dirtyLinks.add(key);
     }
     this.scheduleSave();
   }
@@ -919,6 +1084,26 @@ export function wheelPixels(
 export function wheelZoom(dy: number, pinch: boolean): number {
   if (pinch) return Math.exp(-dy * 0.01);
   return Math.exp(-Math.max(-100, Math.min(100, dy)) * 0.0022);
+}
+
+/** Shift, ⌘ o Ctrl: il clic aggiunge alla selezione, il trascinamento sullo sfondo traccia un riquadro. */
+const adds = (e: dia.Event): boolean => !!(e.shiftKey || e.metaKey || e.ctrlKey);
+
+/** Un trascinamento di nodi in corso (Requisito 5; ADR-007 D4). */
+interface Drag {
+  /** Il nodo sotto il puntatore, che JointJS sposta. */
+  id: string;
+  moved: boolean;
+  /** I nodi spostati: quello trascinato e, se è selezionato, gli altri selezionati. */
+  members: ReadonlySet<string>;
+  /** Gli altri nodi spostati, con la posizione di partenza. */
+  others: Map<string, Point>;
+  /** La posizione di partenza del nodo trascinato. */
+  origin: Point;
+  /** I collegamenti tra due nodi spostati, con gli snodi di partenza: si spostano interi. */
+  inner: Map<string, Point[]>;
+  /** I collegamenti ortogonali verso nodi fermi: si instradano di nuovo alla fine. */
+  outer: string[];
 }
 
 const clamp = (s: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));

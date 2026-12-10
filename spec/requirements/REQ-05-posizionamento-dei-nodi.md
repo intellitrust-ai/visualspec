@@ -6,6 +6,12 @@ Il posizionamento dei nodi nella vista grafica all'inizio è automatico, ma l'ut
 sistema deve ricordare le posizioni dei nodi decise dall'utente nella vista grafica tra un run e l'altro.
 Allo stesso modo occorre ricordare il formato e gli snodi delle frecce che collegano i nodi così come il loro
 punto di ancoraggio.
+L'utente può selezionare più nodi e spostarli insieme. Con Shift (oppure ⌘ o Ctrl) un clic aggiunge un nodo alla
+selezione o lo toglie, e un trascinamento sullo sfondo traccia un riquadro che aggiunge i nodi interamente al suo
+interno; un clic senza tasti, o Esc, lascia selezionato al più un nodo. Il pannello di dettaglio resta quello del nodo
+selezionato con un clic semplice (Requisito 10). Trascinando uno dei nodi selezionati si spostano tutti: le frecce tra
+due nodi spostati li seguono senza cambiare forma, quelle verso gli altri nodi si adattano come quando si sposta un
+nodo solo.
 Il layout è ricordato separatamente per ogni vista: la vista d'insieme e la vista di ogni documento.
 Per ogni vista si ricorda anche l'inquadratura, cioè lo zoom e la parte del diagramma mostrata, come l'utente l'ha
 lasciata: tornando sulla vista, dall'elenco dei file o da un nodo esterno, la si ritrova uguale.

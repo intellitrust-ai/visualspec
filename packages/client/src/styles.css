@@ -20,7 +20,7 @@ body {
   opacity: 0.25;
 }
 .vs-paper .joint-element.vs-selected [joint-selector='body'] {
-  stroke: #f59e0b;
+  stroke: var(--vs-selection);
   stroke-width: 3;
 }
 .vs-paper .joint-element.vs-related [joint-selector='body'] {
@@ -28,6 +28,13 @@ body {
 }
 .vs-paper .joint-link.vs-related [joint-selector='line'] {
   stroke-width: 2.5;
+}
+/* Il riquadro che seleziona i nodi al suo interno, tracciato con Shift sullo sfondo (Requisito 5). */
+.vs-paper .vs-lasso {
+  position: absolute;
+  pointer-events: none;
+  border: 1px dashed var(--vs-selection);
+  background: color-mix(in srgb, var(--vs-selection) 10%, transparent);
 }
 /* I nodi trovati dalla ricerca (Requisito 11). */
 .vs-paper .joint-element.vs-match [joint-selector='body'] {
@@ -245,6 +252,8 @@ body {
   --vs-link: #2563eb;
   --vs-unresolved: #b91c1c;
   --vs-match: #2563eb;
+  /* I nodi selezionati nella vista grafica e il riquadro di selezione. */
+  --vs-selection: #f59e0b;
   --vs-warning: #92400e;
   --vs-warning-border: #fcd34d;
   --vs-warning-background: #fffbeb;
@@ -291,6 +300,7 @@ body {
   --vs-link: #60a5fa;
   --vs-unresolved: #f87171;
   --vs-match: #60a5fa;
+  --vs-selection: #f59e0b;
   --vs-warning: #fbbf24;
   --vs-warning-border: rgb(251 191 36 / 40%);
   --vs-warning-background: rgb(251 191 36 / 10%);
