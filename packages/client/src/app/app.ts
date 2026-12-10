@@ -580,7 +580,12 @@ export class App {
       if (await this.goToElement(w.element, 'graph')) return;
     }
     // `visualspec.layout` e `visualspec.settings` non sono documenti: i loro avvisi non portano da nessuna parte.
-    if (w.path && !w.kind.startsWith('layout-') && w.kind !== 'file-ignorato')
+    if (
+      w.path &&
+      !w.kind.startsWith('layout-') &&
+      w.kind !== 'file-ignorato' &&
+      w.kind !== 'cartella-documenti-mancante'
+    )
       this.open(this.documentAt(w.path, w.line));
   }
 

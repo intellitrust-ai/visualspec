@@ -33,6 +33,7 @@ import {
   type Detection,
   type LayoutFile,
   type ProjectFile,
+  type ProjectSettings,
   type ResolvedProject,
 } from '@visualspec/core';
 import type {
@@ -77,9 +78,8 @@ export interface Refresh {
 }
 
 /** Il file delle impostazioni (ADR-012 D4): se c'è, il formato che indica e gli avvisi della sua lettura. */
-interface Settings {
+interface Settings extends ProjectSettings {
   present: boolean;
-  format?: FormatId;
   warnings: Warning[];
 }
 
@@ -190,18 +190,30 @@ export class Project {
 
   /** Apre il progetto in una cartella: elenca i file, legge i documenti, risolve. */
   static async open(folder: string): Promise<Project> {
-    const path = resolve(folder);
+    let path = resolve(folder);
     const info = await stat(path).catch(() => undefined);
     if (!info?.isDirectory()) throw new ProjectError(`Non è una cartella: ${path}`);
+    let place = await projectName(path);
+    const settings = await readSettings(place);
+    // Aperta la cartella del progetto, se le impostazioni dicono dove sono i documenti si apre quella (ADR-012 D4).
+    if (settings.folder !== undefined && place.folder === place.home) {
+      const documents = await documentsFolder(place, settings.folder);
+      // Il progetto resta quello aperto, anche senza repository: lì stanno layout e impostazioni.
+      if (documents) place = within(place, (path = documents));
+      else
+        settings.warnings.push({
+          kind: 'cartella-documenti-mancante',
+          params: { folder: settings.folder },
+          path: ownPath(place.prefix, SETTINGS_FILE),
+        });
+    }
     const { specRoot, files: listed } = await listProject(path);
     const read = await mapLimited(listed, READ_CONCURRENCY, readListed);
     const files = new Map(read.map((f) => [f.path, f]));
-    const place = await projectName(path);
-    const settings = await readSettings(place);
     const { detection, content } = detect(read, settings, specRoot, place);
     const resolved = resolveProject(content);
     const layout = await readLayout(place);
-    return new Project(
+    const project = new Project(
       path,
       files,
       resolved,
@@ -212,6 +224,41 @@ export class Project {
       await ignoredOwnFiles(place),
       layout.unreadable,
     );
+    await project.recordFolder();
+    return project;
+  }
+
+  /**
+   * Aperta una cartella di documenti con un nome che nessun adattatore conosce, dentro la cartella del progetto, la
+   * si ricorda nelle impostazioni: la volta dopo basta aprire la cartella del progetto (ADR-012 D4). Non la si ricorda
+   * se è dentro una cartella che un adattatore conosce (`spec/requirements`) o dentro quella già ricordata, né se le
+   * impostazioni non si leggono; una scrittura che non riesce non impedisce l'apertura.
+   */
+  private async recordFolder(): Promise<void> {
+    const { subfolder, prefix } = this.place;
+    const known = this.settings.folder;
+    if (!prefix || !subfolder || this.settings.warnings.length) return;
+    if (subfolder.split('/').some((p) => rootFolders().includes(p))) return;
+    if (known !== undefined && (subfolder === known || subfolder.startsWith(`${known}/`))) return;
+    const settings: ProjectSettings = {
+      ...(this.settings.format !== undefined ? { format: this.settings.format } : {}),
+      folder: subfolder,
+    };
+    try {
+      await this.writeSettings(settings);
+    } catch (e) {
+      console.error('visualspec: impostazioni non scritte', e);
+    }
+  }
+
+  /** Scrive `visualspec.settings` per intero, ricordando l'impronta del contenuto (ADR-008 D2). */
+  private async writeSettings(settings: ProjectSettings): Promise<void> {
+    const found = await findOwnFile(this.place, SETTINGS_FILE);
+    const path = found?.path ?? ownPath(this.place.prefix, SETTINGS_FILE);
+    const text = serializeSettings(settings);
+    this.remember(path, text);
+    await atomicWrite(found?.disk ?? join(this.place.home, SETTINGS_FILE), text);
+    this.settings = { present: true, ...settings, warnings: [] };
   }
 
   /**
@@ -228,13 +275,9 @@ export class Project {
     if (typeof format !== 'string' || !adapterById(format))
       throw new ProjectError(`Formato non valido: ${String(format)}`);
     const specRoot = this.resolvedProject.content.specRoot;
-    const { home, prefix } = this.place;
-    const found = await findOwnFile(this.place, SETTINGS_FILE);
-    const path = found?.path ?? ownPath(prefix, SETTINGS_FILE);
-    const text = serializeSettings(format);
-    this.remember(path, text);
-    await atomicWrite(found?.disk ?? join(home, SETTINGS_FILE), text);
-    this.settings = { present: true, format, warnings: [] };
+    // La cartella dei documenti ricordata resta.
+    const { folder } = this.settings;
+    await this.writeSettings({ format, ...(folder !== undefined ? { folder } : {}) });
     const { detection, content } = detect(
       [...this.files.values()],
       this.settings,
@@ -694,12 +737,22 @@ async function readSettings(place: ProjectPlace): Promise<Settings> {
       ],
     };
   }
-  const parsed = parseSettings(read.text ?? '', found.path);
-  return {
-    present: true,
-    ...(parsed.format !== undefined ? { format: parsed.format } : {}),
-    warnings: parsed.warnings,
-  };
+  return { present: true, ...parseSettings(read.text ?? '', found.path) };
+}
+
+/** Lo stesso progetto, aperto da una sua cartella (`folder`, percorso reale). */
+const within = (place: ProjectPlace, folder: string): ProjectPlace => ({
+  ...place,
+  subfolder: relative(place.home, folder).split(sep).join('/'),
+  prefix: relative(folder, place.home).split(sep).join('/'),
+  folder,
+});
+
+/** La cartella dei documenti delle impostazioni, se esiste ed è dentro la cartella del progetto (ADR-002 D3). */
+async function documentsFolder(place: ProjectPlace, folder: string): Promise<string | undefined> {
+  const real = await realpath(join(place.home, ...folder.split('/'))).catch(() => undefined);
+  if (!real || real === place.home || !inside(place.home, real)) return undefined;
+  return (await stat(real).catch(() => undefined))?.isDirectory() ? real : undefined;
 }
 
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');

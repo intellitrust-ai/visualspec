@@ -226,3 +226,63 @@ describe('layout e impostazioni nella cartella del repository (ADR-001 D1)', () 
     }
   });
 });
+
+describe('la cartella dei documenti nelle impostazioni (ADR-012 D4)', () => {
+  const repo = () =>
+    tempFolder({
+      '.git/HEAD': 'x\n',
+      'docs/specifiche/requirements.md': '# R\n\n## Requisito 1 - A\n',
+      'docs/specifiche/requirements/REQ-2-b.md': '# Requisito 2 - B\n',
+      'spec/requirements.md': '# R\n\n## Requisito 9 - Z\n',
+      'spec/requirements/REQ-8-y.md': '# Requisito 8 - Y\n',
+    });
+  const settings = (root: string) =>
+    JSON.parse(readFileSync(join(root, 'visualspec.settings'), 'utf8')) as unknown;
+
+  it('aperta una cartella con un altro nome, la si ricorda e la si riapre dalla cartella del progetto', async () => {
+    const root = repo();
+    await Project.open(join(root, 'docs/specifiche'));
+    expect(settings(root)).toEqual({ folder: 'docs/specifiche' });
+
+    const project = await Project.open(root);
+    expect(project.folder).toBe(join(root, 'docs/specifiche'));
+    expect(project.subfolder).toBe('docs/specifiche');
+    expect(project.layout.path).toBe('../../visualspec.layout');
+    expect([...project.resolved.elements.keys()]).toContain('Req-1');
+
+    // La scelta del formato tiene la cartella.
+    await project.chooseFormat('architecture-centric');
+    expect(settings(root)).toEqual({ format: 'architecture-centric', folder: 'docs/specifiche' });
+  });
+
+  it('non si ricordano le cartelle che gli adattatori conoscono, né quelle dentro la cartella ricordata', async () => {
+    const root = repo();
+    await Project.open(join(root, 'spec'));
+    await Project.open(join(root, 'spec/requirements'));
+    expect(existsSync(join(root, 'visualspec.settings'))).toBe(false);
+    await Project.open(join(root, 'docs/specifiche'));
+    await Project.open(join(root, 'docs/specifiche/requirements'));
+    expect(settings(root)).toEqual({ folder: 'docs/specifiche' });
+  });
+
+  it('una cartella che non esiste si segnala, e si apre la cartella del progetto', async () => {
+    const root = repo();
+    writeFileSync(join(root, 'visualspec.settings'), '{ "folder": "sparita" }');
+    const project = await Project.open(root);
+    expect(project.folder).toBe(root);
+    expect(project.formatWarnings).toContainEqual({
+      kind: 'cartella-documenti-mancante',
+      params: { folder: 'sparita' },
+      path: 'visualspec.settings',
+    });
+  });
+
+  it('senza repository vale la cartella scritta a mano, e i file restano nella cartella del progetto', async () => {
+    const root = tempFolder({ 'docs/requirements.md': '# R\n\n## Requisito 1 - A\n' });
+    writeFileSync(join(root, 'visualspec.settings'), '{ "folder": "docs" }');
+    const project = await Project.open(root);
+    expect(project.folder).toBe(join(root, 'docs'));
+    expect(project.layout.path).toBe('../visualspec.layout');
+    expect(project.home).toBe(root);
+  });
+});

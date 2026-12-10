@@ -56,8 +56,9 @@ Il file si chiama `visualspec.layout` e si trova nella cartella del progetto, la
   documenti (`spec/` per il formato architecture-centric, `openspec/` per OpenSpec), la cartella che la contiene.
 
 Se i documenti stanno in una cartella con un altro nome, l'utente apre quella: in un repository i file stanno
-comunque nella cartella del repository; senza, nella cartella aperta, perché non c'è modo di sapere dove sia il
-progetto.
+comunque nella cartella del repository, e `visualspec.settings` ricorda la cartella dei documenti, così le volte
+successive basta aprire il progetto (ADR-012 D4); senza repository stanno nella cartella aperta, perché non c'è modo
+di sapere dove sia il progetto.
 
 Se il file non esiste, viene creato al primo salvataggio del layout.
 

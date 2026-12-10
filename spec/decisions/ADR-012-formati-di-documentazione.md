@@ -262,9 +262,15 @@ tocca il client.
 
 **File delle impostazioni.**
 - Si chiama `visualspec.settings` e sta accanto al file di layout, nella cartella del progetto (ADR-001 D1). È JSON:
-  `{ "format": "openspec" }`.
-- L'applicazione lo scrive solo per una scelta dell'utente (Requisito 12), per intero e in modo deterministico.
-  L'utente può scriverlo a mano.
+  `{ "format": "openspec", "folder": "docs/specifiche" }`, con entrambe le chiavi facoltative.
+- `format` è il formato scelto dall'utente. `folder` è la cartella dei documenti, relativa alla cartella del progetto,
+  quando ha un nome che nessun adattatore prevede: aprendo la cartella del progetto si apre quella, mentre il
+  progetto, con il suo nome, il layout e le impostazioni, resta lo stesso. Se la cartella non esiste, o non è dentro
+  il progetto, un avviso lo segnala e si apre la cartella del progetto. La cartella vale all'apertura: cambiata a
+  progetto aperto, vale alla prossima.
+- L'applicazione lo scrive, per intero e in modo deterministico, quando l'utente sceglie il formato e quando apre,
+  dentro un repository, una cartella che nessun adattatore prevede e che non sta dentro una cartella prevista o in
+  quella già ricordata (Requisito 12); ogni scrittura tiene l'altra chiave. L'utente può scriverlo a mano.
 - Se c'è, prevale sul riconoscimento. Un formato sconosciuto, o un file che non si legge, produce un avviso e vale il
   riconoscimento. Se il riconoscimento trova candidate diverse dal formato salvato, un avviso lo segnala con il comando
   per scegliere di nuovo.

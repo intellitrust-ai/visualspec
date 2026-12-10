@@ -8,6 +8,9 @@ delle viste (Requisito 5) e il formato scelto (Requisito 20.3) sono gli stessi, 
 progetto: quella del repository git che contiene la cartella aperta, oppure, senza repository, la cartella che
 contiene `spec/` o `openspec/` (ADR-001 D1). Un file di layout o di impostazioni rimasto in un'altra cartella del
 progetto non si usa, e l'applicazione lo segnala.
+Se i documenti stanno in una cartella con un nome che nessun formato prevede (es. `docs/specifiche`), la prima volta
+l'utente apre quella cartella; l'applicazione la ricorda nelle impostazioni del progetto, e le volte successive basta
+aprire la cartella del progetto (ADR-012 D4).
 
 ---
 

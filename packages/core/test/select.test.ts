@@ -184,8 +184,22 @@ describe('le cartelle e il file delle impostazioni', () => {
   });
 
   it('legge e scrive visualspec.settings in modo deterministico', () => {
-    const text = serializeSettings('openspec');
+    const text = serializeSettings({ format: 'openspec' });
     expect(text).toBe('{\n  "format": "openspec"\n}\n');
+    const both = serializeSettings({ folder: 'docs/specifiche', format: 'openspec' });
+    expect(both).toBe('{\n  "format": "openspec",\n  "folder": "docs/specifiche"\n}\n');
+    expect(parseSettings(both, 'x')).toEqual({
+      format: 'openspec',
+      folder: 'docs/specifiche',
+      warnings: [],
+    });
+    // Una cartella fuori dal progetto non vale; il formato sì.
+    for (const folder of ['/etc', '../altro', 'a//b', '.', 'a\\b', 3]) {
+      expect(parseSettings(JSON.stringify({ format: 'openspec', folder }), 'x')).toEqual({
+        format: 'openspec',
+        warnings: [{ kind: 'impostazioni-non-valide', params: {}, path: 'x' }],
+      });
+    }
     expect(parseSettings(text, 'visualspec.settings')).toEqual({
       format: 'openspec',
       warnings: [],

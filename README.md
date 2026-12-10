@@ -150,11 +150,15 @@ The browser opens on your project. Requires Node 22.22 or later.
 | **pan and zoom** | drag the background or use Shift + wheel to pan; the wheel (or a trackpad pinch) zooms around the pointer; *Fit* shows the whole view |
 | **lay out a view again** | *auto ↓*, *auto →*, *auto ↑* in the toolbar forget your positions and lay the view out in that direction; *manual* fixes it as drawn |
 
-Layout changes, and the zoom and position you leave a view at, are saved on their own in `visualspec.layout`, at
-the root of your git repository (outside a repository, in the folder that holds `spec/` or `openspec/`), so opening
-the project from its root or from `spec/` gives the same layout; the projects of a monorepo share it, and must use
-the same format; the toolbar shows when they are being saved and when they are saved. Search, in the header, highlights the matching
+Layout changes, and the zoom and position you leave a view at, are saved on their own in `visualspec.layout`; the
+toolbar shows when they are being saved and when they are saved. Search, in the header, highlights the matching
 nodes; the filters above the view choose which types, statuses and relations to show.
+
+`visualspec.layout` and `visualspec.settings` live at the root of your git repository (outside a repository, in the
+folder that holds `spec/` or `openspec/`), so opening the project from its root or from `spec/` gives the same
+layout; the projects of a monorepo share them, and must use the same format. If your documents folder has another
+name (say `docs/specs`), open it once: VisualSpec remembers it in `visualspec.settings` (`"folder": "docs/specs"`),
+and from then on opening the project root is enough.
 
 ## Built with
 

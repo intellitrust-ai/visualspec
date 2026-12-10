@@ -480,6 +480,11 @@ export interface WarningParams {
    */
   'file-ignorato': { expected: string };
   /**
+   * La cartella dei documenti che `visualspec.settings` indica (`folder`) non esiste o è fuori dal progetto: si è
+   * aperta la cartella del progetto (ADR-012 D4).
+   */
+  'cartella-documenti-mancante': { folder: string };
+  /**
    * `visualspec.settings` non vale: non è JSON nella forma attesa, oppure indica un formato (`format`) sconosciuto; il
    * formato si riconosce come se il file non lo indicasse (ADR-012 D4).
    */

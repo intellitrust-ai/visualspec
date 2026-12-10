@@ -60,35 +60,63 @@ export const rootFolders = (adapters: readonly FormatAdapter[] = ADAPTERS): stri
 
 export const SETTINGS_FILE = 'visualspec.settings';
 
+/** Le impostazioni del progetto (ADR-012 D4). */
+export interface ProjectSettings {
+  /** Il formato scelto dall'utente. */
+  format?: FormatId;
+  /**
+   * La cartella dei documenti, relativa alla cartella del progetto, quando ha un nome diverso da quelli che gli
+   * adattatori conoscono (`docs/specifiche`): aprendo la cartella del progetto si apre questa (ADR-001 D1).
+   */
+  folder?: string;
+}
+
 /**
- * Le impostazioni lette da `visualspec.settings`: il formato scelto. Un file che non è JSON nella forma
- * `{ "format": "<formato>" }` produce un avviso e non indica niente; le altre chiavi si ignorano, tranne `formats`, la
- * forma con un formato per categoria, che non vale.
+ * Le impostazioni lette da `visualspec.settings`: il formato scelto e la cartella dei documenti. Un file che non è
+ * JSON nella forma `{ "format": "<formato>", "folder": "<cartella>" }` produce un avviso e non indica niente; le
+ * altre chiavi si ignorano, tranne `formats`, la forma con un formato per categoria, che non vale. Una cartella che
+ * non è un percorso relativo dentro il progetto (`/x`, `../x`, `a//b`) vale come assente, con l'avviso.
  */
 export function parseSettings(
   text: string,
   path: string,
-): { format?: FormatId; warnings: Warning[] } {
-  const invalid = {
-    warnings: [{ kind: 'impostazioni-non-valide', params: {}, path }] as Warning[],
-  };
+): ProjectSettings & { warnings: Warning[] } {
+  const warning: Warning = { kind: 'impostazioni-non-valide', params: {}, path };
   let data: unknown;
   try {
     data = JSON.parse(text.replace(/^\uFEFF/, ''));
   } catch {
-    return invalid;
+    return { warnings: [warning] };
   }
-  if (typeof data !== 'object' || data === null || Array.isArray(data)) return invalid;
-  if ('formats' in data) return invalid;
-  const format = (data as { format?: unknown }).format;
-  if (format === undefined) return { warnings: [] };
-  if (typeof format !== 'string') return invalid;
-  return { format, warnings: [] };
+  if (typeof data !== 'object' || data === null || Array.isArray(data))
+    return { warnings: [warning] };
+  if ('formats' in data) return { warnings: [warning] };
+  const { format, folder } = data as { format?: unknown; folder?: unknown };
+  if (format !== undefined && typeof format !== 'string') return { warnings: [warning] };
+  const out: ProjectSettings & { warnings: Warning[] } = {
+    ...(format !== undefined ? { format } : {}),
+    warnings: [],
+  };
+  if (folder === undefined) return out;
+  if (typeof folder === 'string' && validFolder(folder)) out.folder = folder;
+  else out.warnings.push(warning);
+  return out;
 }
 
-/** Il testo di `visualspec.settings` per un formato: completo e deterministico. */
-export const serializeSettings = (format: FormatId): string =>
-  `${JSON.stringify({ format }, null, 2)}\n`;
+/** Un percorso relativo dentro il progetto, con `/`: nessuna parte vuota, `.` o `..`. */
+const validFolder = (folder: string) =>
+  folder.split('/').every((p) => p !== '' && p !== '.' && p !== '..' && !p.includes('\\'));
+
+/** Il testo di `visualspec.settings`: completo e deterministico, con le chiavi sempre nello stesso ordine. */
+export const serializeSettings = (settings: ProjectSettings): string =>
+  `${JSON.stringify(
+    {
+      ...(settings.format !== undefined ? { format: settings.format } : {}),
+      ...(settings.folder !== undefined ? { folder: settings.folder } : {}),
+    },
+    null,
+    2,
+  )}\n`;
 
 // ---------- Il riconoscimento (ADR-012 D4)
 
