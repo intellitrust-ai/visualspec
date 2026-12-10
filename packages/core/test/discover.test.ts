@@ -35,7 +35,6 @@ describe('discoverFiles (format-archcentric.md, sezione 1)', () => {
       ['spec/requirements/REQ-002.1-dettaglio.md', 'requirement-file', [2, 1]],
       ['spec/requirements/REQ-1-autenticazione.md', 'requirement-file', [1]],
       ['spec/requirements/model.md', 'markdown', undefined],
-      ['spec/visualspec.layout', 'layout', undefined],
     ]);
   });
 

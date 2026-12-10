@@ -9,15 +9,15 @@ import { basename, dirname, join } from 'node:path';
  */
 const [source = 'spec', port = '4799'] = process.argv.slice(2);
 const root = mkdtempSync(join(tmpdir(), 'visualspec-e2e-'));
-const folder = join(root, basename(source));
+// La copia è la cartella del progetto (ADR-001 D1), con i documenti al suo interno come nel formato senza `spec/`:
+// i percorsi dei documenti restano quelli relativi a `spec/`. Prende il layout e le impostazioni del repository.
+const name = ['spec', 'openspec'].includes(basename(source)) ? 'visualspec-e2e' : basename(source);
+const folder = join(root, name);
 cpSync(source, folder, { recursive: true });
-
-// Layout e impostazioni stanno nella cartella del repository (ADR-001 D1): se la cartella copiata è dentro un
-// repository, vanno accanto alla copia, che non ne ha uno.
 for (let dir = realpathSync(source); dirname(dir) !== dir; dir = dirname(dir)) {
   if (!existsSync(join(dir, '.git'))) continue;
-  for (const name of ['visualspec.layout', 'visualspec.settings']) {
-    if (existsSync(join(dir, name))) cpSync(join(dir, name), join(folder, name));
+  for (const file of ['visualspec.layout', 'visualspec.settings']) {
+    if (existsSync(join(dir, file))) cpSync(join(dir, file), join(folder, file));
   }
   break;
 }

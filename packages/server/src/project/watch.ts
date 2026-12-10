@@ -46,14 +46,17 @@ export async function watchProject(
     ignored: (path, stats) => {
       if (path === folder) return false;
       const name = basename(path);
-      // In cima al progetto, con `spec/`, solo le cartelle che possono contenere documenti.
+      // In cima al progetto, con `spec/`, solo le cartelle che possono contenere documenti, e i file dell'applicazione
+      // rimasti lì, per il loro avviso (`file-ignorato`).
       if (!all && !relative(folder, path).includes(sep)) {
+        if (OWN_FILE.test(name) && !stats?.isDirectory()) return false;
         return !(stats?.isDirectory() && tops.has(name)) && !!stats;
       }
       if (stats?.isDirectory()) return skipDir(name);
       if (name.startsWith('.')) return true;
-      // Senza `stats` non si sa ancora se è una cartella: si decide alla chiamata successiva.
-      return !!stats?.isFile() && !RELEVANT.test(name);
+      // Senza `stats` non si sa ancora se è una cartella: si decide alla chiamata successiva. I file dell'applicazione
+      // rimasti tra i documenti contano per il loro avviso (`file-ignorato`).
+      return !!stats?.isFile() && !RELEVANT.test(name) && !OWN_FILE.test(name);
     },
   });
   const home = options.home ?? folder;
@@ -85,8 +88,15 @@ export async function watchProject(
       options.failed(err.code ?? err.message);
     });
   }
+  // Un osservatore che non parte segnala l'errore (`failed`) e non blocca l'apertura del progetto.
   await Promise.all(
-    [watcher, own].map((w) => new Promise<void>((ok) => w.once('ready', () => ok()))),
+    [watcher, own].map(
+      (w) =>
+        new Promise<void>((ok) => {
+          w.once('ready', () => ok());
+          w.once('error', () => ok());
+        }),
+    ),
   );
   return async () => {
     clearTimeout(timer);

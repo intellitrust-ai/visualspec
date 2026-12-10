@@ -110,6 +110,8 @@
 @if (info(); as info) {
   @if (!info.folder) {
     <app-folder-picker [start]="pickerStart()" (opened)="projectOpened()" />
+  } @else if (info.chooseDocuments) {
+    <app-documents-chooser (chosen)="formatChosen($event)" />
   } @else if (showChooser() && info.format) {
     <app-format-chooser
       [format]="info.format"

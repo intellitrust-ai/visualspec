@@ -221,3 +221,51 @@ describe('PUT /api/format', () => {
     expect((await call(started.port, '/api/format', { headers })).status).toBe(405);
   });
 });
+
+describe('PUT /api/documents e GET /api/project/folders (ADR-012 D4)', () => {
+  let server: Server | undefined;
+  afterEach(() => new Promise<void>((ok) => (server ? server.close(() => ok()) : ok())));
+
+  it('elenca le cartelle del progetto, salva la cartella scelta e riapre il progetto', async () => {
+    const root = tempFolder({
+      'README.md': '# Progetto\n',
+      'docs/specifiche/requirements/REQ-1-accesso.md': REQ,
+      'node_modules/x/a.md': '# X\n',
+    });
+    const state: AppState = { version: '1', project: await Project.open(root), cwd: root };
+    const started = await startServer({ token: 't', publicDir: undefined, state }, 0);
+    server = started.server;
+    const headers = {
+      cookie: `visualspec-token-${started.port}=t`,
+      'content-type': 'application/json',
+    };
+    const info = JSON.parse(
+      (await call(started.port, '/api/project', { headers })).body,
+    ) as ProjectInfo;
+    expect(info.chooseDocuments).toBe(true);
+    const list = (path: string) =>
+      call(started.port, `/api/project/folders?path=${encodeURIComponent(path)}`, { headers });
+    expect(JSON.parse((await list('')).body)).toEqual({ path: '', folders: ['docs'] });
+    expect(JSON.parse((await list('docs')).body)).toEqual({
+      path: 'docs',
+      folders: ['specifiche'],
+    });
+    for (const bad of ['..', '../..', 'node_modules', 'manca'])
+      expect((await list(bad)).status).toBe(404);
+
+    const put = (body: unknown) =>
+      call(started.port, '/api/documents', { method: 'PUT', headers, body: JSON.stringify(body) });
+    expect((await put({})).status).toBe(400);
+    expect((await put({ folder: '../fuori' })).status).toBe(400);
+    const res = await put({ folder: 'docs/specifiche' });
+    expect(res.status).toBe(200);
+    const after = JSON.parse(res.body) as ProjectInfo;
+    expect([after.chooseDocuments, after.folder, after.subfolder]).toEqual([
+      undefined,
+      root,
+      'docs/specifiche',
+    ]);
+    expect(ids(state.project!)).toEqual(['Req-1']);
+    expect((await call(started.port, '/api/documents', { headers })).status).toBe(405);
+  });
+});

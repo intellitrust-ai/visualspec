@@ -65,7 +65,7 @@ describe('il riconoscimento del formato (ADR-012 D4)', () => {
     });
     expect([d.adapter, content.format, content.elements.size]).toEqual([undefined, undefined, 0]);
     // Nessun formato rivendica i file mentre si aspetta la scelta.
-    expect(content.files.filter((f) => f.kind !== 'markdown' && f.kind !== 'layout')).toEqual([]);
+    expect(content.files.filter((f) => f.kind !== 'markdown')).toEqual([]);
     // La scelta salvata risolve l'ambiguità, senza avvisi.
     const saved = detect(AMBIGUOUS, { settings: 'openspec' });
     expect([saved.format.choose, saved.format.id, saved.format.source, saved.warnings]).toEqual([
@@ -184,8 +184,22 @@ describe('le cartelle e il file delle impostazioni', () => {
   });
 
   it('legge e scrive visualspec.settings in modo deterministico', () => {
-    const text = serializeSettings('openspec');
+    const text = serializeSettings({ format: 'openspec' });
     expect(text).toBe('{\n  "format": "openspec"\n}\n');
+    const both = serializeSettings({ folder: 'docs/specifiche', format: 'openspec' });
+    expect(both).toBe('{\n  "format": "openspec",\n  "folder": "docs/specifiche"\n}\n');
+    expect(parseSettings(both, 'x')).toEqual({
+      format: 'openspec',
+      folder: 'docs/specifiche',
+      warnings: [],
+    });
+    // Una cartella fuori dal progetto non vale; il formato sì.
+    for (const folder of ['/etc', '../altro', 'a//b', './a', 'a\\b', 3]) {
+      expect(parseSettings(JSON.stringify({ format: 'openspec', folder }), 'x')).toEqual({
+        format: 'openspec',
+        warnings: [{ kind: 'impostazioni-non-valide', params: {}, path: 'x' }],
+      });
+    }
     expect(parseSettings(text, 'visualspec.settings')).toEqual({
       format: 'openspec',
       warnings: [],
@@ -202,12 +216,11 @@ describe('le cartelle e il file delle impostazioni', () => {
 });
 
 describe('un progetto letto con un formato (ADR-012 D4)', () => {
-  it('elenca solo la cartella del formato, più il file di layout', () => {
-    const files = [...AMBIGUOUS, md('spec/note.md'), { path: 'spec/visualspec.layout', text: '' }];
+  it('elenca solo la cartella del formato', () => {
+    const files = [...AMBIGUOUS, md('spec/note.md')];
     const os = readProject(files, openspec);
     expect(os.files.map((f) => [f.path, f.kind])).toEqual([
       ['openspec/specs/auth/spec.md', 'document'],
-      ['spec/visualspec.layout', 'layout'],
     ]);
     expect(os.format).toEqual({ id: 'openspec', root: 'openspec' });
     expect(fileList(resolveProject(os)).root).toBe('openspec');
@@ -216,7 +229,6 @@ describe('un progetto letto con un formato (ADR-012 D4)', () => {
       'spec/decisions/ADR-001-x.md',
       'spec/note.md',
       'spec/requirements/REQ-1-x.md',
-      'spec/visualspec.layout',
     ]);
     expect(viewIds(resolveProject(ac))).toContain('ADR-001');
   });

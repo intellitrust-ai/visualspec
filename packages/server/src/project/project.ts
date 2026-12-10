@@ -4,6 +4,7 @@ import {
   chown,
   lstat,
   mkdir,
+  readdir,
   readFile,
   realpath,
   rename,
@@ -27,10 +28,12 @@ import {
   resolveProject,
   serializeLayout,
   serializeSettings,
+  rootFolders,
   SETTINGS_FILE,
   type Detection,
   type LayoutFile,
   type ProjectFile,
+  type ProjectSettings,
   type ResolvedProject,
 } from '@visualspec/core';
 import type {
@@ -45,12 +48,14 @@ import type {
 } from '@visualspec/protocol';
 import {
   findOwnFile,
+  OWN_FILE,
   inside,
   listProject,
   ownPath,
   readText,
   safePath,
   type ListedFile,
+  type OwnFolder,
 } from './fs';
 
 /** Cosa ha cambiato un aggiornamento dal disco (ADR-008 D1). */
@@ -68,12 +73,13 @@ export interface Refresh {
    * i formati da proporre.
    */
   formatInfo: boolean;
+  /** Sono cambiati gli avvisi dei file dell'applicazione rimasti fuori posto (`ignoredOwnFiles`). */
+  warnings: boolean;
 }
 
 /** Il file delle impostazioni (ADR-012 D4): se c'è, il formato che indica e gli avvisi della sua lettura. */
-interface Settings {
+interface Settings extends ProjectSettings {
   present: boolean;
-  format?: FormatId;
   warnings: Warning[];
 }
 
@@ -98,8 +104,17 @@ export class Project {
     /** Il file delle impostazioni e il riconoscimento del formato (ADR-012 D4). */
     private settings: Settings,
     private detection: Detection,
+    /** Gli avvisi sul luogo del progetto (`placeWarnings`): file rimasti dove non si cercano, cartella aperta. */
+    private ignored: Warning[],
+    /** Non si sa dove sono i documenti (`documentsUnknown`). */
+    private unknownDocuments: boolean,
     private unreadableLayout?: string,
   ) {}
+
+  /** Gli avvisi dei file `visualspec.*` rimasti in una cartella in cui non si cercano (ADR-001 D1). */
+  get ignoredWarnings(): Warning[] {
+    return this.ignored;
+  }
 
   /** Il formato del progetto, per `/api/project` (Requisito 20.3). */
   get format(): ProjectFormat {
@@ -177,14 +192,26 @@ export class Project {
 
   /** Apre il progetto in una cartella: elenca i file, legge i documenti, risolve. */
   static async open(folder: string): Promise<Project> {
-    const path = resolve(folder);
+    let path = resolve(folder);
     const info = await stat(path).catch(() => undefined);
     if (!info?.isDirectory()) throw new ProjectError(`Non è una cartella: ${path}`);
+    let place = await projectName(path);
+    const settings = await readSettings(place);
+    // Aperta la cartella del progetto, se le impostazioni dicono dove sono i documenti si apre quella (ADR-012 D4).
+    if (settings.folder !== undefined && settings.folder !== '.' && place.folder === place.home) {
+      const documents = await documentsFolder(place, settings.folder);
+      // Il progetto resta quello aperto: lì stanno layout e impostazioni.
+      if (documents) place = within(place, (path = documents));
+      else
+        settings.warnings.push({
+          kind: 'cartella-documenti-mancante',
+          params: { folder: settings.folder },
+          path: ownPath(place.prefix, SETTINGS_FILE),
+        });
+    }
     const { specRoot, files: listed } = await listProject(path);
     const read = await mapLimited(listed, READ_CONCURRENCY, readListed);
     const files = new Map(read.map((f) => [f.path, f]));
-    const place = await projectName(path);
-    const settings = await readSettings(place);
     const { detection, content } = detect(read, settings, specRoot, place);
     const resolved = resolveProject(content);
     const layout = await readLayout(place);
@@ -196,8 +223,47 @@ export class Project {
       place,
       settings,
       detection,
+      await placeWarnings(place),
+      await documentsUnknown(place, settings, detection),
       layout.unreadable,
     );
+  }
+
+  /**
+   * Salva la cartella dei documenti scelta dall'utente (`.` è la cartella del progetto) in `visualspec.settings`
+   * (ADR-012 D4), tenendo il formato. Il chiamante riapre poi il progetto dalla sua cartella (`home`).
+   */
+  chooseDocuments(folder: string): Promise<void> {
+    const next = this.refreshing
+      .catch(() => {})
+      .then(async () => {
+        const valid =
+          folder === '.' || parseSettings(JSON.stringify({ folder }), '').folder === folder;
+        if (!valid || (folder !== '.' && !(await documentsFolder(this.place, folder))))
+          throw new ProjectError(`Cartella non valida: ${folder}`);
+        const { format } = this.settings;
+        await this.writeSettings({ ...(format !== undefined ? { format } : {}), folder });
+      });
+    this.refreshing = next;
+    return next;
+  }
+
+  /**
+   * Il progetto non dice dove sono i documenti e nella sua cartella non se ne riconosce nessuno: si chiede all'utente
+   * (Requisito 8.1; ADR-012 D4).
+   */
+  get choosingDocuments(): boolean {
+    return this.unknownDocuments;
+  }
+
+  /** Scrive `visualspec.settings` per intero, ricordando l'impronta del contenuto (ADR-008 D2). */
+  private async writeSettings(settings: ProjectSettings): Promise<void> {
+    const found = await findOwnFile(this.place, SETTINGS_FILE);
+    const path = found?.path ?? ownPath(this.place.prefix, SETTINGS_FILE);
+    const text = serializeSettings(settings);
+    this.remember(path, text);
+    await atomicWrite(found?.disk ?? join(this.place.home, SETTINGS_FILE), text);
+    this.settings = { present: true, ...settings, warnings: [] };
   }
 
   /**
@@ -214,13 +280,9 @@ export class Project {
     if (typeof format !== 'string' || !adapterById(format))
       throw new ProjectError(`Formato non valido: ${String(format)}`);
     const specRoot = this.resolvedProject.content.specRoot;
-    const { home, prefix } = this.place;
-    const found = await findOwnFile(home, prefix, SETTINGS_FILE);
-    const path = found?.path ?? ownPath(prefix, SETTINGS_FILE);
-    const text = serializeSettings(format);
-    this.remember(path, text);
-    await atomicWrite(found?.disk ?? join(home, SETTINGS_FILE), text);
-    this.settings = { present: true, format, warnings: [] };
+    // La cartella dei documenti ricordata resta.
+    const { folder } = this.settings;
+    await this.writeSettings({ format, ...(folder !== undefined ? { folder } : {}) });
     const { detection, content } = detect(
       [...this.files.values()],
       this.settings,
@@ -259,13 +321,11 @@ export class Project {
     });
     const documents = new Set<string>();
     const next = new Map(read.map((f) => [f.path, f]));
-    // Il file di layout non è un documento: i suoi cambiamenti si guardano a parte (`readChangedLayout`).
     for (const f of read) {
       const before = this.files.get(f.path);
-      if (!isLayout(f.path) && (!before || !sameFile(before, f))) documents.add(f.path);
+      if (!before || !sameFile(before, f)) documents.add(f.path);
     }
-    for (const path of this.files.keys())
-      if (!isLayout(path) && !next.has(path)) documents.add(path);
+    for (const path of this.files.keys()) if (!next.has(path)) documents.add(path);
 
     // Il riconoscimento si ripete quando cambiano i documenti o le impostazioni (ADR-012 D4). Le impostazioni cambiate
     // da fuori valgono come all'apertura, e così ogni cambiamento mentre il progetto aspetta la scelta del formato:
@@ -304,7 +364,21 @@ export class Project {
     }
     if (documents.size || layout) this.orphanCount = undefined;
     const diagrams = await this.changedDiagrams(listed, changed, documents);
-    return { documents: [...documents].sort(), layout: !!layout, diagrams, formats, formatInfo };
+    const ignored = await placeWarnings(this.place);
+    const warnings = JSON.stringify(ignored) !== JSON.stringify(this.ignored);
+    this.ignored = ignored;
+    // Una cartella dei documenti comparsa, o sparita, cambia la domanda: per le schede è come riaprire il progetto.
+    const unknown = await documentsUnknown(this.place, this.settings, detection);
+    const asking = unknown !== this.unknownDocuments;
+    this.unknownDocuments = unknown;
+    return {
+      documents: [...documents].sort(),
+      layout: !!layout,
+      diagrams,
+      formats: formats || asking,
+      formatInfo,
+      warnings,
+    };
   }
 
   /**
@@ -312,10 +386,10 @@ export class Project {
    * un contenuto scritto dall'applicazione (ADR-008 D2).
    */
   private async readChangedSettings(changed: Set<string>): Promise<Settings | undefined> {
-    const { home, prefix } = this.place;
+    const { prefix } = this.place;
     const expected = ownPath(prefix, SETTINGS_FILE).toLowerCase();
     const touched = [...changed].some((p) => p.toLowerCase() === expected);
-    const found = await findOwnFile(home, prefix, SETTINGS_FILE);
+    const found = await findOwnFile(this.place, SETTINGS_FILE);
     if (!touched && !!found === this.settings.present) return undefined;
     if (found) {
       const read = await readText(found);
@@ -466,8 +540,8 @@ export class Project {
   private async readChangedLayout(
     changed: Set<string>,
   ): Promise<{ file: LayoutFile; unreadable?: string } | undefined> {
-    const { home, prefix } = this.place;
-    const found = await findOwnFile(home, prefix, LAYOUT_FILE);
+    const { prefix } = this.place;
+    const found = await findOwnFile(this.place, LAYOUT_FILE);
     const current = this.layoutFile.path;
     const touched =
       [...changed].some((p) => p.toLowerCase() === current.toLowerCase()) ||
@@ -573,8 +647,8 @@ export class Project {
    * interno), oppure uno nuovo.
    */
   private async layoutDiskPath(): Promise<string> {
-    const { home, prefix } = this.place;
-    return (await findOwnFile(home, prefix, LAYOUT_FILE))?.disk ?? join(home, LAYOUT_FILE);
+    const found = await findOwnFile(this.place, LAYOUT_FILE);
+    return found?.disk ?? join(this.place.home, LAYOUT_FILE);
   }
 }
 
@@ -612,7 +686,10 @@ const CONFLICTS: Record<'missing' | 'changed' | 'invalid', DiagramConflict> = {
  * perché la sostituzione lo staccherebbe dagli altri nomi.
  */
 async function atomicWrite(target: string, text: string): Promise<void> {
-  const before = await stat(target).catch(() => undefined);
+  // Un collegamento simbolico non si attraversa: si sostituisce con il file. I file dell'applicazione passano di qui
+  // anche quando un collegamento con il loro nome è stato scartato perché punta fuori (`findOwnFile`).
+  const link = await lstat(target).catch(() => undefined);
+  const before = link?.isSymbolicLink() ? undefined : link;
   if (before && before.nlink > 1) return writeFile(target, text, 'utf8');
   const temp = join(dirname(target), `.${basename(target)}.${process.pid}.tmp`);
   try {
@@ -628,8 +705,6 @@ async function atomicWrite(target: string, text: string): Promise<void> {
     throw e;
   }
 }
-
-const isLayout = (path: string) => /(^|\/)visualspec\.(layout|settings)$/i.test(path);
 
 /**
  * Il formato del progetto (ADR-012 D4), dai documenti letti e dalle impostazioni. `before` è il riconoscimento
@@ -660,7 +735,7 @@ const sameFormatInfo = (a: Detection, b: Detection) =>
 
 /** Le impostazioni del progetto, nella cartella del repository (ADR-012 D4; ADR-001 D1). */
 async function readSettings(place: ProjectPlace): Promise<Settings> {
-  const found = await findOwnFile(place.home, place.prefix, SETTINGS_FILE);
+  const found = await findOwnFile(place, SETTINGS_FILE);
   if (!found) return { present: false, warnings: [] };
   const read = await readText(found);
   if (read.unreadable !== undefined) {
@@ -671,19 +746,96 @@ async function readSettings(place: ProjectPlace): Promise<Settings> {
       ],
     };
   }
-  const parsed = parseSettings(read.text ?? '', found.path);
-  return {
-    present: true,
-    ...(parsed.format !== undefined ? { format: parsed.format } : {}),
-    warnings: parsed.warnings,
-  };
+  return { present: true, ...parseSettings(read.text ?? '', found.path) };
+}
+
+/**
+ * Gli avvisi sul luogo del progetto: i file dell'applicazione rimasti dove non si cercano (`ignoredOwnFiles`) e,
+ * se la cartella aperta è quella dei documenti di un formato (`spec/`, `openspec/`), il suggerimento di aprire la
+ * cartella del progetto, dove stanno layout e impostazioni (ADR-001 D1).
+ */
+async function placeWarnings(place: ProjectPlace): Promise<Warning[]> {
+  const opened: Warning[] =
+    place.folder === place.home && rootFolders().includes(basename(place.folder))
+      ? [
+          {
+            kind: 'cartella-documenti-aperta',
+            params: { folder: basename(place.folder) },
+            path: '',
+          },
+        ]
+      : [];
+  return [...opened, ...(await ignoredOwnFiles(place))];
+}
+
+/**
+ * Non si sa dove sono i documenti (ADR-012 D4): le impostazioni non lo dicono, la cartella del progetto non ha
+ * nessuna delle cartelle che gli adattatori conoscono (`spec/`, `openspec/`) e nessun formato riconosce i suoi file.
+ */
+async function documentsUnknown(
+  place: ProjectPlace,
+  settings: Settings,
+  detection: Detection,
+): Promise<boolean> {
+  if (settings.folder !== undefined || place.folder !== place.home) return false;
+  if (detection.format.candidates.length || detection.format.choose) return false;
+  for (const name of rootFolders()) {
+    if ((await stat(join(place.folder, name)).catch(() => undefined))?.isDirectory()) return false;
+  }
+  return true;
+}
+
+/** Lo stesso progetto, aperto da una sua cartella (`folder`, percorso reale). */
+const within = (place: ProjectPlace, folder: string): ProjectPlace => ({
+  ...place,
+  subfolder: relative(place.home, folder).split(sep).join('/'),
+  prefix: relative(folder, place.home).split(sep).join('/'),
+  folder,
+});
+
+/** La cartella dei documenti delle impostazioni, se esiste ed è dentro la cartella del progetto (ADR-002 D3). */
+async function documentsFolder(place: ProjectPlace, folder: string): Promise<string | undefined> {
+  const real = await realpath(join(place.home, ...folder.split('/'))).catch(() => undefined);
+  if (!real || real === place.home || !inside(place.home, real)) return undefined;
+  return (await stat(real).catch(() => undefined))?.isDirectory() ? real : undefined;
 }
 
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');
 
-/** Il layout del progetto, nella cartella del repository (ADR-001 D1). */
+/**
+ * I file dell'applicazione rimasti nella cartella aperta o in quelle che gli adattatori conoscono (`spec/`,
+ * `openspec/`), che non sono la cartella del progetto: non si leggono, e un avviso dice dove si cercano (ADR-001 D1).
+ * Le cartelle fuori dalla cartella aperta, raggiunte con un collegamento, non si guardano; un file che è il
+ * bersaglio di un collegamento in uso nella cartella del progetto non è rimasto indietro.
+ */
+async function ignoredOwnFiles(place: ProjectPlace): Promise<Warning[]> {
+  const used = new Set<string>();
+  for (const name of [LAYOUT_FILE, SETTINGS_FILE]) {
+    const found = await findOwnFile(place, name);
+    if (found) used.add(found.disk);
+  }
+  const seen = new Set<string>([place.home]);
+  const out: Warning[] = [];
+  for (const root of ['', ...rootFolders()]) {
+    const dir = await realpath(join(place.folder, root)).catch(() => undefined);
+    if (!dir || seen.has(dir) || !inside(place.folder, dir)) continue;
+    seen.add(dir);
+    const names = (await readdir(dir).catch(() => [] as string[])).filter((n) => OWN_FILE.test(n));
+    for (const name of names.sort()) {
+      if (used.has(await realpath(join(dir, name)).catch(() => join(dir, name)))) continue;
+      out.push({
+        kind: 'file-ignorato',
+        params: { expected: ownPath(place.prefix, name.toLowerCase()) },
+        path: root ? `${root}/${name}` : name,
+      });
+    }
+  }
+  return out;
+}
+
+/** Il layout del progetto, nella cartella del progetto (ADR-001 D1). */
 async function readLayout(place: ProjectPlace): Promise<{ file: LayoutFile; unreadable?: string }> {
-  const found = await findOwnFile(place.home, place.prefix, LAYOUT_FILE);
+  const found = await findOwnFile(place, LAYOUT_FILE);
   if (!found) return { file: emptyLayout(ownPath(place.prefix, LAYOUT_FILE)) };
   return layoutOf(found.path, await readText(found));
 }
@@ -738,35 +890,20 @@ export class LayoutUnreadableError extends Error {
   }
 }
 
-/** Il nome del progetto, la cartella aperta relativa a esso e la cartella dei file dell'applicazione. */
-export interface ProjectPlace {
+/**
+ * Il nome del progetto, la cartella aperta relativa a esso e la cartella dei file dell'applicazione (`OwnFolder`):
+ * `home` è la cartella del progetto.
+ */
+export interface ProjectPlace extends OwnFolder {
   name: string;
   subfolder: string;
-  /**
-   * La cartella di `visualspec.layout` e `visualspec.settings` (ADR-001 D1), percorso reale: quella del repository, o
-   * la cartella aperta se non ce n'è uno.
-   */
-  home: string;
-  /** `home` vista dalla cartella aperta: vuoto se coincidono, altrimenti `..`, `../..`. */
-  prefix: string;
 }
 
 /**
- * Il progetto di una cartella: si cerca `.git` (cartella, o file in un worktree) risalendo dalla cartella reale (un
- * collegamento simbolico si segue, così conta il repository dove sta davvero); la cartella che lo contiene è il
- * progetto. Senza repository il progetto è la cartella aperta, con il nome con cui è stata aperta. Così aprendo
- * `spec/` l'intestazione mostra il nome del progetto e non solo `spec`, e layout e impostazioni sono quelli che si
- * trovano aprendo il progetto dalla sua cartella (ADR-001 D1).
+ * Il progetto di una cartella (ADR-001 D1): la cartella aperta è la cartella del progetto, e il suo nome è quello
+ * con cui è stata aperta. Lì stanno layout e impostazioni.
  */
 export async function projectName(folder: string): Promise<ProjectPlace> {
   const real = await realpath(folder).catch(() => folder);
-  for (let dir = real; ; dir = dirname(dir)) {
-    if (await lstat(join(dir, '.git')).catch(() => undefined)) {
-      const subfolder = relative(dir, real).split(sep).join('/');
-      const prefix = relative(real, dir).split(sep).join('/');
-      return { name: basename(dir) || dir, subfolder, home: dir, prefix };
-    }
-    if (dirname(dir) === dir)
-      return { name: basename(folder) || folder, subfolder: '', home: real, prefix: '' };
-  }
+  return { name: basename(folder) || folder, subfolder: '', home: real, prefix: '', folder: real };
 }

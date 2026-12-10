@@ -15,14 +15,14 @@ export type FileKind = string;
 
 /**
  * Un file del progetto e il tipo di documento con cui si legge: rivendicato da un formato (ADR-015 D4), oppure un
- * documento markdown qualsiasi, un diagramma o il file di layout. Un formato può aggiungere campi propri, come il
+ * documento markdown qualsiasi o un diagramma. Un formato può aggiungere campi propri, come il
  * numero preso dal nome del file.
  */
 export interface FileClaim {
   /** Percorso relativo alla cartella del progetto, con `/`. */
   path: string;
   kind: FileKind;
-  /** Il formato che lo rivendica; assente per un documento markdown qualsiasi, un diagramma o il layout. */
+  /** Il formato che lo rivendica; assente per un documento markdown qualsiasi o un diagramma. */
   format?: FormatId;
 }
 

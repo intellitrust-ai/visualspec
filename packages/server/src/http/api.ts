@@ -17,6 +17,7 @@ import {
 import type {
   DiagramWrite,
   ErrorResponse,
+  DocumentsChoiceRequest,
   FormatChoiceRequest,
   Language,
   HealthResponse,
@@ -27,7 +28,7 @@ import type {
   ProjectInfo,
   SearchResponse,
 } from '@visualspec/protocol';
-import { listFolders } from '../project/folders';
+import { listFolders, listProjectFolders } from '../project/folders';
 import { DiagramNotFound, Project, ProjectError } from '../project/project';
 import { tabOf, type Events } from './events';
 import { setProject } from './live';
@@ -56,6 +57,8 @@ export interface AppState {
 const PROJECT_ROUTES = ['/api/files', '/api/view', '/api/document', '/api/element', '/api/search'];
 const LAYOUT_ROUTES = ['/api/layout', '/api/layout/orphans'];
 const ALL_ROUTES = ['/api/health', '/api/project', '/api/folders'];
+/** La scelta della cartella dei documenti (ADR-012 D4). */
+const DOCUMENTS_ROUTES = ['/api/documents', '/api/project/folders'];
 
 const JSON_TYPE = 'application/json; charset=utf-8';
 const MAX_BODY = 64 * 1024;
@@ -134,6 +137,42 @@ export async function handleApi(
       state.live?.events.send({ type: 'apertura', ...(source ? { source } : {}) });
       return sendJson(res, 200, projectInfo(project, q));
     }
+    case 'GET /api/project/folders': {
+      const project = state.project;
+      if (!project) return fail(res, 409, 'Nessun progetto aperto');
+      try {
+        return sendJson(res, 200, await listProjectFolders(project.home, q.get('path') ?? ''));
+      } catch (e) {
+        if (e instanceof ProjectError) return fail(res, 404, e.message);
+        throw e;
+      }
+    }
+    case 'PUT /api/documents': {
+      const body = await readJson<DocumentsChoiceRequest>(req).catch((e: Error) => e);
+      const project = state.project;
+      if (!project) return fail(res, 409, 'Nessun progetto aperto');
+      if (body instanceof Error) return fail(res, 400, body.message);
+      const folder: unknown = body?.folder;
+      if (typeof folder !== 'string' || !folder) return fail(res, 400, 'Indicare la cartella');
+      const request = (state.openRequest = (state.openRequest ?? 0) + 1);
+      let next: Project;
+      try {
+        await project.chooseDocuments(folder);
+        await Project.flushAll();
+        // Il progetto si riapre dalla sua cartella, che ora sa dove sono i documenti.
+        next = await Project.open(project.home);
+      } catch (e) {
+        if (e instanceof ProjectError) return fail(res, 400, e.message);
+        const code = (e as NodeJS.ErrnoException).code;
+        if (code) return fail(res, 500, code);
+        throw e;
+      }
+      if (state.openRequest !== request) {
+        return fail(res, 409, "Apertura annullata: nel frattempo è stata scelta un'altra cartella");
+      }
+      await setProject(state, next, tabOf(req));
+      return sendJson(res, 200, projectInfo(next, q));
+    }
     case 'DELETE /api/project':
       state.openRequest = (state.openRequest ?? 0) + 1;
       await setProject(state, undefined, tabOf(req));
@@ -151,7 +190,8 @@ export async function handleApi(
       }
   }
 
-  if (url.pathname === '/api/format') return fail(res, 405, 'Metodo non ammesso');
+  if (url.pathname === '/api/format' || DOCUMENTS_ROUTES.includes(url.pathname))
+    return fail(res, 405, 'Metodo non ammesso');
   if (LAYOUT_ROUTES.includes(url.pathname)) return handleLayout(req, res, url, state);
   if (url.pathname === '/api/diagram') return handleDiagram(req, res, url, state);
 
@@ -171,6 +211,7 @@ export async function handleApi(
           warnings: [
             ...project.watchWarnings,
             ...project.formatWarnings,
+            ...project.ignoredWarnings,
             ...project.layout.warnings,
           ],
           orphans: project.layoutOrphans,
@@ -369,12 +410,13 @@ function projectInfo(project: Project | undefined, q: URLSearchParams): ProjectI
   const language: Language = q.get('lang') === 'it' ? 'it' : 'en';
   const description = project.describe(language);
   return {
-    folder: project.folder,
+    folder: project.home,
     name: project.name,
     ...(project.subfolder ? { subfolder: project.subfolder } : {}),
     specRoot: project.resolved.content.specRoot,
     format: project.format,
     ...(description ? { description } : {}),
+    ...(project.choosingDocuments ? { chooseDocuments: true } : {}),
   };
 }
 

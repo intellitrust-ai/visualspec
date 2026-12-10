@@ -197,6 +197,13 @@ export interface Messages {
     /** Si è chiesto di lasciare l'editor con modifiche non salvate. */
     unsavedLeave: string;
   };
+  /** La scelta della cartella dei documenti, quando nel progetto non se ne riconosce nessuna (ADR-012 D4). */
+  documents: {
+    title: string;
+    question: string;
+    choose: string;
+    failed(reason: string): string;
+  };
   picker: {
     title: string;
     parent: string;
@@ -310,6 +317,12 @@ const IT: Messages = {
         `${p.key} ha già una voce nel layout della vista ${p.view}: vale la prima`,
       'osservazione-non-riuscita': (p) =>
         `Impossibile osservare la cartella (${p.reason}): le viste non si aggiornano da sole`,
+      'cartella-documenti-aperta': (p) =>
+        `Hai aperto la cartella dei documenti (${p.folder}/): apri la cartella del progetto che la contiene, dove stanno layout e impostazioni`,
+      'cartella-documenti-mancante': (p) =>
+        `La cartella dei documenti indicata nelle impostazioni (${p.folder}) non esiste: si è aperta la cartella del progetto`,
+      'file-ignorato': (p) =>
+        `Questo file non si usa più: layout e impostazioni del progetto stanno in ${p.expected}. Spostalo lì, o eliminalo`,
       'impostazioni-non-valide': (p) =>
         p.format
           ? `visualspec.settings indica un formato che non si può usare qui (${p.format}): i documenti sono riconosciuti da soli`
@@ -412,6 +425,13 @@ const IT: Messages = {
     retry: 'Riprova',
     unsavedLeave:
       'Le modifiche non sono salvate. Risolvi il problema indicato, oppure ripeti il comando per uscire comunque e perderle.',
+  },
+  documents: {
+    title: 'Cartella dei documenti',
+    question:
+      'Nel progetto non ci sono le cartelle spec/ o openspec/ e non si riconoscono documenti. Scegli la cartella che contiene requisiti e decisioni: la scelta si salva in visualspec.settings.',
+    choose: 'Usa questa cartella',
+    failed: (reason) => `La scelta non si è potuta salvare: ${reason}`,
   },
   picker: {
     title: 'Scegli la cartella del progetto',
@@ -541,6 +561,12 @@ const EN: Messages = {
         `${p.key} already has an entry in the layout of view ${p.view}: the first one applies`,
       'osservazione-non-riuscita': (p) =>
         `Unable to watch the folder (${p.reason}): the views do not update by themselves`,
+      'cartella-documenti-aperta': (p) =>
+        `You opened the documents folder (${p.folder}/): open the project folder that contains it, where the layout and settings are kept`,
+      'cartella-documenti-mancante': (p) =>
+        `The documents folder named in the settings (${p.folder}) does not exist: the project folder was opened`,
+      'file-ignorato': (p) =>
+        `This file is no longer used: the project's layout and settings are in ${p.expected}. Move it there, or delete it`,
       'impostazioni-non-valide': (p) =>
         p.format
           ? `visualspec.settings names a format that cannot be used here (${p.format}): the documents are recognised automatically`
@@ -642,6 +668,13 @@ const EN: Messages = {
     retry: 'Retry',
     unsavedLeave:
       'The changes are not saved. Solve the problem shown, or repeat the command to leave anyway and lose them.',
+  },
+  documents: {
+    title: 'Documents folder',
+    question:
+      'The project has no spec/ or openspec/ folder and no documents are recognised. Choose the folder that holds the requirements and decisions: the choice is saved in visualspec.settings.',
+    choose: 'Use this folder',
+    failed: (reason) => `The choice could not be saved: ${reason}`,
   },
   picker: {
     title: 'Choose the project folder',

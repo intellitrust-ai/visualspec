@@ -49,16 +49,25 @@ versionabile, non è condivisibile e si perde cambiando browser o macchina.
 
 ### D1. Il layout è salvato come annotazioni in un file di testo dedicato nella cartella del progetto
 
-Il file si chiama `visualspec.layout` e si trova nella cartella del repository git che contiene la cartella aperta,
-la stessa che dà il nome al progetto: risalendo dalla cartella aperta, la prima che contiene `.git` (una cartella, o
-un file in un worktree). Senza repository si trova nella cartella aperta. Se il file non esiste, viene creato al
-primo salvataggio del layout.
+Il file si chiama `visualspec.layout` e si trova nella cartella del progetto, che è la cartella aperta e gli dà il
+nome. L'applicazione non cerca il progetto sopra la cartella aperta (non risale al repository git): l'utente apre la
+cartella del progetto, e lì trova `spec/` o `openspec/` (Requisito 8). Se i documenti stanno in un'altra cartella,
+`visualspec.settings` la indica (ADR-012 D4): il progetto, con il nome, il layout e le impostazioni, resta la
+cartella aperta, e i documenti si leggono da quella indicata.
 
-Così il progetto ha un solo file di layout, da qualunque sua cartella lo si apra: dalla cartella del progetto, da
-`spec/` o da `openspec/` (Requisito 8). Le chiavi del file non cambiano, perché gli identificatori delle viste e gli
-elementi sono relativi alla cartella del formato (ADR-012 D5), non alla cartella aperta. È l'unico file, con
-`visualspec.settings` (ADR-012 D4), che l'applicazione legge e scrive fuori dalla cartella aperta: nella cartella del
-repository non legge nient'altro e non scende nelle sue cartelle.
+Se il file non esiste, viene creato al primo salvataggio del layout.
+
+Ogni cartella aperta ha quindi il suo file di layout: i progetti di un monorepo, aperti ciascuno dalla sua cartella,
+hanno ciascuno il proprio, e possono usare formati diversi. Aprendo `spec/` o `openspec/` invece della cartella del
+progetto, quella cartella diventa il progetto, con un suo file di layout: un avviso suggerisce di aprire la cartella
+che la contiene. Le chiavi del file sono relative alla cartella del formato (ADR-012 D5), non alla cartella aperta.
+
+Con `visualspec.settings` (ADR-012 D4), è l'unico file che l'applicazione legge e scrive fuori dalla cartella dei
+documenti, quando le impostazioni ne indicano una: nella cartella del progetto non legge nient'altro e non scende
+nelle sue cartelle. Un collegamento simbolico con quel nome vale solo se punta dentro la cartella del progetto, come
+per i documenti (ADR-002 D3), perché l'applicazione scrive attraverso di esso. Un file con lo stesso nome rimasto in
+`spec/` o `openspec/` non si legge: un avviso dice dove si cerca. Non lo ha il file a cui punta un collegamento in
+uso.
 
 ### D2. Ogni annotazione occupa una riga e descrive un solo elemento di una vista
 

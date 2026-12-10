@@ -22,7 +22,11 @@ test('con spec/ come progetto le API rispondono in sola lettura', async ({ page 
   };
 
   const project = await api<ProjectInfo>('/api/project');
-  expect(project).toMatchObject({ name: 'spec', specRoot: '' });
+  // Si apre la cartella del progetto (ADR-001 D1): qui una copia temporanea di spec/, con i documenti al suo interno.
+  expect(project).toMatchObject({
+    name: 'visualspec-e2e',
+    specRoot: '',
+  });
 
   const files = await api<FilesResponse>('/api/files');
   expect(files.folders.map((f) => f.view)).toEqual([
