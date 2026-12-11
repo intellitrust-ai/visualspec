@@ -12,7 +12,7 @@ describe('errorReason', () => {
 
   it('does not show the server messages, but a category', () => {
     expect(errorReason(http(404, { error: 'View not found' }))).toBe('stale');
-    expect(errorReason(http(409, { error: 'No project open' }))).toBe('stale');
+    expect(errorReason(http(409, { error: 'no-project' }))).toBe('stale');
     expect(errorReason(http(400, { error: 'Troppe voci' }))).toBe('rejected');
     expect(errorReason(http(413, null))).toBe('rejected');
     expect(errorReason(http(0, null))).toBe('offline');

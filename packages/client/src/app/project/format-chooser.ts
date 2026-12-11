@@ -1,7 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import type {
-  ErrorResponse,
   FormatChoiceRequest,
   FormatId,
   ProjectFormat,
@@ -10,7 +9,7 @@ import type {
 import { HlmAlert } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmSpinner } from '@spartan-ng/helm/spinner';
-import { I18n } from '../i18n';
+import { I18n, failureReason } from '../i18n';
 
 /** The name of a format, as the server gives it. */
 export const formatName = (id: FormatId, format: ProjectFormat): string =>
@@ -63,7 +62,7 @@ export const formatName = (id: FormatId, format: ProjectFormat): string =>
         }
       </div>
       @if (error(); as e) {
-        <div hlmAlert variant="destructive" role="alert">{{ t().formats.failed(e) }}</div>
+        <div hlmAlert variant="destructive" role="alert">{{ t().formats.failed(reason(e)) }}</div>
       }
     </section>
   `,
@@ -124,7 +123,12 @@ export class FormatChooser {
     return i >= 0 ? i : null;
   });
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | undefined>(undefined);
+  protected readonly error = signal<HttpErrorResponse | undefined>(undefined);
+
+  /** Said when shown, so that it follows the interface language. */
+  protected reason(e: HttpErrorResponse): string {
+    return failureReason(e, this.t());
+  }
 
   protected save(): void {
     const option = this.options()[this.selected() ?? -1];
@@ -143,7 +147,7 @@ export class FormatChooser {
         },
         error: (e: HttpErrorResponse) => {
           this.saving.set(false);
-          this.error.set((e.error as ErrorResponse | null)?.error ?? String(e.status));
+          this.error.set(e);
         },
       });
   }

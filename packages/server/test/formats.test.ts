@@ -203,7 +203,9 @@ describe('PUT /api/format', () => {
     expect((JSON.parse(info.body) as ProjectInfo).format?.choose).toBe(true);
     const put = (body: unknown) =>
       call(started.port, '/api/format', { method: 'PUT', headers, body: JSON.stringify(body) });
-    expect((await put({ format: 'nessuno' })).status).toBe(400);
+    const unknown = await put({ format: 'nessuno' });
+    expect(unknown.status).toBe(400);
+    expect(JSON.parse(unknown.body)).toEqual({ error: 'invalid-format' });
     expect((await put({})).status).toBe(400);
     expect((await put({ formats: { specifications: 'openspec' } })).status).toBe(400);
     const res = await put({ format: 'openspec' });
@@ -252,7 +254,9 @@ describe('PUT /api/documents and GET /api/project/folders (ADR-012 D4)', () => {
     const put = (body: unknown) =>
       call(started.port, '/api/documents', { method: 'PUT', headers, body: JSON.stringify(body) });
     expect((await put({})).status).toBe(400);
-    expect((await put({ folder: '../outside' })).status).toBe(400);
+    const outside = await put({ folder: '../outside' });
+    expect(outside.status).toBe(400);
+    expect(JSON.parse(outside.body)).toEqual({ error: 'invalid-folder' });
     const res = await put({ folder: 'docs/specifiche' });
     expect(res.status).toBe(200);
     const after = JSON.parse(res.body) as ProjectInfo;

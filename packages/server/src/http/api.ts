@@ -25,6 +25,7 @@ import type {
   LayoutResponse,
   OpenProjectRequest,
   OrphansResponse,
+  ProjectErrorKind,
   ProjectInfo,
   SearchResponse,
 } from '@visualspec/protocol';
@@ -108,11 +109,11 @@ export async function handleApi(
         await Project.flushAll();
         project = await Project.open(body.folder);
       } catch (e) {
-        if (e instanceof ProjectError) return fail(res, 400, e.message);
+        if (e instanceof ProjectError) return fail(res, 400, e.kind);
         throw e;
       }
       if (state.openRequest !== request) {
-        return fail(res, 409, 'Opening cancelled: another folder was chosen in the meantime');
+        return fail(res, 409, 'opening-cancelled' satisfies ProjectErrorKind);
       }
       await setProject(state, project, tabOf(req));
       return sendJson(res, 200, projectInfo(project, q));
@@ -120,14 +121,14 @@ export async function handleApi(
     case 'PUT /api/format': {
       const body = await readJson<FormatChoiceRequest>(req).catch((e: Error) => e);
       const project = state.project;
-      if (!project) return fail(res, 409, 'No project open');
+      if (!project) return fail(res, 409, 'no-project' satisfies ProjectErrorKind);
       if (body instanceof Error) return fail(res, 400, body.message);
       const format: unknown = body?.format;
       if (typeof format !== 'string') return fail(res, 400, 'Give the format');
       try {
         await project.chooseFormat(format);
       } catch (e) {
-        if (e instanceof ProjectError) return fail(res, 400, e.message);
+        if (e instanceof ProjectError) return fail(res, 400, e.kind);
         const code = (e as NodeJS.ErrnoException).code;
         if (code) return fail(res, 500, code);
         throw e;
@@ -139,18 +140,18 @@ export async function handleApi(
     }
     case 'GET /api/project/folders': {
       const project = state.project;
-      if (!project) return fail(res, 409, 'No project open');
+      if (!project) return fail(res, 409, 'no-project' satisfies ProjectErrorKind);
       try {
         return sendJson(res, 200, await listProjectFolders(project.home, q.get('path') ?? ''));
       } catch (e) {
-        if (e instanceof ProjectError) return fail(res, 404, e.message);
+        if (e instanceof ProjectError) return fail(res, 404, e.kind);
         throw e;
       }
     }
     case 'PUT /api/documents': {
       const body = await readJson<DocumentsChoiceRequest>(req).catch((e: Error) => e);
       const project = state.project;
-      if (!project) return fail(res, 409, 'No project open');
+      if (!project) return fail(res, 409, 'no-project' satisfies ProjectErrorKind);
       if (body instanceof Error) return fail(res, 400, body.message);
       const folder: unknown = body?.folder;
       if (typeof folder !== 'string' || !folder) return fail(res, 400, 'Give the folder');
@@ -162,13 +163,13 @@ export async function handleApi(
         // The project reopens from its folder, which now knows where the documents are.
         next = await Project.open(project.home);
       } catch (e) {
-        if (e instanceof ProjectError) return fail(res, 400, e.message);
+        if (e instanceof ProjectError) return fail(res, 400, e.kind);
         const code = (e as NodeJS.ErrnoException).code;
         if (code) return fail(res, 500, code);
         throw e;
       }
       if (state.openRequest !== request) {
-        return fail(res, 409, 'Opening cancelled: another folder was chosen in the meantime');
+        return fail(res, 409, 'opening-cancelled' satisfies ProjectErrorKind);
       }
       await setProject(state, next, tabOf(req));
       return sendJson(res, 200, projectInfo(next, q));
@@ -185,7 +186,7 @@ export async function handleApi(
           await listFolders(q.get('path') || state.project?.folder || state.cwd),
         );
       } catch (e) {
-        if (e instanceof ProjectError) return fail(res, 404, e.message);
+        if (e instanceof ProjectError) return fail(res, 404, e.kind);
         throw e;
       }
   }
@@ -199,7 +200,7 @@ export async function handleApi(
   if (!known) return fail(res, 404, 'Not found');
   if (req.method !== 'GET') return fail(res, 405, 'Method not allowed');
   const project = state.project;
-  if (!project) return fail(res, 409, 'No project open');
+  if (!project) return fail(res, 409, 'no-project' satisfies ProjectErrorKind);
   const resolved = project.resolved;
 
   switch (url.pathname) {
@@ -275,7 +276,7 @@ async function handleLayout(
       ? await readJson<unknown>(req, MAX_LAYOUT_BODY).catch((e: Error) => e)
       : undefined;
   const project = state.project;
-  if (!project) return fail(res, 409, 'No project open');
+  if (!project) return fail(res, 409, 'no-project' satisfies ProjectErrorKind);
   if (body instanceof Error) return fail(res, 400, body.message);
   // A file that exists but cannot be read is not overwritten: the reason is the error code, which the client translates.
   if (project.layoutUnreadable !== undefined) return fail(res, 409, project.layoutUnreadable);
@@ -349,7 +350,7 @@ async function handleDiagram(
       ? undefined
       : await readJson<Record<string, unknown>>(req, MAX_DIAGRAM_BODY).catch((e: Error) => e);
   const project = state.project;
-  if (!project) return fail(res, 409, 'No project open');
+  if (!project) return fail(res, 409, 'no-project' satisfies ProjectErrorKind);
   if (body instanceof Error) return fail(res, 400, body.message);
   const source = tabOf(req);
   const from = source ? { source } : {};
@@ -382,7 +383,7 @@ async function handleDiagram(
     return sendJson(res, 200, written);
   } catch (e) {
     if (e instanceof DiagramNotFound) return fail(res, 404, 'Diagram not found');
-    if (e instanceof ProjectError) return fail(res, 400, e.message);
+    if (e instanceof ProjectError) return fail(res, 400, e.kind);
     const code = (e as NodeJS.ErrnoException).code;
     if (code === 'EEXIST') return fail(res, 409, code);
     if (code) return fail(res, 500, code);

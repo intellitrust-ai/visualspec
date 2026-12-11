@@ -1,15 +1,10 @@
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
-import type {
-  ErrorResponse,
-  FolderListing,
-  OpenProjectRequest,
-  ProjectInfo,
-} from '@visualspec/protocol';
+import type { FolderListing, OpenProjectRequest, ProjectInfo } from '@visualspec/protocol';
 import { HlmAlert } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmSpinner } from '@spartan-ng/helm/spinner';
-import { I18n } from '../i18n';
+import { I18n, failureReason } from '../i18n';
 
 /**
  * The project folder picker, when the command is started without a folder or after closing a project (ADR-002 D2;
@@ -62,7 +57,7 @@ import { I18n } from '../i18n';
         <div hlmAlert variant="destructive">{{ t().picker.listFailed }}</div>
       }
       @if (error(); as e) {
-        <div hlmAlert variant="destructive">{{ e }}</div>
+        <div hlmAlert variant="destructive">{{ t().picker.openFailed(reason(e)) }}</div>
       }
     </section>
   `,
@@ -128,7 +123,12 @@ export class FolderPicker {
     this.listing.hasValue() ? this.listing.value() : undefined,
   );
   protected readonly opening = signal(false);
-  protected readonly error = signal<string | undefined>(undefined);
+  protected readonly error = signal<HttpErrorResponse | undefined>(undefined);
+
+  /** Said when shown, so that it follows the interface language. */
+  protected reason(e: HttpErrorResponse): string {
+    return failureReason(e, this.t());
+  }
 
   protected join(parent: string, name: string): string {
     const sep = parent.includes('\\') && !parent.includes('/') ? '\\' : '/';
@@ -145,7 +145,7 @@ export class FolderPicker {
       },
       error: (e: HttpErrorResponse) => {
         this.opening.set(false);
-        this.error.set((e.error as ErrorResponse | null)?.error ?? this.t().picker.openFailed);
+        this.error.set(e);
       },
     });
   }

@@ -11,9 +11,9 @@ import { ProjectError } from './project';
 export async function listFolders(path: string): Promise<FolderListing> {
   const dir = resolve(path);
   const info = await stat(dir).catch(() => undefined);
-  if (!info?.isDirectory()) throw new ProjectError(`Not a folder: ${dir}`);
+  if (!info?.isDirectory()) throw new ProjectError('not-a-folder', `Not a folder: ${dir}`);
   const entries = await readdir(dir, { withFileTypes: true }).catch(() => {
-    throw new ProjectError(`Folder not readable: ${dir}`);
+    throw new ProjectError('unreadable-folder', `Folder not readable: ${dir}`);
   });
   const folders: string[] = [];
   let hasSpec = false;
@@ -43,10 +43,10 @@ export async function listProjectFolders(
 ): Promise<ProjectFolderListing> {
   const parts = path ? path.split('/') : [];
   if (parts.some((p) => p === '' || p === '.' || p === '..' || skipDir(p)))
-    throw new ProjectError(`Invalid folder: ${path}`);
+    throw new ProjectError('invalid-folder', `Invalid folder: ${path}`);
   const dir = await realpath(join(home, ...parts)).catch(() => undefined);
   if (!dir || !inside(home, dir) || !(await stat(dir)).isDirectory())
-    throw new ProjectError(`Not a project folder: ${path}`);
+    throw new ProjectError('outside-project', `Not a project folder: ${path}`);
   const folders: string[] = [];
   for (const e of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
     if (skipDir(e.name)) continue;

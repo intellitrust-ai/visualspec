@@ -668,10 +668,28 @@ export interface FolderListing {
   hasSpec: boolean;
 }
 
-/** Error response of the API: the HTTP status gives the kind, the message is for display. */
+/**
+ * Error response of the API. `error` is a code the client says in its language (Requirement 18): a `ProjectErrorKind`,
+ * a `DiagramConflict` or a system error code (e.g. `EACCES`). Any other text is an English message for a request the
+ * client should not have sent, and is not shown.
+ */
 export interface ErrorResponse {
   error: string;
 }
+
+/**
+ * Why the server refused a request about the project or its folders: the path is not a folder, cannot be read, is not
+ * valid or is outside the project; the format is unknown; no project is open; another opening came after this one.
+ */
+export type ProjectErrorKind =
+  | 'not-a-folder'
+  | 'unreadable-folder'
+  | 'invalid-folder'
+  | 'outside-project'
+  | 'invalid-format'
+  | 'invalid-path'
+  | 'no-project'
+  | 'opening-cancelled';
 
 // ---------- Documents and detail (ADR-006 D2; Requirements 4.3 and 10)
 

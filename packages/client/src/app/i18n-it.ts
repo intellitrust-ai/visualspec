@@ -232,7 +232,17 @@ export const IT: Messages = {
     noSubfolders: 'Nessuna sottocartella',
     open: 'Apri questa cartella',
     listFailed: 'Impossibile elencare la cartella',
-    openFailed: 'Impossibile aprire la cartella',
+    openFailed: (reason) => `Impossibile aprire la cartella: ${reason}`,
+  },
+  errors: {
+    'not-a-folder': 'non è una cartella',
+    'unreadable-folder': 'la cartella non si può leggere',
+    'invalid-folder': 'la cartella non è valida',
+    'outside-project': 'la cartella non è nel progetto',
+    'invalid-format': 'formato sconosciuto',
+    'invalid-path': 'il percorso non è valido',
+    'no-project': 'nessun progetto aperto',
+    'opening-cancelled': "nel frattempo è stata scelta un'altra cartella",
   },
   notation: {
     lang: 'it',

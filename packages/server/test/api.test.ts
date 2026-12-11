@@ -198,7 +198,11 @@ describe('project and folder picker (ADR-002 D2; Requirement 7)', () => {
       `/api/folders?path=${encodeURIComponent(join(root, 'spec'))}`,
     );
     expect(spec.folders).toEqual(['adr', 'model']);
-    await json(`/api/folders?path=${encodeURIComponent(join(root, 'manca'))}`, 404);
+    expect(await json(`/api/folders?path=${encodeURIComponent(join(root, 'manca'))}`, 404)).toEqual(
+      {
+        error: 'not-a-folder',
+      },
+    );
   });
 
   it('closes the project and opens another', async () => {
@@ -208,7 +212,10 @@ describe('project and folder picker (ADR-002 D2; Requirement 7)', () => {
       expect(JSON.parse(closed.body)).toEqual({ folder: null });
       await json('/api/files', 409);
 
-      expect((await post('/api/project', { folder: join(other, 'manca') })).status).toBe(400);
+      const missing = await post('/api/project', { folder: join(other, 'manca') });
+      expect(missing.status).toBe(400);
+      // A code that the client says in its language (Requirement 18).
+      expect(JSON.parse(missing.body)).toEqual({ error: 'not-a-folder' });
       const opened = await post('/api/project', { folder: other });
       expect(JSON.parse(opened.body)).toMatchObject({ folder: other, specRoot: '' });
       const view = await json<View>('/api/view?id=Req-5');
@@ -235,6 +242,7 @@ describe('project and folder picker (ADR-002 D2; Requirement 7)', () => {
       releaseA();
       const late = await first;
       expect(late.status).toBe(409);
+      expect(JSON.parse(late.body)).toEqual({ error: 'opening-cancelled' });
       expect(late.headers['content-type']).toContain('application/json');
       expect((await json<ProjectInfo>('/api/project')).folder).toBe(b);
     } finally {

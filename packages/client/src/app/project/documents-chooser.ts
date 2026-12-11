@@ -2,14 +2,13 @@ import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/htt
 import { Component, computed, inject, output, signal } from '@angular/core';
 import type {
   DocumentsChoiceRequest,
-  ErrorResponse,
   ProjectFolderListing,
   ProjectInfo,
 } from '@visualspec/protocol';
 import { HlmAlert } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmSpinner } from '@spartan-ng/helm/spinner';
-import { I18n } from '../i18n';
+import { I18n, failureReason } from '../i18n';
 
 /**
  * Choosing the documents folder (Requirement 8.1; ADR-012 D4): when the project folder has neither `spec/` nor
@@ -56,7 +55,7 @@ import { I18n } from '../i18n';
         <div hlmAlert variant="destructive">{{ t().picker.listFailed }}</div>
       }
       @if (error(); as e) {
-        <div hlmAlert variant="destructive" role="alert">{{ t().documents.failed(e) }}</div>
+        <div hlmAlert variant="destructive" role="alert">{{ t().documents.failed(reason(e)) }}</div>
       }
     </section>
   `,
@@ -122,7 +121,12 @@ export class DocumentsChooser {
     this.folders.hasValue() ? this.folders.value() : undefined,
   );
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | undefined>(undefined);
+  protected readonly error = signal<HttpErrorResponse | undefined>(undefined);
+
+  /** Said when shown, so that it follows the interface language. */
+  protected reason(e: HttpErrorResponse): string {
+    return failureReason(e, this.t());
+  }
 
   protected join(parent: string, name: string): string {
     return parent ? `${parent}/${name}` : name;
@@ -149,7 +153,7 @@ export class DocumentsChooser {
         },
         error: (e: HttpErrorResponse) => {
           this.saving.set(false);
-          this.error.set((e.error as ErrorResponse | null)?.error ?? String(e.status));
+          this.error.set(e);
         },
       });
   }

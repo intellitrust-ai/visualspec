@@ -231,7 +231,17 @@ export const EN: Messages = {
     noSubfolders: 'No subfolders',
     open: 'Open this folder',
     listFailed: 'Unable to list the folder',
-    openFailed: 'Unable to open the folder',
+    openFailed: (reason) => `Unable to open the folder: ${reason}`,
+  },
+  errors: {
+    'not-a-folder': 'it is not a folder',
+    'unreadable-folder': 'the folder cannot be read',
+    'invalid-folder': 'the folder is not valid',
+    'outside-project': 'the folder is not in the project',
+    'invalid-format': 'unknown format',
+    'invalid-path': 'the path is not valid',
+    'no-project': 'no project is open',
+    'opening-cancelled': 'another folder was chosen in the meantime',
   },
   notation: {
     lang: 'en',

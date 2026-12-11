@@ -1,9 +1,12 @@
 import { DOCUMENT } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import type {
+  ErrorResponse,
   FormatDescription,
   FormatWarning,
   Language,
+  ProjectErrorKind,
   Warning,
   WarningKind,
   WarningParams,
@@ -214,12 +217,29 @@ export interface Messages {
     noSubfolders: string;
     open: string;
     listFailed: string;
-    openFailed: string;
+    openFailed(reason: string): string;
   };
+  /** Why the server refused a request about the project or its folders (`ProjectErrorKind`). */
+  errors: Record<ProjectErrorKind, string>;
   notation: NotationText;
 }
 
 export const MESSAGES: Record<Lang, Messages> = { it: IT, en: EN };
+
+/**
+ * Why a request failed, in the language of the texts `t` (Requirement 18): the server's code (`ErrorResponse`) in
+ * words, or else the kind of failure. The server's English messages are never shown.
+ */
+export function failureReason(e: unknown, t: Messages): string {
+  const reasons = t.graph.saveReasons;
+  if (!(e instanceof HttpErrorResponse)) return reasons.server;
+  const code = (e.error as Partial<ErrorResponse> | null)?.error;
+  if (typeof code === 'string' && Object.hasOwn(t.errors, code))
+    return t.errors[code as ProjectErrorKind];
+  if (typeof code === 'string' && /^E[A-Z]+$/.test(code)) return t.warnings.reasons[code] ?? code;
+  if (e.status === 0) return reasons.offline;
+  return e.status >= 400 && e.status < 500 ? reasons.rejected : reasons.server;
+}
 
 /** The text of a warning in the language of the texts `t` (Requirements 14 and 18). */
 export function warningText(
@@ -288,7 +308,7 @@ export class I18n {
   readonly lang = signal<Lang>(
     initialLang(read(this.storage), this.document.defaultView?.navigator.languages ?? []),
   );
-  /** I testi della lingua attuale. */
+  /** The texts of the current language. */
   readonly t = computed(() => MESSAGES[this.lang()]);
 
   constructor() {

@@ -43,6 +43,7 @@ import type {
   FormatDescription,
   FormatId,
   Language,
+  ProjectErrorKind,
   ProjectFormat,
   Warning,
 } from '@visualspec/protocol';
@@ -194,7 +195,7 @@ export class Project {
   static async open(folder: string): Promise<Project> {
     let path = resolve(folder);
     const info = await stat(path).catch(() => undefined);
-    if (!info?.isDirectory()) throw new ProjectError(`Not a folder: ${path}`);
+    if (!info?.isDirectory()) throw new ProjectError('not-a-folder', `Not a folder: ${path}`);
     let place = await projectName(path);
     const settings = await readSettings(place);
     // Once the project folder is open, if the settings say where the documents are that folder is opened (ADR-012 D4).
@@ -240,7 +241,7 @@ export class Project {
         const valid =
           folder === '.' || parseSettings(JSON.stringify({ folder }), '').folder === folder;
         if (!valid || (folder !== '.' && !(await documentsFolder(this.place, folder))))
-          throw new ProjectError(`Invalid folder: ${folder}`);
+          throw new ProjectError('invalid-folder', `Invalid folder: ${folder}`);
         const { format } = this.settings;
         await this.writeSettings({ ...(format !== undefined ? { format } : {}), folder });
       });
@@ -278,7 +279,7 @@ export class Project {
 
   private async applyChoice(format: FormatId): Promise<void> {
     if (typeof format !== 'string' || !adapterById(format))
-      throw new ProjectError(`Invalid format: ${String(format)}`);
+      throw new ProjectError('invalid-format', `Invalid format: ${String(format)}`);
     const specRoot = this.resolvedProject.content.specRoot;
     // The remembered documents folder stays.
     const { folder } = this.settings;
@@ -500,7 +501,7 @@ export class Project {
       isDiagramFile(path) &&
       (listed === '' || path.startsWith(`${listed}/`)) &&
       parts.every((p) => p !== '' && !p.startsWith('.') && p !== 'node_modules');
-    if (!valid) throw new ProjectError(`Invalid path for a diagram: ${path}`);
+    if (!valid) throw new ProjectError('invalid-path', `Invalid path for a diagram: ${path}`);
     const root = await realpath(this.folder);
     // Folders are checked and created one at a time: even through a link they must stay inside the project
     // (ADR-002 D3), and nothing is created outside.
@@ -512,7 +513,7 @@ export class Project {
           if (e.code !== 'EEXIST') throw e;
         });
       if (!inside(root, await realpath(dir)))
-        throw new ProjectError(`Path outside the project: ${path}`);
+        throw new ProjectError('outside-project', `Path outside the project: ${path}`);
     }
     const target = join(dir, parts[parts.length - 1]!);
     const text = NEW_DIAGRAM;
@@ -874,8 +875,15 @@ async function mapLimited<T, R>(
   return out;
 }
 
-/** An error to show the user, not an internal error. */
-export class ProjectError extends Error {}
+/** An error to show the user, not an internal error: the client says its `kind` in its language (Requirement 18). */
+export class ProjectError extends Error {
+  constructor(
+    readonly kind: ProjectErrorKind,
+    message: string,
+  ) {
+    super(message);
+  }
+}
 
 /** The path is not a diagram of the project: neither a `.mermaid` file nor a markdown document. */
 export class DiagramNotFound extends Error {

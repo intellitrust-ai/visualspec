@@ -1,7 +1,8 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import type { Warning } from '@visualspec/protocol';
 import { FAKE_FORMAT } from '../testing/fake-format';
-import { I18n, MESSAGES, initialLang, warningText } from './i18n';
+import { I18n, MESSAGES, failureReason, initialLang, warningText } from './i18n';
 
 describe('interface language (Requirement 18)', () => {
   it("starts from the saved choice, then from the browser's first known language, otherwise English", () => {
@@ -125,5 +126,30 @@ describe('warnings in the interface language (Requirements 14 and 18)', () => {
         MESSAGES.it,
       ),
     ).toBe('visualspec.settings non è valido: i documenti sono riconosciuti da soli');
+  });
+});
+
+describe('failureReason (Requirement 18)', () => {
+  const http = (status: number, error: unknown) => new HttpErrorResponse({ status, error });
+
+  it("says the server's codes in the interface language", () => {
+    expect(failureReason(http(400, { error: 'not-a-folder' }), MESSAGES.it)).toBe(
+      'non è una cartella',
+    );
+    expect(failureReason(http(400, { error: 'not-a-folder' }), MESSAGES.en)).toBe(
+      'it is not a folder',
+    );
+    expect(failureReason(http(500, { error: 'EACCES' }), MESSAGES.it)).toBe('permesso negato');
+  });
+
+  it("never shows the server's English messages", () => {
+    expect(failureReason(http(400, { error: 'Give the folder' }), MESSAGES.it)).toBe(
+      MESSAGES.it.graph.saveReasons.rejected,
+    );
+    expect(failureReason(http(400, { error: 'constructor' }), MESSAGES.it)).toBe(
+      MESSAGES.it.graph.saveReasons.rejected,
+    );
+    expect(failureReason(http(0, null), MESSAGES.it)).toBe(MESSAGES.it.graph.saveReasons.offline);
+    expect(failureReason(new Error('x'), MESSAGES.it)).toBe(MESSAGES.it.graph.saveReasons.server);
   });
 });
