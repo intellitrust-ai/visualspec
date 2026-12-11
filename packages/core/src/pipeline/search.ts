@@ -8,10 +8,10 @@ const fold = (s: string) =>
   s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ');
 
 /**
- * Ricerca testuale su identificatore, titolo e testo di tutti gli elementi (Requisito 11). Un elemento è trovato se
- * contiene tutte le parole cercate, senza distinguere maiuscole, minuscole e accenti. Vengono prima gli elementi
- * indicati da un identificatore scritto nella ricerca (`adr 4`, `requisito 1.2`) o con l'intestazione cercata, poi quelli trovati nel titolo, poi
- * quelli trovati nel testo; a parità, nell'ordine di lettura.
+ * Text search on identifier, title and text of all elements (Requirement 11). An element is found if it holds all
+ * the searched words, regardless of case and accents. First come the elements named by an identifier written in the
+ * search (`adr 4`, `requisito 1.2`) or with the searched header, then those found in the title, then those found in
+ * the text; on a tie, in reading order.
  */
 export function search(project: ResolvedProject, query: string, limit = 100): SearchResult[] {
   const q = fold(query).trim();
@@ -33,8 +33,8 @@ export function search(project: ResolvedProject, query: string, limit = 100): Se
       field,
       ...(excerpt ? { excerpt } : {}),
     });
-    // L'intestazione conta come l'identificatore: per un formato senza identificatori da citare è il nome breve
-    // dell'elemento (Requisito 22.1).
+    // The header counts as the identifier: for a format without identifiers to cite it is the element's short name
+    // (Requirement 22.1).
     const id = fold(e.header === e.id ? e.id : `${e.id} ${e.header}`);
     const t = fold(title(e));
     if (ids.has(e.id) || words.every((w) => id.includes(w))) {
@@ -56,10 +56,10 @@ export function search(project: ResolvedProject, query: string, limit = 100): Se
     .map((h) => h.result);
 }
 
-/** Il titolo, o l'inizio del testo per un elemento senza titolo. */
+/** The title, or the start of the text for an element without a title. */
 const title = (e: Element) => e.title || (e.summary ?? '');
 
-/** Il testo intorno alla prima parola cercata trovata, su una riga. */
+/** The text around the first searched word found, on one line. */
 function excerpt(text: string, words: string[], radius = 60): string {
   const flat = text.replace(/\s+/g, ' ');
   const folded = fold(flat);

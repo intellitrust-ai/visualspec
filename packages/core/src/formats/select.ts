@@ -1,5 +1,5 @@
-// La scelta del formato del progetto (ADR-012 D4): le cartelle da elencare, il riconoscimento, il file delle
-// impostazioni e l'adattatore che legge il progetto.
+// The choice of the project's format (ADR-012 D4): the folders to list, detection, the settings file and the adapter
+// that reads the project.
 
 import type { FormatId, FormatInfo, ProjectFormat } from '@visualspec/protocol';
 import type { Parsed } from '../kit/parse';
@@ -7,28 +7,28 @@ import type { Warning } from '../model/types';
 import type { Certainty, FormatAdapter } from './adapter';
 import { ADAPTERS } from './index';
 
-/** La cartella delle specifiche (format-archcentric.md, sezione 1): `spec` se il progetto ce l'ha, altrimenti il progetto. */
+/** The spec folder (format-archcentric.md, section 1): `spec` if the project has it, otherwise the project. */
 export const specRootOf = (paths: readonly string[]): string =>
   paths.some((p) => p.startsWith('spec/')) ? 'spec' : '';
 
-/** Le cartelle in cima al progetto, viste dai percorsi dei suoi file: il `has` di `FormatAdapter.root`. */
+/** The folders at the top of the project, as seen from its file paths: the `has` of `FormatAdapter.root`. */
 export const topFolders =
   (paths: readonly string[]) =>
   (folder: string): boolean =>
     paths.some((p) => p.startsWith(`${folder}/`));
 
-/** Il percorso relativo alla cartella `root` (`''` è il progetto), o `undefined` se il file non vi sta. */
+/** The path relative to the `root` folder (`''` is the project), or `undefined` if the file is not inside it. */
 export function underRoot(path: string, root: string): string | undefined {
   const rel = root ? (path.startsWith(`${root}/`) ? path.slice(root.length + 1) : undefined) : path;
   if (rel === undefined) return undefined;
-  // Cartelle e file nascosti e le dipendenze restano fuori (format-archcentric.md, sezione 1).
+  // Hidden folders and files and dependencies stay out (format-archcentric.md, section 1).
   return rel.split('/').some((p) => p.startsWith('.') || p === 'node_modules') ? undefined : rel;
 }
 
 /**
- * Le cartelle da elencare e osservare, relative al progetto (ADR-012 D4): la cartella delle specifiche e quelle di
- * tutti gli adattatori, non solo quello del progetto, perché il riconoscimento le guarda tutte. `folders` sono le cartelle in
- * cima al progetto; una cartella dentro un'altra già elencata non si ripete.
+ * The folders to list and watch, relative to the project (ADR-012 D4): the spec folder and those of all the adapters,
+ * not only the project's, because detection looks at all of them. `folders` are the folders at the top of the
+ * project; a folder inside another already listed is not repeated.
  */
 export function listingRoots(
   folders: readonly string[],
@@ -46,8 +46,8 @@ export function listingRoots(
 }
 
 /**
- * Le cartelle in cima al progetto che possono contenere documenti: `spec` e la prima cartella di ciascun adattatore.
- * L'osservazione della cartella del progetto scende solo in queste (ADR-008).
+ * The folders at the top of the project that can hold documents: `spec` and the first folder of each adapter.
+ * Watching the project folder goes down only into these (ADR-008).
  */
 export const rootFolders = (adapters: readonly FormatAdapter[] = ADAPTERS): string[] => [
   ...new Set([
@@ -56,33 +56,33 @@ export const rootFolders = (adapters: readonly FormatAdapter[] = ADAPTERS): stri
   ]),
 ];
 
-// ---------- Il file delle impostazioni (ADR-012 D4)
+// ---------- The settings file (ADR-012 D4)
 
 export const SETTINGS_FILE = 'visualspec.settings';
 
-/** Le impostazioni del progetto (ADR-012 D4). */
+/** The project settings (ADR-012 D4). */
 export interface ProjectSettings {
-  /** Il formato scelto dall'utente. */
+  /** The format chosen by the user. */
   format?: FormatId;
   /**
-   * La cartella dei documenti, relativa alla cartella del progetto, scelta dall'utente quando nella cartella del
-   * progetto non se ne riconosce nessuna (`docs/specifiche`, o `.` per la cartella stessa): aprendo la cartella del
-   * progetto si leggono i documenti di questa (ADR-012 D4).
+   * The documents folder, relative to the project folder, chosen by the user when none is recognised in the project
+   * folder (`docs/specs`, or `.` for the folder itself): opening the project folder reads the documents of this one
+   * (ADR-012 D4).
    */
   folder?: string;
 }
 
 /**
- * Le impostazioni lette da `visualspec.settings`: il formato scelto e la cartella dei documenti. Un file che non è
- * JSON nella forma `{ "format": "<formato>", "folder": "<cartella>" }` produce un avviso e non indica niente; le
- * altre chiavi si ignorano, tranne `formats`, la forma con un formato per categoria, che non vale. Una cartella che
- * non è un percorso relativo dentro il progetto (`/x`, `../x`, `a//b`) vale come assente, con l'avviso.
+ * The settings read from `visualspec.settings`: the chosen format and the documents folder. A file that is not JSON
+ * in the form `{ "format": "<format>", "folder": "<folder>" }` produces a warning and names nothing; other keys are
+ * ignored, except `formats`, the form with one format per category, which is invalid. A folder that is not a relative
+ * path inside the project (`/x`, `../x`, `a//b`) counts as absent, with the warning.
  */
 export function parseSettings(
   text: string,
   path: string,
 ): ProjectSettings & { warnings: Warning[] } {
-  const warning: Warning = { kind: 'impostazioni-non-valide', params: {}, path };
+  const warning: Warning = { kind: 'invalid-settings', params: {}, path };
   let data: unknown;
   try {
     data = JSON.parse(text.replace(/^\uFEFF/, ''));
@@ -104,12 +104,12 @@ export function parseSettings(
   return out;
 }
 
-/** Un percorso relativo dentro il progetto, con `/`: `.` (il progetto stesso), o nessuna parte vuota, `.` o `..`. */
+/** A relative path inside the project, with `/`: `.` (the project itself), or no empty, `.` or `..` part. */
 const validFolder = (folder: string) =>
   folder === '.' ||
   folder.split('/').every((p) => p !== '' && p !== '.' && p !== '..' && !p.includes('\\'));
 
-/** Il testo di `visualspec.settings`: completo e deterministico, con le chiavi sempre nello stesso ordine. */
+/** The text of `visualspec.settings`: complete and deterministic, with the keys always in the same order. */
 export const serializeSettings = (settings: ProjectSettings): string =>
   `${JSON.stringify(
     {
@@ -120,62 +120,62 @@ export const serializeSettings = (settings: ProjectSettings): string =>
     2,
   )}\n`;
 
-// ---------- Il riconoscimento (ADR-012 D4)
+// ---------- Detection (ADR-012 D4)
 
-/** I file del progetto per il riconoscimento: i percorsi e la struttura dei documenti letti. */
+/** The project files for detection: the paths and the structure of the read documents. */
 export interface DetectFiles {
   paths: readonly string[];
-  /** La struttura di un documento (percorso relativo al progetto); `undefined` se non è un testo letto. */
+  /** The structure of a document (path relative to the project); `undefined` if it is not a text that was read. */
   parse(path: string): Parsed | undefined;
 }
 
 export interface DetectOptions {
-  /** Il formato di `visualspec.settings`, se il file lo indica. */
+  /** The format of `visualspec.settings`, if the file names one. */
   settings?: FormatId;
   /**
-   * Il formato in uso prima di un aggiornamento (ADR-008): una candidata nuova non lo sostituisce, ma produce un
-   * avviso, e più candidate non fanno chiedere.
+   * The format in use before a refresh (ADR-008): a new candidate does not replace it, but produces a warning, and
+   * several candidates do not make the client ask.
    */
   current?: Pick<ProjectFormat, 'id' | 'source'>;
   adapters?: readonly FormatAdapter[];
   /**
-   * La cartella delle specifiche, se chi elenca i file la conosce: `spec` se la cartella esiste, anche senza documenti
-   * (format-archcentric.md, sezione 1). Senza, si ricava dai percorsi (`specRootOf`).
+   * The spec folder, if whoever lists the files knows it: `spec` if the folder exists, even without documents
+   * (format-archcentric.md, section 1). Without it, it is derived from the paths (`specRootOf`).
    */
   specRoot?: string;
   /**
-   * Il percorso di `visualspec.settings` come lo mostra il progetto, per i suoi avvisi: il file sta nella cartella del
-   * repository (ADR-001 D1), che può essere sopra la cartella aperta (`../visualspec.settings`).
+   * The path of `visualspec.settings` as the project shows it, for its warnings: the file is in the project folder
+   * (ADR-001 D1), which can be above the documents folder (`../visualspec.settings`).
    */
   settingsFile?: string;
 }
 
-/** Il risultato del riconoscimento: il formato del progetto e il suo adattatore. */
+/** The result of detection: the project's format and its adapter. */
 export interface Detection {
   specRoot: string;
   format: Omit<ProjectFormat, 'available'>;
-  /** L'adattatore del progetto; `undefined` se il progetto aspetta che l'utente scelga (`format.choose`). */
+  /** The project's adapter; `undefined` if the project waits for the user to choose (`format.choose`). */
   adapter: FormatAdapter | undefined;
   warnings: Warning[];
 }
 
 const info = (a: FormatAdapter): FormatInfo => ({ id: a.id, name: a.name });
 
-/** I formati che l'applicazione sa leggere, nell'ordine in cui si propongono (ADR-015 D2). */
+/** The formats the application can read, in the order they are offered (ADR-015 D2). */
 export const availableFormats = (adapters: readonly FormatAdapter[] = ADAPTERS): FormatInfo[] =>
   adapters.map(info);
 
-/** L'adattatore di un formato; `undefined` se il formato è sconosciuto. */
+/** The adapter of a format; `undefined` if the format is unknown. */
 export const adapterById = (
   id: FormatId | undefined,
   adapters: readonly FormatAdapter[] = ADAPTERS,
 ): FormatAdapter | undefined => adapters.find((a) => a.id === id);
 
 /**
- * Decide il formato del progetto (ADR-012 D4): quello delle impostazioni, se è noto; altrimenti, durante un
- * aggiornamento, quello in uso; altrimenti l'unica candidata, cioè l'unico adattatore certo o, se non ce ne sono,
- * l'unico possibile. Con più candidate e senza scelta il progetto aspetta l'utente (`choose`). Senza candidate vale il
- * primo adattatore.
+ * Decides the project's format (ADR-012 D4): the one in the settings, if known; otherwise, during a refresh, the one
+ * in use; otherwise the only candidate, that is the only certain adapter or, if there are none, the only possible
+ * one. With several candidates and no choice the project waits for the user (`choose`). Without candidates the first
+ * adapter applies.
  */
 export function detectFormat(files: DetectFiles, options: DetectOptions = {}): Detection {
   const adapters = options.adapters ?? ADAPTERS;
@@ -195,13 +195,13 @@ export function detectFormat(files: DetectFiles, options: DetectOptions = {}): D
     try {
       evidence.set(a.id, a.detect({ root, paths: [...own.keys()], parse }));
     } catch {
-      // Un riconoscimento che non riesce non riconosce niente: il progetto si apre lo stesso (Requisito 14).
+      // A detection that fails detects nothing: the project opens anyway (Requirement 14).
       evidence.set(a.id, undefined);
     }
   }
 
-  const certain = adapters.filter((a) => evidence.get(a.id) === 'certo');
-  const possible = adapters.filter((a) => evidence.get(a.id) === 'possibile');
+  const certain = adapters.filter((a) => evidence.get(a.id) === 'certain');
+  const possible = adapters.filter((a) => evidence.get(a.id) === 'possible');
   const candidates = (certain.length ? certain : possible).map((a) => a.id);
   const known = (id: string | undefined) => !!adapterById(id, adapters);
   const { settings, current } = options;
@@ -209,17 +209,17 @@ export function detectFormat(files: DetectFiles, options: DetectOptions = {}): D
 
   if (settings !== undefined && !known(settings)) {
     warnings.push({
-      kind: 'impostazioni-non-valide',
+      kind: 'invalid-settings',
       params: { format: settings },
       path: options.settingsFile ?? SETTINGS_FILE,
     });
   }
   if (known(settings)) {
     format.id = settings;
-    format.source = 'impostazioni';
+    format.source = 'settings';
     if (candidates.length && !candidates.includes(settings!)) {
       warnings.push({
-        kind: 'formato-diverso',
+        kind: 'format-mismatch',
         params: { format: settings!, saved: true, candidates },
         path: '',
       });
@@ -227,30 +227,30 @@ export function detectFormat(files: DetectFiles, options: DetectOptions = {}): D
   } else if (
     current?.id &&
     known(current.id) &&
-    (current.source !== 'predefinito' || candidates.length > 1)
+    (current.source !== 'default' || candidates.length > 1)
   ) {
     format.id = current.id;
-    format.source = current.source ?? 'riconoscimento';
+    format.source = current.source ?? 'detection';
     if (candidates.some((x) => x !== current.id)) {
       warnings.push({
-        kind: 'formato-diverso',
+        kind: 'format-mismatch',
         params: { format: current.id, saved: false, candidates },
         path: '',
       });
     }
   } else if (candidates.length === 1) {
     format.id = candidates[0]!;
-    format.source = 'riconoscimento';
+    format.source = 'detection';
   } else if (candidates.length > 1) {
     format.choose = true;
   } else if (adapters[0]) {
     format.id = adapters[0].id;
-    format.source = 'predefinito';
+    format.source = 'default';
   }
 
-  // I formati da proporre: con `choose` le candidate; per il comando che cambia il formato, quello in uso e ogni
-  // formato che riconosce qualcosa del progetto. Il primo è quello in uso.
-  const chosen = format.id && format.source !== 'predefinito' ? [format.id] : [];
+  // The formats to offer: with `choose` the candidates; for the command that changes the format, the one in use and
+  // every format that recognises something in the project. The first is the one in use.
+  const chosen = format.id && format.source !== 'default' ? [format.id] : [];
   const detected = adapters.filter((a) => evidence.get(a.id)).map((a) => a.id);
   format.choices = format.choose ? candidates : [...new Set([...chosen, ...detected])];
 

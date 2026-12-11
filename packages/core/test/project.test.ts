@@ -3,7 +3,7 @@ import { allWarnings, readProject } from '../src';
 import type { RequirementElement } from '../src/formats/architecture-centric/types';
 
 describe('readProject', () => {
-  it("unisce le forme e, tra duplicati, tiene il primo nell'ordine previsto (Requisiti 1.3 e 2.1)", () => {
+  it('merges the forms and, between duplicates, keeps the first in the expected order (Requirements 1.3 and 2.1)', () => {
     const p = readProject([
       {
         path: 'spec/requirements/REQ-1-file.md',
@@ -22,26 +22,26 @@ describe('readProject', () => {
     ]);
     expect(p.elements.get('Req-1')!.title).toBe('Dal file unico');
     expect(p.elements.get('ADR-001')!.title).toBe('Da decisions.md');
-    expect(p.elements.has('ADR-001/D1')).toBe(false); // le decisioni degli ADR scartati non restano
+    expect(p.elements.has('ADR-001/D1')).toBe(false); // the decisions of discarded ADRs do not stay
     expect(p.warnings.map((w) => [w.kind, w.path])).toEqual([
-      ['requisito-duplicato', 'spec/requirements/REQ-1-file.md'],
-      ['adr-duplicato', 'spec/decisions/ADR-001-a.md'],
-      ['adr-duplicato', 'spec/adr/ADR-001-a.md'],
+      ['duplicate-requirement', 'spec/requirements/REQ-1-file.md'],
+      ['duplicate-adr', 'spec/decisions/ADR-001-a.md'],
+      ['duplicate-adr', 'spec/adr/ADR-001-a.md'],
     ]);
   });
 
-  it('tra piani duplicati tiene il primo in ordine di nome (Requisito 17)', () => {
+  it('between duplicate plans keeps the first in name order (Requirement 17)', () => {
     const p = readProject([
       { path: 'spec/plans/PLAN-1-b.md', text: '# PLAN 1 - Secondo\n' },
       { path: 'spec/plans/PLAN-01-a.md', text: '# PLAN 1 - Primo\n' },
     ]);
     expect(p.elements.get('PLAN-1')!.title).toBe('Primo');
-    expect(p.warnings.filter((w) => w.kind === 'piano-duplicato').map((w) => w.path)).toEqual([
+    expect(p.warnings.filter((w) => w.kind === 'duplicate-plan').map((w) => w.path)).toEqual([
       'spec/plans/PLAN-1-b.md',
     ]);
   });
 
-  it('tra le cartelle con altri nomi cerca prima in quella principale (format-archcentric.md, sezione 1)', () => {
+  it('among the folders with other names looks first in the main one (format-archcentric.md, section 1)', () => {
     const p = readProject([
       { path: 'spec/intents/REQ-1-c.md', text: '# Requisito 1 - Da intents/\n' },
       { path: 'spec/analysis/REQ-1-b.md', text: '# Requisito 1 - Da analysis/\n' },
@@ -56,15 +56,15 @@ describe('readProject', () => {
     expect(p.elements.get('ADR-001')!.title).toBe('Da design/');
     expect(p.elements.get('PLAN-1')!.title).toBe('Da plans/');
     expect(p.warnings.map((w) => [w.kind, w.path])).toEqual([
-      ['requisito-duplicato', 'spec/analysis/REQ-1-b.md'],
-      ['requisito-duplicato', 'spec/intents/REQ-1-c.md'],
-      ['adr-duplicato', 'spec/adr/ADR-001-c.md'],
-      ['piano-duplicato', 'spec/implementation/PLAN-1-b.md'],
-      ['piano-duplicato', 'spec/tasks/PLAN-1-c.md'],
+      ['duplicate-requirement', 'spec/analysis/REQ-1-b.md'],
+      ['duplicate-requirement', 'spec/intents/REQ-1-c.md'],
+      ['duplicate-adr', 'spec/adr/ADR-001-c.md'],
+      ['duplicate-plan', 'spec/implementation/PLAN-1-b.md'],
+      ['duplicate-plan', 'spec/tasks/PLAN-1-c.md'],
     ]);
   });
 
-  it('toglie le decisioni di un ADR duplicato anche nello stesso decisions.md', () => {
+  it('removes the decisions of a duplicate ADR also in the same decisions.md', () => {
     const p = readProject([
       {
         path: 'spec/decisions.md',
@@ -75,7 +75,7 @@ describe('readProject', () => {
     expect(p.elements.get('ADR-001/D1')!.line).toBe(5);
   });
 
-  it('ricava la gerarchia anche tra file diversi (format-archcentric.md, sezione 3.4)', () => {
+  it('derives the hierarchy also across files (format-archcentric.md, section 3.4)', () => {
     const p = readProject([
       { path: 'spec/requirements.md', text: '## Requisito 1 - A\n\n## Requisito 1.2.3 - B\n' },
       { path: 'spec/requirements/REQ-1.2-c.md', text: '# C\n' },
@@ -88,9 +88,9 @@ describe('readProject', () => {
     ]);
   });
 
-  it("segnala l'assenza di requisiti o di ADR (Requisito 8.1), non quella di piani o diagrammi", () => {
+  it('warns when there are no requirements or ADRs (Requirement 8.1), not plans or diagrams', () => {
     expect(
       allWarnings(readProject([{ path: 'README.md', text: '# x' }])).map((w) => w.kind),
-    ).toEqual(['requisiti-mancanti', 'adr-mancanti']);
+    ).toEqual(['missing-requirements', 'missing-adrs']);
   });
 });

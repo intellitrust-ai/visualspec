@@ -5,23 +5,23 @@ import { ac, type AcDocument } from './types';
 import { ADR_FOLDERS, PLAN_FOLDERS, REQUIREMENT_FOLDERS, isIn } from './discover';
 import { adrId, decisionId, parseNumber, planId, reqId } from './ids';
 
-/** Dove si trova il testo: serve a risolvere `Dn` e i link con la sola ancora (format-archcentric.md, sezioni 6.1 e 6.2). */
+/** Where the text is: needed to resolve `Dn` and anchor-only links (format-archcentric.md, sections 6.1 and 6.2). */
 export interface RefContext {
-  /** Tipo del file in cui è scritto il riferimento. */
+  /** Kind of the file the reference is written in. */
   fileKind:
     'requirements' | 'requirement-file' | 'decisions' | 'adr-file' | 'plan-file' | 'markdown';
-  /** Numero dell'ADR in cui è scritto il testo, se è dentro un ADR. */
+  /** Number of the ADR the text is written in, if it is inside an ADR. */
   adr?: number;
-  /** Percorso del file in cui è scritto il riferimento: serve a trovare la cartella di destinazione di un link. */
+  /** Path of the file the reference is written in: needed to find a link's target folder. */
   path?: string;
 }
 
-// Forme degli identificatori nel testo (format-archcentric.md, sezione 6.2), in un'unica espressione che si legge da sinistra.
+// Forms of the identifiers in the text (format-archcentric.md, section 6.2), in one expression read from the left.
 const ID_RE =
   /\b(?:ADR[-\s](\d+)(?:\s*\/\s*|\s+)D(\d+)(?!\d)|ADR[-\s](\d+)(?!\d)|(?:Req-|Requisito\s+|Requirement\s+)(\d+(?:\.\d+)*)(\.\*)?|(?:PLAN-|Piano\s+|Plan\s+)(\d+)(?!\d)|D(\d+)(?!\d))/giu;
 
-/** Riferimenti negli identificatori di un testo semplice. `lineOf` dà la riga di una posizione nel testo. */
-// Un indirizzo scritto per esteso nel testo (`https://...`), senza link: non contiene riferimenti.
+/** References in the identifiers of a plain text. `lineOf` gives the line of a position in the text. */
+// An address written out in the text (`https://...`), without a link: it holds no references.
 const URL_RE = /\b[a-z][a-z0-9+.-]*:\/\/\S*/giu;
 
 function scanText(text: string, lineOf: (i: number) => number, ctx: RefContext): RawReference[] {
@@ -33,10 +33,10 @@ function scanText(text: string, lineOf: (i: number) => number, ctx: RefContext):
   }));
 }
 
-/** Gli identificatori di un testo semplice (format-archcentric.md, sezione 6.2), con posizione e lunghezza. */
+/** The identifiers of a plain text (format-archcentric.md, section 6.2), with position and length. */
 export function identifierMatches(text: string, ctx: RefContext): IdentifierMatch[] {
   const out: IdentifierMatch[] = [];
-  // Gli indirizzi diventano spazi della stessa lunghezza, così le posizioni (e le righe) restano quelle del testo.
+  // Addresses become spaces of the same length, so positions (and lines) stay those of the text.
   const scanned = text.replace(URL_RE, (u) => ' '.repeat(u.length));
   for (const m of scanned.matchAll(ID_RE)) {
     const push = (target: string, subtree = false) =>
@@ -45,7 +45,7 @@ export function identifierMatches(text: string, ctx: RefContext): IdentifierMatc
     else if (m[3]) push(adrId(+m[3]));
     else if (m[4]) push(reqId(parseNumber(m[4])), m[5] !== undefined);
     else if (m[6]) push(planId(+m[6]));
-    else if (m[7] && ctx.adr !== undefined) push(decisionId(ctx.adr, +m[7])); // `Dn` vale solo dentro un ADR
+    else if (m[7] && ctx.adr !== undefined) push(decisionId(ctx.adr, +m[7])); // `Dn` counts only inside an ADR
   }
   return out;
 }
@@ -54,7 +54,7 @@ const REQ_ANCHOR = /^req-(\d+(?:\.\d+)*)$/;
 const ADR_ANCHOR = /^adr-(\d+)(?:-d(\d+))?$/;
 const D_ANCHOR = /^d(\d+)$/;
 
-/** Destinazione di un link (format-archcentric.md, sezione 6.1); `undefined` se non indica un elemento. */
+/** Target of a link (format-archcentric.md, section 6.1); `undefined` if it does not point to an element. */
 export function linkTarget(href: string, ctx: RefContext): string | undefined {
   if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//')) return undefined; // http:, mailto:, ...
   const hash = href.indexOf('#');
@@ -83,8 +83,8 @@ export function linkTarget(href: string, ctx: RefContext): string | undefined {
     return m[2] ? decisionId(+m[1]!, +m[2]) : adrId(+m[1]!);
   }
   if ((m = /^plan-(\d+)(?=[-.])/i.exec(lower)) && lower.endsWith('.md')) return planId(+m[1]!);
-  // `ADR-NNN-...md` ovunque; `NNNN-...md` solo in una cartella degli ADR (`decisions/` o un suo altro nome), che
-  // altrimenti non si distinguerebbe da altri file numerati.
+  // `ADR-NNN-...md` anywhere; `NNNN-...md` only in an ADR folder (`decisions/` or another of its names), which
+  // otherwise could not be told apart from other numbered files.
   const adrFile =
     /^adr-(\d+)(?=[-.])/i.exec(lower) ??
     (isIn(ADR_FOLDERS, topFolder(pathPart, ctx)) ? /^(\d+)(?=[-.])/.exec(lower) : null);
@@ -96,9 +96,9 @@ export function linkTarget(href: string, ctx: RefContext): string | undefined {
 }
 
 /**
- * La cartella di elementi in cui sta la destinazione di un link: la prima del suo percorso che è una cartella dei
- * requisiti, degli ADR o dei piani (in minuscolo). Un ADR può stare in una sottocartella di `decisions/`, ma la cartella
- * degli ADR è quella in cima, come per i file che il formato rivendica (ADR-013 D3): `requirements/design/` non lo è.
+ * The element folder a link's target is in: the first in its path that is a requirement, ADR or plan folder (in lower
+ * case). An ADR can be in a subfolder of `decisions/`, but the ADR folder is the top one, as for the files the format
+ * claims (ADR-013 D3): `requirements/design/` is not one.
  */
 function topFolder(pathPart: string, ctx: RefContext): string | undefined {
   return targetFolders(pathPart, ctx).find((f) =>
@@ -106,7 +106,7 @@ function topFolder(pathPart: string, ctx: RefContext): string | undefined {
   );
 }
 
-/** Le cartelle (in minuscolo) che contengono la destinazione di un link, dalla più esterna. */
+/** The folders (in lower case) that contain a link's target, from the outermost. */
 function targetFolders(pathPart: string, ctx: RefContext): string[] {
   const segments = pathPart.split('/').slice(0, -1);
   const dir = pathPart.startsWith('/') ? [] : (ctx.path?.split('/').slice(0, -1) ?? []);
@@ -132,20 +132,20 @@ function anchorInSameFile(anchor: string, ctx: RefContext): string | undefined {
   return undefined;
 }
 
-/** Identificatori scritti in un testo semplice, normalizzati (format-archcentric.md, sezione 6.2); `Dn` da solo è escluso. */
+/** Identifiers written in a plain text, normalised (format-archcentric.md, section 6.2); a bare `Dn` is excluded. */
 export function identifiersIn(text: string): string[] {
   return scanText(text, () => 0, { fileKind: 'markdown' }).map((r) => r.target);
 }
 
-/** Il riconoscimento dei riferimenti del formato in un punto di un documento (format-archcentric.md, sezioni 6.1 e 6.2). */
+/** Recognition of the format's references at a point of a document (format-archcentric.md, sections 6.1 and 6.2). */
 export const scannerOf = (ctx: RefContext): LineScanner => ({
   identifiers: (text) => identifierMatches(text, ctx),
   link: (href) => linkTarget(href, ctx),
 });
 
 /**
- * Il riconoscimento dei riferimenti in un documento letto, riga per riga (da 0): `Dn` indica una decisione dell'ADR
- * che contiene il testo, che in `decisions.md` dipende dalla riga (format-archcentric.md, sezione 6.2).
+ * Reference recognition in a read document, line by line (from 0): `Dn` names a decision of the ADR that holds the
+ * text, which in `decisions.md` depends on the line (format-archcentric.md, section 6.2).
  */
 export function documentScanner(document: DocumentContent): ReferenceScanner {
   const { path, kind } = document;

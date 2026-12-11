@@ -3,29 +3,28 @@ import type { FormatDescription } from '@visualspec/protocol';
 import { Format } from '../format/format';
 
 /**
- * I filtri delle viste grafiche (Requisito 11). Valgono per tutte le viste, finché l'utente non li cambia: non fanno
- * parte del luogo, quindi tornando indietro restano quelli scelti. Si tengono come valori esclusi, con gli
- * identificatori della descrizione del formato (ADR-012 D3): così il valore predefinito non esclude niente, qualunque
- * sia il formato.
+ * The filters of the graph views (Requirement 11). They hold for all views, until the user changes them: they are not
+ * part of the place, so going back they stay as chosen. They are kept as excluded values, with the identifiers of the
+ * format description (ADR-012 D3): so the default excludes nothing, whatever the format.
  */
 export interface FilterState {
-  /** Tipi di elemento esclusi. */
+  /** Excluded element types. */
   types: readonly string[];
-  /** Stati esclusi; `none` è "non indicato". */
+  /** Excluded statuses; `none` is "not given". */
   statuses: readonly string[];
-  /** Valori esclusi di ciascun attributo filtrabile; `none` è "non indicato". */
+  /** Excluded values of each filterable attribute; `none` is "not given". */
   values: Readonly<Record<string, readonly string[]>>;
-  /** Tipi di relazione nascosti; le citazioni hanno un'opzione a parte. */
+  /** Hidden relation types; citations have an option of their own. */
   hiddenTypes: readonly string[];
   citations: boolean;
   external: boolean;
   incoming: boolean;
 }
 
-/** Il valore "non indicato" dei filtri per stato e per attributo. */
+/** The "not given" value of the status and attribute filters. */
 export const NONE = 'none';
 
-/** Nessun elemento escluso, citazioni nascoste (Requisito 11). */
+/** No element excluded, citations hidden (Requirement 11). */
 export const DEFAULT_FILTERS: FilterState = {
   types: [],
   statuses: [],
@@ -36,7 +35,7 @@ export const DEFAULT_FILTERS: FilterState = {
   incoming: true,
 };
 
-/** I tipi del filtro per tipo: quelli che non sono parti, che seguono il loro contenitore (Requisito 11). */
+/** The types of the type filter: those that are not parts, which follow their container (Requirement 11). */
 export function filterTypes(d: FormatDescription | undefined): string[] {
   const parts = new Set(
     (d?.types ?? []).flatMap((t) =>
@@ -47,9 +46,9 @@ export function filterTypes(d: FormatDescription | undefined): string[] {
 }
 
 /**
- * I filtri come parametri di `/api/view` (vedi `ViewResponse` in protocol), solo quelli diversi dal valore
- * predefinito, con i valori della descrizione del formato meno quelli esclusi. I tipi di relazione si inviano come
- * nascosti, così un tipo che il client non conosce ancora resta visibile.
+ * The filters as parameters of `/api/view` (see `ViewResponse` in protocol), only those different from the default,
+ * with the values of the format description minus the excluded ones. Relation types are sent as hidden, so a type the
+ * client does not know yet stays visible.
  */
 export function filterParams(
   f: FilterState,
@@ -74,8 +73,8 @@ export function filterParams(
 }
 
 /**
- * Quanti gruppi di filtri sono diversi dal valore predefinito. Contano solo le esclusioni che il formato del progetto
- * ha: quelle rimaste da un altro progetto non filtrano niente, come in `filterParams`.
+ * How many filter groups differ from the default. Only the exclusions the project's format has count: those left over
+ * from another project filter nothing, as in `filterParams`.
  */
 export function activeFilters(f: FilterState, d: FormatDescription | undefined): number {
   const excludes = (all: readonly string[], excluded: readonly string[]) =>
@@ -96,7 +95,7 @@ export function activeFilters(f: FilterState, d: FormatDescription | undefined):
   );
 }
 
-/** Aggiunge o toglie un valore da un elenco. */
+/** Adds or removes a value from a list. */
 export function toggle<T>(list: readonly T[], value: T, on: boolean): T[] {
   const rest = list.filter((v) => v !== value);
   return on ? [...rest, value] : rest;

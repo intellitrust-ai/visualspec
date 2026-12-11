@@ -15,7 +15,7 @@ import { Dismiss } from '../content/dismiss';
 import { I18n } from '../i18n';
 import { Search } from './search';
 
-/** La casella della ricerca (Requisito 11), con i risultati in un pannello sotto la casella. */
+/** The search box (Requirement 11), with the results in a panel below the box. */
 @Component({
   selector: 'app-search-box',
   imports: [Dismiss, HlmSpinner],
@@ -118,7 +118,7 @@ import { Search } from './search';
   `,
 })
 export class SearchBox {
-  /** Un risultato scelto: si apre l'elemento. */
+  /** A chosen result: the element opens. */
   readonly choose = output<SearchResult>();
 
   protected readonly search = inject(Search);
@@ -129,7 +129,7 @@ export class SearchBox {
   private readonly box = viewChild.required<ElementRef<HTMLInputElement>>('box');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
-  /** Invio sceglie il primo risultato del testo scritto: se la ricerca non è ancora partita, parte subito. */
+  /** Enter chooses the first result of the typed text: if the search has not started yet, it starts at once. */
   private readonly pending = signal(false);
 
   constructor() {
@@ -158,7 +158,7 @@ export class SearchBox {
     this.choose.emit(r);
   }
 
-  /** Le frecce passano tra la casella e i risultati. */
+  /** The arrows move between the box and the results. */
   protected move(e: Event, index: number): void {
     e.preventDefault();
     const items = this.host.querySelectorAll<HTMLElement>('.result');

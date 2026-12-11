@@ -1,9 +1,9 @@
-// Il kit di lettura: testo semplice di titoli e valori, comune a tutti i formati.
+// The reading kit: plain text of headings and values, shared by all formats.
 
 import type { Token } from 'markdown-it';
 import { isLineBreakTag, withoutTags } from '../html';
 
-/** Testo semplice di un token inline: testo e codice, senza formattazione. */
+/** Plain text of an inline token: text and code, without formatting. */
 export function plainText(inline: Token | undefined): string {
   if (!inline?.children) return inline?.content ?? '';
   let out = '';
@@ -19,8 +19,8 @@ const LEADING_MARKERS = /^[\s\p{Extended_Pictographic}️‍]+/u;
 const SEPARATOR = /^[^\p{L}\p{N}]*?[-–—.:]/u;
 
 /**
- * Il titolo che segue il numero in un titolo di elemento: toglie emoji e marcatori, il separatore (format-archcentric.md,
- * sezione 2.3) e un eventuale punto finale.
+ * The title that follows the number in an element heading: removes emoji and markers, the separator
+ * (format-archcentric.md, section 2.3) and a trailing full stop.
  */
 export function titleAfterNumber(rest: string): string {
   let t = rest;
@@ -30,15 +30,15 @@ export function titleAfterNumber(rest: string): string {
   return t.replace(/\.$/, '').trim();
 }
 
-/** Un titolo con un numero: il numero e il titolo che lo segue. */
+/** A heading with a number: the number and the title that follows it. */
 export interface NumberedTitle {
   number: string;
   title: string;
 }
 
 /**
- * Il numero e il titolo di un titolo di elemento numerato, con l'espressione `re` che cattura il numero e il resto
- * del titolo. Dopo il numero ci vuole un separatore, uno spazio o niente: `D1x` non è un titolo di decisione.
+ * The number and title of a numbered element heading, with the expression `re` capturing the number and the rest of
+ * the heading. After the number a separator, a space or nothing is needed: `D1x` is not a decision heading.
  */
 export function numberedTitle(re: RegExp, text: string): NumberedTitle | undefined {
   const m = re.exec(text.trim());
@@ -48,5 +48,5 @@ export function numberedTitle(re: RegExp, text: string): NumberedTitle | undefin
   return { number: m[1]!, title: titleAfterNumber(rest) };
 }
 
-/** Testo di un valore senza formattazione markdown e senza i tag HTML ammessi (ADR-006 D6). */
+/** Text of a value without markdown formatting and without the allowed HTML tags (ADR-006 D6). */
 export const plainValue = (v: string) => withoutTags(v).replace(/[*_`]/g, '').trim();

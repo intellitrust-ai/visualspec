@@ -1,20 +1,20 @@
 import { FAKE_FORMAT } from '../../testing/fake-format';
 import { DEFAULT_FILTERS, activeFilters, filterParams, filterTypes } from './filters';
 
-// I filtri con un formato finto, descritto solo dai dati di prova (ADR-012 D3).
+// The filters with a fake format, described only by the test data (ADR-012 D3).
 
-describe('filtri delle viste (Requisito 11)', () => {
-  it('con i valori predefiniti non chiede niente: il server nasconde già le citazioni', () => {
+describe('view filters (Requirement 11)', () => {
+  it('with the default values it asks nothing: the server already hides citations', () => {
     expect(filterParams(DEFAULT_FILTERS, FAKE_FORMAT)).toEqual({});
     expect(activeFilters(DEFAULT_FILTERS, FAKE_FORMAT)).toBe(0);
   });
 
-  it('il filtro per tipo offre i tipi che non sono parti: le parti seguono il loro contenitore', () => {
+  it('the type filter offers the types that are not parts: parts follow their container', () => {
     expect(filterTypes(FAKE_FORMAT)).toEqual(['ricetta', 'dispensa', 'ingrediente']);
     expect(filterTypes(undefined)).toEqual([]);
   });
 
-  it("chiede i valori della descrizione meno quelli esclusi, nell'ordine della descrizione", () => {
+  it("asks the description's values minus the excluded ones, in the description's order", () => {
     const f = {
       ...DEFAULT_FILTERS,
       types: ['dispensa'],
@@ -31,14 +31,14 @@ describe('filtri delle viste (Requisito 11)', () => {
     expect(activeFilters(f, FAKE_FORMAT)).toBe(4);
   });
 
-  it('un valore escluso che il formato non ha non filtra', () => {
+  it('an excluded value the format does not have does not filter', () => {
     const other = { ...DEFAULT_FILTERS, statuses: ['proposto'], types: ['adr'] };
     expect(filterParams(other, FAKE_FORMAT)).toEqual({});
-    // Nemmeno si conta tra i filtri attivi (es. rimasto da un progetto con un altro formato).
+    // Nor does it count among the active filters (e.g. left over from a project with another format).
     expect(activeFilters(other, FAKE_FORMAT)).toBe(0);
   });
 
-  it('i tipi di relazione nascosti si inviano come tali: un tipo nuovo resta visibile', () => {
+  it('hidden relation types are sent as such: a new type stays visible', () => {
     const hidden = { ...DEFAULT_FILTERS, hiddenTypes: ['usa', 'verifica'] };
     expect(filterParams(hidden, FAKE_FORMAT)).toEqual({ hiddenRelationTypes: 'usa,verifica' });
     expect(filterParams({ ...hidden, citations: true }, FAKE_FORMAT)).toEqual({

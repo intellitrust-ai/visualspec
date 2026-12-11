@@ -38,7 +38,6 @@ visualspec/
 ├── tsconfig.base.json     # impostazioni TypeScript comuni
 ├── eslint.config.js       # regole comuni e regole sui confini tra pacchetti
 ├── spec/                  # la specifica, che è anche il primo insieme di casi di prova
-├── prototypes/            # prototipi, fuori dai workspace
 ├── packages/
 │   ├── protocol/          # @visualspec/protocol, privato: tipi delle risposte HTTP e dei messaggi WebSocket
 │   ├── core/              # @visualspec/core, privato: lettura, risoluzione, proiezione, HTML dei documenti

@@ -3,14 +3,14 @@ import { projectView } from '../pipeline/views';
 import type { ResolvedProject } from '../model/types';
 import { pruneView, type LayoutFile } from './layout-file';
 
-/** Una voce orfana del layout. */
+/** An orphan layout entry. */
 export interface Orphan {
   view: string;
   type: 'node' | 'edge' | 'view';
   key: string;
 }
 
-/** La vista con tutti gli elementi e le relazioni: citazioni, nodi esterni e relazioni in ingresso, nessun filtro. */
+/** The view with all elements and relations: citations, external nodes and incoming relations, no filters. */
 const EVERYTHING: ViewOptions = {
   citations: true,
   external: true,
@@ -18,8 +18,8 @@ const EVERYTHING: ViewOptions = {
 };
 
 /**
- * Le voci orfane (ADR-001 D4): di una vista che non esiste più, oppure di un nodo o di un collegamento che non
- * compaiono nella vista con tutti gli elementi e le relazioni.
+ * The orphan entries (ADR-001 D4): of a view that no longer exists, or of a node or link that does not appear in the
+ * view with all elements and relations.
  */
 export function layoutOrphans(file: LayoutFile, project: ResolvedProject): Orphan[] {
   const out: Orphan[] = [];
@@ -36,7 +36,7 @@ export function layoutOrphans(file: LayoutFile, project: ResolvedProject): Orpha
   return out;
 }
 
-/** Elimina le voci orfane di tutte le viste e ne restituisce il numero. Modifica `file`. */
+/** Deletes the orphan entries of all views and returns their number. Changes `file`. */
 export function removeOrphans(file: LayoutFile, project: ResolvedProject): number {
   const orphans = layoutOrphans(file, project);
   for (const o of orphans) {

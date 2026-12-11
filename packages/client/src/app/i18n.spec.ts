@@ -1,10 +1,11 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import type { Warning } from '@visualspec/protocol';
 import { FAKE_FORMAT } from '../testing/fake-format';
-import { I18n, MESSAGES, initialLang, warningText } from './i18n';
+import { I18n, MESSAGES, failureReason, initialLang, warningText } from './i18n';
 
-describe("lingua dell'interfaccia (Requisito 18)", () => {
-  it('parte dalla scelta salvata, poi dalla prima lingua nota del browser, altrimenti inglese', () => {
+describe('interface language (Requirement 18)', () => {
+  it("starts from the saved choice, then from the browser's first known language, otherwise English", () => {
     expect(initialLang('en', ['it-IT'])).toBe('en');
     expect(initialLang(null, ['de-DE', 'it-IT', 'en'])).toBe('it');
     expect(initialLang('fr', ['EN-gb'])).toBe('en');
@@ -12,7 +13,7 @@ describe("lingua dell'interfaccia (Requisito 18)", () => {
     expect(initialLang(null, [])).toBe('en');
   });
 
-  it('cambiando lingua aggiorna i testi, <html lang> e la scelta salvata', () => {
+  it('changing language updates the texts, <html lang> and the saved choice', () => {
     localStorage.setItem('visualspec.lang', 'it');
     const i18n = TestBed.inject(I18n);
     expect(i18n.t().views['all']).toBe("Vista d'insieme");
@@ -24,79 +25,84 @@ describe("lingua dell'interfaccia (Requisito 18)", () => {
   });
 });
 
-describe("avvisi nella lingua dell'interfaccia (Requisiti 14 e 18)", () => {
+describe('warnings in the interface language (Requirements 14 and 18)', () => {
   const at = { path: 'spec/requirements.md', line: 3 };
   const cases: [Warning, string, string][] = [
     [
-      { ...at, kind: 'riferimento-non-risolto', params: { target: 'Req-9' } },
+      { ...at, kind: 'unresolved-reference', params: { target: 'Req-9' } },
       'Req-9 non esiste: il riferimento non è risolto',
       'Req-9 does not exist: the reference is unresolved',
     ],
     [
       {
         ...at,
-        kind: 'requisito-duplicato',
+        kind: 'duplicate-requirement',
         params: { id: 'Req-1', first: { path: 'spec/requirements/REQ-1-a.md', line: 1 } },
       },
       'Req-1 è già definito in spec/requirements/REQ-1-a.md (riga 1): vale quello',
       'Req-1 is already defined in spec/requirements/REQ-1-a.md (line 1): that one applies',
     ],
     [
-      { ...at, kind: 'requisito-duplicato', params: { id: 'Req-1' } },
+      { ...at, kind: 'duplicate-requirement', params: { id: 'Req-1' } },
       'Req-1 compare più volte nel file: vale il primo',
       'Req-1 appears more than once in the file: the first one applies',
     ],
     [
-      { ...at, kind: 'file-non-leggibile', params: { reason: 'EACCES' } },
+      { ...at, kind: 'unreadable-file', params: { reason: 'EACCES' } },
       'Il file non si può leggere: permesso negato',
       'The file cannot be read: permission denied',
     ],
     [
-      { ...at, kind: 'file-non-leggibile', params: { reason: 'EIO' } },
+      { ...at, kind: 'unreadable-file', params: { reason: 'EIO' } },
       'Il file non si può leggere: EIO',
       'The file cannot be read: EIO',
     ],
   ];
 
-  it.each(cases)('compone il testo dal tipo e dai parametri: %#', (w, it, en) => {
+  it.each(cases)('composes the text from the kind and the parameters: %#', (w, it, en) => {
     expect(warningText(w, MESSAGES.it)).toBe(it);
     expect(warningText(w, MESSAGES.en)).toBe(en);
   });
 
-  it('compone gli avvisi del formato dalla sua descrizione, senza voci nel dizionario (ADR-012 D3)', () => {
+  it('composes the format warnings from its description, without dictionary entries (ADR-012 D3)', () => {
     const w = (kind: string, params: Record<string, string | number>): Warning => ({
       path: 'ricette/pane.md',
       format: true,
       kind,
       params,
     });
-    expect(warningText(w('passo-senza-tempo', { passo: '3' }), MESSAGES.it, {}, FAKE_FORMAT)).toBe(
+    expect(warningText(w('step-without-time', { passo: '3' }), MESSAGES.it, {}, FAKE_FORMAT)).toBe(
       'Il passo 3 non dice quanto dura',
     );
-    // Un testo che dipende da un parametro.
+    // A text that depends on a parameter.
     const described = {
       ...FAKE_FORMAT,
       warnings: {
-        'dose-mancante': {
+        'missing-amount': {
           by: 'unita',
           texts: { grammi: 'Mancano i grammi di {nome}', pezzi: 'Mancano i pezzi di {nome}' },
         },
       },
     };
     expect(
-      warningText(w('dose-mancante', { unita: 'pezzi', nome: 'uova' }), MESSAGES.it, {}, described),
+      warningText(
+        w('missing-amount', { unita: 'pezzi', nome: 'uova' }),
+        MESSAGES.it,
+        {},
+        described,
+      ),
     ).toBe('Mancano i pezzi di uova');
-    // Senza descrizione resta il tipo con i parametri: l'avviso non si perde.
-    expect(warningText(w('passo-senza-tempo', { passo: '3' }), MESSAGES.en)).toBe(
-      'passo-senza-tempo (passo: 3)',
+    // Without a description the kind with the parameters stays: the warning is not lost.
+    expect(warningText(w('step-without-time', { passo: '3' }), MESSAGES.en)).toBe(
+      'step-without-time (passo: 3)',
     );
   });
 
-  it('nomina i formati con il loro nome (Requisito 20.3)', () => {
+  it('names the formats with their name (Requirement 20.3)', () => {
     const names = { openspec: 'OpenSpec', 'architecture-centric': 'architecture-centric' };
     const w: Warning = {
       path: '',
-      kind: 'formato-diverso',
+      kind: 'format-mismatch',
       params: { format: 'architecture-centric', saved: true, candidates: ['openspec'] },
     };
     expect(warningText(w, MESSAGES.it, names)).toBe(
@@ -104,7 +110,7 @@ describe("avvisi nella lingua dell'interfaccia (Requisiti 14 e 18)", () => {
     );
     const kept: Warning = {
       path: '',
-      kind: 'formato-diverso',
+      kind: 'format-mismatch',
       params: {
         format: 'architecture-centric',
         saved: false,
@@ -116,9 +122,34 @@ describe("avvisi nella lingua dell'interfaccia (Requisiti 14 e 18)", () => {
     );
     expect(
       warningText(
-        { path: 'spec/visualspec.settings', kind: 'impostazioni-non-valide', params: {} },
+        { path: 'spec/visualspec.settings', kind: 'invalid-settings', params: {} },
         MESSAGES.it,
       ),
     ).toBe('visualspec.settings non è valido: i documenti sono riconosciuti da soli');
+  });
+});
+
+describe('failureReason (Requirement 18)', () => {
+  const http = (status: number, error: unknown) => new HttpErrorResponse({ status, error });
+
+  it("says the server's codes in the interface language", () => {
+    expect(failureReason(http(400, { error: 'not-a-folder' }), MESSAGES.it)).toBe(
+      'non è una cartella',
+    );
+    expect(failureReason(http(400, { error: 'not-a-folder' }), MESSAGES.en)).toBe(
+      'it is not a folder',
+    );
+    expect(failureReason(http(500, { error: 'EACCES' }), MESSAGES.it)).toBe('permesso negato');
+  });
+
+  it("never shows the server's English messages", () => {
+    expect(failureReason(http(400, { error: 'Give the folder' }), MESSAGES.it)).toBe(
+      MESSAGES.it.graph.saveReasons.rejected,
+    );
+    expect(failureReason(http(400, { error: 'constructor' }), MESSAGES.it)).toBe(
+      MESSAGES.it.graph.saveReasons.rejected,
+    );
+    expect(failureReason(http(0, null), MESSAGES.it)).toBe(MESSAGES.it.graph.saveReasons.offline);
+    expect(failureReason(new Error('x'), MESSAGES.it)).toBe(MESSAGES.it.graph.saveReasons.server);
   });
 });

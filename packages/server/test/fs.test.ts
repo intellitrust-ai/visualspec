@@ -8,27 +8,27 @@ import { tempFolder } from './helpers';
 
 const paths = async (root: string) => (await listFiles(root)).map((f) => f.path);
 
-describe('adattatore per il file system (ADR-002 D1, ADR-006 D4)', () => {
-  it('elenca solo la cartella delle specifiche, senza cartelle nascoste né dipendenze', async () => {
+describe('file system adapter (ADR-002 D1, ADR-006 D4)', () => {
+  it('lists only the spec folder, without hidden folders or dependencies', async () => {
     const root = tempFolder({
-      'README.md': '# Fuori da spec',
+      'README.md': '# Outside spec',
       'spec/requirements.md': '# Requisiti',
       'spec/model/dominio.mermaid': 'graph LR',
       'spec/visualspec.layout': '',
       'spec/immagine.png': '',
-      'spec/.bozze/segreto.md': '',
+      'spec/.bozze/secret.md': '',
       'spec/node_modules/x/README.md': '',
     });
-    // `visualspec.layout` non è un documento: sta nella cartella del repository (ADR-001 D1).
+    // `visualspec.layout` is not a document: it is in the project folder (ADR-001 D1).
     expect(await paths(root)).toEqual(['spec/model/dominio.mermaid', 'spec/requirements.md']);
   });
 
-  it('senza spec/ elenca la cartella del progetto', async () => {
+  it('without spec/ it lists the project folder', async () => {
     const root = tempFolder({ 'requirements.md': '# Requisiti', 'node_modules/a/b.md': '' });
     expect(await paths(root)).toEqual(['requirements.md']);
   });
 
-  it('legge UTF-8 senza il BOM e segnala le sequenze non valide', async () => {
+  it('reads UTF-8 without the BOM and reports invalid sequences', async () => {
     const root = tempFolder({
       'spec/a.md': Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('# Già\r\n')]),
       'spec/b.md': Buffer.from([0x23, 0x20, 0xff, 0x0a]),
@@ -39,7 +39,7 @@ describe('adattatore per il file system (ADR-002 D1, ADR-006 D4)', () => {
     expect(b!.text).toBe('# �\n');
   });
 
-  it('una cartella raggiunta tramite un collegamento ha il percorso del collegamento', async () => {
+  it("a folder reached through a link has the link's path", async () => {
     const root = tempFolder({
       'spec/requirements.md': '# Requisiti',
       'condivisi/adr/ADR-001-x.md': '# ADR 001 - X',
@@ -52,7 +52,7 @@ describe('adattatore per il file system (ADR-002 D1, ADR-006 D4)', () => {
   });
 
   it.skipIf(process.getuid?.() === 0)(
-    "un file che non si legge resta con il codice dell'errore",
+    'a file that cannot be read stays with the error code',
     async () => {
       const root = tempFolder({ 'spec/a.md': '# A' });
       chmodSync(join(root, 'spec/a.md'), 0o000);
@@ -65,23 +65,23 @@ describe('adattatore per il file system (ADR-002 D1, ADR-006 D4)', () => {
     },
   );
 
-  it('non esce dal progetto, nemmeno tramite collegamenti simbolici', async () => {
-    const outside = tempFolder({ 'segreto.md': '# Segreto' });
+  it('does not leave the project, not even through symbolic links', async () => {
+    const outside = tempFolder({ 'secret.md': '# Secret' });
     const root = tempFolder({ 'spec/requirements.md': '# Requisiti', 'spec/vero.md': '# Vero' });
-    symlinkSync(join(outside, 'segreto.md'), join(root, 'spec/link.md'));
-    symlinkSync(outside, join(root, 'spec/fuori'));
+    symlinkSync(join(outside, 'secret.md'), join(root, 'spec/link.md'));
+    symlinkSync(outside, join(root, 'spec/outside'));
     symlinkSync(join(root, 'spec/vero.md'), join(root, 'spec/dentro.md'));
     symlinkSync(join(root, 'spec'), join(root, 'spec/ciclo'));
     expect(await paths(root)).toEqual(['spec/dentro.md', 'spec/requirements.md', 'spec/vero.md']);
-    await expect(safePath(root, 'spec/link.md')).rejects.toThrow('fuori dal progetto');
+    await expect(safePath(root, 'spec/link.md')).rejects.toThrow('outside the project');
     await expect(safePath(root, '../' + 'x.md')).rejects.toThrow();
-    await expect(safePath(root, 'spec/fuori/segreto.md')).rejects.toThrow('fuori dal progetto');
+    await expect(safePath(root, 'spec/outside/secret.md')).rejects.toThrow('outside the project');
     expect(await safePath(root, 'spec/dentro.md')).toBe(join(root, 'spec/vero.md'));
   });
 });
 
-describe('progetto', () => {
-  it('apre una cartella: legge e risolve i documenti', async () => {
+describe('project', () => {
+  it('opens a folder: reads and resolves the documents', async () => {
     const root = tempFolder({
       'spec/requirements.md': '# Requisiti\n\n## Requisito 1 - Uno\n- **Correlato:** ADR-1\n',
       'spec/adr/ADR-001-x.md': '# ADR 001 - X\n',
@@ -96,7 +96,7 @@ describe('progetto', () => {
   });
 
   it.skipIf(process.getuid?.() === 0)(
-    'un file che non si legge non impedisce di aprire il progetto (Requisito 14)',
+    'a file that cannot be read does not prevent opening the project (Requirement 14)',
     async () => {
       const root = tempFolder({
         'spec/requirements.md': '# Requisiti\n\n## Requisito 1 - Uno\n',
@@ -108,7 +108,7 @@ describe('progetto', () => {
       const doc = p.resolved.content.documents.find((d) => d.path === 'spec/adr/ADR-001-x.md')!;
       expect(doc.warnings).toEqual([
         {
-          kind: 'file-non-leggibile',
+          kind: 'unreadable-file',
           params: { reason: 'EACCES' },
           path: 'spec/adr/ADR-001-x.md',
         },
@@ -116,13 +116,13 @@ describe('progetto', () => {
     },
   );
 
-  it('una cartella che non esiste non si apre', async () => {
-    await expect(Project.open(join(tempFolder(), 'manca'))).rejects.toThrow('Non è una cartella');
+  it('a folder that does not exist does not open', async () => {
+    await expect(Project.open(join(tempFolder(), 'missing'))).rejects.toThrow('Not a folder');
   });
 });
 
-describe('selettore delle cartelle (ADR-002 D2)', () => {
-  it('elenca solo le sottocartelle non nascoste, con la cartella che le contiene', async () => {
+describe('folder picker (ADR-002 D2)', () => {
+  it('lists only the non-hidden subfolders, with the folder containing them', async () => {
     const root = tempFolder({ 'b/x.md': '', 'A/x.md': '', '.git/x': '', 'file.md': '' });
     mkdirSync(join(root, 'spec'));
     writeFileSync(join(root, 'spec/requirements.md'), '');

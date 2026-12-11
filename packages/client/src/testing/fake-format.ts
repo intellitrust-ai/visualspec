@@ -1,9 +1,9 @@
 import type { FormatDescription } from '@visualspec/protocol';
 
 /**
- * Un formato finto, diverso da quelli che l'applicazione legge (PLAN-3, tappa 3): ricette fatte di passi, ingredienti
- * e una relazione `usa`. Il client lo mostra, lo filtra e ne dà gli avvisi solo da questa descrizione, senza voci nel
- * suo dizionario: è la prova che la presentazione non conosce nessun formato (ADR-012 D3).
+ * A fake format, different from those the application reads (PLAN-3, stage 3): recipes made of steps, ingredients and
+ * a `usa` relation. The client shows it, filters it and gives its warnings only from this description, without entries
+ * in its dictionary: it is the proof that the presentation knows no format (ADR-012 D3).
  */
 export const FAKE_FORMAT: FormatDescription = {
   name: 'Ricettario',
@@ -45,5 +45,5 @@ export const FAKE_FORMAT: FormatDescription = {
       ],
     },
   ],
-  warnings: { 'passo-senza-tempo': 'Il passo {passo} non dice quanto dura' },
+  warnings: { 'step-without-time': 'Il passo {passo} non dice quanto dura' },
 };

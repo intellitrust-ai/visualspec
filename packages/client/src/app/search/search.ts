@@ -3,18 +3,18 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import type { SearchResponse, SearchResult } from '@visualspec/protocol';
 import { Live, onNotice } from '../live/live';
 
-/** Attesa dopo l'ultimo tasto prima di cercare. */
+/** Wait after the last key before searching. */
 const DEBOUNCE_MS = 200;
 
 /**
- * La ricerca testuale su tutto il progetto (Requisito 11). I risultati restano finché il testo cercato non cambia:
- * la vista grafica e l'elenco dei file li evidenziano.
+ * The text search over the whole project (Requirement 11). The results stay until the searched text changes: the
+ * graph view and the file list highlight them.
  */
 @Injectable({ providedIn: 'root' })
 export class Search {
-  /** Il testo scritto nella casella. */
+  /** The text typed in the box. */
   readonly query = signal('');
-  /** Il testo cercato: quello scritto, quando si smette di scrivere. */
+  /** The searched text: the typed one, when typing stops. */
   private readonly searched = signal('');
 
   private readonly resource = httpResource<SearchResponse>(() => {
@@ -23,7 +23,7 @@ export class Search {
   });
 
   readonly loading = computed(() => !!this.searched() && this.resource.isLoading());
-  /** La ricerca del testo scritto è conclusa: `results` sono i suoi (anche se nessuno, o se la richiesta è fallita). */
+  /** The search for the typed text is over: `results` are its own (even if none, or if the request failed). */
   readonly settled = computed(() => {
     const q = this.query().trim();
     if (!q || this.searched() !== q || this.resource.isLoading()) return false;
@@ -35,13 +35,13 @@ export class Search {
     const r = this.resource.value();
     return r.query === q ? r.results : [];
   });
-  /** Gli elementi trovati, da evidenziare nella vista grafica. */
+  /** The elements found, to highlight in the graph view. */
   readonly ids = computed<ReadonlySet<string>>(() => new Set(this.results().map((r) => r.id)));
-  /** I file che contengono risultati e gli ADR trovati o con decisioni trovate, per l'elenco dei file. */
+  /** The files that contain results and the ADRs found or with decisions found, for the file list. */
   readonly places = computed(() => matchedPlaces(this.results()));
 
   constructor() {
-    // I documenti sono cambiati sul disco: la ricerca in corso si ripete (ADR-008 D4).
+    // The documents changed on disk: the search in progress is repeated (ADR-008 D4).
     onNotice(inject(Live).documents, () => {
       if (this.searched()) this.resource.reload();
     });
@@ -56,7 +56,7 @@ export class Search {
     });
   }
 
-  /** Cerca subito il testo scritto, senza attendere la pausa. */
+  /** Searches the typed text at once, without waiting for the pause. */
   flush(): void {
     this.searched.set(this.query().trim());
   }
@@ -67,9 +67,9 @@ export class Search {
 }
 
 /**
- * I percorsi dei file e le viste degli elementi che contengono risultati: la voce di un elemento elencato sotto il suo
- * documento (un ADR di `decisions.md`, un requisito di `requirements.md`) si segnala anche per un risultato in una sua
- * parte o in un suo figlio, perché la vista di un risultato è quella del suo elemento più esterno.
+ * The paths of the files and the views of the elements that contain results: the entry of an element listed under its
+ * document (an ADR of `decisions.md`, a requirement of `requirements.md`) is marked also for a result in one of its
+ * parts or children, because a result's view is that of its outermost element.
  */
 export function matchedPlaces(results: readonly SearchResult[]): {
   paths: ReadonlySet<string>;

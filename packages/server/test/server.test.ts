@@ -19,7 +19,7 @@ beforeAll(async () => {
 });
 afterAll(() => new Promise<void>((ok) => server.close(() => ok())));
 
-/** Richiesta HTTP con intestazioni a scelta, compreso Host. */
+/** HTTP request with chosen headers, Host included. */
 function get(path: string, headers: Record<string, string> = {}) {
   return new Promise<{ status: number; headers: Record<string, unknown>; body: string }>(
     (ok, fail) => {
@@ -38,27 +38,27 @@ function get(path: string, headers: Record<string, string> = {}) {
 }
 const cookie = () => ({ cookie: `visualspec-token-${port}=${TOKEN}` });
 
-describe('sicurezza (ADR-002 D3)', () => {
-  it('rifiuta le richieste senza token', async () => {
+describe('security (ADR-002 D3)', () => {
+  it('rejects requests without token', async () => {
     expect((await get('/api/health')).status).toBe(403);
     expect((await get('/')).status).toBe(403);
   });
 
-  it('rifiuta un token sbagliato', async () => {
+  it('rejects a wrong token', async () => {
     expect((await get('/?token=sbagliato')).status).toBe(403);
     expect(
       (await get('/api/health', { cookie: `visualspec-token-${port}=sbagliato` })).status,
     ).toBe(403);
   });
 
-  it("con il token nell'indirizzo imposta il cookie e lo toglie dall'indirizzo", async () => {
+  it('with the token in the address it sets the cookie and removes it from the address', async () => {
     const res = await get(`/?token=${TOKEN}`);
     expect(res.status).toBe(302);
     expect(res.headers.location).toBe('/');
     expect(String(res.headers['set-cookie'])).toContain('HttpOnly; SameSite=Strict');
   });
 
-  it('rifiuta Host e Origin estranei anche con il token', async () => {
+  it('rejects foreign Host and Origin even with the token', async () => {
     expect((await get('/api/health', { ...cookie(), host: `evil.example:${port}` })).status).toBe(
       403,
     );
@@ -67,20 +67,20 @@ describe('sicurezza (ADR-002 D3)', () => {
     );
   });
 
-  it('non serve file fuori dalla cartella del client', async () => {
+  it('does not serve files outside the client folder', async () => {
     const res = await get('/..%2f..%2fetc%2fpasswd', cookie());
     expect(res.body).not.toContain('root:');
   });
 });
 
-describe('risposte', () => {
-  it('GET /api/health restituisce nome e versione', async () => {
+describe('responses', () => {
+  it('GET /api/health returns name and version', async () => {
     const res = await get('/api/health', cookie());
     expect(res.status).toBe(200);
     expect(JSON.parse(res.body)).toEqual({ name: 'visualspec', version: '1.2.3' });
   });
 
-  it("serve il client, anche per percorsi interni dell'applicazione", async () => {
+  it('serves the client, also for internal application paths', async () => {
     expect((await get('/', cookie())).body).toContain('<title>VisualSpec</title>');
     expect((await get('/vista/ADR-004', cookie())).body).toContain('<title>VisualSpec</title>');
   });

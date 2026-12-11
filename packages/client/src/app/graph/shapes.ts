@@ -2,8 +2,8 @@ import type { AnchorSide, LinkShape } from '@visualspec/protocol';
 import type { Point } from './layout';
 
 /**
- * Le forme dei collegamenti nel formato di ADR-001 D2, e la loro conversione da e verso punti sui nodi. Funzioni pure,
- * senza JointJS.
+ * The link shapes in the format of ADR-001 D2, and their conversion from and to points on the nodes. Pure functions,
+ * without JointJS.
  */
 
 export interface Box {
@@ -13,7 +13,7 @@ export interface Box {
   height: number;
 }
 
-/** Un ancoraggio: il lato e la posizione lungo il lato, da 0 (sinistra o alto) a 1. */
+/** An anchor: the side and the position along the side, from 0 (left or top) to 1. */
 export interface Anchor {
   side: AnchorSide;
   at: number;
@@ -21,7 +21,7 @@ export interface Anchor {
 
 const SIDES: readonly AnchorSide[] = ['left', 'right', 'top', 'bottom'];
 
-/** Legge un ancoraggio scritto come `right` o `right 0.35`; `undefined` se non è valido. */
+/** Reads an anchor written as `right` or `right 0.35`; `undefined` if it is not valid. */
 export function parseAnchor(text: string | undefined): Anchor | undefined {
   if (!text) return undefined;
   const [side, at, ...rest] = text.split(' ');
@@ -31,15 +31,15 @@ export function parseAnchor(text: string | undefined): Anchor | undefined {
   return { side: side as AnchorSide, at: n };
 }
 
-/** Un ancoraggio nella forma del file: due decimali, e il lato da solo per il centro (ADR-001 D3). */
+/** An anchor in the file's form: two decimals, and the side alone for the centre (ADR-001 D3). */
 export function formatAnchor(a: Anchor): string {
   const at = Math.round(a.at * 100) / 100;
   return at === 0.5 ? a.side : `${a.side} ${at}`;
 }
 
 /**
- * La posizione di un ancoraggio come percentuali del riquadro del nodo, dall'angolo in alto a sinistra: resta sullo
- * stesso punto del lato se il nodo cambia dimensione.
+ * The position of an anchor as percentages of the node box, from the top-left corner: it stays on the same point of
+ * the side if the node changes size.
  */
 export function anchorOffset(a: Anchor): { dx: string; dy: string } {
   const pct = (n: number) => `${Math.round(n * 10000) / 100}%`;
@@ -55,10 +55,10 @@ export function anchorOffset(a: Anchor): { dx: string; dy: string } {
   }
 }
 
-/** L'ancoraggio sul lato più vicino a un punto, anche se il punto è dentro il nodo o fuori. */
+/** The anchor on the side nearest to a point, whether the point is inside the node or outside. */
 export function anchorAt(p: Point, box: Box): Anchor {
   const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
-  // La distanza dal segmento di ogni lato: vale anche per un punto fuori dal nodo.
+  // The distance from the segment of every side: it holds also for a point outside the node.
   const right = box.x + box.width;
   const bottom = box.y + box.height;
   const cx = Math.min(right, Math.max(box.x, p.x));
@@ -78,8 +78,8 @@ export function anchorAt(p: Point, box: Box): Anchor {
 }
 
 /**
- * La forma di un collegamento disposto da ELK (ADR-007 D4): percorso ortogonale, snodi e ancoraggi nei punti in cui
- * ELK lo fa partire e arrivare.
+ * The shape of a link laid out by ELK (ADR-007 D4): orthogonal route, vertices and anchors at the points where ELK
+ * makes it start and end.
  */
 export function elkShape(
   route: { start: Point; end: Point; bends: Point[] },
@@ -96,14 +96,14 @@ export function elkShape(
   };
 }
 
-/** Scarto entro cui due punti si considerano allineati: gli ancoraggi salvati sono arrotondati (ADR-001 D3). */
+/** Tolerance within which two points are considered aligned: saved anchors are rounded (ADR-001 D3). */
 const ALIGNED = 1.5;
 
 /**
- * Il percorso ortogonale che passa per gli snodi (ADR-001 D2, `orthogonal`): tra due punti non allineati si aggiunge
- * un angolo retto, che alterna la direzione rispetto al tratto precedente. Il primo tratto è orizzontale se il
- * collegamento parte da un lato sinistro o destro. Restituisce i punti intermedi, senza gli estremi; un percorso
- * già ortogonale (come quello di ELK) resta uguale.
+ * The orthogonal route through the vertices (ADR-001 D2, `orthogonal`): between two points that are not aligned a right
+ * angle is added, which alternates the direction with respect to the previous segment. The first segment is horizontal
+ * if the link starts from a left or right side. Returns the intermediate points, without the ends; an already
+ * orthogonal route (like ELK's) stays the same.
  */
 export function orthogonalRoute(
   start: Point,
@@ -120,14 +120,14 @@ export function orthogonalRoute(
     const dx = Math.abs(a.x - b.x);
     const dy = Math.abs(a.y - b.y);
     if (dx <= ALIGNED && dy <= ALIGNED) {
-      // Punti coincidenti: nessun tratto.
+      // Coinciding points: no segment.
     } else if (dx <= ALIGNED) {
-      horizontal = true; // il tratto è verticale: il prossimo parte orizzontale
+      horizontal = true; // the segment is vertical: the next starts horizontal
     } else if (dy <= ALIGNED) {
       horizontal = false;
     } else {
       out.push(horizontal ? { x: b.x, y: a.y } : { x: a.x, y: b.y });
-      // Il secondo tratto va nell'altra direzione; il prossimo riprende la prima.
+      // The second segment goes in the other direction; the next resumes the first.
     }
     if (i + 1 < points.length - 1) out.push(b);
   }
@@ -135,8 +135,8 @@ export function orthogonalRoute(
 }
 
 /**
- * Il percorso, dato dai suoi punti dall'origine alla destinazione, passa dentro uno dei riquadri allargati di
- * `margin`? Un tratto ortogonale si confronta esattamente; uno obliquo con il riquadro che lo contiene, per eccesso.
+ * Does the route, given by its points from source to target, pass inside one of the boxes enlarged by `margin`? An
+ * orthogonal segment is compared exactly; an oblique one with the box that contains it, by excess.
  */
 export function crossesBoxes(points: readonly Point[], boxes: readonly Box[], margin = 4): boolean {
   for (let i = 1; i < points.length; i++) {

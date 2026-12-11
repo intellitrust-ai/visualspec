@@ -6,14 +6,14 @@ import type { DetectInput } from '../adapter';
 import { claim } from './discover';
 import { adrTitle, requirementTitle } from './text';
 
-/** Nessun riferimento: per riconoscere il blocco di attributi basta la sua forma. */
+/** No references: the shape of the attribute block is enough to recognise it. */
 const NO_REFERENCES: LineScanner = { identifiers: () => [], link: () => undefined };
 
 /**
- * Il riconoscimento del formato (ADR-013 D4), dai file della cartella delle specifiche: certo con un file di
- * requisito, di piano o `ADR-NNN-*.md`, un `requirements.md` con un titolo di requisito, un `decisions.md` con un
- * titolo di ADR, o un file `NNNN-*.md` con il blocco di attributi dopo il titolo; possibile con i soli file
- * `NNNN-*.md` senza blocco di attributi.
+ * Format detection (ADR-013 D4), from the files of the spec folder: certain with a requirement file, a plan file or
+ * an `ADR-NNN-*.md`, a `requirements.md` with a requirement heading, a `decisions.md` with an ADR heading, or an
+ * `NNNN-*.md` file with the attribute block after the title; possible with only `NNNN-*.md` files without an attribute
+ * block.
  */
 export function detect(input: DetectInput): Certainty | undefined {
   let specs: Certainty | undefined;
@@ -26,27 +26,27 @@ export function detect(input: DetectInput): Certainty | undefined {
     switch (c.kind) {
       case 'requirement-file':
       case 'plan-file':
-        specs = 'certo';
+        specs = 'certain';
         break;
       case 'requirements':
-        if (specs !== 'certo' && has(relative, 2, requirementTitle)) specs = 'certo';
+        if (specs !== 'certain' && has(relative, 2, requirementTitle)) specs = 'certain';
         break;
       case 'decisions':
-        if (decisions !== 'certo' && has(relative, 2, adrTitle)) decisions = 'certo';
+        if (decisions !== 'certain' && has(relative, 2, adrTitle)) decisions = 'certain';
         break;
       case 'adr-file': {
-        if (decisions === 'certo') break;
+        if (decisions === 'certain') break;
         const name = relative.split('/').pop()!;
         const p = /^adr-/i.test(name) ? undefined : input.parse(relative);
-        decisions = /^adr-/i.test(name) || (p && hasAttributes(p)) ? 'certo' : 'possibile';
+        decisions = /^adr-/i.test(name) || (p && hasAttributes(p)) ? 'certain' : 'possible';
         break;
       }
     }
   }
-  return specs === 'certo' || decisions === 'certo' ? 'certo' : decisions;
+  return specs === 'certain' || decisions === 'certain' ? 'certain' : decisions;
 }
 
-/** Il blocco di attributi subito dopo il titolo di livello 1 (format-archcentric.md, sezione 4.2). */
+/** The attribute block right after the level-1 heading (format-archcentric.md, section 4.2). */
 function hasAttributes(p: Parsed): boolean {
   const h1 = p.headings.find((h) => h.level === 1);
   return !!h1 && attributeBlock(p, h1, NO_REFERENCES).attributes.length > 0;

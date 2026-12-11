@@ -1,21 +1,21 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, ElementRef, afterRenderEffect, inject, input, signal } from '@angular/core';
 
-/** Passo dei tasti freccia, in pixel. */
+/** Step of the arrow keys, in pixels. */
 const STEP = 16;
 
-/** La larghezza tra `min` e la frazione `maxFraction` di un contenitore largo `total`. */
+/** The width between `min` and the fraction `maxFraction` of a container `total` wide. */
 export function clampWidth(width: number, total: number, min: number, maxFraction: number): number {
   return Math.round(Math.max(min, Math.min(width, Math.max(min, total * maxFraction))));
 }
 
 /**
- * La maniglia sul bordo di un pannello (ADR-011 D5): trascinandola, o con le frecce, si allarga o si restringe il
- * pannello; il doppio clic torna alla larghezza predefinita. Il pannello è l'elemento accanto alla maniglia: quello
- * prima (`side="start"`, es. l'elenco dei file a sinistra) o quello dopo (`side="end"`, es. il pannello di dettaglio
- * a destra). La larghezza è la variabile CSS `variable` del contenitore, che la griglia usa per la colonna, ed è
- * ricordata nel browser con la chiave `storageKey`; comprende la linea di 1 px della maniglia. Durante il trascinamento
- * si scrive solo lo stile, nessun signal (ADR-005 D3).
+ * The handle on the edge of a panel (ADR-011 D5): dragging it, or with the arrows, widens or narrows the panel; a
+ * double click goes back to the default width. The panel is the element beside the handle: the one before
+ * (`side="start"`, e.g. the file list on the left) or the one after (`side="end"`, e.g. the detail panel on the
+ * right). The width is the container's CSS variable `variable`, which the grid uses for the column, and is remembered
+ * in the browser under the key `storageKey`; it includes the handle's 1 px line. During the drag only the style is
+ * written, no signal (ADR-005 D3).
  */
 @Component({
   selector: 'app-resizer',
@@ -33,7 +33,7 @@ export function clampWidth(width: number, total: number, min: number, maxFractio
     '(dblclick)': 'commit(undefined)',
   },
   styles: `
-    /* Una linea di 1 px, come il bordo che sostituisce; la presa è più larga e si sovrappone ai due lati. */
+    /* A 1 px line, like the border it replaces; the grip is wider and overlaps both sides. */
     :host {
       position: relative;
       display: block;
@@ -58,14 +58,14 @@ export function clampWidth(width: number, total: number, min: number, maxFractio
   `,
 })
 export class Resizer {
-  /** Il pannello è prima della maniglia (`start`) o dopo (`end`). */
+  /** The panel is before the handle (`start`) or after it (`end`). */
   readonly side = input<'start' | 'end'>('start');
-  /** La variabile CSS del contenitore con la larghezza, es. `--files-width`. */
+  /** The container's CSS variable with the width, e.g. `--files-width`. */
   readonly variable = input.required<string>();
   readonly storageKey = input.required<string>();
-  /** Larghezza minima in pixel. */
+  /** Minimum width in pixels. */
   readonly min = input(160);
-  /** Larghezza massima, come frazione della larghezza del contenitore. */
+  /** Maximum width, as a fraction of the container's width. */
   readonly maxFraction = input(0.6);
   readonly label = input.required<string>();
   readonly hint = input.required<string>();
@@ -74,12 +74,12 @@ export class Resizer {
   private readonly window = inject(DOCUMENT).defaultView;
   private readonly storage = storageOf(this.window);
 
-  /** La larghezza scelta in pixel; `undefined` per quella predefinita del foglio di stile. */
+  /** The chosen width in pixels; `undefined` for the style sheet's default. */
   protected readonly width = signal<number | undefined>(undefined);
   private loaded = false;
 
   constructor() {
-    // Dopo il disegno, quando la maniglia è nel suo contenitore e gli input sono noti.
+    // After drawing, when the handle is in its container and the inputs are known.
     afterRenderEffect(() => {
       if (!this.loaded) {
         this.loaded = true;
@@ -89,7 +89,7 @@ export class Resizer {
     });
   }
 
-  /** La larghezza scelta, ricordata subito nel browser. */
+  /** The chosen width, remembered at once in the browser. */
   protected commit(width: number | undefined): void {
     this.width.set(width);
     this.apply(width);
@@ -97,7 +97,7 @@ export class Resizer {
       if (width === undefined) this.storage?.removeItem(this.storageKey());
       else this.storage?.setItem(this.storageKey(), String(width));
     } catch {
-      // Archivio del browser non disponibile: la larghezza vale solo per questa pagina.
+      // Browser storage not available: the width holds only for this page.
     }
   }
 
@@ -128,7 +128,7 @@ export class Resizer {
   }
 
   protected key(event: KeyboardEvent): void {
-    // La freccia verso il pannello lo restringe, quella verso il resto della pagina lo allarga.
+    // The arrow towards the panel narrows it, the one towards the rest of the page widens it.
     const sign = this.side() === 'end' ? -1 : 1;
     const delta =
       event.key === 'ArrowLeft' ? -STEP * sign : event.key === 'ArrowRight' ? STEP * sign : 0;
@@ -143,7 +143,7 @@ export class Resizer {
     return clampWidth(width, total, this.min(), this.maxFraction());
   }
 
-  /** La larghezza attuale, pannello più la linea della maniglia, anche quando è quella predefinita. */
+  /** The current width, panel plus the handle's line, also when it is the default one. */
   private current(): number {
     const panel =
       this.side() === 'end' ? this.host.nextElementSibling : this.host.previousElementSibling;

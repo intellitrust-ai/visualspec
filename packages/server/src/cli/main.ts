@@ -10,7 +10,7 @@ import { startServer } from '../http/server';
 import { Project } from '../project/project';
 import { nodeVersionOk, parseCommand, USAGE } from './args';
 
-// Sostituita da esbuild con la versione del pacchetto (scripts/build.mjs).
+// Replaced by esbuild with the package version (scripts/build.mjs).
 declare const __VERSION__: string | undefined;
 const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : '0.0.0-dev';
 
@@ -28,7 +28,7 @@ function openBrowser(url: string) {
 
 async function main() {
   if (!nodeVersionOk(process.version)) {
-    console.error(`VisualSpec richiede Node 22.22 o successivo; questo è Node ${process.version}.`);
+    console.error(`VisualSpec requires Node 22.22 or later; this is Node ${process.version}.`);
     process.exit(1);
   }
   const command = parseCommand(process.argv.slice(2));
@@ -40,22 +40,22 @@ async function main() {
   }
   const { options } = command;
 
-  // Il client compilato sta accanto al file del server nel pacchetto pubblicato (ADR-009 D2); durante lo sviluppo
-  // (server eseguito con tsx da src/cli) si usa la build del client nel workspace.
+  // The compiled client sits beside the server file in the published package (ADR-009 D2); during development
+  // (server run with tsx from src/cli) the client build in the workspace is used.
   const here = dirname(fileURLToPath(import.meta.url));
   const publicDir = [join(here, 'public'), join(here, '../../../client/dist/client/browser')].find(
     (d) => existsSync(d),
   );
-  // L'applicazione di archyne (ADR-004 D2): copiata accanto al server nel pacchetto (ADR-009 D2), durante lo sviluppo
-  // quella installata nel workspace.
+  // archyne's application (ADR-004 D2): copied beside the server in the package (ADR-009 D2), during development
+  // the one installed in the workspace.
   const archyneDir = [
     join(here, 'archyne'),
     join(here, '../../../../node_modules/archyne/dist'),
   ].find((d) => existsSync(join(d, 'index.html')));
-  // Solo per i test end-to-end: un token fisso al posto di quello casuale.
+  // Only for end-to-end tests: a fixed token instead of the random one.
   const token = process.env.VISUALSPEC_TOKEN ?? randomBytes(24).toString('base64url');
 
-  // Con la cartella sulla riga di comando il progetto si apre subito; senza, lo si sceglie dall'interfaccia (ADR-002 D2).
+  // With the folder on the command line the project opens at once; without it, it is chosen from the interface (ADR-002 D2).
   const project = options.folder ? await Project.open(options.folder) : undefined;
   const state: AppState = {
     version: VERSION,
@@ -63,7 +63,7 @@ async function main() {
     cwd: process.cwd(),
     live: { events: new Events(), poll: options.poll },
   };
-  // Si osserva la cartella del progetto da subito: l'aggiornamento automatico vale anche prima che si apra una scheda.
+  // The project folder is watched from the start: auto refresh works even before a tab is opened.
   if (project) await setProject(state, project);
   const { port } = await startServer({ token, publicDir, archyneDir, state }, options.port);
   const url = `http://127.0.0.1:${port}/?token=${token}`;
@@ -71,13 +71,13 @@ async function main() {
   if (project) {
     const { elements, warnings } = project.resolved;
     console.log(
-      `Progetto: ${project.folder} (${elements.size} elementi, ${warnings.length} avvisi)`,
+      `Project: ${project.folder} (${elements.size} elements, ${warnings.length} warnings)`,
     );
   }
   if (options.open) openBrowser(url);
 
-  // Chiudendo il programma si scrivono le modifiche del layout ancora in attesa (ADR-001 D3), anche quelle di un
-  // progetto aperto prima di quello attuale; senza progetti il programma si chiude subito.
+  // Closing the program writes the layout changes still pending (ADR-001 D3), also those of a project opened before
+  // the current one; without projects the program closes at once.
   const stop = () => {
     void Project.flushAll().finally(() => process.exit(0));
   };

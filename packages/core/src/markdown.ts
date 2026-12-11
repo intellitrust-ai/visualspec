@@ -2,18 +2,18 @@ import markdownIt, { type MarkdownIt } from 'markdown-it';
 import { allowedHtml } from './html';
 
 /**
- * L'unica configurazione di markdown-it del progetto (ADR-006 D1): la stessa istanza serve a costruire il modello e
- * a produrre l'HTML della vista documento, così ciò che è codice per la lettura è codice anche per il rendering.
+ * The project's only markdown-it configuration (ADR-006 D1): the same instance builds the model and produces the
+ * document view's HTML, so what is code for reading is code for rendering too.
  */
 export function createMarkdown(): MarkdownIt {
-  // CommonMark con tabelle e testo barrato. Dell'HTML scritto nei documenti si riconoscono solo i tag ammessi
-  // (ADR-006 D6): gli altri restano testo.
+  // CommonMark with tables and strikethrough. Of the HTML written in documents only the allowed tags are recognised
+  // (ADR-006 D6): the others stay text.
   const md = markdownIt('commonmark', { html: true }).enable(['table', 'strikethrough']);
   allowedHtml(md);
   return md;
 }
 
-/** Testo pronto per la lettura: senza BOM iniziale e con i fine riga `\r\n` trattati come `\n` (ADR-006 D4). */
+/** Text ready for reading: without a leading BOM and with `\r\n` line endings treated as `\n` (ADR-006 D4). */
 export function normalizeText(text: string): string {
   return text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
 }

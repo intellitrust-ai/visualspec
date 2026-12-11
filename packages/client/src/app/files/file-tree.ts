@@ -9,74 +9,73 @@ import { MESSAGES } from '../i18n';
 import { ALL_OVERVIEW, type Place } from '../navigation';
 import type { Category } from './category-icon';
 
-/** I dati di una voce dell'elenco dei file (Requisito 4). */
+/** The data of a file list entry (Requirement 4). */
 export interface FileItem {
   kind: 'view' | 'folder' | 'file' | 'entry';
-  /** Il genere, mostrato con un'icona (Requisito 4). */
+  /** The kind, shown with an icon (Requirement 4). */
   category?: Category;
-  /** Il tipo dell'elemento principale, che dà il colore all'icona. */
+  /** The type of the main element, which gives the icon its colour. */
   type?: string;
-  /** Testo principale: identificatore dell'elemento, nome della vista o del file. */
+  /** Main text: element identifier, view or file name. */
   name: string;
-  /** Titolo dell'elemento o del documento. */
+  /** Title of the element or of the document. */
   title?: string;
-  /** Lo stato, uno della descrizione del formato. */
+  /** The status, one of the format description's. */
   status?: string;
-  /** Numero degli avvisi del file (Requisito 14). */
+  /** Number of warnings of the file (Requirement 14). */
   warnings: number;
-  /** Il luogo che si apre selezionando la voce; una cartella senza elementi non ne ha. */
+  /** The place that opens when the entry is selected; a folder without elements has none. */
   place?: Place;
   diagram?: boolean;
-  /** Per una cartella che è un elemento, il documento da aprire per l'elemento. */
+  /** For a folder that is an element, the document to open for the element. */
   document?: string;
   /**
-   * Il file contiene l'elemento principale della sua vista (la proposta di una change, non una sua delta): tra i file
-   * di una vista è quello che la rappresenta.
+   * The file holds the main element of its view (a change's proposal, not one of its deltas): among the files of a
+   * view it is the one that represents it.
    */
   main?: boolean;
 }
 
-/** Una voce dell'albero dei file. */
+/** An entry of the file tree. */
 export interface FileNode {
   /**
-   * Chiave stabile: `view:…`, `dir:…`, `file:…` o `entry:…`; tiene aperte le cartelle quando l'albero si ricostruisce.
+   * Stable key: `view:…`, `dir:…`, `file:…` or `entry:…`; it keeps folders open when the tree is rebuilt.
    */
   key: string;
-  /** Il testo su cui agisce il filtro. */
+  /** The text the filter acts on. */
   label: string;
   data: FileItem;
   children?: FileNode[];
-  /** Aperta all'inizio (cartelle e documenti con più elementi, come `decisions.md`). */
+  /** Open at the start (folders and documents with several elements, like `decisions.md`). */
   expanded?: boolean;
   leaf?: boolean;
   selectable?: boolean;
-  /** Classe della voce: `LAST_VIEW_CLASS` sulla vista d'insieme in cima. */
+  /** Class of the entry: `LAST_VIEW_CLASS` on the overview at the top. */
   styleClass?: string;
 }
 
-/** Il genere e il tipo di un file: dal tipo del suo elemento principale, altrimenti documento o diagramma. */
+/** The kind and type of a file: from the type of its main element, otherwise document or diagram. */
 function fileCategory(f: FileEntry): Pick<FileItem, 'category' | 'type'> {
   if (f.type) return { category: 'elements', type: f.type };
   return { category: f.kind === 'diagram' ? 'diagram' : 'document' };
 }
 
-/** La classe della vista d'insieme in cima, che la separa dai file (lo stile è in `file-list.ts`). */
+/** The class of the overview at the top, which separates it from the files (the style is in `file-list.ts`). */
 export const LAST_VIEW_CLASS = 'vs-last-view';
 
 const byName = (a: string, b: string) => a.localeCompare(b, 'it', { numeric: true });
 
-/** Il prefisso da togliere ai percorsi: la radice dell'elenco, la cartella del formato (ADR-012 D4). */
+/** The prefix to remove from paths: the root of the list, the format folder (ADR-012 D4). */
 export function rootPrefix(files: Pick<FilesResponse, 'root'>): string {
   return files.root ? `${files.root}/` : '';
 }
 
 /**
- * L'albero dei file (Requisito 4; ADR-012 D5): in cima la vista d'insieme, poi le cartelle e i file della cartella del
- * formato, con gli elementi principali di un documento che ne ha più di uno sotto il documento. Una cartella con
- * elementi apre la sua vista; una cartella che è un elemento (una change, una capability) ne mostra intestazione,
- * titolo e stato, e apre la sua vista. I percorsi sono relativi alla cartella del formato. L'etichetta di ogni voce è
- * il testo su cui agisce il filtro. `viewNames` sono i nomi delle viste dell'applicazione nella lingua dell'interfaccia
- * (Requisito 18).
+ * The file tree (Requirement 4; ADR-012 D5): at the top the overview, then the folders and files of the format
+ * folder, with the main elements of a document that has several under the document. A folder with elements opens its
+ * view; a folder that is an element (a change, a capability) shows its header, title and status, and opens its view.
+ * Paths are relative to the format folder. The label of every entry is the text the filter acts on. `viewNames` are
+ * the names of the application's views in the interface language (Requirement 18).
  */
 export function fileTree(
   files: FilesResponse,
@@ -117,8 +116,8 @@ export function fileTree(
     const rel = f.path.startsWith(prefix) ? f.path.slice(prefix.length) : f.path;
     const slash = rel.lastIndexOf('/');
     const dir = slash < 0 ? '' : rel.slice(0, slash);
-    // Il documento che definisce l'elemento della sua cartella (la proposta di una change): l'elemento lo mostra già
-    // la cartella, il file si mostra con il suo nome.
+    // The document that defines the element of its folder (a change's proposal): the folder already shows the
+    // element, the file is shown with its name.
     const owner = shown.get(prefix + dir)?.element?.id;
     const entry = owner && f.element?.id === owner ? withoutElement(f) : f;
     folderOf(dir).push(fileNode(entry, rel.slice(slash + 1), f.element));
@@ -127,7 +126,7 @@ export function fileTree(
   return [top, ...root];
 }
 
-/** Una cartella: con la sua vista, se ne ha una, e con l'elemento che è, se lo è. */
+/** A folder: with its view, if it has one, and with the element it is, if it is one. */
 function folderNode(dir: string, name: string, folder: FileFolder | undefined): FileNode {
   const e = folder?.element;
   const item: FileItem = {
@@ -153,7 +152,7 @@ function folderNode(dir: string, name: string, folder: FileFolder | undefined): 
   };
 }
 
-/** Un file senza il suo elemento e il suo titolo, che si mostrano già sulla cartella. */
+/** A file without its element and title, which are already shown on the folder. */
 function withoutElement(f: FileEntry): FileEntry {
   const rest = { ...f };
   delete rest.element;
@@ -168,7 +167,7 @@ function fileNode(f: FileEntry, name: string, main = f.element): FileNode {
     name: e?.header ?? name,
     ...fileCategory(f),
     warnings: f.warnings.length,
-    // Un file che si apre come testo (la proposta di una change) tiene la vista grafica per il selettore.
+    // A file that opens as text (a change's proposal) keeps the graph view for the switch.
     place: f.view
       ? { mode: f.document ? 'document' : 'graph', view: f.view, path: f.path }
       : { mode: 'document', path: f.path },
@@ -190,10 +189,10 @@ function fileNode(f: FileEntry, name: string, main = f.element): FileNode {
   return node;
 }
 
-/** Un elemento principale di un documento che ne ha più di uno (un ADR di `decisions.md`). */
+/** A main element of a document that has several (an ADR of `decisions.md`). */
 function entryNode(a: FileElement, path: string, index: number): FileNode {
   return {
-    // Lo stesso elemento può comparire in più file o due volte nello stesso file (un duplicato con avviso).
+    // The same element can appear in several files or twice in the same file (a duplicate with a warning).
     key: `entry:${path}#${a.id}#${index}`,
     label: `${a.header} ${a.title}`,
     leaf: true,
@@ -210,7 +209,7 @@ function entryNode(a: FileElement, path: string, index: number): FileNode {
   };
 }
 
-/** Cartelle prima dei file, poi in ordine di nome con i numeri confrontati come numeri. */
+/** Folders before files, then in name order with numbers compared as numbers. */
 function sortNodes(nodes: FileNode[]): void {
   nodes.sort((a, b) => {
     const fa = a.data?.kind === 'folder' ? 0 : 1;
@@ -220,7 +219,7 @@ function sortNodes(nodes: FileNode[]): void {
   for (const n of nodes) if (n.data?.kind === 'folder' && n.children) sortNodes(n.children);
 }
 
-/** Tutte le voci dell'albero, in profondità. */
+/** All the entries of the tree, depth first. */
 export function* allNodes(nodes: FileNode[]): Generator<FileNode> {
   for (const n of nodes) {
     yield n;
@@ -229,14 +228,14 @@ export function* allNodes(nodes: FileNode[]): Generator<FileNode> {
 }
 
 /**
- * La voce che corrisponde a un luogo, da mostrare selezionata: quella con la stessa vista grafica e lo stesso file,
- * se il luogo ne ha uno; altrimenti quella con la stessa vista (la cartella o la vista in cima prima dei file, e tra i
- * file di una vista quello del suo elemento principale), oppure quella dello stesso file.
+ * The entry matching a place, to show as selected: the one with the same graph view and the same file, if the place
+ * has one; otherwise the one with the same view (the folder or the view at the top before the files, and among a
+ * view's files the one of its main element), or the one of the same file.
  */
 export function nodeForPlace(nodes: FileNode[], place: Place | undefined): FileNode | undefined {
   if (!place) return undefined;
   if (place.view) {
-    // Il file da cui si è arrivati, se apre la stessa vista: `tasks.md` di una change, non la sua cartella.
+    // The file we came from, if it opens the same view: a change's `tasks.md`, not its folder.
     if (place.path) {
       for (const n of allNodes(nodes)) {
         const p = n.data?.place;
@@ -253,8 +252,8 @@ export function nodeForPlace(nodes: FileNode[], place: Place | undefined): FileN
 }
 
 /**
- * La voce di una vista grafica tra quelle che `accept` ammette: la vista in cima all'elenco o una voce di ADR, oppure il
- * file del suo elemento principale, oppure il primo dei suoi file.
+ * The entry of a graph view among those `accept` allows: the view at the top of the list or an ADR entry, or the file
+ * of its main element, or the first of its files.
  */
 function viewNode(
   nodes: FileNode[],
@@ -271,9 +270,8 @@ function viewNode(
 }
 
 /**
- * Il file da mostrare nella vista documento di una vista grafica (selettore Grafo / Documento, Requisito 4): per una
- * cartella che è un elemento, il documento dell'elemento, anche se apre un'altra vista (il design di una change senza
- * proposta).
+ * The file to show in the document view of a graph view (Graph / Document switch, Requirement 4): for a folder that is
+ * an element, the element's document, even if it opens another view (the design of a change without a proposal).
  */
 export function documentOf(nodes: FileNode[], view: ViewId): string | undefined {
   const data = viewNode(nodes, view, (n) => !!(n.data.document ?? n.data.place?.path))?.data;
@@ -281,8 +279,8 @@ export function documentOf(nodes: FileNode[], view: ViewId): string | undefined 
 }
 
 /**
- * Le voci che corrispondono al filtro (Requisito 4): una voce resta se il suo testo contiene quello cercato, con tutti i
- * suoi discendenti, oppure se resta uno dei suoi discendenti, e allora è aperta. Senza testo l'albero non cambia.
+ * The entries matching the filter (Requirement 4): an entry stays if its text contains the searched one, with all its
+ * descendants, or if one of its descendants stays, and then it is open. Without text the tree does not change.
  */
 export function filterNodes(nodes: FileNode[], query: string): FileNode[] {
   const q = query.trim().toLocaleLowerCase('it');

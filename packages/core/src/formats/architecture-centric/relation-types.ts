@@ -1,8 +1,8 @@
-// Tipi di relazione con significato definito e i loro sinonimi (format-archcentric.md, sezione 6.3).
+// Relation types with a defined meaning and their synonyms (format-archcentric.md, section 6.3).
 
 import { RESERVED_RELATION_TYPES, type RelationKind } from '../../model/types';
 
-/** I tipi noti e i loro sinonimi; i nomi da mostrare sono nel dizionario del formato (`describe.ts`). */
+/** The known types and their synonyms; the names to show are in the format's dictionary (`describe.ts`). */
 const KNOWN: [type: string, names: string[]][] = [
   ['related', ['correlato', 'related']],
   ['depends-on', ['presuppone', 'depends on']],
@@ -14,7 +14,7 @@ const KNOWN: [type: string, names: string[]][] = [
   ['superseded-by', ['sostituito da', 'superato da', 'superata da', 'superseded by']],
 ];
 
-/** I tipi noti, nell'ordine di format-archcentric.md, sezione 6.3. */
+/** The known types, in the order of format-archcentric.md, section 6.3. */
 export const KNOWN_TYPES: readonly string[] = KNOWN.map(([type]) => type);
 
 export const CITATION = 'citation';
@@ -30,11 +30,11 @@ const BY_NAME = new Map(
 );
 
 /**
- * Il tipo di una relazione, dal nome dell'attributo di relazione. Per i tipi non noti il tipo è il nome in minuscolo
- * con gli spazi sostituiti da `-` (model.md, sezione 5), e il nome scritto è l'etichetta, testo dell'autore (ADR-013
- * D2). Un nome che darebbe un tipo con un significato (`RESERVED_RELATION_TYPES`, es.
- * `Superseded-by`, scritto con il trattino, o `Citation`) prende il prefisso `attribute-`, così non si confonde con
- * le relazioni di quel tipo.
+ * The type of a relation, from the name of the relation attribute. For unknown types the type is the name in lower
+ * case with spaces replaced by `-` (model.md, section 5), and the written name is the label, the author's text
+ * (ADR-013 D2). A name that would give a type with a meaning (`RESERVED_RELATION_TYPES`, e.g. `Superseded-by`,
+ * written with the hyphen, or `Citation`) gets the `attribute-` prefix, so it is not mistaken for the relations of
+ * that type.
  */
 export function relationType(attribute: string): RelationKind {
   const n = normalize(attribute);

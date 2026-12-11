@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Nucleo: lettura, risoluzione, proiezione. TypeScript puro, senza Node n\u00e9 DOM (ADR-005 D1).",
+  "description": "Core: reading, resolving, projecting. Plain TypeScript, without Node or DOM (ADR-005 D1).",
   "exports": {
     ".": "./src/index.ts"
   },

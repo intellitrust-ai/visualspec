@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import type { ProjectInfo } from '@visualspec/protocol';
 import { DocumentsChooser } from './documents-chooser';
 
-describe('la scelta della cartella dei documenti (ADR-012 D4)', () => {
+describe('choosing the documents folder (ADR-012 D4)', () => {
   beforeEach(() => {
     localStorage.setItem('visualspec.lang', 'it');
     TestBed.configureTestingModule({
@@ -12,7 +12,7 @@ describe('la scelta della cartella dei documenti (ADR-012 D4)', () => {
     });
   });
 
-  it('elenca le cartelle del progetto, scende in una e la salva', async () => {
+  it('lists the project folders, goes down into one and saves it', async () => {
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(DocumentsChooser);
     const chosen: ProjectInfo[] = [];

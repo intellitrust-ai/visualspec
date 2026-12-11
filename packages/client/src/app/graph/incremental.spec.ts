@@ -15,14 +15,14 @@ const contains = (parent: string, child: string) => ({
 function run(input: Omit<IncrementalInput, 'sizes'> & { added: string[] }) {
   const out = placeNew({ ...input, sizes: new Map(input.added.map((id) => [id, size])) });
   const all = [...input.placed.values(), ...[...out.values()].map((p) => ({ ...p, ...size }))];
-  // Nessun nodo nuovo si sovrappone a un altro.
+  // No new node overlaps another.
   for (const [i, a] of all.entries())
     for (const b of all.slice(i + 1)) expect(overlaps(a, b)).toBe(false);
   return out;
 }
 
-describe('posizionamento incrementale (ADR-007 D3)', () => {
-  it('un figlio aggiunto va sotto il padre, accanto agli altri figli', () => {
+describe('incremental placement (ADR-007 D3)', () => {
+  it('an added child goes below the parent, beside the other children', () => {
     const out = run({
       direction: 'down',
       placed: boxes({ 'Req-1': [0, 0], 'Req-1.1': [0, 110], 'Req-1.2': [130, 110] }),
@@ -36,7 +36,7 @@ describe('posizionamento incrementale (ADR-007 D3)', () => {
     expect(out.get('Req-1.3')).toEqual({ x: 260, y: 110 });
   });
 
-  it('una decisione aggiunta va a destra del suo ADR, sotto le altre', () => {
+  it('an added decision goes to the right of its ADR, below the others', () => {
     const out = run({
       direction: 'right',
       placed: boxes({ 'ADR-1': [0, 0], 'ADR-1/D1': [170, 0] }),
@@ -46,7 +46,7 @@ describe('posizionamento incrementale (ADR-007 D3)', () => {
     expect(out.get('ADR-1/D2')).toEqual({ x: 170, y: 70 });
   });
 
-  it('un nodo collegato va dopo i suoi vicini, nella direzione della vista', () => {
+  it('a linked node goes after its neighbours, in the view direction', () => {
     const out = run({
       direction: 'down',
       placed: boxes({ A: [0, 0], B: [200, 0] }),
@@ -54,14 +54,14 @@ describe('posizionamento incrementale (ADR-007 D3)', () => {
       links: [
         { from: 'A', to: 'C', kind: 'typed' as const },
         { from: 'C', to: 'B', kind: 'typed' as const },
-        // Le citazioni non contano.
+        // Citations do not count.
         { from: 'C', to: 'Z', kind: 'citation' as const },
       ],
     });
     expect(out.get('C')).toEqual({ x: 100, y: 110 });
   });
 
-  it('dal basso verso l’alto, un nodo va sotto i nodi a cui punta e sopra quelli che puntano a lui', () => {
+  it('bottom to top, a node goes below the nodes it points to and above those pointing to it', () => {
     const out = run({
       direction: 'up',
       placed: boxes({ 'Req-5': [0, 0], 'ADR-1': [0, 110] }),
@@ -72,13 +72,13 @@ describe('posizionamento incrementale (ADR-007 D3)', () => {
         { from: 'ADR-1', to: 'Req-9', kind: 'typed' as const },
       ],
     });
-    // Accanto ad ADR-1, che occupa già il posto sotto Req-5.
+    // Beside ADR-1, which already takes the place below Req-5.
     expect(out.get('ADR-2')).toEqual({ x: 120, y: 110 });
     expect(out.get('PLAN-1')).toEqual({ x: 0, y: 220 });
     expect(out.get('Req-9')).toEqual({ x: 120, y: 0 });
   });
 
-  it('dal basso verso l’alto, un figlio va sotto il padre', () => {
+  it('bottom to top, a child goes below the parent', () => {
     const out = run({
       direction: 'up',
       placed: boxes({ 'ADR-1': [0, 0] }),
@@ -88,7 +88,7 @@ describe('posizionamento incrementale (ADR-007 D3)', () => {
     expect(out.get('ADR-1/D1')).toEqual({ x: 0, y: 110 });
   });
 
-  it('i nodi senza collegamenti vanno in una fascia sotto la vista, in ordine di identificatore', () => {
+  it('nodes without links go in a band below the view, in identifier order', () => {
     const out = run({
       direction: 'right',
       placed: boxes({ A: [0, 0], B: [300, 200] }),
@@ -96,11 +96,11 @@ describe('posizionamento incrementale (ADR-007 D3)', () => {
       links: [],
     });
     expect(out.get('Req-2')).toEqual({ x: 0, y: 310 });
-    // Il secondo prosegue lungo la fascia, oltre il primo.
+    // The second continues along the band, past the first.
     expect(out.get('Req-10')).toEqual({ x: 120, y: 310 });
   });
 
-  it('in una vista densa cerca il primo spazio libero, senza spostare gli altri', () => {
+  it('in a dense view it looks for the first free space, without moving the others', () => {
     const placed = new Map<string, Box>();
     for (let i = 0; i < 10; i++) placed.set(`R${i}`, { x: i * 110, y: 110, ...size });
     placed.set('P', { x: 0, y: 0, ...size });
@@ -113,7 +113,7 @@ describe('posizionamento incrementale (ADR-007 D3)', () => {
     expect(out.get('N')).toEqual({ x: 1110, y: 110 });
   });
 
-  it('senza nodi posizionati parte dall’origine', () => {
+  it('without placed nodes it starts from the origin', () => {
     expect(run({ direction: 'down', placed: new Map(), added: ['A'], links: [] }).get('A')).toEqual(
       {
         x: 0,

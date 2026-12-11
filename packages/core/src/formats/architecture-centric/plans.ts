@@ -6,14 +6,14 @@ import { planTitle } from './text';
 import type { Warning } from '../../model/types';
 import type { PlanElement } from './types';
 
-/** Un file di piano (format-archcentric.md, sezione 7): titolo, intestazione con gli attributi, testo libero. */
+/** A plan file (format-archcentric.md, section 7): title, header with the attributes, free text. */
 export function readPlanFile(p: Parsed, path: string, number: number, warnings: Warning[]) {
   const id = planId(number);
   const h1 = p.headings.find((h) => h.level === 1);
   let title = h1?.text ?? '';
   if (!h1) {
     warnings.push({
-      kind: 'titolo-mancante',
+      kind: 'missing-title',
       format: true,
       params: { id },
       path,
@@ -26,7 +26,7 @@ export function readPlanFile(p: Parsed, path: string, number: number, warnings: 
       title = t.title;
       if (+t.number !== number) {
         warnings.push({
-          kind: 'numero-diverso',
+          kind: 'number-mismatch',
           format: true,
           params: { title: planId(+t.number), file: id },
           path,

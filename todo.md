@@ -1,259 +1,251 @@
-# Da fare
+# To do
 
-Il codice della tappa 8 è pronto: file delle licenze, README per npm, pacchetto provato da
-`npm pack`, prestazioni misurate. Resta la pubblicazione, che dipende da azioni del PO. Il peso del pacchetto (circa 22 MB da
-scaricare, 75 MB installati, quasi tutto archyne) è accettato così com'è (ADR-009).
+The code of stage 8 is ready: license files, npm README, package tried with `npm pack`, performance measured. What
+remains is the publication, which depends on PO actions. The package size (about 22 MB to download, 75 MB installed,
+almost all archyne) is accepted as it is (ADR-009).
 
-## 1. Azioni del PO prima della pubblicazione
+## 1. PO actions before publication
 
-- [ ] **Rendere pubblico il repository** `intellitrust-ai/visualspec` su GitHub.
-  - Serve per la provenienza di npm (`--provenance`, ADR-009 D4): npm rifiuta la provenienza da un repository privato.
-  - Prima di farlo, controllare che nella storia non ci siano file da non pubblicare (segreti, documenti di altri
-    progetti). I documenti di SAFE non sono mai stati copiati nel repository: le prove li leggono solo da `SAFE_DOCS`.
-- [ ] **Riservare il nome `visualspec` su npm** con l'account o l'organizzazione che pubblicherà.
-  - Il nome era libero alla data di ADR-009; verificarlo con `npm view visualspec` (deve rispondere 404).
-- [ ] **Scegliere come la pipeline si autentica su npm**, poi configurarlo:
-  - *con un token* (come prevedono oggi ADR-009 e `.github/workflows/release.yml`): creare su npm un token granulare
-    con permesso di pubblicazione sul solo pacchetto `visualspec` e salvarlo nel segreto `NPM_TOKEN` del repository.
-    I token granulari scadono: annotarsi la scadenza;
-  - *senza token* ("trusted publishing" di npm): su npmjs.com, nelle impostazioni del pacchetto, si indica il
-    repository e il file del workflow; la pipeline si autentica con OIDC, la provenienza è automatica e il segreto non
-    serve. Il pacchetto deve però esistere già su npm, quindi la prima versione va pubblicata a mano o con un token.
-    Se si sceglie questa strada, aggiornare prima ADR-009 D4 e poi `release.yml` (togliere `NODE_AUTH_TOKEN`).
+- [ ] **Make the repository** `intellitrust-ai/visualspec` public on GitHub.
+  - Needed for npm provenance (`--provenance`, ADR-009 D4): npm refuses provenance from a private repository.
+  - Before doing so, check that the history holds no files that must not be published (secrets, other projects'
+    documents). The SAFE documents were never copied into the repository: the tests read them only from `SAFE_DOCS`.
+- [ ] **Reserve the name `visualspec` on npm** with the account or organisation that will publish.
+  - The name was free at the date of ADR-009; check it with `npm view visualspec` (it must answer 404).
+- [ ] **Choose how the pipeline authenticates to npm**, then configure it:
+  - *with a token* (as ADR-009 and `.github/workflows/release.yml` expect today): create on npm a granular token with
+    publish permission on the `visualspec` package only and save it in the repository secret `NPM_TOKEN`. Granular
+    tokens expire: note the expiry date;
+  - *without a token* (npm "trusted publishing"): on npmjs.com, in the package settings, name the repository and the
+    workflow file; the pipeline authenticates with OIDC, provenance is automatic and the secret is not needed. The
+    package must already exist on npm, though, so the first version is published by hand or with a token. If this
+    way is chosen, update ADR-009 D4 first and then `release.yml` (remove `NODE_AUTH_TOKEN`).
 
-## 1b. Tema dell'editor dei diagrammi (Requisito 19)
+## 1b. Theme of the diagram editor (Requirement 19)
 
-archyne segue già il tema di VisualSpec quando il suo tema è "system": dentro l'iframe `prefers-color-scheme` vale il
-`color-scheme` di VisualSpec (impostato per ogni tema in `styles.css`), non quello del sistema, e cambia con esso
-anche a editor aperto. Ma la scelta di archyne è la chiave `graph:theme` del `localStorage` (condivisa con
-VisualSpec, stessa origine), e senza scelta salvata archyne parte **scuro**: un utente nuovo con VisualSpec in tema
-chiaro vede l'editor scuro.
+archyne already follows VisualSpec's theme when its own theme is "system": inside the iframe `prefers-color-scheme`
+reflects VisualSpec's `color-scheme` (set for each theme in `styles.css`), not the system's, and changes with it even
+with the editor open. But archyne's choice is the `graph:theme` key of `localStorage` (shared with VisualSpec, same
+origin), and without a saved choice archyne starts **dark**: a new user with VisualSpec in the light theme sees a dark
+editor.
 
-- [x] Nel fork (`../archyne`, ramo `custom/embed-follow-host-theme`, commit c8b6d5f, PR https://github.com/intellitrust-ai/archyne/pull/7): incorporato in un
-  iframe archyne parte da "system" se non c'è una scelta salvata (`initialChoice` in `src/theme.ts`, con
-  `src/theme.test.ts`, README e CHANGELOG). Provato con VisualSpec mettendo la build del fork al posto di
-  `dist/archyne`: l'editor parte chiaro o scuro come VisualSpec e lo segue al cambio di tema.
-- [x] PR #7 del fork unita in `main-intellitrust`.
-- [ ] La release del fork, insieme alle prossime modifiche (non subito).
-- [ ] Dopo la release: aggiornare gli URL di `archyne` e `archyne-render` nei due `package.json` (stessa versione) e
-  ADR-004 D6, che elenca ciò che il fork aggiunge.
-- [ ] Un end-to-end in `e2e/diagrammi.spec.ts` che apre l'editor con VisualSpec in tema chiaro e scuro e controlla
-  `data-theme` sulla pagina di archyne. Il contesto della prova va creato **senza** l'emulazione di `colorScheme`
-  (`colorScheme: null`), che forzerebbe la preferenza anche nell'iframe.
-- [ ] Portare il Requisito 19 a 🟢 implementato e togliere la nota nella tappa 8 del piano.
+- [x] In the fork (`../archyne`, branch `custom/embed-follow-host-theme`, commit c8b6d5f, PR
+  https://github.com/intellitrust-ai/archyne/pull/7): embedded in an iframe, archyne starts from "system" when there
+  is no saved choice (`initialChoice` in `src/theme.ts`, with `src/theme.test.ts`, README and CHANGELOG). Tried with
+  VisualSpec by putting the fork's build in place of `dist/archyne`: the editor starts light or dark like VisualSpec
+  and follows it when the theme changes.
+- [x] The fork's PR #7 merged into `main-intellitrust`.
+- [ ] The fork's release, together with the next changes (not right away).
+- [ ] After the release: update the `archyne` and `archyne-render` URLs in the two `package.json` files (same version)
+  and ADR-004 D6, which lists what the fork adds.
+- [ ] An end-to-end test in `e2e/diagrams.spec.ts` that opens the editor with VisualSpec in the light and the dark
+  theme and checks `data-theme` on archyne's page. The test context must be created **without** `colorScheme`
+  emulation (`colorScheme: null`), which would force the preference inside the iframe too.
+- [ ] Bring Requirement 19 to 🟢 implemented and remove the note in stage 8 of the plan.
 
-## 2. Pubblicazione della 0.2.0
+## 2. Publishing 0.2.0
 
-Dopo il punto 1. La `0.1.0` non è mai stata pubblicata: la prima versione è la `0.2.0`, con PLAN-2.
+After point 1. `0.1.0` was never published: the first version is `0.2.0`, with PLAN-2.
 
-- [ ] Unire il ramo `spec-format-generalisation` in `main`.
-- [ ] Controllare sul `main` aggiornato che la CI sia verde.
-- [ ] Facoltativo: provare la misura sui documenti di SAFE con
-  `SAFE_DOCS=/percorso/dei/documenti npm run test:e2e`.
-- [ ] Creare e inviare il tag: `git tag v0.2.0 && git push origin v0.2.0`.
-  - La pipeline controlla che il tag coincida con la versione in `packages/server/package.json` (`0.2.0`), poi esegue
-    lint, formato, typecheck, test, build ed end-to-end, e pubblica con `npm publish -w visualspec --provenance
-    --access public`.
-- [ ] Se la pipeline fallisce prima di `npm publish`, si corregge, si cancella il tag (`git tag -d v0.2.0`,
-  `git push origin :refs/tags/v0.2.0`) e lo si ricrea. Se fallisce dopo, la versione è già su npm e non si può
-  ripubblicare: si passa a `0.2.1`.
+- [ ] Merge the `spec-format-generalisation` branch into `main`.
+- [ ] Check that CI is green on the updated `main`.
+- [ ] Optional: try the measurement on the SAFE documents with `SAFE_DOCS=/path/to/the/documents npm run test:e2e`.
+- [ ] Create and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
+  - The pipeline checks that the tag matches the version in `packages/server/package.json` (`0.2.0`), then runs lint,
+    format, typecheck, tests, build and end-to-end tests, and publishes with
+    `npm publish -w visualspec --provenance --access public`.
+- [ ] If the pipeline fails before `npm publish`, fix it, delete the tag (`git tag -d v0.2.0`,
+  `git push origin :refs/tags/v0.2.0`) and create it again. If it fails after, the version is already on npm and
+  cannot be republished: move to `0.2.1`.
 
-## 3. Dopo la pubblicazione
+## 3. After publication
 
-- [ ] Provare il pacchetto dal registro, in una cartella vuota e senza il workspace:
-  `npx visualspec@0.2.0 --version`, poi `npx visualspec@0.2.0 <cartella con spec/>`. Controllare nel browser la vista
-  d'insieme, la vista documento con un diagramma disegnato e l'apertura dell'editor dei diagrammi.
-- [ ] Controllare la pagina npm: README leggibile, link funzionanti, provenienza indicata, `THIRD-PARTY-NOTICES.md`
-  presente tra i file.
-- [ ] Controllare che il badge npm del README del repository mostri la versione.
-- [ ] Chiudere la tappa 8 di PLAN-1 e la tappa 6 di PLAN-2 e portare i due piani a 🟢 implementato; aggiornare lo stato del progetto in
-  CLAUDE.md.
-- [ ] Eliminare le sezioni 1–3 di questo file; la sezione 4 resta per la versione successiva.
+- [ ] Try the package from the registry, in an empty folder and outside the workspace: `npx visualspec@0.2.0 --version`,
+  then `npx visualspec@0.2.0 <folder with spec/>`. Check in the browser the overview, the document view with a drawn
+  diagram and the opening of the diagram editor.
+- [ ] Check the npm page: readable README, working links, provenance shown, `THIRD-PARTY-NOTICES.md` among the files.
+- [ ] Check that the npm badge of the repository README shows the version.
+- [ ] Close stage 8 of PLAN-1 and stage 6 of PLAN-2 and bring both plans to 🟢 implemented; update the project status
+  in CLAUDE.md.
+- [ ] Delete sections 1–3 of this file; section 4 stays for the next version.
 
-## 4. Per una prossima versione: modificare il markdown nel browser
+## 4. For a next version: editing markdown in the browser
 
-L'idea: l'utente modifica i documenti markdown dentro VisualSpec, non solo i diagrammi. L'architettura attuale
-regge e va estesa, non cambiata; cambia invece una promessa del prodotto, perché oggi il testo dei documenti non viene
-mai modificato (Requisito 12).
+The idea: the user edits the markdown documents inside VisualSpec, not only the diagrams. The current architecture
+holds and is to be extended, not changed; what changes is a promise of the product, because today the text of the
+documents is never modified (Requirement 12).
 
-### Specifica, prima del codice
+### Specification, before the code
 
-- [ ] Un requisito nuovo sulla modifica dei documenti nel browser.
-- [ ] Rivedere il Requisito 12 (documenti non modificati): oggi l'applicazione scrive solo `visualspec.layout`, i file
-  `.mermaid` e il contenuto dei blocchi ` ```mermaid `.
-- [ ] Un ADR nuovo che decide l'editor e l'anteprima, ed estende ADR-004 D3 dai blocchi di diagramma ai documenti.
-- [ ] Aggiornare CLAUDE.md, che oggi dice "Document text is never modified".
+- [ ] A new requirement on editing documents in the browser.
+- [ ] Review Requirement 12 (documents not modified): today the application writes only `visualspec.layout`, the
+  `.mermaid` files and the content of ` ```mermaid ` blocks.
+- [ ] A new ADR that decides the editor and the preview, and extends ADR-004 D3 from diagram blocks to documents.
+- [ ] Update CLAUDE.md, which today says "Document text is never modified".
 
-### Cosa abbiamo già e si riusa
+### What we already have and reuse
 
-- La scrittura sicura dell'editor dei diagrammi (ADR-004 D3): si scrive solo se il testo è ancora quello di
-  partenza, altrimenti 409 e l'utente sceglie tra il disco e la sua versione. Vale uguale per un documento intero o per
-  un solo elemento.
-- Le proprie scritture riconosciute dall'hash e la rilettura incrementale (ADR-008, circa 25 ms sul grafo sintetico):
-  dopo un salvataggio grafo, elenco dei file, avvisi e ricerca si aggiornano da soli, anche nelle altre schede.
-- Token, cookie e controlli su Host e Origin (ADR-002 D3) coprono già le scritture; il server scrive solo i file che il
-  nucleo riconosce come documenti del progetto.
-- L'editor dei diagrammi come modello di editor dentro il guscio: uscita che salva, conflitti, cambiamenti esterni.
+- The safe write of the diagram editor (ADR-004 D3): a write happens only if the text is still the starting one,
+  otherwise 409 and the user chooses between the disk and their version. It works the same for a whole document or a
+  single element.
+- Own writes recognised by hash and the incremental reread (ADR-008, about 25 ms on the synthetic graph): after a
+  save the graph, file list, warnings and search update by themselves, in the other tabs too.
+- Token, cookie and Host and Origin checks (ADR-002 D3) already cover writes; the server writes only the files the
+  core recognises as project documents.
+- The diagram editor as the model of an editor inside the shell: leaving saves, conflicts, external changes.
 
-### Il flusso: l'editor riceve il testo, non l'HTML
+### The flow: the editor receives the text, not the HTML
 
-L'HTML che il server produce serve a leggere (vista documento, anteprima); per modificare il client riceve il testo
-markdown originale, con una chiamata diversa. È già così per i diagrammi: la vista documento riceve da
-`/api/document` l'HTML con i segnaposto, l'editor riceve da `/api/diagram?path=…&block=N` il testo Mermaid, archyne
-modifica quel testo e `PUT /api/diagram` lo rimanda con il testo di partenza. Per il markdown:
+The HTML the server produces is for reading (document view, preview); for editing, the client receives the original
+markdown text, with a different call. It is already so for diagrams: the document view receives from `/api/document`
+the HTML with placeholders, the editor receives from `/api/diagram?path=…&block=N` the Mermaid text, archyne edits that
+text and `PUT /api/diagram` sends it back with the starting text. For markdown:
 
-1. **Apertura**: il client chiede il testo del documento (es. `GET /api/source?path=…`) e riceve il markdown così
-   com'è sul disco; CodeMirror lo carica.
-2. **Scrittura**: l'utente modifica il testo nel browser. CodeMirror lo evidenzia con il suo analizzatore (Lezer)
-   solo per l'aspetto; non costruisce il modello. L'ADR deve dire esplicitamente che questa evidenziazione non
-   contraddice ADR-006 (il client non legge il markdown per il modello).
-3. **Anteprima**: dopo una breve pausa di scrittura il client manda il testo non salvato a `POST /api/render`; il
-   server lo legge con lo stesso markdown-it e restituisce HTML marcato e avvisi, come `/api/document`, senza
-   scrivere. L'anteprima accanto all'editor mostra quell'HTML.
-4. **Salvataggio**: `PUT` con il testo nuovo e quello di partenza; il server controlla che il file non sia cambiato,
-   lo scrive ripristinando ritorni a capo e BOM, rilegge il modello e avvisa le schede (grafo, elenco e avvisi si
-   aggiornano).
+1. **Opening**: the client asks for the document text (e.g. `GET /api/source?path=…`) and receives the markdown as it
+   is on disk; CodeMirror loads it.
+2. **Writing**: the user edits the text in the browser. CodeMirror highlights it with its parser (Lezer) only for the
+   look; it does not build the model. The ADR must say explicitly that this highlighting does not contradict ADR-006
+   (the client does not read markdown for the model).
+3. **Preview**: after a short pause in typing the client sends the unsaved text to `POST /api/render`; the server
+   reads it with the same markdown-it and returns marked-up HTML and warnings, like `/api/document`, without writing.
+   The preview beside the editor shows that HTML.
+4. **Saving**: `PUT` with the new text and the starting one; the server checks that the file has not changed, writes
+   it restoring line endings and BOM, rereads the model and notifies the tabs (graph, list and warnings update).
 
-Il legame tra testo e HTML è il numero di riga, che c'è già:
+The link between text and HTML is the line number, which is already there:
 
-- l'HTML ha `data-line` sui blocchi: gli scorrimenti di editor e anteprima si tengono allineati;
-- gli avvisi del server hanno la riga: CodeMirror li mostra in margine, sulla riga giusta;
-- un clic su un elemento dell'anteprima (`data-element`) porta l'editor alla sua riga.
+- the HTML has `data-line` on blocks: the scrolling of editor and preview is kept aligned;
+- the server's warnings have the line: CodeMirror shows them in the gutter, on the right line;
+- a click on an element of the preview (`data-element`) takes the editor to its line.
 
-Con l'anteprima dal vivo (sotto) lo stile è dentro l'editor e non usa l'HTML del server: le decorazioni si
-costruiscono sull'albero di Lezer nel browser. Per rendere cliccabili i riferimenti senza leggere markdown nel client,
-`/api/render` può restituire anche l'elenco dei riferimenti trovati, con la posizione nel testo e l'elemento a cui
-portano: il server resta l'unico a decidere cos'è un riferimento, il client li decora soltanto.
+With the live preview (below) the styling is inside the editor and does not use the server's HTML: the decorations are
+built on Lezer's tree in the browser. To make references clickable without reading markdown in the client,
+`/api/render` can also return the list of references found, with the position in the text and the element they lead
+to: the server stays the only one to decide what a reference is, the client only decorates them.
 
-### Scelte da fare nell'ADR
+### Choices to make in the ADR
 
-- [ ] **Editor del testo, non WYSIWYG.** Proposta: CodeMirror 6 (MIT) con l'evidenziazione del markdown, affiancato
-  all'anteprima. Un WYSIWYG (ProseMirror, TipTap, Milkdown) riscrive il markdown a modo suo (liste, tabelle, a capo,
-  blocchi di attributi `- **Stato:** …`) anche dove l'utente non ha toccato nulla: differenze rumorose in git e
-  documenti che possono non rispettare più `format-archcentric.md`, contro il principio di ADR-004 D3 (ogni byte non modificato
-  resta com'è). Il motivo: questi editor non modificano il testo ma un albero del documento; il markdown è letto
-  all'apertura e rigenerato al salvataggio, e tutto ciò che l'albero non rappresenta (a capo dentro i paragrafi, `-`
-  o `*`, numerazione, escape, allineamento delle tabelle, HTML) va perso o normalizzato.
-- [ ] **Possibilità: anteprima dal vivo di CodeMirror**, come in Obsidian, dopo l'editor con anteprima affiancata.
-  Il testo resta il markdown originale, ma l'editor nasconde i simboli e mostra lo stile dove non c'è il cursore
-  (titoli grandi, grassetto senza asterischi, link come link), con le decorazioni di CodeMirror sul testo. Sembra
-  quasi WYSIWYG, ma il file contiene solo ciò che l'utente digita, quindi non c'è il problema della riscrittura. Da
-  valutare:
-  - quanto lavoro richiede: le decorazioni per titoli, enfasi, link e liste sono semplici, mentre tabelle, blocchi di
-    attributi e diagrammi disegnati dentro il testo lo sono meno;
-  - se i riferimenti (`Req-N`, `ADR-N`) diventano cliccabili anche nell'editor, con gli identificatori presi
-    dall'anteprima del server, senza leggere markdown nel client (ADR-006);
-  - se l'anteprima affiancata resta disponibile come alternativa.
-- [ ] **Anteprima nel server.** Proposta: `POST /api/render` riceve il testo non salvato e restituisce l'HTML marcato e
-  gli avvisi, senza scrivere; il client lo chiama dopo una breve pausa di scrittura. Resta un solo lettore del markdown
-  (ADR-006 invariato) e l'anteprima mostra esattamente ciò che il modello vedrà: riferimenti cliccabili, riferimenti
-  non risolti, segnaposto dei diagrammi. L'alternativa è eseguire il nucleo nel browser (possibile, perché non usa API
-  di Node né del DOM: ADR-005 D1), ma contraddice ADR-006 e duplica il lettore; ha senso solo se l'anteprima dal server
-  risultasse lenta.
-- [ ] **Cosa si modifica.** Prima il file intero, dalla vista documento. Poi, eventualmente, un solo elemento dal
-  pannello di dettaglio: serve che il nucleo conosca anche la riga di fine di ogni elemento (oggi conosce l'inizio).
-- [ ] **Fedeltà dei byte.** CodeMirror lavora con `\n`: al salvataggio il server rimette i ritorni a capo e il BOM
-  originali del file, come fa già `replaceDiagramBlock`.
-- [ ] **Identificatori che cambiano.** Rinominare un titolo (`## Requisito 4.3` → `4.4`) lascia orfane le voci del
-  layout e rende non risolti i riferimenti degli altri documenti. Oggi succede già con un editor esterno: le voci
-  orfane sono gestite (ADR-001 D4) e i riferimenti diventano avvisi. Più avanti l'editor potrebbe proporre di
-  aggiornarli.
-- [ ] **Aiuti alla scrittura** (facoltativi): completamento dei riferimenti con gli identificatori (da `/api/search`),
-  avvisi sulla riga del testo, modelli per un requisito o un ADR nuovo.
+- [ ] **A text editor, not WYSIWYG.** Proposal: CodeMirror 6 (MIT) with markdown highlighting, beside the preview. A
+  WYSIWYG editor (ProseMirror, TipTap, Milkdown) rewrites the markdown its own way (lists, tables, line breaks,
+  attribute blocks `- **Stato:** …`) even where the user touched nothing: noisy git diffs and documents that may no
+  longer follow `format-archcentric.md`, against the principle of ADR-004 D3 (every unchanged byte stays as it is).
+  The reason: these editors do not edit the text but a document tree; the markdown is read when opening and
+  regenerated when saving, and everything the tree does not represent (line breaks inside paragraphs, `-` or `*`,
+  numbering, escapes, table alignment, HTML) is lost or normalised.
+- [ ] **Possibly: CodeMirror's live preview**, as in Obsidian, after the editor with the side-by-side preview. The text
+  stays the original markdown, but the editor hides the symbols and shows the styling where the cursor is not (large
+  headings, bold without asterisks, links as links), with CodeMirror's decorations on the text. It looks almost
+  WYSIWYG, but the file contains only what the user types, so the rewriting problem does not arise. To evaluate:
+  - how much work it takes: decorations for headings, emphasis, links and lists are simple, while tables, attribute
+    blocks and diagrams drawn inside the text are less so;
+  - whether references (`Req-N`, `ADR-N`) become clickable in the editor too, with the identifiers taken from the
+    server's preview, without reading markdown in the client (ADR-006);
+  - whether the side-by-side preview stays available as an alternative.
+- [ ] **Preview on the server.** Proposal: `POST /api/render` receives the unsaved text and returns the marked-up HTML
+  and the warnings, without writing; the client calls it after a short pause in typing. There stays one markdown
+  reader (ADR-006 unchanged) and the preview shows exactly what the model will see: clickable references, unresolved
+  references, diagram placeholders. The alternative is running the core in the browser (possible, since it uses no
+  Node or DOM APIs: ADR-005 D1), but it contradicts ADR-006 and duplicates the reader; it makes sense only if the
+  server preview turned out slow.
+- [ ] **What is edited.** First the whole file, from the document view. Then, possibly, a single element from the
+  detail panel: the core must then also know the end line of every element (today it knows the start).
+- [ ] **Byte fidelity.** CodeMirror works with `\n`: when saving, the server restores the file's original line endings
+  and BOM, as `replaceDiagramBlock` already does.
+- [ ] **Changing identifiers.** Renaming a heading (`## Requisito 4.3` → `4.4`) orphans the layout entries and leaves
+  the other documents' references unresolved. It already happens today with an external editor: orphan entries are
+  handled (ADR-001 D4) and the references become warnings. Later the editor could offer to update them.
+- [ ] **Writing aids** (optional): completion of references with the identifiers (from `/api/search`), warnings on the
+  text line, templates for a new requirement or ADR.
 
-### Con più formati (PLAN-2)
+### With several formats (PLAN-2)
 
-I formati non rendono la modifica più difficile: l'editor modifica il testo, non il modello, quindi gli adattatori
-restano di sola lettura. Dopo il salvataggio il server rilegge il file con il suo adattatore, come per un editor
-esterno.
+Formats do not make editing harder: the editor edits the text, not the model, so the adapters stay read-only. After
+saving, the server rereads the file with its adapter, as for an external editor.
 
-- **Anteprima.** `readDocument` è pura e lavora un file alla volta, e `references(document, project)` riceve il
-  progetto. `/api/render` sostituisce il documento nel progetto in memoria, risolve di nuovo e produce l'HTML con
-  l'adattatore del file (scelto dal percorso, come `claim`). Così l'anteprima mostra anche i riferimenti che dipendono
-  da altri documenti (ancore OpenSpec, link tra formati) e gli avvisi del documento.
-- **Salvataggio.** Il server scrive già solo i documenti riconosciuti dal nucleo, e questi comprendono le cartelle di
-  tutti gli adattatori attivi (es. `openspec/`).
-- **Riconoscimento del formato.** Una modifica può far cambiare categoria a un file (es. togliere il blocco di
-  attributi da un ADR): vale la regola esistente, una candidata nuova durante l'aggiornamento produce un avviso e non
-  cambia formato da sola (ADR-012 D4).
+- **Preview.** `readDocument` is pure and works one file at a time, and `references(document, project)` receives the
+  project. `/api/render` replaces the document in the in-memory project, resolves again and produces the HTML with the
+  file's adapter (chosen from the path, like `claim`). This way the preview also shows the references that depend on
+  other documents (OpenSpec anchors, links between formats) and the document's warnings.
+- **Saving.** The server already writes only the documents recognised by the core, and these include the folders of
+  all active adapters (e.g. `openspec/`).
+- **Format detection.** An edit can change a file's category (e.g. removing the attribute block from an ADR): the
+  existing rule applies, a new candidate during refresh produces a warning and does not change the format by itself
+  (ADR-012 D4).
 
-Gli aiuti facoltativi chiedono invece qualcosa agli adattatori. Si aggiungono come campi o metodi facoltativi di
-`FormatAdapter`, come `represent` (ADR-015 D4):
+The optional aids, instead, ask something of the adapters. They are added as optional fields or methods of
+`FormatAdapter`, like `represent` (ADR-015 D4):
 
-- [ ] **Modificare un solo elemento:** l'intervallo di righe di ogni elemento, non solo l'inizio. In OpenSpec un
-  requisito è una sezione di una spec, una decisione una sezione di `design.md`. Può essere un campo generico del
-  modello, ricavato dai titoli nel kit.
-- [ ] **Identificatori che cambiano:** in OpenSpec l'identificatore di un requisito nasce dal nome (ADR-014 D3), quindi
-  rinominare il titolo lo cambia più spesso che nel formato architecture-centric. Per proporre di aggiornare i
-  riferimenti serve un metodo dell'adattatore che dica come si scrive un riferimento a un elemento.
-- [ ] **Modelli per un elemento nuovo** (requisito, ADR, change): dipendono dal formato, quindi un altro metodo
-  facoltativo dell'adattatore.
+- [ ] **Editing a single element:** the line range of every element, not only the start. In OpenSpec a requirement is a
+  section of a spec, a decision a section of `design.md`. It can be a generic field of the model, derived from the
+  headings in the kit.
+- [ ] **Changing identifiers:** in OpenSpec a requirement's identifier comes from its name (ADR-014 D3), so renaming
+  the heading changes it more often than in the architecture-centric format. To offer to update the references, the
+  adapter needs a method that says how a reference to an element is written.
+- [ ] **Templates for a new element** (requirement, ADR, change): they depend on the format, so another optional
+  adapter method.
 
-### Cosa toccherebbe
+### What it would touch
 
-- [ ] Server: `GET` e `PUT` del testo sorgente di un documento, con il controllo del testo di partenza;
-  `POST /api/render` per l'anteprima.
-- [ ] Client: un componente editor accanto alla vista documento (CodeMirror 6), con anteprima, salvataggio e
-  conflitti come nell'editor dei diagrammi.
-- [ ] Notizie di terze parti: aggiungere CodeMirror se non compare già nell'elenco di Angular
-  (`scripts/notices.mjs`).
-- [ ] Test end-to-end su una copia della cartella: modifica, anteprima, salvataggio, conflitto con una modifica
-  esterna, aggiornamento del grafo.
+- [ ] Server: `GET` and `PUT` of a document's source text, with the check of the starting text; `POST /api/render`
+  for the preview.
+- [ ] Client: an editor component beside the document view (CodeMirror 6), with preview, saving and conflicts as in
+  the diagram editor.
+- [ ] Third-party notices: add CodeMirror if it does not already appear in Angular's list (`scripts/notices.mjs`).
+- [ ] End-to-end tests on a copy of the folder: edit, preview, save, conflict with an external change, graph update.
 
-Il filtro dell'HTML nel server (da fare prima) resta valido anche con l'editor: l'anteprima passa dallo stesso
-percorso, e l'autore vede subito quali tag sono ammessi.
+The server's HTML filter (to do first) stays valid with the editor too: the preview goes through the same path, and
+the author sees at once which tags are allowed.
 
-## 5. Riprendere da dove si era rimasti: lo stato personale della consultazione
+## 5. Picking up where one left off: the personal state of reading
 
-Oggi un documento riaperto dall'elenco dei file riparte dall'inizio, e una vista grafica riaperta perde il nodo
-selezionato: il punto di lettura e la selezione si ritrovano solo con Indietro / Avanti, perché sono nello stato delle
-voci della cronologia. L'inquadratura delle viste (zoom e origine) è invece in `visualspec.layout` (ADR-001), che è
-condiviso e versionato: cambia a ogni spostamento della vista e sporca le differenze in git. Tema, lingua e
-larghezze dei pannelli sono nel `localStorage`, che è legato alla porta: il server ne sceglie una libera a ogni avvio
-(ADR-002), quindi tra un avvio e l'altro si perdono.
+Today a document reopened from the file list starts again from the top, and a reopened graph view loses the selected
+node: the reading point and the selection come back only with Back / Forward, because they are in the state of the
+history entries. The view frame (zoom and origin) is instead in `visualspec.layout` (ADR-001), which is shared and
+versioned: it changes at every move of the view and dirties git diffs. Theme, language and panel widths are in
+`localStorage`, which is tied to the port: the server picks a free one at every start (ADR-002), so they are lost
+between starts.
 
-Decisioni del PO (2026-11-26):
-- lo stato personale si salva tramite il server in un file del progetto, `visualspec.state` (nome da confermare),
-  accanto a `visualspec.layout` e `visualspec.settings`;
-- contiene: per ogni documento il punto di lettura, per ogni vista grafica l'inquadratura e l'ultimo nodo
-  selezionato, e le preferenze dell'interfaccia (tema, lingua, larghezze dell'elenco dei file e del pannello di
-  dettaglio);
-- zoom e origine escono da `visualspec.layout`.
+PO decisions (2026-11-26):
+- the personal state is saved through the server in a project file, `visualspec.state` (name to be confirmed), beside
+  `visualspec.layout` and `visualspec.settings`;
+- it holds: for every document the reading point, for every graph view the frame and the last selected node, and the
+  interface preferences (theme, language, widths of the file list and of the detail panel);
+- zoom and origin leave `visualspec.layout`.
 
-Prima i documenti (CLAUDE.md: si cambia prima il documento, poi il codice):
-- [ ] Un nuovo ADR-016, lo stato personale della consultazione: cosa contiene, il file, il formato (JSON tollerante
-  come `visualspec.settings`), chi lo scrive (solo il server, con scritture raggruppate come il layout, ADR-001 D3),
-  più schede aperte sullo stesso progetto (il server unisce per chiave: vince l'ultima scrittura di ogni voce), un
-  limite al numero di voci (le meno recenti si tolgono), le voci di documenti e viste che non esistono più.
-  Decidere se si consiglia di escluderlo da git (README, `visualspec init`?): è personale, ma l'applicazione non
-  tocca `.gitignore`.
-- [ ] ADR-001: l'inquadratura esce dalla riga della vista (`"zoom"`, `"origin"`), togliere la conseguenza "è
-  condivisa con chi apre il progetto"; le righe esistenti si leggono senza avvisi e perdono zoom e origine alla
-  prossima scrittura. Controllare anche ADR-007 (D2, la riga della vista con direzione e inquadratura).
-- [ ] ADR-002: tema, lingua e larghezze non dipendono più dalla porta (ricordarlo dove si parla della porta libera).
-- [ ] Requisiti: Req-4 (riaprendo un documento o una vista dall'elenco dei file si riprende da dove la si era
-  lasciata; una destinazione esplicita, come un riferimento, un risultato di ricerca, un avviso o un elemento del
-  pannello di dettaglio, vale più del punto ricordato), Req-5 (l'inquadratura ricordata non è più nel layout),
-  Req-10 (la selezione ricordata), Req-12 (il file nuovo tra quelli che l'applicazione scrive, e quando: aprire un
-  progetto senza toccare niente non lo scrive), Req-18 e Req-19 (lingua e tema ricordati per il progetto).
-- [ ] `requirements/model.md`: lo stato personale accanto a layout e impostazioni.
+The documents first (CLAUDE.md: change the document first, then the code):
+- [ ] A new ADR-016, the personal state of reading: what it holds, the file, the format (tolerant JSON like
+  `visualspec.settings`), who writes it (only the server, with grouped writes like the layout, ADR-001 D3), several
+  tabs open on the same project (the server merges by key: the last write of each entry wins), a limit on the number
+  of entries (the least recent are dropped), the entries of documents and views that no longer exist. Decide whether
+  to recommend excluding it from git (README, `visualspec init`?): it is personal, but the application does not touch
+  `.gitignore`.
+- [ ] ADR-001: the frame leaves the view line (`"zoom"`, `"origin"`), remove the consequence "it is shared with whoever
+  opens the project"; existing lines are read without warnings and lose zoom and origin at the next write. Also check
+  ADR-007 (D2, the view line with direction and frame).
+- [ ] ADR-002: theme, language and widths no longer depend on the port (mention it where the free port is discussed).
+- [ ] Requirements: Req-4 (reopening a document or a view from the file list resumes where it was left; an explicit
+  destination, such as a reference, a search result, a warning or an element of the detail panel, wins over the
+  remembered point), Req-5 (the remembered frame is no longer in the layout), Req-10 (the remembered selection),
+  Req-12 (the new file among those the application writes, and when: opening a project without touching anything does
+  not write it), Req-18 and Req-19 (language and theme remembered for the project).
+- [ ] `requirements/model.md`: the personal state beside layout and settings.
 
-Poi il codice:
-- [ ] Core: lettura e scrittura tollerante di `visualspec.state` (come `parseSettings`/`serializeSettings`), con
-  prove; `layout/` non scrive più `zoom`/`origin` e li ignora in lettura.
-- [ ] Server: `Project` legge il file all'apertura, `GET /api/state` e `PUT /api/state` (una o più voci, unite per
-  chiave), scrittura raggruppata e atomica, hash delle proprie scritture per l'aggiornamento automatico (ADR-008);
-  `View.frame` non arriva più dal layout. Prove in `server/test`.
+Then the code:
+- [ ] Core: tolerant reading and writing of `visualspec.state` (like `parseSettings`/`serializeSettings`), with tests;
+  `layout/` no longer writes `zoom`/`origin` and ignores them when reading.
+- [ ] Server: `Project` reads the file when opening, `GET /api/state` and `PUT /api/state` (one or more entries, merged
+  by key), grouped and atomic write, hash of own writes for auto refresh (ADR-008); `View.frame` no longer comes from
+  the layout. Tests in `server/test`.
 - [ ] Client:
-  - all'apertura di un documento o di una vista senza destinazione esplicita (elenco dei file, selettore Grafo /
-    Documento) si usano il punto di lettura, l'inquadratura e la selezione ricordati; Indietro / Avanti continuano a
-    usare lo stato delle voci della cronologia;
-  - si salvano lasciando un luogo e, con un ritardo, durante la lettura e i gesti sulla vista (come ora l'inquadratura
-    nel layout), non a ogni evento (ADR-005 D3);
-  - tema, lingua e larghezze: il `localStorage` resta come copia per partire subito senza lampi di tema (lo script
-    in `index.html`), ma il valore del progetto vince quando arriva; senza progetto aperto (scelta della cartella)
-    vale il `localStorage`.
-- [ ] Prove end-to-end su una copia della cartella: riaprire un documento dall'elenco dei file e ritrovare il punto;
-  riaprire un ADR e ritrovare la decisione selezionata e l'inquadratura; riavviare il server su un'altra porta e
-  ritrovare tema, lingua, punto e inquadratura; `visualspec.layout` non cambia spostando la vista.
-- [ ] CLAUDE.md e i due README (il file nuovo).
+  - when opening a document or a view without an explicit destination (file list, Graph / Document switch), the
+    remembered reading point, frame and selection are used; Back / Forward keep using the state of the history
+    entries;
+  - they are saved when leaving a place and, with a delay, while reading and during gestures on the view (as the frame
+    in the layout now), not at every event (ADR-005 D3);
+  - theme, language and widths: `localStorage` stays as a copy to start at once without theme flashes (the script in
+    `index.html`), but the project's value wins when it arrives; without an open project (folder choice)
+    `localStorage` applies.
+- [ ] End-to-end tests on a copy of the folder: reopen a document from the file list and find the point again; reopen
+  an ADR and find the selected decision and the frame again; restart the server on another port and find theme,
+  language, point and frame again; `visualspec.layout` does not change when moving the view.
+- [ ] CLAUDE.md and the two READMEs (the new file).

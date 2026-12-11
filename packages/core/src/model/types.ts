@@ -1,60 +1,59 @@
-// Il modello (ADR-015 D3; model.md, sezioni 2-4): il contenuto di un documento e del progetto (elementi, attributi,
-// riferimenti grezzi e avvisi), le relazioni e il progetto risolto.
-// Convenzione sulle righe: `line` è da 1 (come la mostra un editor), `lineStart`/`lineEnd` sono da 0 con la fine
-// esclusa (come la `map` di markdown-it).
+// The model (ADR-015 D3; model.md, sections 2-4): the content of a document and of the project (elements, attributes,
+// raw references and warnings), the relations and the resolved project.
+// Line convention: `line` is from 1 (as an editor shows it), `lineStart`/`lineEnd` are from 0 with the end excluded
+// (like markdown-it's `map`).
 
 import type { FormatId, Progress, RelationKindName, Warning } from '@visualspec/protocol';
 
 export type { Progress };
 
 /**
- * Il tipo di un file: quello che gli dà il formato che lo rivendica (`requirement-file`, `adr-file`, ...; ADR-015
- * D4), oppure, per gli altri file, un documento markdown qualsiasi, un diagramma o il file di layout.
+ * The kind of a file: the one the format claiming it gives it (`requirement-file`, `adr-file`, ...; ADR-015 D4), or,
+ * for other files, any markdown document, a diagram or the layout file.
  */
 export type FileKind = string;
 
 /**
- * Un file del progetto e il tipo di documento con cui si legge: rivendicato da un formato (ADR-015 D4), oppure un
- * documento markdown qualsiasi o un diagramma. Un formato può aggiungere campi propri, come il
- * numero preso dal nome del file.
+ * A project file and the document kind it is read as: claimed by a format (ADR-015 D4), or any markdown document or a
+ * diagram. A format can add its own fields, like the number taken from the file name.
  */
 export interface FileClaim {
-  /** Percorso relativo alla cartella del progetto, con `/`. */
+  /** Path relative to the project folder, with `/`. */
   path: string;
   kind: FileKind;
-  /** Il formato che lo rivendica; assente per un documento markdown qualsiasi o un diagramma. */
+  /** The format claiming it; absent for any markdown document or a diagram. */
   format?: FormatId;
 }
 
 /**
- * Un riferimento come compare nel documento, non ancora risolto (model.md, sezione 4): un link, un identificatore nel
- * testo, oppure un legame dato dalla struttura dei documenti (`structure`), come una delta di OpenSpec.
+ * A reference as it appears in the document, not yet resolved (model.md, section 4): a link, an identifier in the
+ * text, or a bond given by the documents' structure (`structure`), like an OpenSpec delta.
  */
 export interface RawReference {
   form: 'link' | 'text' | 'structure';
-  /** Identificatore della destinazione, come lo dà il formato: `Req-1.2`, `ADR-001`, `ADR-001/D2`, `PLAN-1`. */
+  /** Identifier of the target, as the format gives it: `Req-1.2`, `ADR-001`, `ADR-001/D2`, `PLAN-1`. */
   target: string;
-  /** L'elemento e tutti quelli che contiene, a qualunque profondità (`Req-N.*`, format-archcentric.md, sezione 6.3). */
+  /** The element and all those it contains, at any depth (`Req-N.*`, format-archcentric.md, section 6.3). */
   subtree: boolean;
   line: number;
   /**
-   * Il file in cui è scritto, se non è quello dell'elemento: un legame che il formato ricava da un altro documento (la
-   * delta di una change di OpenSpec è un riferimento della change, ADR-014 D5).
+   * The file it is written in, if not the element's: a bond the format derives from another document (the delta of an
+   * OpenSpec change is a reference of the change, ADR-014 D5).
    */
   path?: string;
-  /** La relazione, per un riferimento che non è in un attributo né una citazione (ADR-014 D5). */
+  /** The relation, for a reference that is neither in an attribute nor a citation (ADR-014 D5). */
   relation?: RelationKind;
   /**
-   * Come si mostra la destinazione, quando l'identificatore è sintetico e non si mostra (ADR-015 D4): il nome di un
-   * requisito di OpenSpec. Lo usano l'avviso e il dettaglio di un riferimento non risolto.
+   * How the target is shown, when the identifier is synthetic and not shown (ADR-015 D4): the name of an OpenSpec
+   * requirement. The warning and the detail of an unresolved reference use it.
    */
   label?: string;
 }
 
 export interface Attribute {
-  /** Nome così come è scritto, senza i due punti. */
+  /** Name as written, without the colon. */
   name: string;
-  /** Valore così come è scritto, con le righe di continuazione unite da uno spazio. */
+  /** Value as written, with the continuation lines joined by a space. */
   value: string;
   line: number;
   references: RawReference[];
@@ -62,9 +61,9 @@ export interface Attribute {
 
 export type { Warning, WarningKind } from '@visualspec/protocol';
 
-/** Una sezione con nome di un elemento, come quelle di un ADR (format-archcentric.md, sezione 4.3). */
+/** A named section of an element, like those of an ADR (format-archcentric.md, section 4.3). */
 export interface Section {
-  /** Il tipo della sezione nel suo formato (es. `contesto`, `decisioni`). */
+  /** The kind of the section in its format (e.g. `context`, `decisions`). */
   type: string;
   title: string;
   line: number;
@@ -73,61 +72,61 @@ export interface Section {
 }
 
 /**
- * Un elemento (model.md, sezione 3): ciò che diventa un nodo. Un formato può aggiungere campi propri, che la parte
- * generica non usa (ADR-015 D4).
+ * An element (model.md, section 3): what becomes a node. A format can add its own fields, which the generic part does
+ * not use (ADR-015 D4).
  */
 export interface Element {
-  /** Identificatore, unico nel progetto: è anche la chiave del nodo nel layout. */
+  /** Identifier, unique in the project: it is also the node's key in the layout. */
   id: string;
-  /** Il tipo, uno di quelli della descrizione del formato (ADR-012 D3). */
+  /** The type, one of the format description's (ADR-012 D3). */
   type: string;
-  /** Intestazione del nodo (Requisito 3.1). */
+  /** Header of the node (Requirement 3.1). */
   header: string;
-  /** Titolo in testo semplice, senza numero né separatore. */
+  /** Title in plain text, without number or separator. */
   title: string;
-  /** Inizio del testo, per gli elementi senza titolo (come una decisione scritta come testo libero). */
+  /** Start of the text, for elements without a title (like a decision written as free text). */
   summary?: string;
   path: string;
   line: number;
   lineStart: number;
   lineEnd: number;
-  /** Testo markdown dell'elemento, senza il titolo (per un ADR comprende le sue decisioni). */
+  /** Markdown text of the element, without the heading (for an ADR it includes its decisions). */
   text: string;
   attributes: Attribute[];
-  /** Riferimenti scritti nel testo dell'elemento: citazioni (format-archcentric.md, sezione 6.2). */
+  /** References written in the element's text: citations (format-archcentric.md, section 6.2). */
   references: RawReference[];
-  /** Lo stato scritto, uno di quelli della descrizione; quello effettivo lo dà la risoluzione (`statusOf`). */
+  /** The written status, one of the description's; the effective one comes from resolution (`statusOf`). */
   status?: string;
-  /** I valori riconosciuti degli attributi della descrizione, per attributo (la priorità: `priority: 'high'`). */
+  /** The recognised values of the description's attributes, by attribute (the priority: `priority: 'high'`). */
   values?: Record<string, string>;
   date?: string;
-  /** Avanzamento di un cambiamento (ADR-012 D2). */
+  /** Progress of a change (ADR-012 D2). */
   progress?: Progress;
-  /** Il contenitore: il padre di un requisito, il registro di una decisione. */
+  /** The container: a requirement's parent, a decision's record. */
   parent?: string;
   /**
-   * La cartella che l'elemento è, relativa al progetto, se è una cartella (la capability e la change di OpenSpec,
-   * ADR-012 D2): cartella ed elemento sono un solo contenitore, e la cartella apre la vista dell'elemento.
+   * The folder the element is, relative to the project, if it is a folder (OpenSpec's capability and change,
+   * ADR-012 D2): folder and element are a single container, and the folder opens the element's view.
    */
   folder?: string;
   /**
-   * Nessun documento definisce l'elemento: `path` è solo un documento della sua cartella da aprire (una change di
-   * OpenSpec senza proposta). Quel documento non conta come suo, e ha la vista che avrebbe comunque.
+   * No document defines the element: `path` is only a document of its folder to open (an OpenSpec change without a
+   * proposal). That document does not count as its own, and has the view it would have anyway.
    */
   undefinedInPath?: true;
-  /** Le sezioni dell'elemento, nell'ordine del documento, se il formato le prevede. */
+  /** The element's sections, in document order, if the format has them. */
   sections?: Section[];
-  /** I testi che i cambiamenti in corso propongono per l'elemento (ADR-015 D4; un `MODIFIED` di OpenSpec). */
+  /** The texts that changes in progress propose for the element (ADR-015 D4; an OpenSpec `MODIFIED`). */
   proposals?: Proposal[];
 }
 
-/** Il documento che definisce un elemento; `undefined` se non ce n'è uno. */
+/** The document that defines an element; `undefined` if there is none. */
 export const definedIn = (e: Element): string | undefined =>
   e.undefinedInPath ? undefined : e.path;
 
-/** Il testo che un cambiamento propone per un elemento: il cambiamento e le righe del file in cui è scritto. */
+/** The text a change proposes for an element: the change and the lines of the file where it is written. */
 export interface Proposal {
-  /** Il cambiamento che lo propone. */
+  /** The change that proposes it. */
   from: string;
   path: string;
   line: number;
@@ -135,51 +134,51 @@ export interface Proposal {
   lineEnd: number;
 }
 
-/** Il contenuto di un documento (ADR-006 D3): i suoi elementi e gli avvisi della sua lettura. */
+/** The content of a document (ADR-006 D3): its elements and the warnings of its reading. */
 export interface DocumentContent {
   path: string;
   kind: FileKind;
-  /** Titolo del documento: il titolo di livello 1, o quello proprio del file (`requirements.md`, `decisions.md`). */
+  /** Title of the document: the level-1 heading, or the file's own (`requirements.md`, `decisions.md`). */
   title?: string;
   elements: Element[];
   warnings: Warning[];
 }
 
-/** Il contenuto del progetto: i documenti e i loro elementi, senza duplicati. */
+/** The content of the project: the documents and their elements, without duplicates. */
 export interface ProjectContent {
-  /** Cartella delle specifiche, relativa al progetto: `spec` oppure `''` (format-archcentric.md, sezione 1). */
+  /** Spec folder, relative to the project: `spec` or `''` (format-archcentric.md, section 1). */
   specRoot: string;
   /**
-   * Il formato del progetto e la cartella dei suoi documenti, relativa al progetto (ADR-012 D4); assente se il
-   * progetto aspetta che l'utente scelga il formato.
+   * The project's format and the folder of its documents, relative to the project (ADR-012 D4); absent if the project
+   * waits for the user to choose the format.
    */
   format?: { id: FormatId; root: string };
   files: FileClaim[];
   documents: DocumentContent[];
-  /** Elementi del progetto senza duplicati: per ogni identificatore vale il primo trovato (Requisiti 21.3, 21.4, 21.7). */
+  /** Project elements without duplicates: for each identifier the first found counts (Requirements 21.3, 21.4, 21.7). */
   elements: Map<string, Element>;
   warnings: Warning[];
 }
 
-/** La specie e il tipo di una relazione (ADR-012 D2). */
+/** The kind and type of a relation (ADR-012 D2). */
 export interface RelationKind {
   kind: RelationKindName;
-  /** Tipo normalizzato, senza spazi (model.md, sezione 5): un tipo della descrizione, `citation`, `containment`. */
+  /** Normalised type, without spaces (model.md, section 5): a type of the description, `citation`, `containment`. */
   type: string;
-  /** Il nome scritto, per un tipo che il formato non riconosce: testo dell'autore (ADR-012 D3). */
+  /** The written name, for a type the format does not recognise: the author's text (ADR-012 D3). */
   label?: string;
 }
 
-/** Le citazioni: riferimenti nel testo, o in attributi che non sono di relazione. */
+/** Citations: references in the text, or in attributes that are not relation attributes. */
 export const CITATION_KIND: RelationKind = { kind: 'citation', type: 'citation' };
 
-/** I contenimenti: un elemento e il suo contenitore (`parent`). */
+/** Containment: an element and its container (`parent`). */
 export const CONTAINMENT_KIND: RelationKind = { kind: 'containment', type: 'containment' };
 
 /**
- * I tipi di relazione che hanno un significato per l'applicazione: quelli dei formati, le citazioni e i contenimenti
- * (ADR-013 D2, ADR-014 D5). Il nome di un attributo che il formato non riconosce non deve produrne uno, altrimenti la
- * sua relazione si confonderebbe con quelle di quel tipo (nel filtro, nelle chiavi del layout).
+ * The relation types that have a meaning for the application: those of the formats, citations and containment
+ * (ADR-013 D2, ADR-014 D5). The name of an attribute the format does not recognise must not produce one, otherwise its
+ * relation would be confused with those of that type (in the filter, in the layout keys).
  */
 export const RESERVED_RELATION_TYPES: ReadonlySet<string> = new Set([
   'related',
@@ -198,20 +197,20 @@ export const RESERVED_RELATION_TYPES: ReadonlySet<string> = new Set([
   'renames',
 ]);
 
-/** Il punto di un documento da cui nasce una relazione (model.md, sezione 4). */
+/** The point of a document a relation comes from (model.md, section 4). */
 export interface RelationSource {
   path: string;
   line: number;
   form: RawReference['form'];
-  /** Nome dell'attributo di relazione, così come è scritto; assente per le citazioni. */
+  /** Name of the relation attribute, as written; absent for citations. */
   attribute?: string;
-  /** Per le relazioni nate da `Req-N.*`: l'identificatore di `Req-N` (format-archcentric.md, sezione 6.3). */
+  /** For relations coming from `Req-N.*`: the identifier of `Req-N` (format-archcentric.md, section 6.3). */
   subtree?: string;
 }
 
 /**
- * Un legame orientato tra due elementi, ricavato da uno o più riferimenti risolti con la stessa origine, la stessa
- * destinazione e lo stesso tipo (model.md, sezione 4).
+ * An oriented bond between two elements, derived from one or more resolved references with the same source, target
+ * and type (model.md, section 4).
  */
 export interface Relation extends RelationKind {
   from: string;
@@ -219,37 +218,37 @@ export interface Relation extends RelationKind {
   sources: RelationSource[];
 }
 
-/** Un riferimento la cui destinazione non esiste (Requisito 9.3). */
+/** A reference whose target does not exist (Requirement 9.3). */
 export interface UnresolvedReference {
-  /** Elemento che contiene il riferimento. */
+  /** Element that holds the reference. */
   from: string;
-  /** Destinazione scritta, normalizzata; `Req-N.*` per un sottoalbero. */
+  /** Written target, normalised; `Req-N.*` for a subtree. */
   target: string;
   path: string;
   line: number;
   attribute?: string;
 }
 
-/** Il progetto risolto: gli elementi letti, le relazioni tra loro e i riferimenti non risolti. */
+/** The resolved project: the elements read, the relations between them and the unresolved references. */
 export interface ResolvedProject {
   content: ProjectContent;
   elements: Map<string, Element>;
   relations: Relation[];
-  /** Relazioni per elemento di origine e per elemento di destinazione. */
+  /** Relations by source element and by target element. */
   outgoing: Map<string, Relation[]>;
   incoming: Map<string, Relation[]>;
   unresolved: UnresolvedReference[];
-  /** Gli elementi contenuti direttamente in ciascun elemento (`parent`), in ordine di lettura. */
+  /** The elements directly contained in each element (`parent`), in reading order. */
   children: Map<string, string[]>;
   /**
-   * Gli stati effettivi che le regole del formato danno a qualche elemento, al posto di quello scritto (un ADR
-   * superato da un altro, model.md, sezione 3). Lo stato di un elemento è `statusOf`.
+   * The effective statuses the format's rules give some elements, instead of the written one (an ADR superseded by
+   * another, model.md, section 3). An element's status is `statusOf`.
    */
   statuses: Map<string, string>;
-  /** Tutti gli avvisi: quelli della lettura e quelli della risoluzione. */
+  /** All the warnings: those of reading and those of resolution. */
   warnings: Warning[];
 }
 
-/** Lo stato effettivo di un elemento: quello che gli danno le regole del formato, altrimenti quello scritto. */
+/** The effective status of an element: the one the format's rules give it, otherwise the written one. */
 export const statusOf = (project: ResolvedProject, e: Element): string | undefined =>
   project.statuses.get(e.id) ?? e.status;

@@ -11,15 +11,15 @@ import {
 import { openspec } from '../../src/formats/openspec';
 import { projectFiles } from '../helpers';
 
-// Prova realistica dell'adattatore OpenSpec su un progetto reale, in sola lettura e solo se presente sulla macchina
-// (PLAN-2, tappa 5):
-//   OPENSPEC_DOCS=/percorso/del/progetto npx vitest run test/formats/openspec-safe.test.ts
-// Il percorso è la cartella che contiene `openspec/`; si legge solo quella. Nessun contenuto del progetto viene
-// copiato nel repository.
+// Realistic test of the OpenSpec adapter on a real project, read-only and only if present on the machine
+// (PLAN-2, stage 5):
+//   OPENSPEC_DOCS=/path/to/project npx vitest run test/formats/openspec-safe.test.ts
+// The path is the folder holding `openspec/`; only that is read. No content of the project is copied into the
+// repository.
 const dir = process.env.OPENSPEC_DOCS;
 
-describe.skipIf(!dir)('progetto OpenSpec reale (OPENSPEC_DOCS)', () => {
-  it('si legge senza errori interni, con ogni vista, documento e dettaglio', () => {
+describe.skipIf(!dir)('real OpenSpec project (OPENSPEC_DOCS)', () => {
+  it('reads without internal errors, with every view, document and detail', () => {
     const files = projectFiles(join(dir!, 'openspec')).map((f) => ({
       ...f,
       path: `openspec/${f.path}`,
@@ -33,12 +33,12 @@ describe.skipIf(!dir)('progetto OpenSpec reale (OPENSPEC_DOCS)', () => {
     console.log(
       'elementi',
       Object.fromEntries(roles),
-      `relazioni ${project.relations.length}, non risolti ${project.unresolved.length}, avvisi ${warnings.length}`,
+      `relations ${project.relations.length}, unresolved ${project.unresolved.length}, warnings ${warnings.length}`,
     );
     for (const w of warnings)
       console.log(`  ${w.kind} ${w.path}:${w.line ?? ''} ${JSON.stringify(w.params)}`);
 
-    expect(warnings.filter((w) => w.kind === 'errore-interno')).toEqual([]);
+    expect(warnings.filter((w) => w.kind === 'internal-error')).toEqual([]);
     expect(roles.get('change') ?? 0).toBeGreaterThan(0);
     for (const v of viewIds(project)) expect(projectView(project, v), v).toBeDefined();
     for (const f of project.content.files.filter((f) => f.kind === 'document'))

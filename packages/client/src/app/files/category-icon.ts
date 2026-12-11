@@ -3,25 +3,24 @@ import { Format } from '../format/format';
 import { Theme } from '../theme';
 
 /**
- * Il genere di una voce dell'elenco dei file (Requisito 4): la vista d'insieme, una cartella, un documento che
- * contiene elementi, un altro documento markdown, un diagramma. L'icona di una voce di elementi, e di una cartella che è
- * un elemento, ha l'accento del tipo del suo elemento principale, che la descrizione del formato sceglie (ADR-012 D3):
- * si vede come è stato riconosciuto ogni file.
+ * The kind of a file list entry (Requirement 4): the overview, a folder, a document that holds elements, another
+ * markdown document, a diagram. The icon of an entry of elements, and of a folder that is an element, has the accent of
+ * its main element's type, which the format description picks (ADR-012 D3): one sees how each file was recognised.
  */
 export type Category = 'overview' | 'folder' | 'elements' | 'document' | 'diagram';
 
-/** Tracciati su una griglia 24 × 24, disegnati con il contorno. */
+/** Paths on a 24 × 24 grid, drawn with the outline. */
 const PATHS: Record<Category, string> = {
-  // Quattro riquadri: tutti gli elementi del progetto in una vista.
+  // Four squares: all the project's elements in one view.
   overview: 'M4 4h6.5v6.5H4z M13.5 4H20v6.5h-6.5z M4 13.5h6.5V20H4z M13.5 13.5H20V20h-6.5z',
-  // Una cartella.
+  // A folder.
   folder:
     'M3.5 6.5a1.5 1.5 0 0 1 1.5-1.5h4.5l2 2.5h7.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z',
-  // Un elenco di voci spuntate: gli elementi del documento.
+  // A list of checked items: the document's elements.
   elements: 'M3.5 6.5l2 2 3.5-3.5 M3.5 15.5l2 2 3.5-3.5 M12.5 7h8 M12.5 16h8',
-  // Un foglio.
+  // A sheet.
   document: 'M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6 M9 16h6',
-  // Due riquadri collegati.
+  // Two linked squares.
   diagram: 'M3.5 4h7v6h-7z M13.5 14h7v6h-7z M7 10v7h6.5',
 };
 
@@ -53,7 +52,7 @@ const PATHS: Record<Category, string> = {
 })
 export class CategoryIcon {
   readonly category = input.required<Category>();
-  /** Il tipo dell'elemento principale, per una voce di elementi: ne dà il colore, lo stesso del bordo dei suoi nodi. */
+  /** The type of the main element, for an entry of elements: it gives its colour, the same as its nodes' border. */
   readonly type = input<string | undefined>();
   private readonly format = inject(Format).notation;
   private readonly colors = inject(Theme).colors;

@@ -2,18 +2,18 @@ import { Directive, ElementRef, effect, inject, input, output, signal } from '@a
 import DOMPurify from 'dompurify';
 
 /**
- * L'HTML dei documenti, ripulito prima di inserirlo nella pagina (ADR-005). Il server lo produce già senza l'HTML
- * scritto nei documenti (ADR-006 D1): questa è la seconda protezione. Restano gli attributi `data-*` dei riferimenti,
- * degli elementi e dei diagrammi (`DocumentResponse` in protocol) e `target` dei link esterni.
+ * The documents' HTML, cleaned before inserting it into the page (ADR-005). The server already produces it without the
+ * HTML written in the documents (ADR-006 D1): this is the second protection. The `data-*` attributes of references,
+ * elements and diagrams (`DocumentResponse` in protocol) and `target` of external links stay.
  */
 export function cleanHtml(html: string): string {
   return DOMPurify.sanitize(html, { ADD_ATTR: ['target'] });
 }
 
 /**
- * Inserisce l'HTML di un documento o di un elemento, ripulito, e trasforma i clic sui link (Requisito 4.3): un
- * riferimento porta all'elemento citato, un link a un file del progetto alla sua vista documento, un link esterno si
- * apre in un'altra scheda. Gli altri link non cambiano l'indirizzo della pagina, che è il luogo dell'utente.
+ * Inserts the HTML of a document or an element, cleaned, and turns clicks on links (Requirement 4.3): a reference
+ * leads to the cited element, a link to a project file to its document view, an external link opens in another tab.
+ * The other links do not change the page address, which is the user's place.
  */
 @Directive({
   selector: '[appRichHtml]',
@@ -21,11 +21,11 @@ export function cleanHtml(html: string): string {
 })
 export class RichHtml {
   readonly html = input.required<string>({ alias: 'appRichHtml' });
-  /** Un riferimento risolto: l'identificatore dell'elemento citato. */
+  /** A resolved reference: the identifier of the cited element. */
   readonly ref = output<string>();
-  /** Un link a un altro file del progetto: il suo percorso. */
+  /** A link to another project file: its path. */
   readonly file = output<string>();
-  /** Cresce a ogni inserimento: chi decora il contenuto lo legge per sapere che il contenuto è cambiato. */
+  /** Grows at every insertion: whoever decorates the content reads it to know the content changed. */
   readonly version = signal(0);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

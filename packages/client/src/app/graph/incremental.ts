@@ -3,50 +3,50 @@ import { byId, shapesLayout, type Direction, type Point } from './layout';
 import type { Box } from './shapes';
 
 /**
- * Il posizionamento incrementale in una vista fissata (ADR-007 D3): i nodi senza posizione salvata si aggiungono
- * senza spostare gli altri, e senza ELK. Funzione pura e deterministica.
+ * Incremental placement in a fixed view (ADR-007 D3): nodes without a saved position are added without moving the
+ * others, and without ELK. Pure and deterministic function.
  */
 
-/** Distanza tra nodi vicini e tra un livello e il successivo, come nel layout automatico (`layout.ts`). */
+/** Distance between neighbouring nodes and between one level and the next, as in the automatic layout (`layout.ts`). */
 const GAP = 30;
 const LAYER = 70;
-/** Margine libero intorno a ogni nodo: un nodo nuovo non si avvicina di più. */
+/** Free margin around every node: a new node does not come closer. */
 const MARGIN = 20;
-/** Limite ai tentativi per un nodo: oltre, il nodo resta dove l'ultimo tentativo lo ha portato. */
+/** Limit to the attempts for a node: beyond it, the node stays where the last attempt took it. */
 const MAX_TRIES = 2000;
 
 export interface IncrementalInput {
   direction: Direction;
-  /** I nodi già posizionati. */
+  /** The nodes already placed. */
   placed: ReadonlyMap<string, Box>;
-  /** I nodi da posizionare, con la loro dimensione. */
+  /** The nodes to place, with their size. */
   sizes: ReadonlyMap<string, { width: number; height: number }>;
-  /** I collegamenti della vista; le citazioni non contano. */
+  /** The view's links; citations do not count. */
   links: readonly { from: string; to: string; kind: RelationKindName }[];
 }
 
-/** Le posizioni dei nodi nuovi, trattati in ordine di identificatore (ADR-007 D3). */
+/** The positions of the new nodes, handled in identifier order (ADR-007 D3). */
 export function placeNew(input: IncrementalInput): Map<string, Point> {
   const { direction } = input;
-  /** Dall'alto in basso e dal basso verso l'alto i livelli si susseguono lungo `y`. */
+  /** Top to bottom and bottom to top the levels follow each other along `y`. */
   const down = direction !== 'right';
   const boxes = new Map(input.placed);
   const links = input.links.filter((l) => shapesLayout(l.kind) && l.from !== l.to);
   const out = new Map<string, Point>();
-  // La fascia dei nodi senza collegamenti: sotto l'area occupata prima di aggiungere i nodi nuovi, da sinistra a destra.
+  // The band of nodes without links: below the area taken before adding the new nodes, from left to right.
   const area = bounds([...input.placed.values()]);
   const band: Point = area ? { x: area.x, y: area.y + area.height + LAYER } : { x: 0, y: 0 };
 
   for (const id of [...input.sizes.keys()].sort(byId)) {
     const { width, height } = input.sizes.get(id)!;
     let start: Point;
-    /** La ricerca dello spazio libero procede lungo l'asse trasversale alla direzione della vista, o lungo la fascia. */
+    /** The search for free space proceeds along the axis across the view direction, or along the band. */
     let alongX = down;
     const parentLink = links.find(
       (l) => l.kind === 'containment' && l.to === id && boxes.has(l.from),
     );
     const placedBox = (n: string) => boxes.get(n);
-    /** I nodi già posizionati a cui il nodo punta, e quelli che puntano a lui. */
+    /** The nodes already placed the node points to, and those pointing to it. */
     const targets = links
       .filter((l) => l.from === id)
       .map((l) => placedBox(l.to))
@@ -57,7 +57,7 @@ export function placeNew(input: IncrementalInput): Map<string, Point> {
       .filter((b): b is Box => !!b);
     const neighbours = [...targets, ...sources];
     if (parentLink) {
-      // Un figlio va dopo il padre (sotto, anche dal basso verso l'alto), accanto agli altri figli già posizionati.
+      // A child goes after the parent (below, also bottom to top), beside the other children already placed.
       const parent = boxes.get(parentLink.from)!;
       const siblings = links
         .filter((l) => l.kind === 'containment' && l.from === parentLink.from && l.to !== id)
@@ -73,11 +73,11 @@ export function placeNew(input: IncrementalInput): Map<string, Point> {
             y: siblings.length ? Math.max(...siblings.map((b) => b.y + b.height)) + GAP : parent.y,
           };
     } else if (neighbours.length) {
-      // Vicino ai nodi collegati, dopo di loro nella direzione della vista.
+      // Near the linked nodes, after them in the view direction.
       const cx = average(neighbours.map((b) => b.x + b.width / 2));
       const cy = average(neighbours.map((b) => b.y + b.height / 2));
       if (direction === 'up') {
-        // Le frecce salgono: sotto i nodi a cui punta, altrimenti sopra quelli che puntano a lui.
+        // Arrows go up: below the nodes it points to, otherwise above those pointing to it.
         start = targets.length
           ? { x: cx - width / 2, y: Math.max(...targets.map((b) => b.y + b.height)) + LAYER }
           : { x: cx - width / 2, y: Math.min(...sources.map((b) => b.y)) - LAYER - height };
@@ -87,7 +87,7 @@ export function placeNew(input: IncrementalInput): Map<string, Point> {
           : { x: Math.max(...neighbours.map((b) => b.x + b.width)) + LAYER, y: cy - height / 2 };
       }
     } else {
-      // Senza collegamenti: nella fascia sotto l'area occupata dalla vista.
+      // Without links: in the band below the area taken by the view.
       start = band;
       alongX = true;
     }
@@ -103,9 +103,9 @@ export function placeNew(input: IncrementalInput): Map<string, Point> {
 }
 
 /**
- * Il primo spazio libero a partire da `box`: finché il nodo si sovrappone a un altro (con il margine), lo si sposta
- * oltre quel nodo lungo l'asse trasversale (`x` per le viste dall'alto in basso). Il salto oltre il nodo che ingombra
- * garantisce che la ricerca avanzi sempre.
+ * The first free space starting from `box`: as long as the node overlaps another (with the margin), it is moved past
+ * that node along the cross axis (`x` for top-to-bottom views). Jumping past the node in the way guarantees that the
+ * search always advances.
  */
 function freeSpot(box: Box, boxes: ReadonlyMap<string, Box>, down: boolean): Box {
   const b = { ...box };

@@ -6,19 +6,19 @@ import { insideRoot, rootOfPath } from './discover';
 import { capabilityId, normalizeName } from './ids';
 import type { OsDocument } from './types';
 
-/** Dove è scritto un link: il documento, il suo tipo e la sua capability. */
+/** Where a link is written: the document, its kind and its capability. */
 type Where = Pick<OsDocument, 'path' | 'type' | 'capability'>;
 
-/** Le ancore dei requisiti di ogni capability: per l'identificatore della capability, ancora → requisito. */
+/** The requirement anchors of each capability: by capability identifier, anchor → requirement. */
 export type Anchors = ReadonlyMap<string, ReadonlyMap<string, string>>;
 
-/** Una spec di capability, dal percorso relativo alla cartella del formato. */
+/** A capability spec, from the path relative to the format folder. */
 const SPEC_FILE = /^specs\/(.+)\/spec\.md$/;
 
 /**
- * La destinazione di un link così come è scritta (ADR-014 D5): la capability se il link punta alla sua `spec.md`, con
- * l'ancora com'è (`cap:<path>#<ancora>`), che `resolveTarget` riconduce a un requisito o alla capability. `from` è il
- * documento in cui è scritto il link; un'ancora da sola indica la stessa capability.
+ * The target of a link as written (ADR-014 D5): the capability if the link points to its `spec.md`, with the anchor
+ * as is (`cap:<path>#<anchor>`), which `resolveTarget` maps to a requirement or to the capability. `from` is the
+ * document the link is written in; an anchor alone points to the same capability.
  */
 export function linkTarget(from: Where, href: string): string | undefined {
   const hash = href.indexOf('#');
@@ -38,8 +38,8 @@ export function linkTarget(from: Where, href: string): string | undefined {
 }
 
 /**
- * Il requisito indicato dall'ancora di una destinazione scritta (ADR-014 D5), se c'è; altrimenti la capability. Le
- * altre destinazioni restano come sono.
+ * The requirement named by the anchor of a written target (ADR-014 D5), if any; otherwise the capability. Other
+ * targets stay as they are.
  */
 export function resolveTarget(anchors: Anchors | undefined, target: string): string {
   const hash = target.indexOf('#');
@@ -51,8 +51,9 @@ export function resolveTarget(anchors: Anchors | undefined, target: string): str
 }
 
 /**
- * Le ancore dei requisiti: quella che GitHub dà al titolo (`### Requirement: <nome>`), poi quella che darebbe al solo
- * nome, poi il nome normalizzato. A parità di ancora vale la forma che viene prima, e tra due requisiti il primo.
+ * The requirement anchors: the one GitHub gives the heading (`### Requirement: <name>`), then the one it would give
+ * the name alone, then the normalised name. For equal anchors the earlier form counts, and between two requirements
+ * the first.
  */
 export function anchorIndex(elements: Iterable<Element>): Anchors {
   const requirements = [...elements].filter(
@@ -75,7 +76,7 @@ export function anchorIndex(elements: Iterable<Element>): Anchors {
   return index;
 }
 
-/** L'ancora che GitHub dà a un titolo: in minuscolo, senza punteggiatura, con ogni spazio sostituito da `-`. */
+/** The anchor GitHub gives a heading: in lower case, without punctuation, with every space replaced by `-`. */
 const githubSlug = (title: string) =>
   title
     .trim()
@@ -92,8 +93,8 @@ function decoded(s: string): string {
 }
 
 /**
- * OpenSpec non ha identificatori da scrivere nel testo: i riferimenti sono solo link (ADR-014 D5). Senza `anchors`
- * (nella lettura di un documento, che non vede gli altri) le destinazioni restano come sono scritte.
+ * OpenSpec has no identifiers to write in the text: references are only links (ADR-014 D5). Without `anchors` (when
+ * reading a document, which does not see the others) targets stay as written.
  */
 export const scannerOf = (where: Where, anchors?: Anchors): LineScanner => ({
   identifiers: () => [],
@@ -103,7 +104,7 @@ export const scannerOf = (where: Where, anchors?: Anchors): LineScanner => ({
   },
 });
 
-/** Le ancore dei requisiti di un progetto, calcolate una volta per i suoi elementi. */
+/** The requirement anchors of a project, computed once for its elements. */
 const anchorCache = new WeakMap<ReadonlyMap<string, Element>, Anchors>();
 
 function anchorsOf(project: ProjectContent): Anchors {
@@ -113,7 +114,7 @@ function anchorsOf(project: ProjectContent): Anchors {
   return anchors;
 }
 
-/** Il riconoscimento dei riferimenti in un documento letto del progetto: lo stesso in ogni riga. */
+/** Reference recognition in a read document of the project: the same on every line. */
 export function documentScanner(
   document: DocumentContent,
   project: ProjectContent,

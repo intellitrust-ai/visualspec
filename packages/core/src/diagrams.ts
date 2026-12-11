@@ -2,23 +2,23 @@ import type { DiagramBlock } from '@visualspec/protocol';
 import type { Token } from 'markdown-it';
 import { createMarkdown, normalizeText } from './markdown';
 
-/** Un blocco di diagramma con le righe che occupa nel file, per la scrittura (ADR-004 D3). */
+/** A diagram block with the lines it takes in the file, for writing (ADR-004 D3). */
 export interface LocatedDiagramBlock extends DiagramBlock {
-  /** Prima riga del blocco (quella con ```` ``` ````), da 0. */
+  /** First line of the block (the one with ```` ``` ````), from 0. */
   startLine: number;
-  /** Riga successiva all'ultima del blocco, da 0. */
+  /** Line after the block's last, from 0. */
   endLine: number;
 }
 
 const md = createMarkdown();
 
-/** Un token è un blocco di diagramma: un blocco delimitato con info string `mermaid` (format-archcentric.md, sezione 2.1). */
+/** A token is a diagram block: a fenced block with info string `mermaid` (format-archcentric.md, section 2.1). */
 export const isDiagramFence = (token: Token): boolean =>
   token.type === 'fence' && token.info.trim().split(/\s+/)[0] === 'mermaid' && !!token.map;
 
 /**
- * I blocchi di diagramma di un documento: i blocchi di codice delimitati con info string `mermaid`, numerati
- * nell'ordine del documento (format-archcentric.md, sezione 2.1; ADR-006 D1). È l'unica funzione che li numera.
+ * The diagram blocks of a document: the fenced code blocks with info string `mermaid`, numbered in document order
+ * (format-archcentric.md, section 2.1; ADR-006 D1). It is the only function that numbers them.
  */
 export function findDiagramBlocks(text: string): LocatedDiagramBlock[] {
   const blocks: LocatedDiagramBlock[] = [];
@@ -34,19 +34,19 @@ export function findDiagramBlocks(text: string): LocatedDiagramBlock[] {
   return blocks;
 }
 
-/** Perché un blocco non si può scrivere (ADR-004 D3). */
+/** Why a block cannot be written (ADR-004 D3). */
 export type BlockConflict =
-  /** Il documento non ha più un blocco con quel numero. */
+  /** The document no longer has a block with that number. */
   | 'missing'
-  /** Il blocco non ha più il testo di partenza: qualcun altro l'ha cambiato. */
+  /** The block no longer has its base text: someone else changed it. */
   | 'changed'
-  /** Il testo nuovo non resterebbe un blocco solo (es. contiene la riga di chiusura del blocco). */
+  /** The new text would not stay a single block (e.g. it holds the block's closing line). */
   | 'invalid';
 
 /**
- * Sostituisce il contenuto del blocco di diagramma `index` (ADR-004 D3), se ha ancora il testo `base`. Il resto del
- * documento resta identico byte per byte, fine riga compresi; le righe nuove usano il fine riga del blocco e il suo
- * prefisso (il rientro dentro un elenco, `>` in una citazione).
+ * Replaces the content of diagram block `index` (ADR-004 D3), if it still has the text `base`. The rest of the
+ * document stays identical byte for byte, line endings included; new lines use the block's line ending and its
+ * prefix (the indentation inside a list, `>` in a quote).
  */
 export function replaceDiagramBlock(
   text: string,
@@ -66,7 +66,7 @@ export function replaceDiagramBlock(
   const prefix = contentPrefix(lines, first, old, opening);
   const body = normalizeText(next);
   const fresh = body === '' ? [] : body.replace(/\n$/, '').split('\n');
-  // L'ultima riga del blocco senza fine riga (blocco aperto alla fine del file) resta senza.
+  // The block's last line without a line ending (a block left open at the end of the file) stays without one.
   const lastOld = lines[first + old.length - 1];
   const keepsEnd = old.length === 0 || /[\r\n]$/.test(lastOld ?? '\n');
   const written = fresh
@@ -78,7 +78,7 @@ export function replaceDiagramBlock(
   const result =
     lines.slice(0, first).join('') + written + lines.slice(first + old.length).join('');
 
-  // Il testo nuovo deve restare quel blocco: una riga ``` dentro lo chiuderebbe prima.
+  // The new text must stay that block: a ``` line inside would close it earlier.
   const check = findDiagramBlocks(result);
   const expected = fresh.length ? fresh.join('\n') + '\n' : '';
   if (check.length !== findDiagramBlocks(text).length || check[index]?.code !== expected)
@@ -86,15 +86,15 @@ export function replaceDiagramBlock(
   return { text: result };
 }
 
-/** Le righe del testo con il loro fine riga, così che unirle ridia il testo identico. */
+/** The lines of the text with their line endings, so that joining them gives back the identical text. */
 function rawLines(text: string): string[] {
   const lines = text.match(/[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+$/g) ?? [];
   return lines;
 }
 
 /**
- * Il prefisso delle righe del blocco: quello della prima riga di contenuto, oppure, per un blocco vuoto, quello della
- * riga di apertura con il segno dell'elenco al posto degli spazi.
+ * The prefix of the block's lines: that of the first content line, or, for an empty block, that of the opening line
+ * with the list marker replaced by spaces.
  */
 function contentPrefix(lines: string[], first: number, old: string[], opening: string): string {
   for (let i = 0; i < old.length; i++) {

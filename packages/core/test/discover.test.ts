@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { discoverFiles } from '../src';
 import type { AcClaim } from '../src/formats/architecture-centric/types';
 
-describe('discoverFiles (format-archcentric.md, sezione 1)', () => {
-  it('usa spec/ come cartella delle specifiche e riconosce tutte le forme', () => {
+describe('discoverFiles (format-archcentric.md, section 1)', () => {
+  it('uses spec/ as the spec folder and recognises all forms', () => {
     const { specRoot, files } = discoverFiles([
       'README.md',
       'spec/requirements.md',
@@ -38,13 +38,13 @@ describe('discoverFiles (format-archcentric.md, sezione 1)', () => {
     ]);
   });
 
-  it('senza spec/ usa la cartella del progetto', () => {
+  it('without spec/ it uses the project folder', () => {
     const { specRoot, files } = discoverFiles(['requirements.md', 'adr/ADR-001-a.md']);
     expect(specRoot).toBe('');
     expect(files.map((f) => f.kind)).toEqual(['adr-file', 'requirements']);
   });
 
-  it('riconosce le cartelle con gli altri nomi, senza distinguere maiuscole e minuscole', () => {
+  it('recognises the folders with the other names, case-insensitively', () => {
     const { files } = discoverFiles([
       'spec/analysis/REQ-1-a.md',
       'spec/Intents/REQ-2-b.md',
@@ -63,7 +63,7 @@ describe('discoverFiles (format-archcentric.md, sezione 1)', () => {
     ]);
   });
 
-  it('riconosce requisiti e ADR solo nelle loro cartelle', () => {
+  it('recognises requirements and ADRs only in their folders', () => {
     const { files } = discoverFiles(['spec/altro/ADR-001-x.md', 'spec/REQ-1-x.md']);
     expect(files.map((f) => f.kind)).toEqual(['markdown', 'markdown']);
   });

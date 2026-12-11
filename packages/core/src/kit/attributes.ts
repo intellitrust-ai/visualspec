@@ -1,5 +1,5 @@
-// Il kit di lettura: il blocco di attributi di un elemento e le citazioni nel suo testo (format-archcentric.md, sezioni 2.2 e
-// 6.2). Quali testi sono riferimenti lo decide il formato, con il suo `LineScanner`.
+// The reading kit: an element's attribute block and the citations in its text (format-archcentric.md, sections 2.2
+// and 6.2). Which texts are references is decided by the format, with its `LineScanner`.
 
 import { readTag } from '../html';
 import type { Attribute, RawReference } from '../model/types';
@@ -10,18 +10,18 @@ const ATTRIBUTE = /^\s{0,3}[-*+]\s+\*\*([^*]+?)\*\*\s*(.*)$/;
 
 export interface AttributeBlock {
   attributes: Attribute[];
-  /** Righe (da 0) occupate dagli attributi: i loro riferimenti sono attributi di relazione, non citazioni. */
+  /** Lines (from 0) taken by the attributes: their references are relation attributes, not citations. */
   lines: Set<number>;
 }
 
 /**
- * Il blocco di attributi subito dopo il titolo che apre l'elemento (format-archcentric.md, sezione 2.2). Ogni attributo è una voce
- * `- **Nome:** valore`; le righe rientrate di almeno due spazi lo continuano. Il blocco finisce alla prima riga che non
- * è né un attributo né una continuazione.
+ * The attribute block right after the heading that opens the element (format-archcentric.md, section 2.2). Each
+ * attribute is an item `- **Name:** value`; lines indented by at least two spaces continue it. The block ends at the
+ * first line that is neither an attribute nor a continuation.
  */
 export function attributeBlock(p: Parsed, heading: Heading, scan: LineScanner): AttributeBlock {
   const block: AttributeBlock = { attributes: [], lines: new Set() };
-  if (heading.index < 0) return block; // elemento senza titolo
+  if (heading.index < 0) return block; // element without a heading
   const list = p.tokens[heading.index + 3];
   if (list?.type !== 'bullet_list_open' || list.level !== 0) return block;
 
@@ -32,7 +32,7 @@ export function attributeBlock(p: Parsed, heading: Heading, scan: LineScanner): 
     const [start, end] = t.map;
     const m = ATTRIBUTE.exec(p.lines[start] ?? '');
     if (!m) break;
-    // Solo `**Nome:** valore` (format-archcentric.md, sezione 2.2): `**Nome**: testo` è un elenco con etichette, non un attributo.
+    // Only `**Name:** value` (format-archcentric.md, section 2.2): `**Name**: text` is a labelled list, not an attribute.
     if (!m[1]!.trim().endsWith(':')) break;
     const name = m[1]!.trim().slice(0, -1).trim();
     let value = m[2]!;
@@ -41,16 +41,16 @@ export function attributeBlock(p: Parsed, heading: Heading, scan: LineScanner): 
     for (let k = start + 1; k < end; k++) {
       const l = p.lines[k] ?? '';
       if (/^\s{2,}\S/.test(l)) {
-        // Una voce di elenco annidata continua il valore: conta il suo testo, non il marcatore.
+        // A nested list item continues the value: its text counts, not the marker.
         value += ' ' + l.trim().replace(/^[-*+]\s+/, '');
         attrLines.push(k);
       } else {
-        ended = l.trim() !== ''; // una riga non rientrata chiude il blocco
+        ended = l.trim() !== ''; // a non-indented line closes the block
         break;
       }
     }
     attrLines.forEach((l) => block.lines.add(l));
-    // I riferimenti di tutti i testi della voce, compresi quelli delle voci annidate, sulle righe dell'attributo.
+    // The references of all the item's texts, nested items included, on the attribute's lines.
     const lineSet = new Set(attrLines.map((l) => l + 1));
     const references: RawReference[] = [];
     for (let j = i + 1; j < p.tokens.length; j++) {
@@ -58,7 +58,7 @@ export function attributeBlock(p: Parsed, heading: Heading, scan: LineScanner): 
       if (x.type === 'list_item_close' && x.level === t.level) break;
       if (x.type === 'inline') {
         references.push(...inlineReferences(x, scan).filter((r) => lineSet.has(r.line)));
-        // I commenti HTML non si vedono (ADR-006 D6): non fanno parte del valore.
+        // HTML comments are not visible (ADR-006 D6): they are not part of the value.
         for (const c of x.children ?? []) {
           if (c.type === 'html_inline' && readTag(c.content)?.kind === 'comment') {
             value = withoutText(value, c.content);
@@ -72,7 +72,7 @@ export function attributeBlock(p: Parsed, heading: Heading, scan: LineScanner): 
   return block;
 }
 
-/** `text` senza la prima occorrenza di `part`; gli a capo e i rientri di `part` valgono come spazi qualsiasi. */
+/** `text` without the first occurrence of `part`; line breaks and indentation in `part` count as any spaces. */
 function withoutText(text: string, part: string): string {
   const pattern = part
     .trim()
@@ -83,8 +83,8 @@ function withoutText(text: string, part: string): string {
 }
 
 /**
- * Citazioni scritte tra le righe `[from, to)` (da 0): i riferimenti di tutti i testi, esclusi i titoli e le righe
- * indicate in `skip` (attributi). I riferimenti `Req-N.*` nel testo valgono come citazioni del solo `Req-N`.
+ * Citations written between lines `[from, to)` (from 0): the references of all the texts, except headings and the
+ * lines in `skip` (attributes). `Req-N.*` references in the text count as citations of `Req-N` alone.
  */
 export function citations(
   p: Parsed,

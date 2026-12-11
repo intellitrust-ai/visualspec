@@ -3,28 +3,28 @@ import type { View } from '@visualspec/protocol';
 import { SAFE, SYNTHETIC, TOKEN } from '../playwright.config';
 
 /**
- * Controllo delle prestazioni delle tappe 4 e 5 di PLAN-1 (Requisito 16; ADR-003 D2, ADR-005 D3): si trascina il nodo
- * più collegato del grafo sintetico (300 requisiti, 50 ADR) nella vista d'insieme, con il nodo selezionato e il suo
- * pannello di dettaglio aperto, e si contano i fotogrammi.
- * L'obiettivo è 60 al secondo; la soglia del test è più bassa per tollerare macchine lente, e si può cambiare con
- * VISUALSPEC_MIN_FPS. La misura è riportata nelle annotazioni del test.
- * Con SAFE_DOCS (playwright.config.ts) la stessa misura si fa anche sui documenti di quel progetto, nella vista
- * d'insieme e in quella di tutte le decisioni (PLAN-1, tappa 8).
+ * Performance check of PLAN-1 stages 4 and 5 (Requirement 16; ADR-003 D2, ADR-005 D3): the most linked node of the
+ * synthetic graph (300 requirements, 50 ADRs) is dragged in the overview, with the node selected and its detail panel
+ * open, and the frames are counted.
+ * The target is 60 per second; the test threshold is lower to tolerate slow machines, and can be changed with
+ * VISUALSPEC_MIN_FPS. The measure is reported in the test annotations.
+ * With SAFE_DOCS (playwright.config.ts) the same measure is also taken on that project's documents, in the overview
+ * and in the decisions folder view (PLAN-1, stage 8).
  */
 const MIN_FPS = Number(process.env['VISUALSPEC_MIN_FPS'] ?? 45);
 
 const CASES = [
-  { name: 'del grafo grande', base: SYNTHETIC, view: 'all' },
+  { name: 'of the large graph', base: SYNTHETIC, view: 'all' },
   ...(SAFE
     ? [
-        { name: "dei documenti di SAFE, vista d'insieme", base: SAFE, view: 'all' },
-        { name: 'dei documenti di SAFE, vista delle decisioni', base: SAFE, view: 'decisions' },
+        { name: 'of the SAFE documents, overview', base: SAFE, view: 'all' },
+        { name: 'of the SAFE documents, decisions view', base: SAFE, view: 'dir:decisions' },
       ]
     : []),
 ];
 
 for (const c of CASES)
-  test(`trascinare il nodo più collegato ${c.name} resta fluido`, async ({ page }) => {
+  test(`dragging the most linked node ${c.name} stays smooth`, async ({ page }) => {
     await measure(page, c.base, c.view);
   });
 
@@ -44,7 +44,7 @@ async function measure(page: Page, base: string, viewId: string) {
   const graph = page.getByTestId('graph');
   await expect(graph).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
   const firstDraw = performance.now() - start;
-  // Il nodo arriva selezionato: il pannello di dettaglio è aperto durante il trascinamento.
+  // The node arrives selected: the detail panel is open during the drag.
   await expect(page.getByTestId('detail')).toContainText(hub);
 
   const box = (await page.locator(`[model-id="${hub}"]`).boundingBox())!;
@@ -75,14 +75,14 @@ async function measure(page: Page, base: string, viewId: string) {
   const intervals = frames.slice(1).map((t, i) => t - frames[i]!);
   const worst = Math.max(...intervals);
   test.info().annotations.push({
-    type: 'prestazioni',
+    type: 'performance',
     description:
-      `nodo ${hub} con ${links} collegamenti, ${view.nodes.length} nodi e ${view.links.length} collegamenti; ` +
-      `primo disegno ${Math.round(firstDraw)} ms; trascinamento ${fps.toFixed(1)} fotogrammi/s, ` +
-      `fotogramma più lungo ${worst.toFixed(1)} ms`,
+      `node ${hub} with ${links} links, ${view.nodes.length} nodes and ${view.links.length} links; ` +
+      `first drawing ${Math.round(firstDraw)} ms; drag ${fps.toFixed(1)} frames/s, ` +
+      `longest frame ${worst.toFixed(1)} ms`,
   });
   console.log(test.info().annotations.at(-1)!.description);
-  // Il nodo si è spostato davvero.
+  // The node really moved.
   const moved = (await page.locator(`[model-id="${hub}"]`).boundingBox())!;
   expect(moved.x - box.x).toBeGreaterThan(100);
   expect(fps).toBeGreaterThanOrEqual(MIN_FPS);

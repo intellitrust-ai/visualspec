@@ -1,5 +1,5 @@
-// I file e gli elementi del formato OpenSpec (ADR-014): il modello generico con i campi propri del formato, che solo
-// l'adattatore usa (ADR-015 D4).
+// The files and elements of the OpenSpec format (ADR-014): the generic model with the format's own fields, which only
+// the adapter uses (ADR-015 D4).
 
 import type {
   DocumentContent,
@@ -9,49 +9,49 @@ import type {
   RawReference,
 } from '../../model/types';
 
-/** Il tipo di un documento di OpenSpec. */
+/** The kind of an OpenSpec document. */
 export type OsType = 'capability' | 'proposal' | 'design' | 'tasks' | 'delta';
 
-/** La cartella di una change, in corso o archiviata (`changes/archive/AAAA-MM-GG-<nome>/`). */
+/** The folder of a change, in progress or archived (`changes/archive/YYYY-MM-DD-<name>/`). */
 export interface ChangeFolder {
-  /** Il nome della change, senza la data dell'archivio. */
+  /** The name of the change, without the archive date. */
   name: string;
-  /** Il nome della cartella, con la data per una change archiviata. */
+  /** The name of the folder, with the date for an archived change. */
   folder: string;
   archived: boolean;
-  /** La data dell'archiviazione, `AAAA-MM-GG`. */
+  /** The archive date, `YYYY-MM-DD`. */
   date?: string;
 }
 
-/** Un file del formato: il tipo, la capability della spec o della delta e la change che lo contiene. */
+/** A file of the format: the kind, the capability of the spec or delta and the change that holds it. */
 export interface OsClaim extends FileClaim {
   kind: 'document';
   type: OsType;
-  /** Il percorso della capability sotto `specs/` (`auth/user-auth`), per una spec e per una delta. */
+  /** The path of the capability under `specs/` (`auth/user-auth`), for a spec and for a delta. */
   capability?: string;
   change?: ChangeFolder;
 }
 
-/** Le operazioni di una delta (ADR-014 D5). */
+/** The operations of a delta (ADR-014 D5). */
 export type Operation = 'ADDED' | 'MODIFIED' | 'REMOVED' | 'RENAMED';
 
-/** Un requisito di una delta: l'operazione e il requisito che tocca. */
+/** A requirement of a delta: the operation and the requirement it touches. */
 export interface Delta {
   operation: Operation;
-  /** Il requisito toccato; per una rinomina, quello con il nome nuovo. */
+  /** The touched requirement; for a rename, the one with the new name. */
   target: string;
-  /** Per una rinomina, il requisito con il nome di prima. */
+  /** For a rename, the requirement with the old name. */
   from?: string;
-  /** Il nome del requisito toccato, come è scritto: quello di prima per una rinomina. */
+  /** The name of the touched requirement, as written: the old one for a rename. */
   name: string;
-  /** Riga (da 1) del requisito o della rinomina. */
+  /** Line (from 1) of the requirement or the rename. */
   line: number;
-  /** Le righe del requisito nella delta, per un'aggiunta o una modifica: per un `MODIFIED` sono il testo proposto. */
+  /** The lines of the requirement in the delta, for an addition or a modification: for a `MODIFIED` they are the proposed text. */
   lineStart?: number;
   lineEnd?: number;
 }
 
-/** Lo scopo (`## Purpose`) scritto in una delta: il testo di una capability che esiste solo nelle delta. */
+/** The purpose (`## Purpose`) written in a delta: the text of a capability that exists only in deltas. */
 export interface Purpose {
   line: number;
   lineStart: number;
@@ -63,20 +63,20 @@ export interface OsDocument extends DocumentContent {
   type: OsType;
   capability?: string;
   change?: ChangeFolder;
-  /** Le delta di un file delta. */
+  /** The deltas of a delta file. */
   deltas?: Delta[];
-  /** Lo scopo di un file delta. */
+  /** The purpose of a delta file. */
   purpose?: Purpose;
-  /** Le caselle di `tasks.md`. */
+  /** The checkboxes of `tasks.md`. */
   progress?: Progress;
 }
 
-/** Un elemento del formato, con la change che lo contiene e le citazioni scritte nel suo testo. */
+/** An element of the format, with the change that holds it and the citations written in its text. */
 export interface OsElement extends Element {
   change?: ChangeFolder;
   /**
-   * Le citazioni scritte nel testo dell'elemento, con le ancore com'erano scritte: `references` ne ricava i requisiti
-   * indicati e vi aggiunge i legami delle delta (`link`), e si ricalcola a ogni lettura del progetto.
+   * The citations written in the element's text, with the anchors as they were written: `references` derives the
+   * named requirements from them and adds the delta bonds (`link`), and is recomputed at every project reading.
    */
   citations?: RawReference[];
 }

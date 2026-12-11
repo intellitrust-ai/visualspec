@@ -19,30 +19,30 @@ import { Live, onNotice } from '../live/live';
 import { I18n } from '../i18n';
 import { Theme } from '../theme';
 
-/** Dove portare la vista documento: l'elemento o la riga da mostrare in cima. Ogni oggetto nuovo è una nuova visita. */
+/** Where to take the document view: the element or line to show at the top. Every new object is a new visit. */
 export interface DocumentPlace {
   focus?: string;
   line?: number;
-  /** Un blocco di diagramma, da 0. */
+  /** A diagram block, from 0. */
   diagram?: number;
-  /** Il punto in cui si stava leggendo, tornando al documento: vale più degli altri. */
+  /** The point where it was being read, going back to the document: it counts more than the others. */
   reading?: Reading;
 }
 
-/** Quanto sotto il bordo della vista deve stare un titolo perché il suo elemento sia quello che si sta leggendo. */
+/** How far below the edge of the view a heading must be for its element to be the one being read. */
 const READING_OFFSET = 48;
 
 /**
- * La vista documento (Requisito 4.3): il file markdown in HTML, come lo rende il server, con i riferimenti cliccabili
- * e, accanto a ogni elemento, il comando per vederlo nella vista grafica. I blocchi di diagramma si disegnano al loro
- * posto (ADR-004 D5), con il comando per modificarli nell'editor (ADR-004 D1).
+ * The document view (Requirement 4.3): the markdown file in HTML, as the server renders it, with clickable references
+ * and, beside every element, the command to see it in the graph view. Diagram blocks are drawn in place (ADR-004 D5),
+ * with the command to edit them in the editor (ADR-004 D1).
  */
 @Component({
   selector: 'app-document-view',
   imports: [HlmAlert, HlmSpinner, RichHtml],
   template: `
     @if (doc(); as d) {
-      <!-- I clic sui comandi aggiunti ai titoli: la tastiera arriva ai pulsanti stessi. -->
+      <!-- The clicks on the commands added to the headings: the keyboard reaches the buttons themselves. -->
       <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
       <article
         class="vs-document"
@@ -76,17 +76,17 @@ const READING_OFFSET = 48;
   `,
 })
 export class DocumentView {
-  /** Percorso del file, relativo alla cartella del progetto. */
+  /** Path of the file, relative to the project folder. */
   readonly path = input.required<string>();
   readonly place = input<DocumentPlace>({});
 
-  /** Un riferimento: si apre l'elemento citato. */
+  /** A reference: the cited element opens. */
   readonly openRef = output<string>();
-  /** Un link a un altro file del progetto. */
+  /** A link to another project file. */
   readonly openFile = output<string>();
-  /** Il comando accanto a un elemento: lo stesso elemento nella vista grafica (Requisito 4.3). */
+  /** The command beside an element: the same element in the graph view (Requirement 4.3). */
   readonly showInGraph = output<string>();
-  /** Il comando di un blocco di diagramma: lo si apre nell'editor (ADR-004 D1). */
+  /** The command of a diagram block: it opens in the editor (ADR-004 D1). */
   readonly editDiagram = output<number>();
 
   protected readonly t = inject(I18n).t;
@@ -103,27 +103,27 @@ export class DocumentView {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly rich = viewChild(RichHtml);
-  /** Il luogo già raggiunto e il documento in cui lo si è raggiunto. */
+  /** The place already reached and the document it was reached in. */
   private applied: { place: DocumentPlace; path: string } | undefined;
   /**
-   * Il blocco raggiunto e a che distanza dal bordo alto deve stare: i diagrammi si disegnano dopo e cambiano l'altezza
-   * di ciò che li precede, perciò ogni disegno lo rimette al suo posto, finché l'utente non scorre il documento.
+   * The block reached and how far from the top edge it must stay: diagrams are drawn later and change the height of
+   * what precedes them, so every drawing puts it back in its place, until the user scrolls the document.
    */
   private anchor: { target: HTMLElement; at: number } | undefined;
-  /** Dove l'ha portato l'ultima volta `keep`: uno scorrimento verso altro non è nostro, ma dell'utente. */
+  /** Where `keep` took it last time: a scroll elsewhere is not ours, but the user's. */
   private kept: number | undefined;
-  /** I diagrammi che si stanno disegnando: intanto il browser può scorrere da sé per compensare. */
+  /** The diagrams being drawn: meanwhile the browser may scroll by itself to compensate. */
   private drawing = 0;
 
   constructor() {
-    // Un gesto dell'utente: il documento è suo, non lo si riporta più al blocco raggiunto.
+    // A user gesture: the document is theirs, it is no longer brought back to the block reached.
     const release = () => (this.anchor = undefined);
     for (const type of ['wheel', 'pointerdown', 'keydown', 'touchstart']) {
       this.host.addEventListener(type, release, { passive: true });
     }
-    // Anche uno scorrimento senza quei gesti (es. la ricerca del browser) rende il documento all'utente, ma non
-    // mentre si disegnano i diagrammi: allora può essere il browser che compensa da sé il contenuto cresciuto sopra
-    // (scroll anchoring), e il blocco va ancora rimesso al suo posto.
+    // Also a scroll without those gestures (e.g. the browser's find) gives the document back to the user, but not
+    // while diagrams are being drawn: then it may be the browser compensating by itself for the content grown above
+    // (scroll anchoring), and the block must still be put back in its place.
     this.host.addEventListener(
       'scroll',
       () => {
@@ -133,7 +133,7 @@ export class DocumentView {
       },
       { passive: true },
     );
-    // I documenti sono cambiati sul disco: si rilegge questo, che può citare gli altri (ADR-008 D4).
+    // The documents changed on disk: this one is reread, which may cite the others (ADR-008 D4).
     onNotice(inject(Live).documents, () => this.resource.reload());
     afterRenderEffect(() => {
       const rich = this.rich();
@@ -150,16 +150,16 @@ export class DocumentView {
   }
 
   /**
-   * Il punto in cui si sta leggendo: il blocco in cima alla vista (l'ultimo che inizia sopra il bordo alto, oppure il
-   * primo) e di quanto lo si è superato.
+   * The point being read: the block at the top of the view (the last that starts above the top edge, or the first)
+   * and by how much it was passed.
    */
   reading(): Reading | undefined {
     if (!this.doc()) return undefined;
     const top = this.host.getBoundingClientRect().top;
     let block: HTMLElement | undefined;
     for (const el of this.host.querySelectorAll<HTMLElement>('[data-line]')) {
-      // Un blocco nascosto, ad esempio in una sezione a scomparsa chiusa, non è dove si sta leggendo: secondo il
-      // browser non ha posizione, o ne ha una sotto il titolo della sezione.
+      // A hidden block, for example in a closed collapsible section, is not where one is reading: for the browser it
+      // has no position, or one under the section's heading.
       if (!el.getClientRects().length || el.closest('details:not([open])')) continue;
       if (block && el.getBoundingClientRect().top > top) break;
       block = el;
@@ -171,7 +171,7 @@ export class DocumentView {
     };
   }
 
-  /** L'elemento che si sta leggendo: l'ultimo il cui titolo è sopra la parte alta della vista, oppure il primo. */
+  /** The element being read: the last whose heading is above the top of the view, or the first. */
   currentElement(): string | undefined {
     const top = this.host.getBoundingClientRect().top + READING_OFFSET;
     let current: string | undefined;
@@ -191,9 +191,9 @@ export class DocumentView {
   }
 
   /**
-   * Disegna i blocchi di diagramma al posto del testo Mermaid (ADR-004 D5). Il testo resta sotto, nascosto: se il
-   * disegno non riesce, si vede quello. Un blocco già disegnato con lo stesso testo e nello stesso tema (Requisito 19)
-   * non si ridisegna.
+   * Draws the diagram blocks in place of the Mermaid text (ADR-004 D5). The text stays below, hidden: if the drawing
+   * fails, that is what shows. A block already drawn with the same text and in the same theme (Requirement 19) is not
+   * redrawn.
    */
   private draw(doc: DocumentResponse, dark: boolean): void {
     const codes = new Map(doc.diagrams.map((d) => [d.index, d.code]));
@@ -227,7 +227,7 @@ export class DocumentView {
     }
   }
 
-  /** Il comando per la vista grafica accanto a ogni elemento, e il nome dei diagrammi, nella lingua attuale. */
+  /** The command for the graph view beside every element, and the name of the diagrams, in the current language. */
   private decorate(t: ReturnType<I18n['t']>): void {
     for (const el of this.host.querySelectorAll<HTMLElement>('[data-element]')) {
       let button = el.querySelector<HTMLButtonElement>(':scope > .vs-to-graph');
@@ -237,7 +237,7 @@ export class DocumentView {
         button.className = 'vs-to-graph';
         button.dataset['toGraph'] = el.dataset['element']!;
         button.innerHTML = GRAPH_ICON;
-        // Accanto al titolo; per una decisione scritta come voce di elenco, all'inizio della voce.
+        // Beside the heading; for a decision written as a list item, at the start of the item.
         if (/^H[1-6]$/.test(el.tagName)) el.append(button);
         else el.prepend(button);
       }
@@ -259,8 +259,8 @@ export class DocumentView {
   }
 
   /**
-   * Porta al punto in cui si stava leggendo, oppure porta in cima il diagramma, l'elemento o la riga del luogo, oppure
-   * mostra l'inizio del documento.
+   * Takes it to the point where it was being read, or brings to the top the place's diagram, element or line, or
+   * shows the start of the document.
    */
   private reach(place: DocumentPlace): void {
     for (const el of this.host.querySelectorAll('.vs-target')) el.classList.remove('vs-target');
@@ -281,8 +281,8 @@ export class DocumentView {
       reveal(target);
       target.classList.add('vs-target');
     }
-    // Il luogo resta segnato, ma tornandoci si riprende a leggere dal punto in cui lo si era lasciato (anche dentro
-    // una sezione a scomparsa, che dopo un ricaricamento è di nuovo chiusa).
+    // The place stays marked, but going back to it reading resumes from the point where it was left (also inside a
+    // collapsible section, which after a reload is closed again).
     const block = place.reading && this.block(place.reading.line);
     if (block) reveal(block);
     if (block) this.anchor = { target: block, at: -place.reading!.offset };
@@ -294,7 +294,7 @@ export class DocumentView {
     this.keep();
   }
 
-  /** Il blocco che inizia alla riga, o l'ultimo che inizia prima. */
+  /** The block that starts at the line, or the last that starts before. */
   private block(line: number): HTMLElement | undefined {
     let block: HTMLElement | undefined;
     for (const el of this.host.querySelectorAll<HTMLElement>('[data-line]')) {
@@ -304,7 +304,7 @@ export class DocumentView {
     return block;
   }
 
-  /** Rimette il blocco raggiunto alla sua distanza dal bordo alto. */
+  /** Puts the block reached back at its distance from the top edge. */
   private keep(): void {
     const anchor = this.anchor;
     if (!anchor) return;
@@ -314,14 +314,14 @@ export class DocumentView {
     }
     this.host.scrollTop +=
       anchor.target.getBoundingClientRect().top - this.host.getBoundingClientRect().top - anchor.at;
-    // Riletto: il browser lo limita all'altezza del documento.
+    // Read back: the browser limits it to the document's height.
     this.kept = this.host.scrollTop;
   }
 }
 
 /**
- * Un blocco dentro una sezione a scomparsa chiusa (`<details>`, ADR-006 D6) non si vedrebbe: si aprono quelle che lo
- * contengono prima di misurarne la posizione.
+ * A block inside a closed collapsible section (`<details>`, ADR-006 D6) would not be visible: the sections containing
+ * it are opened before measuring its position.
  */
 function reveal(el: HTMLElement): void {
   for (let d = el.closest('details'); d; d = d.parentElement?.closest('details') ?? null) {
@@ -329,13 +329,13 @@ function reveal(el: HTMLElement): void {
   }
 }
 
-/** Due nodi collegati: la vista grafica. */
+/** Two linked nodes: the graph view. */
 const GRAPH_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" ' +
   'stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="6" rx="1"/>' +
   '<rect x="14" y="14" width="7" height="6" rx="1"/><path d="M6.5 10v7h7.5"/></svg>';
 
-/** I disegni recenti per testo: ricaricando un documento (ADR-008) i diagrammi non cambiati non si ridisegnano. */
+/** The recent drawings by text: reloading a document (ADR-008) the unchanged diagrams are not redrawn. */
 const drawings = new Map<string, Promise<string>>();
 const MAX_DRAWINGS = 50;
 

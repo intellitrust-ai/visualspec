@@ -6,9 +6,9 @@ import { isDateAttr, isPriorityAttr, isStatusAttr } from './text';
 import { ac } from './types';
 
 /**
- * La relazione scritta in un attributo (format-archcentric.md, sezione 6.3). Stato, priorità e data non sono attributi di
- * relazione: i riferimenti dello stato di un elemento superato sono relazioni `Sostituito da`, tutti gli altri sono
- * citazioni, e in questi attributi `Req-N.*` indica solo `Req-N`. Gli altri attributi sono attributi di relazione.
+ * The relation written in an attribute (format-archcentric.md, section 6.3). Status, priority and date are not
+ * relation attributes: the references in the status of a superseded element are `Sostituito da` relations, all others
+ * are citations, and in these attributes `Req-N.*` means only `Req-N`. The other attributes are relation attributes.
  */
 export function attributeRelation(attribute: string, e: Element): AttributeRelation {
   if (isStatusAttr(attribute)) {
@@ -22,8 +22,9 @@ export function attributeRelation(attribute: string, e: Element): AttributeRelat
 }
 
 /**
- * Un ADR è superato se è la destinazione di `Sostituisce` o l'origine di `Sostituito da`, qualunque stato abbia scritto
- * (model.md, sezione 3; format-archcentric.md, sezione 6.3; ADR-013 D2). Uno stato `superato` scritto vale già.
+ * An ADR is superseded if it is the target of `Sostituisce` or the source of `Sostituito da`, whatever status it has
+ * written (model.md, section 3; format-archcentric.md, section 6.3; ADR-013 D2). A written `superato` status already
+ * counts.
  */
 export function resolve(content: ProjectContent, relations: readonly Relation[]): FormatResolution {
   const { elements } = content;

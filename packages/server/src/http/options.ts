@@ -1,8 +1,8 @@
 import type { ViewOptions } from '@visualspec/protocol';
 
 /**
- * Le opzioni di una vista dai parametri dell'indirizzo, come descritto in `ViewResponse` (`@visualspec/protocol`). Tipi,
- * stati e valori sono identificatori del formato: uno che il formato non conosce non sceglie niente.
+ * The options of a view from the query parameters, as described in `ViewResponse` (`@visualspec/protocol`). Types,
+ * statuses and values are identifiers of the format: one the format does not know chooses nothing.
  */
 
 export function viewOptions(params: URLSearchParams): ViewOptions {

@@ -1,4 +1,4 @@
-// Il kit di lettura (ADR-015 D3): la struttura di un documento markdown, comune a tutti i formati.
+// The reading kit (ADR-015 D3): the structure of a markdown document, shared by all formats.
 
 import type { Token } from 'markdown-it';
 import { createMarkdown, normalizeText } from '../markdown';
@@ -7,11 +7,11 @@ import { plainText } from './text';
 const md = createMarkdown();
 
 export interface Heading {
-  /** Livello effettivo, dopo eventuali correzioni (un titolo di livello 1 in più conta come livello 2). */
+  /** Effective level, after any corrections (an extra level-1 heading counts as level 2). */
   level: number;
-  /** Riga da 0. */
+  /** Line from 0. */
   line: number;
-  /** Indice del token `heading_open`. */
+  /** Index of the `heading_open` token. */
   index: number;
   text: string;
 }
@@ -19,17 +19,17 @@ export interface Heading {
 export interface Parsed {
   tokens: Token[];
   lines: string[];
-  /** Titoli del documento, esclusi quelli dentro elenchi, citazioni e codice. */
+  /** Headings of the document, except those inside lists, quotes and code. */
   headings: Heading[];
   lineCount: number;
 }
 
-/** `env` passa a markdown-it lo stato della lettura, come i tag HTML aperti prima di un estratto (`HTML_ENV`). */
+/** `env` passes markdown-it the reading state, such as the HTML tags open before an excerpt (`HTML_ENV`). */
 export function parseDocument(text: string, env: Record<string, unknown> = {}): Parsed {
   const normalized = normalizeText(text);
   const tokens = md.parse(normalized, env);
   const lines = normalized.split('\n');
-  // Gli `inline` delle celle di tabella non hanno righe di origine: prendono quella della riga della tabella.
+  // The `inline` tokens of table cells have no source lines: they take the table row's.
   let rowMap: [number, number] | null = null;
   for (const t of tokens) {
     if (t.type === 'tr_open') rowMap = t.map;
@@ -48,11 +48,11 @@ export function parseDocument(text: string, env: Record<string, unknown> = {}): 
   return { tokens, lines, headings, lineCount: lines.length };
 }
 
-/** Testo delle righe `[from, to)` (da 0). */
+/** Text of lines `[from, to)` (from 0). */
 export const linesText = (p: Parsed, from: number, to: number) =>
   p.lines.slice(from, to).join('\n').trim();
 
-/** Riga (da 0) in cui finisce l'elemento aperto da `headings[i]`: il titolo successivo di livello pari o superiore. */
+/** Line (from 0) where the element opened by `headings[i]` ends: the next heading of equal or higher level. */
 export function endOf(p: Parsed, headings: Heading[], i: number): number {
   const h = headings[i]!;
   for (let k = i + 1; k < headings.length; k++) {

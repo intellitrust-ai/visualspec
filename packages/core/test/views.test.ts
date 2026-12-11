@@ -62,8 +62,8 @@ const links = (v: View) =>
       `${l.key}${l.count > 1 ? ` x${l.count}` : ''}${l.parts ? ` [${l.parts.join(' ')}]` : ''}${l.descendants ? ` +${l.descendants}` : ''}`,
   );
 
-describe('viste (model.md, sezione 5)', () => {
-  it('ogni nodo ha tipo, parte e intestazione; ogni collegamento la sua specie (ADR-012 D2, ADR-013 D2)', () => {
+describe('views (model.md, section 5)', () => {
+  it('every node has type, part and header; every link its kind (ADR-012 D2, ADR-013 D2)', () => {
     const v = view('ADR-001', { citations: true });
     expect(v.nodes.map((n) => [n.id, n.type, !!n.part, n.parts, n.header])).toEqual([
       ['ADR-001', 'adr', false, 2, 'ADR-001'],
@@ -88,7 +88,7 @@ describe('viste (model.md, sezione 5)', () => {
     });
   });
 
-  it('elenca le viste dei contenitori: la vista d’insieme, le cartelle, i documenti e i loro elementi (ADR-012 D5)', () => {
+  it('lists the container views: the overview, the folders, the documents and their elements (ADR-012 D5)', () => {
     expect(viewIds(project)).toEqual([
       'all',
       'dir:adr',
@@ -97,20 +97,20 @@ describe('viste (model.md, sezione 5)', () => {
       'ADR-001',
       'ADR-002',
       'PLAN-1',
-      // requirements.md ha più elementi principali: ha la sua vista, e i suoi elementi si elencano sotto.
+      // requirements.md has several main elements: it has its own view, and its elements are listed under it.
       'doc:requirements.md',
       'Req-1',
       'Req-2',
       'Req-3',
     ]);
-    // Ogni elemento ha la sua vista, con ciò che contiene; una parte no, esiste solo nel suo contenitore.
+    // Every element has its view, with what it contains; a part does not, it exists only in its container.
     expect(nodes(view('Req-1', { external: false }))).toEqual(['Req-1', 'Req-1.1', 'Req-1.2']);
     expect(projectView(project, 'ADR-009')).toBeUndefined();
     expect(projectView(project, 'ADR-001/D1')).toBeUndefined();
     expect(projectView(project, 'dir:assente')).toBeUndefined();
   });
 
-  it('vista di un documento con più elementi: tutti i suoi elementi, con la gerarchia e i nodi esterni (Requisito 4.2)', () => {
+  it('view of a document with several elements: all its elements, with the hierarchy and the external nodes (Requirement 4.2)', () => {
     const v = view('doc:requirements.md');
     expect(nodes(v)).toEqual([
       'Req-1',
@@ -128,7 +128,7 @@ describe('viste (model.md, sezione 5)', () => {
       'Req-3>depends-on>Req-2',
       'ADR-001>satisfies>Req-1',
       'ADR-001>satisfies>Req-1.1 [D2]',
-      // Verso requisiti interni `Req-1.*` non si raccoglie: ognuno mostra la relazione in ingresso (Requisito 9.2).
+      // Towards internal requirements `Req-1.*` is not gathered: each shows the incoming relation (Requirement 9.2).
       'PLAN-1>implements>Req-1',
       'PLAN-1>implements>Req-1.1',
       'PLAN-1>implements>Req-1.2',
@@ -147,11 +147,11 @@ describe('viste (model.md, sezione 5)', () => {
     expect(v.nodes.find((n) => n.id === 'Req-3')!.view).toBe('Req-3');
   });
 
-  it('vista di una cartella: gli elementi dei suoi documenti, con i nodi esterni (Requisito 4.2)', () => {
+  it('view of a folder: the elements of its documents, with the external nodes (Requirement 4.2)', () => {
     expect(nodes(view('dir:requirements'))).toEqual(['Req-3', 'Req-3.1', '(Req-2)', '(PLAN-1)']);
   });
 
-  it('vista di un file di requisito: il requisito principale, i figli e gli esterni', () => {
+  it('view of a requirement file: the main requirement, the children and the external ones', () => {
     expect(nodes(view('Req-3'))).toEqual(['Req-3', 'Req-3.1', '(Req-2)', '(PLAN-1)']);
     expect(links(view('Req-3'))).toEqual([
       'Req-3>containment>Req-3.1',
@@ -160,7 +160,7 @@ describe('viste (model.md, sezione 5)', () => {
     ]);
   });
 
-  it("vista di un ADR: l'ADR, le decisioni contenute e gli esterni come nodo unico (Requisito 4.1)", () => {
+  it('view of an ADR: the ADR, the decisions it contains and the external ones as a single node (Requirement 4.1)', () => {
     const v = view('ADR-001', { citations: true });
     expect(nodes(v)).toEqual([
       'ADR-001',
@@ -190,7 +190,7 @@ describe('viste (model.md, sezione 5)', () => {
     });
   });
 
-  it('vista di un piano: `Req-N.*` raccolto sul nodo di Req-N, le decisioni sul nodo del loro ADR (Requisito 4.4)', () => {
+  it("view of a plan: `Req-N.*` gathered on Req-N's node, decisions on their ADR's node (Requirement 4.4)", () => {
     const v = view('PLAN-1');
     expect(nodes(v)).toEqual(['PLAN-1', '(Req-1)', '(Req-3)', '(ADR-001)']);
     expect(links(v)).toEqual([
@@ -200,7 +200,7 @@ describe('viste (model.md, sezione 5)', () => {
     ]);
   });
 
-  it('vista della cartella degli ADR: tutti gli ADR con le loro decisioni, requisiti e piani esterni (Requisito 4.2)', () => {
+  it('view of the ADR folder: all the ADRs with their decisions, external requirements and plans (Requirement 4.2)', () => {
     const v = view('dir:adr');
     expect(nodes(v)).toEqual([
       'ADR-001',
@@ -222,7 +222,7 @@ describe('viste (model.md, sezione 5)', () => {
     ]);
   });
 
-  it('vista della cartella dei piani: tutti i piani, con ciò che realizzano come nodi esterni (Requisito 4.4)', () => {
+  it('view of the plans folder: all the plans, with what they implement as external nodes (Requirement 4.4)', () => {
     const v = view('dir:plans');
     expect(nodes(v)).toEqual(['PLAN-1', '(Req-1)', '(Req-3)', '(ADR-001)']);
     expect(links(v)).toEqual([
@@ -232,7 +232,7 @@ describe('viste (model.md, sezione 5)', () => {
     ]);
   });
 
-  it('un documento con un solo elemento apre la vista dell’elemento; una cartella senza elementi non ha vista', () => {
+  it("a document with a single element opens the element's view; a folder without elements has no view", () => {
     const p = resolveProject(
       readProject([
         { path: 'spec/requirements.md', text: '# Requisiti\n\n## Requisito 1 - A\n' },
@@ -244,7 +244,7 @@ describe('viste (model.md, sezione 5)', () => {
     expect(projectView(p, 'dir:note')).toBeUndefined();
   });
 
-  it('le sottocartelle delle cartelle degli elementi hanno la loro vista (ADR-013 D3)', () => {
+  it('the subfolders of the element folders have their view (ADR-013 D3)', () => {
     const p = resolveProject(
       readProject([
         {
@@ -292,7 +292,7 @@ describe('viste (model.md, sezione 5)', () => {
       '(Req-1)',
       '(ADR-001)',
     ]);
-    // Un file numerato in una cartella `design/` sotto i requisiti non è un ADR: conta la cartella in cima.
+    // A numbered file in a `design/` folder under the requirements is not an ADR: the top folder counts.
     const notes = resolveProject(
       readProject([
         { path: 'spec/requirements/REQ-1-a.md', text: '# Requisito 1 - A\n' },
@@ -305,17 +305,17 @@ describe('viste (model.md, sezione 5)', () => {
     );
     expect(notes.unresolved).toEqual([]);
     expect(notes.relations).toEqual([]);
-    // Un numero ripetuto in un'altra sottocartella è un duplicato: i numeri valgono nell'intero progetto.
+    // A number repeated in another subfolder is a duplicate: numbers hold across the whole project.
     const dup = resolveProject(
       readProject([
         { path: 'spec/decisions/a/ADR-001-x.md', text: '# ADR 001 - X\n- **Stato:** accettato\n' },
         { path: 'spec/decisions/b/ADR-001-y.md', text: '# ADR 001 - Y\n- **Stato:** accettato\n' },
       ]),
     );
-    expect(dup.warnings.map((w) => w.kind)).toContain('adr-duplicato');
+    expect(dup.warnings.map((w) => w.kind)).toContain('duplicate-adr');
   });
 
-  it("vista d'insieme: nessuna decisione e nessun nodo esterno, relazioni unite con il numero (Requisito 3)", () => {
+  it('overview: no decisions and no external nodes, relations merged with the count (Requirement 3)', () => {
     const v = view('all');
     expect(nodes(v)).toEqual([
       'Req-1',
@@ -336,13 +336,13 @@ describe('viste (model.md, sezione 5)', () => {
       'Req-1>containment>Req-1.2',
       'Req-3>containment>Req-3.1',
     ]);
-    // Una decisione che cita il proprio ADR diventerebbe un collegamento del nodo con se stesso: non c'è.
+    // A decision citing its own ADR would become a link from the node to itself: there is none.
     expect(
       links(view('all', { citations: true })).some((l) => l.startsWith('ADR-001>citation>ADR-001')),
     ).toBe(false);
   });
 
-  it("le opzioni della vista d'insieme escludono tipi, senza aggiungere nodi esterni (ADR-012 D5)", () => {
+  it('the overview options exclude types, without adding external nodes (ADR-012 D5)', () => {
     expect(nodes(view('all', { without: ['adr', 'plan'] }))).toEqual([
       'Req-1',
       'Req-1.1',
@@ -351,28 +351,28 @@ describe('viste (model.md, sezione 5)', () => {
       'Req-3',
       'Req-3.1',
     ]);
-    // Le decisioni, parti, seguono il loro ADR.
+    // The decisions, which are parts, follow their ADR.
     const adrs = view('all', { without: ['requirement', 'plan'] });
     expect(nodes(adrs)).toEqual(['ADR-001', 'ADR-002']);
     expect(links(adrs)).toEqual(['ADR-002>depends-on>ADR-001 x2 [D1 D2]']);
   });
 });
 
-describe('citazioni e filtri (Requisito 11)', () => {
-  it('le citazioni sono nascoste per impostazione predefinita, con i nodi esterni collegati solo da loro', () => {
+describe('citations and filters (Requirement 11)', () => {
+  it('citations are hidden by default, with the external nodes linked only by them', () => {
     expect(nodes(view('ADR-001'))).not.toContain('(Req-2)');
     expect(links(view('ADR-001'))).not.toContain('ADR-001/D1>citation>Req-2');
     expect(nodes(view('ADR-001', { citations: true }))).toContain('(Req-2)');
   });
 
-  it('una relazione tipizzata nasconde la citazione tra gli stessi due nodi (Requisito 9.2)', () => {
+  it('a typed relation hides the citation between the same two nodes (Requirement 9.2)', () => {
     const v = view('doc:requirements.md', { citations: true });
     expect(links(v)).toContain('Req-2>related>Req-1');
     expect(links(v)).not.toContain('Req-2>citation>Req-1');
     expect(links(v)).toContain('Req-3.1>citation>Req-1.1');
   });
 
-  it('nasconde le relazioni in ingresso, i nodi esterni o i tipi non scelti', () => {
+  it('hides incoming relations, external nodes or the types not chosen', () => {
     expect(nodes(view('doc:requirements.md', { incoming: false }))).not.toContain('(PLAN-1)');
     expect(nodes(view('ADR-001', { external: false }))).toEqual([
       'ADR-001',
@@ -390,17 +390,17 @@ describe('citazioni e filtri (Requisito 11)', () => {
     expect(hidden.filter((l) => l.includes('>depends-on>'))).toEqual([]);
   });
 
-  it('i filtri sugli elementi marcano i nodi senza toglierli (Requisito 11)', () => {
+  it('element filters mark the nodes without removing them (Requirement 11)', () => {
     const out = (v: View) => v.nodes.filter((n) => n.filteredOut).map((n) => n.id);
-    // Senza `none` sono esclusi gli elementi senza priorità o senza stato riconosciuti; gli ADR e i piani non hanno
-    // priorità, quindi il filtro per priorità non li riguarda.
+    // Without `none` the elements without a recognised priority or status are excluded; ADRs and plans have no
+    // priority, so the priority filter does not concern them.
     const v = view('doc:requirements.md', {
       attributes: { priority: ['high', 'medium'] },
       statuses: ['accepted'],
     });
     expect(out(v)).toEqual(['Req-1.1', 'Req-1.2', 'Req-2', 'Req-3', 'PLAN-1']);
     expect(v.nodes).toHaveLength(7);
-    // Il valore "non indicato" li comprende.
+    // The "not given" value includes them.
     const notSet = view('doc:requirements.md', {
       attributes: { priority: ['high', 'medium', 'none'] },
       statuses: ['accepted', 'none'],
@@ -408,8 +408,8 @@ describe('citazioni e filtri (Requisito 11)', () => {
     expect(out(notSet)).toEqual(['Req-1.2']);
   });
 
-  it('nel filtro per tipo e per stato una decisione, parte, vale come il suo ADR (Requisito 11)', () => {
-    // Solo l'ADR della vista, le sue decisioni e l'ADR esterno: i requisiti e il piano esterni non contano qui.
+  it('in the type and status filter a decision, a part, counts as its ADR (Requirement 11)', () => {
+    // Only the view's ADR, its decisions and the external ADR: the external requirements and plan do not count here.
     const adrs = (v: View) =>
       v.nodes
         .filter((n) => n.id.startsWith('ADR-'))
@@ -426,7 +426,7 @@ describe('citazioni e filtri (Requisito 11)', () => {
       'ADR-001/D2 -',
       'ADR-002 -',
     ]);
-    // ADR-001 è accettato, ADR-002 superato: le decisioni di ADR-001 seguono il loro ADR.
+    // ADR-001 is accepted, ADR-002 superseded: the decisions of ADR-001 follow their ADR.
     expect(adrs(view('ADR-001', { statuses: ['superseded'] }))).toEqual([
       'ADR-001 -',
       'ADR-001/D1 -',
@@ -436,8 +436,8 @@ describe('citazioni e filtri (Requisito 11)', () => {
   });
 });
 
-describe('vista di un nodo esterno', () => {
-  it('un nodo esterno apre la vista del suo elemento più esterno, anche se il file del figlio è un duplicato scartato', () => {
+describe('view of an external node', () => {
+  it("an external node opens the view of its outermost element, even if the child's file is a discarded duplicate", () => {
     const p = resolveProject(
       readProject([
         { path: 'spec/requirements.md', text: '# Requisiti\n\n## Requisito 3 - Primo\n' },
@@ -451,14 +451,14 @@ describe('vista di un nodo esterno', () => {
         },
       ]),
     );
-    // La cartella requirements/ non ha una vista: Req-3.1 sta con Req-3, in requirements.md.
+    // The requirements/ folder has no view: Req-3.1 sits with Req-3, in requirements.md.
     expect(viewIds(p)).toEqual(['all', 'dir:adr', 'ADR-001', 'Req-3', 'Req-3.1']);
     const external = projectView(p, 'ADR-001')!.nodes.find((n) => n.id === 'Req-3.1')!;
     expect(external.view).toBe('Req-3');
   });
 });
 
-describe('citazioni nascoste dai collegamenti tipizzati (model.md, sezione 5)', () => {
+describe('citations hidden by typed links (model.md, section 5)', () => {
   const p = resolveProject(
     readProject([
       { path: 'spec/requirements.md', text: '# Requisiti\n\n## Requisito 1 - Uno\n' },
@@ -470,19 +470,19 @@ describe('citazioni nascoste dai collegamenti tipizzati (model.md, sezione 5)', 
   );
   const v = (options: ViewOptions) => links(projectView(p, 'Req-1', options)!);
 
-  it('il confronto è tra i nodi: la citazione di D2 è nascosta dalla relazione di D1 sullo stesso nodo', () => {
+  it('the comparison is between nodes: the citation of D2 is hidden by the relation of D1 on the same node', () => {
     expect(v({ citations: true })).toEqual(['ADR-001>related>Req-1 [D1]']);
   });
 
-  it('un collegamento tipizzato tolto da un filtro non nasconde la citazione', () => {
+  it('a typed link removed by a filter does not hide the citation', () => {
     expect(v({ citations: true, relationTypes: ['citation'] })).toEqual([
       'ADR-001>citation>Req-1 [D2]',
     ]);
   });
 });
 
-describe('identificatori delle viste dei contenitori', () => {
-  it('un percorso con spazi è codificato: il file di layout separa i campi con gli spazi (ADR-001 D2)', () => {
+describe('identifiers of the container views', () => {
+  it('a path with spaces is encoded: the layout file separates fields with spaces (ADR-001 D2)', () => {
     const p = resolveProject(
       readProject([
         {
@@ -504,8 +504,8 @@ describe('identificatori delle viste dei contenitori', () => {
   });
 });
 
-describe('un progetto che aspetta la scelta del formato', () => {
-  it("ha la vista d'insieme vuota, e nessun'altra vista", () => {
+describe('a project waiting for the choice of the format', () => {
+  it('has an empty overview, and no other view', () => {
     const p = resolveProject(
       readProject([
         {

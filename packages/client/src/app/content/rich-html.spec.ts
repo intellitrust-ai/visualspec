@@ -2,8 +2,8 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { RichHtml, cleanHtml } from './rich-html';
 
-describe('HTML dei documenti (ADR-005; Requisito 4.3)', () => {
-  it('toglie script e gestori di eventi, e lascia i dati dei riferimenti', () => {
+describe('document HTML (ADR-005; Requirement 4.3)', () => {
+  it('removes scripts and event handlers, and keeps the reference data', () => {
     const html = cleanHtml(
       '<p onclick="x()">a<script>alert(1)</script><img src=x onerror="y()">' +
         '<a href="#" class="vs-ref" data-ref="Req-1">Req-1</a>' +
@@ -35,7 +35,7 @@ describe('HTML dei documenti (ADR-005; Requisito 4.3)', () => {
     files: string[] = [];
   }
 
-  it("un riferimento porta all'elemento, un link a un file alla sua vista; gli altri non cambiano indirizzo", () => {
+  it('a reference leads to the element, a link to a file to its view; the others do not change the address', () => {
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
     const links = (fixture.nativeElement as HTMLElement).querySelectorAll('a');

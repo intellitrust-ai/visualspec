@@ -107,7 +107,7 @@ Origin); end-to-end con `spec/` come progetto.
 Fatta: il guscio in `packages/client/src/app/` (`app.ts`, l'elenco dei file in `files/`, la navigazione sulla
 cronologia del browser in `navigation.ts`, il selettore delle cartelle in `project/`), la vista grafica in
 `packages/client/src/app/graph/` (notazione, layout ELK nel web worker, JointJS dietro il confine di `diagram.ts`),
-gli end-to-end in `e2e/navigazione.spec.ts` e la misura in `e2e/prestazioni.spec.ts`, sul grafo sintetico servito da
+gli end-to-end in `e2e/navigation.spec.ts` e la misura in `e2e/performance.spec.ts`, sul grafo sintetico servito da
 `e2e/synthetic-server.ts`. Misura del 2026-11-10: trascinando il nodo più collegato della vista d'insieme del grafo
 sintetico (350 nodi, 609 collegamenti) si hanno circa 60 fotogrammi al secondo; il primo disegno richiede circa
 1,4 s. La misura va ripetuta nella tappa 5 con il pannello di dettaglio aperto.
@@ -146,7 +146,7 @@ dettaglio in `detail/`, la ricerca in `search/`, i filtri in `filters/` e l'elen
 avvisi hanno un tipo e dei parametri (`WarningParams` in `packages/protocol`) e il client ne compone il testo in
 `i18n.ts`; l'HTML dei documenti segna la riga dei blocchi (`data-line`), così un avviso senza elemento porta al suo
 punto del documento, e l'elenco dei file indica i tipi di relazione del progetto per il filtro. Gli end-to-end sono in
-`e2e/consultazione.spec.ts`, anche su un piccolo progetto con avvisi (`e2e/avvisi/`). Misura del 2026-11-14 con il
+`e2e/browsing.spec.ts`, anche su un piccolo progetto con avvisi (`e2e/warnings/`). Misura del 2026-11-14 con il
 nodo più collegato selezionato e il pannello di dettaglio aperto: circa 60 fotogrammi al secondo durante il
 trascinamento, primo disegno in circa 1,4 s. I diagrammi disegnati nella vista documento e l'editor dei file di
 diagramma sono della tappa 7.
@@ -160,7 +160,7 @@ diagramma sono della tappa 7.
 - Avvisi nella lingua dell'interfaccia (Requisito 18): il nucleo li descrive con un codice e i loro parametri, e il
   client ne compone il testo. Tutti i testi nuovi della tappa passano dal dizionario di `i18n.ts`.
 
-Verifica: end-to-end dei percorsi principali di consultazione; la misura di `e2e/prestazioni.spec.ts` ripetuta con il
+Verifica: end-to-end dei percorsi principali di consultazione; la misura di `e2e/performance.spec.ts` ripetuta con il
 pannello di dettaglio aperto (ADR-005 D3).
 
 ## Tappa 6 - Layout salvato e modifica delle frecce · L ✅
@@ -194,12 +194,12 @@ e, nel client, `live/live.ts`. I diagrammi: la sostituzione di un blocco in `pac
 (`replaceDiagramBlock`), lettura, scrittura e creazione in `Project` e in `/api/diagram`, archyne servito su
 `/archyne/` dal pacchetto `archyne` del fork (ADR-004 D6), l'editor in `packages/client/src/app/diagram/diagram-editor.ts` e
 il disegno nella vista documento in `diagram/draw.ts`, con `archyne-render` e Mermaid se non riesce a disegnare. Gli
-end-to-end sono in `e2e/aggiornamento.spec.ts` e `e2e/diagrammi.spec.ts`.
+end-to-end sono in `e2e/refresh.spec.ts` e `e2e/diagrams.spec.ts`.
 
 Aggiornamento automatico (ADR-008):
 - osservazione con chokidar, raggruppamento degli eventi, opzione `--poll`;
 - riconoscimento delle proprie scritture tramite l'impronta del contenuto;
-- WebSocket con token e controllo di Origin, messaggi `progetto`, `layout`, `diagramma`;
+- WebSocket con token e controllo di Origin, messaggi `project`, `layout`, `diagram`;
 - il client richiede di nuovo solo ciò che mostra e mantiene vista e selezione (Requisito 13).
 
 Diagrammi (ADR-004; Requisito 15), con i pacchetti di archyne del fork:

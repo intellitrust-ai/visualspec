@@ -14,26 +14,26 @@ export { OVERVIEW };
 
 const CITATION = 'citation';
 
-/** Le viste grafiche del progetto (model.md, sezione 5), nell'ordine dell'elenco dei file (Requisito 4). */
+/** The project's graph views (model.md, section 5), in the order of the file list (Requirement 4). */
 export const viewIds = (project: ResolvedProject): ViewId[] => [...containersOf(project).ids];
 
 /**
- * Come si nomina un elemento fuori dal suo nodo (nel dettaglio di un altro elemento, tra i risultati della ricerca):
- * l'intestazione, preceduta da quella del contenitore per una decisione, che da sola non dice di quale registro o
- * cambiamento è (`ADR-004/D2`, `add-2fa/D1`).
+ * How an element is named outside its node (in another element's detail, among search results): the header, preceded
+ * by the container's for a decision, which alone does not say which record or change it belongs to (`ADR-004/D2`,
+ * `add-2fa/D1`).
  */
 export function shownName(project: ResolvedProject, e: Element): string {
   const parent = structureOf(project).isPart(e) ? project.elements.get(e.parent) : undefined;
   return parent ? `${parent.header}/${e.header}` : e.header;
 }
 
-/** La vista che si apre dal nodo esterno di un elemento (Requisito 4): quella del suo elemento più esterno. */
+/** The view that opens from an element's external node (Requirement 4): that of its outermost element. */
 export const viewOf = (project: ResolvedProject, e: Element): ViewId =>
   containersOf(project).viewOf(e);
 
 /**
- * Proietta il progetto risolto su una vista (model.md, sezione 5): nodi interni ed esterni, collegamenti uniti per
- * tipo e contenimenti. `undefined` se la vista non esiste.
+ * Projects the resolved project onto a view (model.md, section 5): internal and external nodes, links merged by type
+ * and containment. `undefined` if the view does not exist.
  */
 export function projectView(
   project: ResolvedProject,
@@ -47,17 +47,17 @@ export function projectView(
   const { elements } = project;
   const structure = structureOf(project);
   const isPart = (e: Element) => structure.isPart(e);
-  // I tipi che gli elementi interni chiedono di mostrare sul loro contenitore (ADR-012 D5).
+  // The types the internal elements ask to show on their container (ADR-012 D5).
   const gathered = new Set<string>();
   if (!overview) {
     for (const eid of internal)
       for (const t of structure.gathers(elements.get(eid)!.type)) gathered.add(t);
   }
 
-  // Il nodo che rappresenta un elemento nella vista, e la parte che il nodo del suo contenitore rappresenta: una
-  // parte senza nodo proprio (esterna, o nella vista d'insieme) è rappresentata dal suo contenitore, e così un
-  // elemento esterno di un tipo che un elemento interno raccoglie (`gathers`). Un nodo interno non rappresenta altri
-  // elementi: il collegamento andrebbe verso il loro contenitore, che è nella vista.
+  // The node that represents an element in the view, and the part the node of its container represents: a part
+  // without a node of its own (external, or in the overview) is represented by its container, and so is an external
+  // element of a type that an internal element gathers (`gathers`). An internal node does not represent other
+  // elements: the link would go to their container, which is in the view.
   const nodeFor = (
     eid: string,
   ): { node: string; part?: string; gathered?: boolean } | undefined => {
@@ -76,7 +76,7 @@ export function projectView(
   };
 
   const nodes = new Map<string, ViewNode>();
-  // Gli elementi di cui ogni nodo esterno tiene il posto: il suo, le sue parti, quelli che rappresenta.
+  // The elements each external node stands for: its own, its parts, those it represents.
   const standsFor = new Map<string, Set<string>>();
   const addNode = (eid: string, external: boolean, element: string) => {
     if (!nodes.has(eid)) {
@@ -93,7 +93,7 @@ export function projectView(
     string,
     ViewLink & { relations: Set<Relation>; collapsed: Set<string>; partIds: Set<string> }
   >();
-  // I collegamenti che arrivano a un nodo che raccoglie elementi esterni (`gathers`).
+  // The links that reach a node gathering external elements (`gathers`).
   const gathering = new Set<string>();
   const addLink = (
     from: string,
@@ -124,14 +124,14 @@ export function projectView(
     if (collapsed) l.collapsed.add(collapsed);
   };
 
-  // I contenitori di contesto (la change nella vista di `design.md`) sono interni, ma le loro relazioni non contano.
+  // The context containers (the change in the view of `design.md`) are internal, but their relations do not count.
   const context = containers.contextOf(id);
   for (const r of project.relations) {
     const fromInternal = internal.has(r.from) && !context.has(r.from);
     const toInternal = internal.has(r.to) && !context.has(r.to);
     if (!fromInternal && !toInternal) continue;
     const a = nodeFor(r.from);
-    // Un riferimento `Req-N.*` verso requisiti esterni è raccolto sul nodo di `Req-N` (Requisito 4).
+    // A `Req-N.*` reference to external requirements is gathered on `Req-N`'s node (Requirement 4).
     const root = !toInternal && !overview ? subtreeRoot(r) : undefined;
     const to = root ?? r.to;
     const b = nodeFor(to);
@@ -142,8 +142,8 @@ export function projectView(
     for (const end of [a, b]) if (end.gathered) gathering.add(`${a.node}>${r.type}>${b.node}`);
   }
 
-  // Contenimenti: un elemento e il suo contenitore, se hanno entrambi un nodo interno (la gerarchia dei requisiti,
-  // un ADR e le sue parti).
+  // Containment: an element and its container, if both have an internal node (the requirement hierarchy, an ADR and
+  // its parts).
   const containments: ViewLink[] = [];
   for (const n of nodes.values()) {
     if (n.external) continue;
@@ -167,20 +167,20 @@ export function projectView(
     ...(partIds.size ? { parts: [...partIds].map((p) => elements.get(p)!.header) } : {}),
     ...(collapsed.size ? { descendants: collapsed.size } : {}),
   }));
-  // Prima i filtri: una citazione è nascosta solo da un collegamento tipizzato che resta nella vista.
+  // Filters first: a citation is hidden only by a typed link that stays in the view.
   result = filterLinks(result, nodes, options);
   result = hideCitationsUnderTypedLinks(result);
 
-  // Un nodo che raccoglie relazioni scritte tutte in un documento apre la vista di quel documento (Requisito 4.4):
-  // contano i collegamenti rimasti dopo i filtri, non le citazioni nascoste.
+  // A node gathering relations all written in one document opens that document's view (Requirement 4.4): the links
+  // left after the filters count, not the hidden citations.
   const writtenIn = new Map<string, Set<string>>();
   for (const l of result) {
     if (!gathering.has(l.key)) continue;
     for (const end of [l.from, l.to]) {
       if (!nodes.get(end)!.external) continue;
       const paths = writtenIn.get(end) ?? new Set();
-      // Contano le relazioni scritte fuori dal documento della loro origine, come quelle di una delta: una citazione
-      // nel design di una change è del suo documento, e la capability citata apre la sua vista.
+      // The relations written outside their source's document count, like those of a delta: a citation in a change's
+      // design belongs to its document, and the cited capability opens its own view.
       for (const r of links.get(l.key)!.relations) {
         const from = definedIn(elements.get(r.from)!);
         for (const s of r.sources) paths.add(s.path === from ? '' : s.path);
@@ -194,11 +194,11 @@ export function projectView(
     if (view !== undefined && view !== id) nodes.get(eid)!.view = view;
   }
 
-  // I nodi esterni rimasti senza collegamenti escono dalla vista (model.md, sezione 5).
+  // External nodes left without links leave the view (model.md, section 5).
   const linked = new Set(result.flatMap((l) => [l.from, l.to]));
   const finalNodes = [...nodes.values()].filter((n) => !n.external || linked.has(n.id));
-  // Un nodo esterno è escluso dai filtri sugli elementi solo se lo sono tutti gli elementi di cui tiene il posto: la
-  // capability che rappresenta i requisiti toccati da una change resta se almeno uno di loro passa il filtro.
+  // An external node is excluded by the element filters only if all the elements it stands for are: the capability
+  // representing the requirements a change touches stays if at least one of them passes the filter.
   for (const n of finalNodes) {
     const held = n.external ? standsFor.get(n.id)! : [n.id];
     if (![...held].some((h) => passesElementFilters(project, elements.get(h)!, options))) {
@@ -209,7 +209,7 @@ export function projectView(
   return { id, nodes: sortNodes(finalNodes, elements), links: [...containments, ...result] };
 }
 
-/** `Req-N` se tutti i riferimenti della relazione vengono da `Req-N.*`, cioè se la relazione nasce solo da lì. */
+/** `Req-N` if all the relation's references come from `Req-N.*`, that is if the relation comes only from there. */
 function subtreeRoot(r: Relation): string | undefined {
   const root = r.sources[0]?.subtree;
   return root && r.sources.every((s) => s.subtree) ? root : undefined;
@@ -236,7 +236,7 @@ function node(
   if (status) n.status = status;
   if (e.values && Object.keys(e.values).length) n.values = { ...e.values };
   if (e.progress) n.progress = e.progress;
-  // Un contenitore di parti ne mostra il numero, anche zero (ADR-012 D3).
+  // A container of parts shows their number, zero included (ADR-012 D3).
   if (structure.hasParts(e.type)) {
     n.parts = (project.children.get(e.id) ?? []).filter((c) =>
       structure.isPart(project.elements.get(c)!),
@@ -246,8 +246,8 @@ function node(
 }
 
 /**
- * Tra due nodi, un collegamento tipizzato nasconde la citazione, in qualunque direzione (Requisito 9.2). Il
- * confronto è tra i nodi, non tra gli elementi che rappresentano (model.md, sezione 5).
+ * Between two nodes, a typed link hides the citation, in either direction (Requirement 9.2). The comparison is
+ * between the nodes, not between the elements they represent (model.md, section 5).
  */
 function hideCitationsUnderTypedLinks(links: ViewLink[]): ViewLink[] {
   const pair = (l: ViewLink) => [l.from, l.to].sort().join('\n');
@@ -255,7 +255,7 @@ function hideCitationsUnderTypedLinks(links: ViewLink[]): ViewLink[] {
   return links.filter((l) => l.type !== CITATION || !typed.has(pair(l)));
 }
 
-/** Filtri sui collegamenti (Requisito 11; model.md, sezione 5). */
+/** Link filters (Requirement 11; model.md, section 5). */
 function filterLinks(
   links: ViewLink[],
   nodes: Map<string, ViewNode>,
@@ -276,9 +276,8 @@ function filterLinks(
 }
 
 /**
- * Filtri sugli elementi (Requisito 11), con gli identificatori del formato: per il tipo e per lo stato una parte vale
- * come il suo contenitore; un attributo filtra solo i tipi che lo hanno. `none` sceglie gli elementi senza un valore
- * riconosciuto.
+ * Element filters (Requirement 11), with the format's identifiers: for type and status a part counts as its
+ * container; an attribute filters only the types that have it. `none` picks the elements without a recognised value.
  */
 function passesElementFilters(project: ResolvedProject, e: Element, o: ViewOptions): boolean {
   const structure = structureOf(project);
@@ -294,7 +293,7 @@ function passesElementFilters(project: ResolvedProject, e: Element, o: ViewOptio
   return true;
 }
 
-/** Prima i nodi interni, poi quelli esterni, ciascuno nell'ordine di lettura degli elementi. */
+/** Internal nodes first, then external ones, each in the elements' reading order. */
 function sortNodes(nodes: ViewNode[], elements: Map<string, Element>): ViewNode[] {
   const order = new Map([...elements.keys()].map((k, i) => [k, i]));
   return nodes.sort(

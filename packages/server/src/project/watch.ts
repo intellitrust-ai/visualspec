@@ -4,31 +4,31 @@ import { rootFolders } from '@visualspec/core';
 import { watch } from 'chokidar';
 import { OWN_FILE, RELEVANT, skipDir } from './fs';
 
-/** Attesa dopo l'ultimo evento: i cambiamenti ravvicinati (un `git checkout`) diventano un solo aggiornamento. */
+/** Wait after the last event: close changes (a `git checkout`) become a single refresh. */
 export const QUIET = 200;
-/** Intervallo del controllo periodico (`--poll`). */
+/** Interval of the periodic check (`--poll`). */
 const POLL_INTERVAL = 1000;
 
 export interface WatchOptions {
   /**
-   * La cartella di `visualspec.layout` e `visualspec.settings` (ADR-001 D1), che può stare sopra quella aperta: se ne
-   * osservano solo quei due file. Senza, la cartella aperta.
+   * The folder of `visualspec.layout` and `visualspec.settings` (ADR-001 D1), which can be above the one read: only
+   * those two files are watched there. Without it, the folder read.
    */
   home?: string;
-  /** Controllo periodico invece degli eventi del sistema (ADR-008 D1). */
+  /** Periodic checks instead of the system's events (ADR-008 D1). */
   poll: boolean;
-  /** I percorsi cambiati, relativi al progetto e separati da `/`, dopo che i file sono rimasti fermi. */
+  /** The changed paths, relative to the project and separated by `/`, after the files stayed still. */
   changed: (paths: string[]) => void;
-  /** L'osservazione non funziona: il codice dell'errore del sistema, o il suo messaggio. */
+  /** Watching does not work: the system error code, or its message. */
   failed: (reason: string) => void;
 }
 
 /**
- * Osserva le cartelle dei documenti del progetto con chokidar (ADR-008 D1; ADR-012 D4): se c'è `spec/`, quella e le
- * cartelle dei formati (`openspec/`), anche se compaiono dopo; altrimenti tutta la cartella del progetto. Salta le
- * cartelle nascoste e `node_modules` come la lettura (format-archcentric.md, sezione 1). A parte osserva i file
- * dell'applicazione nella cartella del repository (`home`), senza scendere nelle sue cartelle; i loro percorsi sono
- * relativi alla cartella aperta (`../visualspec.layout`). Restituisce la funzione che smette di osservare.
+ * Watches the project's documents folders with chokidar (ADR-008 D1; ADR-012 D4): if there is `spec/`, that and the
+ * format folders (`openspec/`), also if they appear later; otherwise the whole project folder. It skips hidden folders
+ * and `node_modules` like reading does (format-archcentric.md, section 1). Separately it watches the application
+ * files in the project folder (`home`), without going into its folders; their paths are relative to the folder read
+ * (`../visualspec.layout`). Returns the function that stops watching.
  */
 export async function watchProject(
   folder: string,
@@ -46,16 +46,16 @@ export async function watchProject(
     ignored: (path, stats) => {
       if (path === folder) return false;
       const name = basename(path);
-      // In cima al progetto, con `spec/`, solo le cartelle che possono contenere documenti, e i file dell'applicazione
-      // rimasti lì, per il loro avviso (`file-ignorato`).
+      // At the top of the project, with `spec/`, only the folders that can hold documents, and the application files
+      // left there, for their warning (`ignored-file`).
       if (!all && !relative(folder, path).includes(sep)) {
         if (OWN_FILE.test(name) && !stats?.isDirectory()) return false;
         return !(stats?.isDirectory() && tops.has(name)) && !!stats;
       }
       if (stats?.isDirectory()) return skipDir(name);
       if (name.startsWith('.')) return true;
-      // Senza `stats` non si sa ancora se è una cartella: si decide alla chiamata successiva. I file dell'applicazione
-      // rimasti tra i documenti contano per il loro avviso (`file-ignorato`).
+      // Without `stats` it is not yet known whether it is a folder: it is decided at the next call. The application
+      // files left among the documents count for their warning (`ignored-file`).
       return !!stats?.isFile() && !RELEVANT.test(name) && !OWN_FILE.test(name);
     },
   });
@@ -67,7 +67,7 @@ export async function watchProject(
     depth: 0,
     ignored: (path) => path !== home && !OWN_FILE.test(basename(path)),
   });
-  // `home` è un percorso reale: i suoi file si nominano dalla cartella aperta reale, come fa il progetto.
+  // `home` is a real path: its files are named from the real folder read, as the project does.
   const real = await realpath(folder).catch(() => folder);
   for (const w of [watcher, own]) {
     w.on('all', (_event, path) => {
@@ -88,7 +88,7 @@ export async function watchProject(
       options.failed(err.code ?? err.message);
     });
   }
-  // Un osservatore che non parte segnala l'errore (`failed`) e non blocca l'apertura del progetto.
+  // A watcher that does not start reports the error (`failed`) and does not block the opening of the project.
   await Promise.all(
     [watcher, own].map(
       (w) =>

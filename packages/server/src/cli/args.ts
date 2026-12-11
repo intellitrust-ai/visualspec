@@ -1,10 +1,10 @@
 import { parseArgs } from 'node:util';
 
-/** Opzioni del comando `visualspec` (ADR-002 D2 e D4, ADR-008 D1, ADR-009 D1). */
+/** Options of the `visualspec` command (ADR-002 D2 and D4, ADR-008 D1, ADR-009 D1). */
 export interface Options {
-  /** Cartella del progetto; se manca, l'interfaccia chiede di sceglierla (ADR-002 D2). */
+  /** Project folder; if missing, the interface asks to choose it (ADR-002 D2). */
   folder: string | undefined;
-  /** Porta; 0 indica una porta libera scelta dal sistema. */
+  /** Port; 0 means a free port chosen by the system. */
   port: number;
   open: boolean;
   poll: boolean;
@@ -16,16 +16,16 @@ export type Command =
   | { kind: 'version' }
   | { kind: 'error'; message: string };
 
-export const USAGE = `Uso: visualspec [cartella] [opzioni]
+export const USAGE = `Usage: visualspec [folder] [options]
 
-Apre nel browser i requisiti, gli ADR e i diagrammi della cartella del progetto.
+Opens the requirements, ADRs and diagrams of the project folder in the browser.
 
-Opzioni:
-  --port <numero>  porta su cui ascoltare (predefinita: una porta libera)
-  --no-open        non apre il browser, stampa solo l'indirizzo
-  --poll           osserva i file con controlli periodici (cartelle di rete, container)
-  --version        stampa la versione
-  --help           stampa questo aiuto`;
+Options:
+  --port <number>  port to listen on (default: a free port)
+  --no-open        does not open the browser, only prints the address
+  --poll           watches files with periodic checks (network folders, containers)
+  --version        prints the version
+  --help           prints this help`;
 
 export function parseCommand(argv: string[]): Command {
   let parsed;
@@ -47,13 +47,13 @@ export function parseCommand(argv: string[]): Command {
   const { values, positionals } = parsed;
   if (values.help) return { kind: 'help' };
   if (values.version) return { kind: 'version' };
-  if (positionals.length > 1) return { kind: 'error', message: 'Indicare al più una cartella.' };
+  if (positionals.length > 1) return { kind: 'error', message: 'Give at most one folder.' };
 
   let port = 0;
   if (values.port !== undefined) {
     port = Number(values.port);
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
-      return { kind: 'error', message: `Porta non valida: ${values.port}` };
+      return { kind: 'error', message: `Invalid port: ${values.port}` };
     }
   }
   return {
@@ -62,7 +62,7 @@ export function parseCommand(argv: string[]): Command {
   };
 }
 
-/** Versione minima di Node (ADR-010 D4). */
+/** Minimum Node version (ADR-010 D4). */
 export const MIN_NODE = [22, 22, 0] as const;
 
 export function nodeVersionOk(version: string): boolean {

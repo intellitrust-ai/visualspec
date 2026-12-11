@@ -18,7 +18,7 @@ import {
   type Purpose,
 } from './types';
 
-/** Le relazioni delle delta (ADR-014 D5): relazioni tipizzate, con i nomi nel dizionario del formato. */
+/** The delta relations (ADR-014 D5): typed relations, with the names in the format's dictionary. */
 export const DELTA_RELATIONS: Record<Operation, RelationKind> = {
   ADDED: { kind: 'typed', type: 'adds' },
   MODIFIED: { kind: 'typed', type: 'modifies' },
@@ -26,30 +26,31 @@ export const DELTA_RELATIONS: Record<Operation, RelationKind> = {
   RENAMED: { kind: 'typed', type: 'renames' },
 };
 
-/** I tipi delle relazioni delle delta. */
+/** The types of the delta relations. */
 export const DELTA_TYPES: ReadonlySet<string> = new Set(
   Object.values(DELTA_RELATIONS).map((r) => r.type),
 );
 
-/** Ordine dei documenti: le spec, poi le change in corso, poi quelle archiviate (ADR-014 D3). */
+/** Order of the documents: the specs, then the changes in progress, then the archived ones (ADR-014 D3). */
 const rank = (d: OsDocument) => (d.type === 'capability' ? 0 : d.change?.archived ? 2 : 1);
 
 /**
- * I legami tra i documenti del formato: toglie i duplicati (vale il primo, con un avviso), riunisce proposta, design,
- * compiti e delta di ogni change, ne ricava avanzamento e stato (ADR-014 D6), trasforma le delta in riferimenti della
- * change (ADR-014 D5) e in testi proposti per i requisiti modificati, e riconduce le ancore dei link ai requisiti del
- * progetto. Una rinomina punta al requisito con il nome di adesso, che diventerà il nome nuovo con l'archiviazione; un
- * requisito che non esiste è un riferimento non risolto (Requisito 9.3). Le change archiviate non hanno delta
- * (ADR-014 D4). Gli elementi letti si aggiornano qui, e ogni campo che dipende da altri documenti si ricalcola da capo.
+ * The bonds between the format's documents: removes duplicates (the first counts, with a warning), joins the proposal,
+ * design, tasks and deltas of each change, derives their progress and status (ADR-014 D6), turns the deltas into
+ * references of the change (ADR-014 D5) and into proposed texts for modified requirements, and maps link anchors to
+ * the project's requirements. A rename points to the requirement with its current name, which becomes the new name
+ * when the change is archived; a requirement that does not exist is an unresolved reference (Requirement 9.3).
+ * Archived changes have no deltas (ADR-014 D4). The read elements are updated here, and every field that depends on
+ * other documents is computed from scratch.
  */
 export function link(documents: readonly DocumentContent[]): FormatContent {
-  // `documents` comprende i documenti markdown qualsiasi, che il formato non ha letto.
+  // `documents` includes plain markdown documents, which the format did not read.
   const docs = (documents as readonly OsDocument[])
     .filter((d) => d.kind === 'document')
     .sort((a, b) => rank(a) - rank(b) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   const elements = new Map<string, Element>();
   const warnings: Warning[] = [];
-  // La change che ha aggiunto ogni requisito letto da una delta.
+  // The change that added each requirement read from a delta.
   const addedBy = new Map<string, string>();
   const add = (e: Element, change?: string) => {
     delete e.proposals;
@@ -59,14 +60,14 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
       if (change) addedBy.set(e.id, change);
       return;
     }
-    // Due requisiti con lo stesso nome nella stessa capability (Requisito 22.6). Le capability e le change hanno un
-    // solo documento ciascuna, e una change si scarta prima, con tutta la sua cartella. Due change in corso che
-    // aggiungono lo stesso requisito lo propongono entrambe: è un solo elemento, senza avviso (ADR-014 D3).
+    // Two requirements with the same name in the same capability (Requirement 22.6). Capabilities and changes have one
+    // document each, and a change is discarded earlier, with its whole folder. Two changes in progress that add the
+    // same requirement both propose it: it is one element, without a warning (ADR-014 D3).
     if (e.type !== 'requirement') return;
     const by = addedBy.get(e.id);
     if (change && by && by !== change) return;
     warnings.push({
-      kind: 'requisito-duplicato',
+      kind: 'duplicate-requirement',
       params: {
         id: e.header,
         ...(first.path !== e.path ? { first: { path: first.path, line: first.line } } : {}),
@@ -77,14 +78,14 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
     });
   };
 
-  // Le cartelle delle change: per ogni nome vale la prima, cioè quella in corso, poi il primo archivio (ADR-014 D3).
+  // The change folders: for each name the first counts, that is the one in progress, then the first archive (ADR-014 D3).
   const folders = new Map<string, OsDocument[]>();
   const winner = new Map<string, string>();
   const discarded = new Map<string, OsDocument>();
   for (const d of docs) {
     if (d.type === 'capability') {
       for (const e of d.elements) {
-        // La capability è la cartella della sua spec (ADR-012 D2).
+        // The capability is the folder of its spec (ADR-012 D2).
         if (e.type === 'capability') e.folder = d.path.slice(0, d.path.lastIndexOf('/'));
         add(e);
       }
@@ -104,7 +105,7 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
     const kept = folders.get(winner.get(d.change!.name)!)!;
     const first = kept.find((k) => k.type === 'proposal') ?? kept[0]!;
     warnings.push({
-      kind: 'cambiamento-duplicato',
+      kind: 'duplicate-change',
       format: true,
       params: { name: d.change!.name, first: first.path },
       path: d.path,
@@ -113,8 +114,8 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
     });
   }
 
-  // Lo scopo delle capability scritto nelle delta delle change in corso: vale quello della change che crea la
-  // capability, altrimenti la prima delta che lo ha.
+  // The purpose of capabilities written in the deltas of changes in progress: that of the change creating the
+  // capability counts, otherwise the first delta that has one.
   const purposes = new Map<string, { doc: OsDocument; purpose: Purpose }>();
   for (const list of folders.values()) {
     for (const d of list) {
@@ -127,16 +128,16 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
     return own ? { doc: own, purpose: own.purpose! } : purposes.get(capability);
   };
 
-  // Le change, con le decisioni e i requisiti che aggiungono, nell'ordine: prima quelle in corso.
+  // The changes, with the decisions and requirements they add, in order: those in progress first.
   const changes: { change: OsElement; docs: OsDocument[] }[] = [];
   for (const list of folders.values()) {
     const change = changeElement(list);
     change.folder = changeFolder(list[0]!.path, list[0]!.change!);
     add(change);
-    // Una change senza proposta si legge comunque (Requisito 22.6; ADR-014 D2).
+    // A change without a proposal is read anyway (Requirement 22.6; ADR-014 D2).
     if (change.undefinedInPath) {
       warnings.push({
-        kind: 'proposta-mancante',
+        kind: 'missing-proposal',
         format: true,
         params: { name: list[0]!.change!.name },
         path: change.path,
@@ -155,7 +156,7 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
     }
   }
 
-  // I link scritti con un'ancora indicano un requisito del progetto, o la sua capability (ADR-014 D5).
+  // Links written with an anchor point to a project requirement, or to its capability (ADR-014 D5).
   const anchors = anchorIndex(elements.values());
   const cited = (e: Element) => {
     return (os(e).citations ?? []).flatMap((r): RawReference[] => {
@@ -180,7 +181,7 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
           relation: DELTA_RELATIONS[x.operation],
           label: x.name,
         });
-        // Il testo proposto da un `MODIFIED` si legge accanto a quello corrente (Requisito 22.2).
+        // The text proposed by a `MODIFIED` is read beside the current one (Requirement 22.2).
         const modified = x.operation === 'MODIFIED' ? elements.get(target) : undefined;
         if (modified && x.lineStart !== undefined && x.lineEnd !== undefined) {
           (modified.proposals ??= []).push({
@@ -193,7 +194,7 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
         }
       }
     }
-    // Un `tasks.md` senza caselle non dà un avanzamento.
+    // A `tasks.md` without checkboxes gives no progress.
     const progress = list.find((d) => d.type === 'tasks')?.progress;
     if (progress && progress.total > 0) change.progress = progress;
     else delete change.progress;
@@ -203,8 +204,8 @@ export function link(documents: readonly DocumentContent[]): FormatContent {
 }
 
 /**
- * La change di una cartella: dalla proposta, oppure, se manca, senza titolo né testo e con il primo documento della
- * cartella da aprire.
+ * The change of a folder: from the proposal, or, if missing, without title or text and with the folder's first
+ * document to open.
  */
 function changeElement(list: OsDocument[]): OsElement {
   const proposal = list.find((d) => d.type === 'proposal')?.elements[0] as OsElement | undefined;
@@ -230,8 +231,8 @@ function changeElement(list: OsDocument[]): OsElement {
 }
 
 /**
- * Una capability che esiste solo nelle delta di una change in corso: è proposta, come i suoi requisiti, e ha come
- * testo lo scopo scritto dalla change che la crea, o dalla prima delta che lo scrive (ADR-014 D2).
+ * A capability that exists only in the deltas of a change in progress: it is proposed, like its requirements, and its
+ * text is the purpose written by the change that creates it, or by the first delta that writes one (ADR-014 D2).
  */
 function newCapability(
   d: OsDocument,
@@ -253,7 +254,7 @@ function newCapability(
     header: d.capability!,
     title: '',
     ...at,
-    // La cartella che avrà tra le specifiche, quando la change sarà archiviata: la capability sta con le altre.
+    // The folder it will have among the specs, when the change is archived: the capability sits with the others.
     folder: `${changeAt.slice(0, changeAt.length - changesPath(d.change!).length)}specs/${d.capability!}`,
     attributes: [],
     references: [],
@@ -261,10 +262,10 @@ function newCapability(
   };
 }
 
-/** La cartella di una change sotto la cartella del formato: `changes/<nome>` o `changes/archive/<data>-<nome>`. */
+/** The folder of a change under the format folder: `changes/<name>` or `changes/archive/<date>-<name>`. */
 const changesPath = (c: ChangeFolder) => `changes/${c.archived ? 'archive/' : ''}${c.folder}`;
 
-/** La cartella di una change, relativa al progetto, dal percorso di un suo documento. */
+/** The folder of a change, relative to the project, from the path of one of its documents. */
 function changeFolder(path: string, c: ChangeFolder): string {
   const segment = changesPath(c);
   const at = path.startsWith(`${segment}/`) ? 0 : path.indexOf(`/${segment}/`) + 1;

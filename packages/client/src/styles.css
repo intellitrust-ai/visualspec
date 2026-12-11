@@ -12,7 +12,7 @@ body {
   color: var(--foreground);
 }
 
-/* Vista grafica (graph/diagram.ts): selezione ed evidenziazione dei nodi collegati (Requisito 10). */
+/* Graph view (graph/diagram.ts): selection and highlighting of the linked nodes (Requirement 10). */
 .vs-paper .joint-cell {
   transition: opacity 120ms;
 }
@@ -29,14 +29,14 @@ body {
 .vs-paper .joint-link.vs-related [joint-selector='line'] {
   stroke-width: 2.5;
 }
-/* Il riquadro che seleziona i nodi al suo interno, tracciato con Shift sullo sfondo (Requisito 5). */
+/* The lasso that selects the nodes inside it, drawn with Shift on the background (Requirement 5). */
 .vs-paper .vs-lasso {
   position: absolute;
   pointer-events: none;
   border: 1px dashed var(--vs-selection);
   background: color-mix(in srgb, var(--vs-selection) 10%, transparent);
 }
-/* I nodi trovati dalla ricerca (Requisito 11). */
+/* The nodes found by search (Requirement 11). */
 .vs-paper .joint-element.vs-match [joint-selector='body'] {
   stroke: var(--vs-match);
   stroke-width: 3;
@@ -44,8 +44,8 @@ body {
 }
 
 /*
- * Vista documento e testo del pannello di dettaglio (Requisiti 4.3 e 10): l'HTML che arriva dal server
- * (`DocumentResponse` in protocol), senza i margini di Tailwind.
+ * Document view and detail panel text (Requirements 4.3 and 10): the HTML that comes from the server
+ * (`DocumentResponse` in protocol), without Tailwind's margins.
  */
 .vs-document {
   max-width: 52rem;
@@ -75,7 +75,7 @@ body {
 .vs-document h3 {
   font-size: 1.1rem;
 }
-/* `.vs-paragraph`: un paragrafo che contiene un tag HTML di blocco, scritto come `div` (ADR-006 D6). */
+/* `.vs-paragraph`: a paragraph that holds a block HTML tag, written as `div` (ADR-006 D6). */
 .vs-document :is(p, .vs-paragraph, ul, ol, pre, table, blockquote) {
   margin: 0.6em 0;
 }
@@ -121,7 +121,7 @@ body {
   border: 1px solid var(--border);
   padding: 0.3em 0.6em;
 }
-/* Le celle delle tabelle HTML possono scegliere l'allineamento con `align` (ADR-006 D6). */
+/* The cells of HTML tables can choose the alignment with `align` (ADR-006 D6). */
 .vs-document :is(th, td):not([align]) {
   text-align: left;
 }
@@ -142,8 +142,8 @@ body {
   text-decoration-style: wavy;
   cursor: default;
 }
-/* Un blocco di diagramma: il testo Mermaid finché non è disegnato al suo posto (ADR-004 D5), con il comando per
-   modificarlo nell'editor (ADR-004 D1). */
+/* A diagram block: the Mermaid text until it is drawn in its place (ADR-004 D5), with the command to edit it in the
+   editor (ADR-004 D1). */
 .vs-document .vs-diagram {
   position: relative;
   border: 1px dashed var(--border);
@@ -181,7 +181,7 @@ body {
   font-size: 0.75rem;
   color: var(--muted-foreground);
 }
-/* Il punto raggiunto da un riferimento, dalla vista grafica o da un avviso. */
+/* The point reached by a reference, from the graph view or from a warning. */
 .vs-document .vs-target {
   background: var(--vs-target);
   box-shadow: -0.6rem 0 0 var(--vs-target);
@@ -245,14 +245,14 @@ body {
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
 
-  /* Nostri (non del tema di Spartan), ridefiniti per il tema scuro (Requisito 19). Il colore delle viste di raccolta
-     nell'elenco dei file e quelli delle categorie, gli stessi dei bordi dei nodi (graph/notation.ts). */
+  /* Ours (not Spartan's theme), redefined for the dark theme (Requirement 19). The colour of the views in the file
+     list and those of the categories, the same as the nodes' borders (graph/notation.ts). */
   --vs-view-color: oklch(0.596 0.145 163.225);
-  /* Link e riferimenti, riferimenti non risolti, risultati della ricerca, avvisi, punto raggiunto. */
+  /* Links and references, unresolved references, search results, warnings, reached point. */
   --vs-link: #2563eb;
   --vs-unresolved: #b91c1c;
   --vs-match: #2563eb;
-  /* I nodi selezionati nella vista grafica e il riquadro di selezione. */
+  /* The selected nodes in the graph view and the selection lasso. */
   --vs-selection: #f59e0b;
   --vs-warning: #92400e;
   --vs-warning-border: #fcd34d;

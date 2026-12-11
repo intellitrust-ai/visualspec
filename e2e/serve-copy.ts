@@ -4,13 +4,13 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
 /**
- * Avvia il server su una copia della cartella, così le prove che spostano o ingrandiscono le viste scrivono il layout
- * nella copia e non nel progetto (ADR-001). Uso: `node e2e/serve-copy.ts <cartella> <porta>`.
+ * Starts the server on a copy of the folder, so the tests that move or zoom the views write the layout in the copy
+ * and not in the project (ADR-001). Usage: `node e2e/serve-copy.ts <folder> <port>`.
  */
 const [source = 'spec', port = '4799'] = process.argv.slice(2);
 const root = mkdtempSync(join(tmpdir(), 'visualspec-e2e-'));
-// La copia è la cartella del progetto (ADR-001 D1), con i documenti al suo interno come nel formato senza `spec/`:
-// i percorsi dei documenti restano quelli relativi a `spec/`. Prende il layout e le impostazioni del repository.
+// The copy is the project folder (ADR-001 D1), with the documents inside it as in the format without `spec/`: the
+// document paths stay those relative to `spec/`. It takes the repository's layout and settings.
 const name = ['spec', 'openspec'].includes(basename(source)) ? 'visualspec-e2e' : basename(source);
 const folder = join(root, name);
 cpSync(source, folder, { recursive: true });

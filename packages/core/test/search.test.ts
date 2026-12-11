@@ -15,9 +15,9 @@ const project = resolveProject(
 );
 const ids = (q: string) => search(project, q).map((r) => `${r.id}:${r.field}`);
 
-describe('ricerca (Requisito 11)', () => {
-  it("prima l'elemento indicato da un identificatore scritto, poi titoli, poi testi", () => {
-    // Le parole possono stare in campi diversi: Req-4 ha "4" nell'identificatore e "ADR" nel testo.
+describe('search (Requirement 11)', () => {
+  it('first the element named by a written identifier, then titles, then texts', () => {
+    // The words can be in different fields: Req-4 has "4" in the identifier and "ADR" in the text.
     expect(ids('adr 4')).toEqual(['ADR-004:id', 'ADR-004/D1:id', 'ADR-004/D2:id', 'Req-4:text']);
     expect(ids('Requisito 4')).toEqual(['Req-4:id']);
     expect(ids('ricerca')).toEqual(['Req-4:title']);
@@ -25,14 +25,14 @@ describe('ricerca (Requisito 11)', () => {
     expect(ids('protette')).toEqual(['Req-1:text']);
   });
 
-  it('cerca tutte le parole, senza distinguere maiuscole, minuscole e accenti', () => {
+  it('searches all the words, regardless of case and accents', () => {
     expect(ids('CITTA irrilevante')).toEqual(['ADR-004/D2:title', 'ADR-004:text']);
     expect(ids('archyne mermaid')).toEqual(['ADR-004/D1:title', 'ADR-004:text']);
     expect(ids('archyne credenziali')).toEqual([]);
     expect(ids('   ')).toEqual([]);
   });
 
-  it('dà la vista e un estratto del testo', () => {
+  it('gives the view and an excerpt of the text', () => {
     const [r] = search(project, 'testuale');
     expect(r).toEqual({
       id: 'Req-4',

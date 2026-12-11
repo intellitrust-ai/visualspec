@@ -2,19 +2,18 @@ import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/htt
 import { Component, computed, inject, output, signal } from '@angular/core';
 import type {
   DocumentsChoiceRequest,
-  ErrorResponse,
   ProjectFolderListing,
   ProjectInfo,
 } from '@visualspec/protocol';
 import { HlmAlert } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmSpinner } from '@spartan-ng/helm/spinner';
-import { I18n } from '../i18n';
+import { I18n, failureReason } from '../i18n';
 
 /**
- * La scelta della cartella dei documenti (Requisito 8.1; ADR-012 D4): quando nella cartella del progetto non ci sono
- * `spec/` né `openspec/` e nessun formato riconosce i suoi file, prima di mostrare il progetto. Si sceglie una
- * cartella del progetto, o il progetto stesso; la scelta si salva sul server, che riapre il progetto.
+ * Choosing the documents folder (Requirement 8.1; ADR-012 D4): when the project folder has neither `spec/` nor
+ * `openspec/` and no format recognises its files, before showing the project. A project folder is chosen, or the
+ * project itself; the choice is saved on the server, which reopens the project.
  */
 @Component({
   selector: 'app-documents-chooser',
@@ -56,7 +55,7 @@ import { I18n } from '../i18n';
         <div hlmAlert variant="destructive">{{ t().picker.listFailed }}</div>
       }
       @if (error(); as e) {
-        <div hlmAlert variant="destructive" role="alert">{{ t().documents.failed(e) }}</div>
+        <div hlmAlert variant="destructive" role="alert">{{ t().documents.failed(reason(e)) }}</div>
       }
     </section>
   `,
@@ -112,7 +111,7 @@ export class DocumentsChooser {
 
   readonly chosen = output<ProjectInfo>();
 
-  /** La cartella mostrata, relativa al progetto; `''` è il progetto. */
+  /** The shown folder, relative to the project; `''` is the project. */
   protected readonly path = signal('');
   protected readonly folders = httpResource<ProjectFolderListing>(() => ({
     url: '/api/project/folders',
@@ -122,7 +121,12 @@ export class DocumentsChooser {
     this.folders.hasValue() ? this.folders.value() : undefined,
   );
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | undefined>(undefined);
+  protected readonly error = signal<HttpErrorResponse | undefined>(undefined);
+
+  /** Said when shown, so that it follows the interface language. */
+  protected reason(e: HttpErrorResponse): string {
+    return failureReason(e, this.t());
+  }
 
   protected join(parent: string, name: string): string {
     return parent ? `${parent}/${name}` : name;
@@ -136,7 +140,7 @@ export class DocumentsChooser {
     this.saving.set(true);
     this.error.set(undefined);
     this.http
-      // La risposta diventa il progetto mostrato: la descrizione del formato deve essere nella lingua dell'interfaccia.
+      // The answer becomes the shown project: the format description must be in the interface language.
       .put<ProjectInfo>(
         '/api/documents',
         { folder: path || '.' } satisfies DocumentsChoiceRequest,
@@ -149,7 +153,7 @@ export class DocumentsChooser {
         },
         error: (e: HttpErrorResponse) => {
           this.saving.set(false);
-          this.error.set((e.error as ErrorResponse | null)?.error ?? String(e.status));
+          this.error.set(e);
         },
       });
   }

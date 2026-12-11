@@ -1,9 +1,9 @@
 import type { ProjectFile } from '../src';
 
 /**
- * Il grafo sintetico del Requisito 16, scritto come documenti: 300 requisiti (60 principali e 240 figli) in
- * `requirements.md` e 50 ADR in `adr/` con da 1 a 8 decisioni, come `prototypes/diagram-lib/data/graph-large.json`.
- * I numeri casuali sono deterministici, così il grafo è sempre lo stesso.
+ * The synthetic graph of Requirement 16, written as documents: 300 requirements (60 main and 240 children) in
+ * `requirements.md` and 50 ADRs in `adr/` with 1 to 8 decisions each. The random numbers are deterministic, so the
+ * graph is always the same.
  */
 export function syntheticProject(): ProjectFile[] {
   let seed = 42;

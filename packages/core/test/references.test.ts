@@ -4,13 +4,13 @@ import { scannerOf, type RefContext } from '../src/formats/architecture-centric/
 import { inlineReferences as scanInline } from '../src/kit/inline';
 import type { Token } from 'markdown-it';
 
-/** I riferimenti di un token inline secondo il formato architecture-centric, nel contesto `ctx`. */
+/** The references of an inline token according to the architecture-centric format, in context `ctx`. */
 const inlineReferences = (inline: Token, ctx: RefContext) => scanInline(inline, scannerOf(ctx));
 
 const md = createMarkdown();
 const inAdr: RefContext = { fileKind: 'adr-file', adr: 34 };
 
-/** Riferimenti del primo paragrafo di `text`. */
+/** References of the first paragraph of `text`. */
 function refs(text: string, ctx: RefContext = inAdr) {
   const inline = md.parse(text, {}).find((t) => t.type === 'inline')!;
   return inlineReferences(inline, ctx).map(
@@ -18,8 +18,8 @@ function refs(text: string, ctx: RefContext = inAdr) {
   );
 }
 
-describe('identificatori nel testo (format-archcentric.md, sezione 6.2)', () => {
-  it('riconosce tutte le forme, senza distinguere maiuscole e minuscole', () => {
+describe('identifiers in the text (format-archcentric.md, section 6.2)', () => {
+  it('recognises all forms, case-insensitively', () => {
     expect(refs('Req-1.2, requisito 3, Requirement 4 e REQ-001.02')).toEqual([
       'Req-1.2',
       'Req-3',
@@ -31,39 +31,39 @@ describe('identificatori nel testo (format-archcentric.md, sezione 6.2)', () => 
     expect(refs('PLAN-1, Piano 2, Plan 3')).toEqual(['PLAN-1', 'PLAN-2', 'PLAN-3']);
   });
 
-  it('`Dn` da solo è sempre una decisione dello stesso ADR, anche dopo un identificatore', () => {
+  it('a bare `Dn` is always a decision of the same ADR, also after an identifier', () => {
     expect(refs('vedi D3')).toEqual(['ADR-034/D3']);
     expect(refs('ADR-0018 D10, D17')).toEqual(['ADR-018/D10', 'ADR-034/D17']);
     expect(refs('vedi D3', { fileKind: 'requirements' })).toEqual([]);
   });
 
-  it('non riconosce il plurale né il codice inline', () => {
+  it('does not recognise the plural or inline code', () => {
     expect(refs('Requisiti 1.1 e 1.2')).toEqual([]);
     expect(refs('`D11` del piano e `0016`, ma Req-5')).toEqual(['Req-5']);
   });
 
-  it('un punto finale non fa parte del numero', () => {
+  it('a final full stop is not part of the number', () => {
     expect(refs('come dice il Requisito 3.')).toEqual(['Req-3']);
   });
 
-  it('un riferimento può andare a capo', () => {
+  it('a reference can span a line break', () => {
     expect(refs('come deciso in ADR-004\nD3, il server scrive')).toEqual(['ADR-004/D3']);
   });
 
-  it('il testo di un link non è interpretato, conta la destinazione', () => {
+  it('the text of a link is not interpreted, the target counts', () => {
     expect(refs('[Req-9](../requirements.md#req-5)')).toEqual(['Req-5@link']);
     expect(refs('[vedi](https://example.com/ADR-001-x.md)')).toEqual([]);
   });
 
-  it('segna `Req-N.*` come sottoalbero', () => {
+  it('marks `Req-N.*` as a subtree', () => {
     expect(refs('Req-4.*, Req-5')).toEqual(['Req-4.*', 'Req-5']);
   });
 
-  it('ignora gli indirizzi scritti per esteso nel testo', () => {
+  it('ignores addresses written out in the text', () => {
     expect(refs('Vedi https://example.com/adr-12/req-4 e Req-5')).toEqual(['Req-5']);
   });
 
-  it('riporta la riga di ogni riferimento', () => {
+  it('gives the line of every reference', () => {
     const inline = md
       .parse('Testo\n\nprima riga\nseconda Req-2\nterza Req-3', {})
       .filter((t) => t.type === 'inline')[1]!;
@@ -74,7 +74,7 @@ describe('identificatori nel testo (format-archcentric.md, sezione 6.2)', () => 
   });
 });
 
-describe('link (format-archcentric.md, sezione 6.1)', () => {
+describe('link (format-archcentric.md, section 6.1)', () => {
   const ctx: RefContext = { fileKind: 'markdown' };
   it.each([
     ['../requirements.md#req-5', 'Req-5'],
@@ -83,7 +83,7 @@ describe('link (format-archcentric.md, sezione 6.1)', () => {
     ['../requirements/REQ-5-ricerca.md#req-5.2', 'Req-5.2'],
     ['./ADR-001-autenticazione.md', 'ADR-001'],
     ['./ADR-001-autenticazione.md#d2', 'ADR-001/D2'],
-    // `NNNN-...md` è un ADR solo in una cartella degli ADR: `decisions/`, `design/` o `adr/`.
+    // `NNNN-...md` is an ADR only in an ADR folder: `decisions/`, `design/` or `adr/`.
     ['../adr/0001-autenticazione.md', 'ADR-001'],
     ['../design/0001-autenticazione.md', 'ADR-001'],
     ['../decisions/0001-autenticazione.md#d2', 'ADR-001/D2'],
@@ -98,7 +98,7 @@ describe('link (format-archcentric.md, sezione 6.1)', () => {
     expect(linkTarget(href, ctx)).toBe(target);
   });
 
-  it('la cartella di un file `NNNN-...md` si ricava dal file in cui è scritto il link', () => {
+  it('the folder of an `NNNN-...md` file is derived from the file the link is written in', () => {
     const inAdrFolder: RefContext = { fileKind: 'adr-file', adr: 1, path: 'spec/adr/ADR-001-a.md' };
     expect(linkTarget('./0018-ciclo-vita.md', inAdrFolder)).toBe('ADR-018');
     expect(linkTarget('0018-ciclo-vita.md#d3', inAdrFolder)).toBe('ADR-018/D3');
@@ -107,7 +107,7 @@ describe('link (format-archcentric.md, sezione 6.1)', () => {
     expect(linkTarget('./adr/0018-ciclo-vita.md', inSpec)).toBe('ADR-018');
     expect(linkTarget('./0018-ciclo-vita.md', inSpec)).toBe(undefined);
     expect(linkTarget('./ADR-0018-ciclo-vita.md', inSpec)).toBe('ADR-018');
-    // In una sottocartella degli ADR sì; in una cartella `design/` sotto i requisiti no: conta la cartella in cima.
+    // In a subfolder of the ADRs yes; in a `design/` folder under the requirements no: the top folder counts.
     const deep: RefContext = { fileKind: 'adr-file', adr: 1, path: 'spec/adr/area/ADR-001-a.md' };
     expect(linkTarget('./0018-ciclo-vita.md', deep)).toBe('ADR-018');
     const notes: RefContext = {
@@ -117,7 +117,7 @@ describe('link (format-archcentric.md, sezione 6.1)', () => {
     expect(linkTarget('./0018-ciclo-vita.md', notes)).toBe(undefined);
   });
 
-  it('la sola ancora si riferisce al file in cui è scritta', () => {
+  it('an anchor alone refers to the file it is written in', () => {
     expect(linkTarget('#d2', { fileKind: 'decisions', adr: 3 })).toBe('ADR-003/D2');
     expect(linkTarget('#adr-2', { fileKind: 'decisions', adr: 3 })).toBe('ADR-002');
     expect(linkTarget('#req-1.1', { fileKind: 'requirement-file' })).toBe('Req-1.1');

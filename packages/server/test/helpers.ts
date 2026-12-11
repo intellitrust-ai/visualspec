@@ -9,7 +9,7 @@ export interface Reply {
   body: string;
 }
 
-/** Richiesta HTTP con intestazioni a scelta, compreso Host. */
+/** HTTP request with chosen headers, Host included. */
 export function call(
   port: number,
   path: string,
@@ -35,7 +35,7 @@ export function call(
   });
 }
 
-/** Una cartella temporanea con i file indicati (percorsi relativi con `/`, contenuto testo o byte). */
+/** A temporary folder with the given files (relative paths with `/`, text or byte content). */
 export function tempFolder(files: Record<string, string | Buffer> = {}): string {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'visualspec-')));
   for (const [path, content] of Object.entries(files)) {

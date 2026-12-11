@@ -4,7 +4,7 @@ import type { Place } from '../navigation';
 import { FileList } from './file-list';
 import { fileTree } from './file-tree';
 
-// decisions.md è un file con un luogo (la vista documento) e con figli (i suoi ADR).
+// decisions.md is a file with a place (the document view) and with children (its ADRs).
 const files: FilesResponse = {
   root: '',
   folders: [{ path: 'adr', view: 'dir:adr' }],
@@ -25,7 +25,7 @@ const files: FilesResponse = {
   ],
 };
 
-describe("l'elenco dei file", () => {
+describe('the file list', () => {
   let fixture: ComponentFixture<FileList>;
   let opened: Place[];
   const host = () => fixture.nativeElement as HTMLElement;
@@ -45,7 +45,7 @@ describe("l'elenco dei file", () => {
     await fixture.whenStable();
   });
 
-  it('la freccia apre e chiude i figli di una voce senza aprirne il luogo', async () => {
+  it("the arrow opens and closes an entry's children without opening its place", async () => {
     const toggle = item().querySelector<HTMLElement>(':scope > div > .toggle')!;
     expect(item().getAttribute('aria-expanded')).toBe('true');
     toggle.click();
@@ -59,12 +59,12 @@ describe("l'elenco dei file", () => {
     expect(opened).toEqual([]);
   });
 
-  it('il clic sul resto della voce apre il suo luogo', () => {
+  it('a click on the rest of the entry opens its place', () => {
     item().querySelector<HTMLElement>('[data-key="file:decisions.md"]')!.click();
     expect(opened).toEqual([{ mode: 'document', path: 'decisions.md' }]);
   });
 
-  it('il clic su una cartella con elementi apre la sua vista; la freccia la chiude (Requisito 4.2)', async () => {
+  it('a click on a folder with elements opens its view; the arrow closes it (Requirement 4.2)', async () => {
     const folder = () =>
       host().querySelector<HTMLElement>('[role=treeitem]:has(> div > [data-key="dir:adr"])')!;
     folder().querySelector<HTMLElement>('[data-key="dir:adr"]')!.click();
@@ -76,7 +76,7 @@ describe("l'elenco dei file", () => {
     expect(opened).toHaveLength(1);
   });
 
-  describe('da tastiera', () => {
+  describe('by keyboard', () => {
     const focused = () =>
       document.activeElement?.querySelector(':scope > div > .entry')?.getAttribute('data-key');
     const CODES = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };
@@ -87,7 +87,7 @@ describe("l'elenco dei file", () => {
       fixture.detectChanges();
       await fixture.whenStable();
     };
-    /** Il nodo `key` prende il focus, come con un clic. */
+    /** Node `key` takes the focus, as with a click. */
     const focus = async (key: string) => {
       const entry = host().querySelector(`[data-key="${key}"]`)!;
       entry.closest<HTMLElement>('[role=treeitem]')!.focus();
@@ -98,7 +98,7 @@ describe("l'elenco dei file", () => {
     beforeEach(() => document.body.appendChild(host()));
     afterEach(() => host().remove());
 
-    it('le frecce entrano nelle cartelle aperte e ne escono', async () => {
+    it('the arrows enter the open folders and leave them', async () => {
       await focus('dir:adr');
       await press('ArrowRight');
       expect(focused()).toBe('file:adr/ADR-001-a.md');
@@ -110,14 +110,14 @@ describe("l'elenco dei file", () => {
       expect(focused()).toBe('file:decisions.md');
       await press('ArrowDown');
       expect(focused()).toBe('entry:decisions.md#ADR-020#0');
-      // Una cartella chiusa si salta.
+      // A closed folder is skipped.
       await focus('dir:adr');
       await press('ArrowLeft');
       await press('ArrowDown');
       expect(focused()).toBe('file:decisions.md');
     });
 
-    it('anche dopo un cambiamento dei file e con il filtro', async () => {
+    it('also after a change of the files and with the filter', async () => {
       fixture.componentRef.setInput(
         'nodes',
         fileTree({
@@ -143,7 +143,7 @@ describe("l'elenco dei file", () => {
       expect(focused()).toBe('file:adr/ADR-001-a.md');
     });
 
-    it('anche quando più cartelle si riaprono insieme, con lo stesso elenco', async () => {
+    it('also when several folders reopen together, with the same list', async () => {
       fixture.componentRef.setInput(
         'nodes',
         fileTree({
@@ -157,7 +157,7 @@ describe("l'elenco dei file", () => {
         await focus(key);
         await press('ArrowLeft');
       }
-      // Uno spazio nel filtro non filtra niente, ma riapre le cartelle.
+      // A space in the filter filters nothing, but reopens the folders.
       const box = host().querySelector<HTMLInputElement>('input[type=search]')!;
       box.value = ' ';
       box.dispatchEvent(new Event('input'));
@@ -173,7 +173,7 @@ describe("l'elenco dei file", () => {
       }
     });
 
-    describe('un aggiornamento dei file non perde il focus', () => {
+    describe('a files update does not lose the focus', () => {
       const base: FilesResponse['files'] = [
         ...files.files,
         { path: 'adr/ADR-002-b.md', kind: 'document', view: 'ADR-002', warnings: [] },
@@ -186,7 +186,7 @@ describe("l'elenco dei file", () => {
       };
       const change = (path: string) =>
         show(base.map((f) => (f.path === path ? { ...f, title: 'Nuovo' } : f)));
-      /** Le voci da cui riparte Tab. */
+      /** The entries Tab starts again from. */
       const tabbable = () =>
         [...host().querySelectorAll('[role=treeitem][tabindex="0"]')].map((n) =>
           n.querySelector('.entry')!.getAttribute('data-key'),
@@ -194,35 +194,35 @@ describe("l'elenco dei file", () => {
       beforeEach(() => show(base));
 
       it.each([
-        ['dello stesso file', 'file:adr/ADR-001-a.md', 'adr/ADR-001-a.md'],
-        ['di un file della stessa cartella', 'file:adr/ADR-001-a.md', 'adr/ADR-002-b.md'],
-        ['di un file della cartella', 'dir:adr', 'adr/ADR-002-b.md'],
-        ["di un file di un'altra cartella", 'file:adr/ADR-001-a.md', 'plans/PLAN-1.md'],
+        ['of the same file', 'file:adr/ADR-001-a.md', 'adr/ADR-001-a.md'],
+        ['of a file of the same folder', 'file:adr/ADR-001-a.md', 'adr/ADR-002-b.md'],
+        ['of a file of the folder', 'dir:adr', 'adr/ADR-002-b.md'],
+        ['of a file of another folder', 'file:adr/ADR-001-a.md', 'plans/PLAN-1.md'],
       ])('%s', async (_, key, path) => {
         await focus(key);
         await change(path);
         expect(focused()).toBe(key);
         expect(tabbable()).toEqual([key]);
-        // Le frecce ripartono dalla voce.
+        // The arrows start again from the entry.
         await press('ArrowDown');
         expect(focused()).toBe(
           key === 'dir:adr' ? 'file:adr/ADR-001-a.md' : 'file:adr/ADR-002-b.md',
         );
       });
 
-      it("se la voce non c'è più, passa alla cartella che la conteneva", async () => {
+      it('if the entry is gone, it moves to the folder that contained it', async () => {
         await focus('file:adr/ADR-001-a.md');
         await show(base.filter((f) => f.path !== 'adr/ADR-001-a.md'));
         expect(focused()).toBe('dir:adr');
         expect(tabbable()).toEqual(['dir:adr']);
       });
 
-      it('se sparisce una voce in cima, passa alla più vicina rimasta', async () => {
+      it('if an entry at the top disappears, it moves to the nearest one left', async () => {
         const top = (path: string) => ({ path, kind: 'document' as const, warnings: [] });
         const list = [...base, top('a.md'), top('z.md')];
         const without = (...paths: string[]) => list.filter((f) => !paths.includes(f.path));
         await show(list);
-        // Quella dopo, oppure quella prima.
+        // The one after, or the one before.
         await focus('file:a.md');
         await show(without('a.md'));
         expect(focused()).toBe('file:decisions.md');
@@ -230,7 +230,7 @@ describe("l'elenco dei file", () => {
         await focus('file:z.md');
         await show(without('z.md'));
         expect(focused()).toBe('file:decisions.md');
-        // Una cartella che sparisce con il suo file.
+        // A folder that disappears with its file.
         await show(list);
         await focus('file:plans/PLAN-1.md');
         await show(without('plans/PLAN-1.md'));
@@ -238,7 +238,7 @@ describe("l'elenco dei file", () => {
         expect(tabbable()).toEqual(['file:a.md']);
       });
 
-      it("non lo toglie a chi è fuori dall'elenco, come chi scrive nel filtro", async () => {
+      it('does not take it from whoever is outside the list, like someone typing in the filter', async () => {
         await focus('file:adr/ADR-001-a.md');
         const box = host().querySelector<HTMLInputElement>('input[type=search]')!;
         box.focus();
@@ -246,7 +246,7 @@ describe("l'elenco dei file", () => {
         expect(document.activeElement).toBe(box);
       });
 
-      it("non scorre l'elenco e non apre niente", async () => {
+      it('does not scroll the list and opens nothing', async () => {
         host().style.cssText = 'height: 60px; overflow: auto';
         await focus('file:plans/PLAN-1.md');
         host().scrollTop = 0;
@@ -259,7 +259,7 @@ describe("l'elenco dei file", () => {
     });
   });
 
-  it('i risultati della ricerca si segnano sui file e sulle cartelle che sono elementi (Requisito 11)', async () => {
+  it('search results are marked on the files and on the folders that are elements (Requirement 11)', async () => {
     const change = {
       id: 'change:x',
       type: 'change',
@@ -290,7 +290,7 @@ describe("l'elenco dei file", () => {
         e.getAttribute('data-key'),
       );
     };
-    // Una change senza proposta si trova, ma nessun documento la definisce.
+    // A change without a proposal is found, but no document defines it.
     expect(await matched([], ['change:x'])).toEqual(['dir:changes/x']);
     expect(await matched(['adr/ADR-001-a.md'], ['ADR-001'])).toEqual(['file:adr/ADR-001-a.md']);
   });

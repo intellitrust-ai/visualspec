@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
-// Layout salvato e modifica delle frecce (PLAN-1, tappa 6; Requisiti 5 e 5.1; ADR-001, ADR-007).
-// Ogni prova ha la sua copia di e2e/layout e il suo server, che la prova stessa riavvia.
+// Saved layout and link editing (PLAN-1, stage 6; Requirements 5 and 5.1; ADR-001, ADR-007).
+// Every test has its own copy of e2e/layout and its own server, which the test itself restarts.
 const TOKEN = 'token-layout';
 const PORT = 4796;
 const URL = `http://127.0.0.1:${PORT}`;
@@ -24,11 +24,11 @@ async function start(): Promise<void> {
     server!.stdout!.on('data', (chunk: Buffer) => {
       if (chunk.toString().includes('VisualSpec')) ok();
     });
-    server!.once('exit', (code) => fail(new Error(`Il server è uscito: ${code}`)));
+    server!.once('exit', (code) => fail(new Error(`The server exited: ${code}`)));
   });
 }
 
-/** Ferma il server come con Ctrl+C: le modifiche in attesa vengono scritte (ADR-001 D3). */
+/** Stops the server as with Ctrl+C: the pending changes are written (ADR-001 D3). */
 async function stop(): Promise<void> {
   const s = server;
   server = undefined;
@@ -58,7 +58,7 @@ async function open(page: Page, view = 'doc:requirements.md') {
   await expect(graph(page)).toHaveAttribute('data-ready', 'true');
 }
 
-/** Posizione del nodo nel modello (`translate(x,y)`), indipendente da zoom e spostamento della vista. */
+/** Position of the node in the model (`translate(x,y)`), independent of the view's zoom and pan. */
 async function position(page: Page, id: string): Promise<{ x: number; y: number }> {
   const t = (await node(page, id).getAttribute('transform')) ?? '';
   const m = /translate\(([-\d.]+),\s*([-\d.]+)\)/.exec(t);
@@ -76,9 +76,7 @@ async function drag(page: Page, id: string, dx: number, dy: number) {
   await page.mouse.up();
 }
 
-test('una vista resta automatica finché non la si modifica, poi è fissata per intero', async ({
-  page,
-}) => {
+test('a view stays automatic until it is changed, then it is fixed whole', async ({ page }) => {
   await open(page);
   await expect(graph(page)).toHaveAttribute('data-fixed', 'false');
   expect(existsSync(layoutFile())).toBe(false);
@@ -89,16 +87,14 @@ test('una vista resta automatica finché non la si modifica, poi è fissata per 
     .poll(() => existsSync(layoutFile()) && readFileSync(layoutFile(), 'utf8'))
     .toContain('%% doc:requirements.md node Req-2 ');
   const text = readFileSync(layoutFile(), 'utf8');
-  // Tutti i nodi e tutti i collegamenti, non solo quello spostato (ADR-007 D2).
+  // All the nodes and all the links, not only the moved one (ADR-007 D2).
   for (const id of ['Req-1', 'Req-1.1', 'Req-1.2', 'Req-2'])
     expect(text).toContain(`%% doc:requirements.md node ${id} `);
   expect(text).toContain('%% doc:requirements.md edge Req-1>containment>Req-1.1 ');
   expect(text).toContain('%% doc:requirements.md edge Req-2>related>Req-1 ');
 });
 
-test('dopo il trascinamento la piega di un collegamento sta a metà strada tra i nodi (ADR-007 D4)', async ({
-  page,
-}) => {
+test('after the drag a link bend sits halfway between the nodes (ADR-007 D4)', async ({ page }) => {
   await open(page);
   await drag(page, 'Req-1.1', 300, 200);
   const key = 'Req-1>containment>Req-1.1';
@@ -109,7 +105,7 @@ test('dopo il trascinamento la piega di un collegamento sta a metà strada tra i
     .split('\n')
     .find((l) => l.includes(` edge ${key} `))!;
   const shape = JSON.parse(line.slice(line.indexOf('{'))) as { points: [number, number][] };
-  // Il riquadro di un nodo nel modello: posizione e misure, senza zoom né spostamento della vista.
+  // The box of a node in the model: position and size, without the view's zoom or pan.
   const box = async (id: string) => {
     const { y } = await position(page, id);
     const height = await node(page, id).evaluate((e) => (e as SVGGraphicsElement).getBBox().height);
@@ -117,7 +113,7 @@ test('dopo il trascinamento la piega di un collegamento sta a metà strada tra i
   };
   const parent = await box('Req-1');
   const child = await box('Req-1.1');
-  // Il tratto orizzontale, tra il fondo del padre e la cima del figlio, non è addossato a nessuno dei due.
+  // The horizontal segment, between the parent's bottom and the child's top, does not hug either of them.
   const ys = shape.points.map((p) => p[1]);
   expect(ys.length).toBeGreaterThan(0);
   for (const y of ys) {
@@ -126,7 +122,7 @@ test('dopo il trascinamento la piega di un collegamento sta a metà strada tra i
   }
 });
 
-/** Le voci salvate di una vista: posizioni dei nodi e snodi dei collegamenti. */
+/** The saved entries of a view: node positions and link vertices. */
 function saved(view: string): {
   nodes: Record<string, [number, number]>;
   links: Record<string, [number, number][]>;
@@ -144,12 +140,12 @@ function saved(view: string): {
   return { nodes, links };
 }
 
-test('più nodi selezionati si spostano insieme, con i collegamenti tra loro (Requisito 5)', async ({
+test('several selected nodes move together, with the links between them (Requirement 5)', async ({
   page,
 }) => {
   await open(page);
-  // Prima si fissa la vista, così le posizioni di partenza sono nel file.
-  await page.getByRole('button', { name: 'Layout manuale' }).click();
+  // First the view is fixed, so the starting positions are in the file.
+  await page.getByRole('button', { name: 'Manual layout' }).click();
   const view = 'doc:requirements.md';
   await expect.poll(() => existsSync(layoutFile()) && saved(view).nodes['Req-1.1']).toBeTruthy();
   const before = saved(view);
@@ -172,14 +168,14 @@ test('più nodi selezionati si spostano insieme, con i collegamenti tra loro (Re
   expect(Math.abs(dx!)).toBeGreaterThan(20);
   expect(delta('Req-1')).toEqual([dx, dy]);
   expect(delta(fixedNode)).toEqual([0, 0]);
-  // Il collegamento tra i due nodi spostati si è spostato intero.
+  // The link between the two moved nodes moved whole.
   expect(after.links[inner]).toEqual(before.links[inner]!.map(([x, y]) => [x + dx!, y + dy!]));
 
-  // Un clic sullo sfondo toglie la selezione; con Shift un riquadro seleziona i nodi interamente al suo interno.
+  // A click on the background removes the selection; with Shift a lasso selects the nodes entirely inside it.
   const box = (await graph(page).boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height - 5);
   await expect(page.locator('[data-testid=graph] .vs-selected')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Adatta' }).click();
+  await page.getByRole('button', { name: 'Fit' }).click();
   const a = (await node(page, 'Req-2').boundingBox())!;
   const b = (await node(page, 'Req-1').boundingBox())!;
   const left = Math.min(a.x, b.x) - 10;
@@ -201,7 +197,7 @@ test('più nodi selezionati si spostano insieme, con i collegamenti tra loro (Re
   await expect(page.locator('[data-testid=graph] .vs-selected')).toHaveCount(0);
 });
 
-test('sposta un nodo, riavvia il server e ritrova la posizione', async ({ page }) => {
+test('moves a node, restarts the server and finds the position again', async ({ page }) => {
   await open(page);
   const before = await position(page, 'Req-2');
   await drag(page, 'Req-2', 160, 80);
@@ -218,7 +214,7 @@ test('sposta un nodo, riavvia il server e ritrova la posizione', async ({ page }
   expect(await position(page, 'Req-2')).toEqual({ x: Math.round(moved.x), y: Math.round(moved.y) });
 });
 
-test('un requisito nuovo in una vista fissata va sotto il padre, senza spostare gli altri', async ({
+test('a new requirement in a fixed view goes below its parent, without moving the others', async ({
   page,
 }) => {
   await open(page);
@@ -232,7 +228,7 @@ test('un requisito nuovo in una vista fissata va sotto il padre, senza spostare 
     ),
   );
 
-  // Il documento cambia mentre il server è fermo: l'aggiornamento automatico arriva nella tappa 7.
+  // The document changes while the server is stopped (auto refresh is tested in e2e/refresh.spec.ts).
   await stop();
   const req = join(folder, 'spec', 'requirements.md');
   writeFileSync(req, readFileSync(req, 'utf8') + '\n## Requisito 1.3 - Accesso con token\n');
@@ -243,33 +239,31 @@ test('un requisito nuovo in una vista fissata va sotto il padre, senza spostare 
   const parent = await position(page, 'Req-1');
   const child = await position(page, 'Req-1.3');
   expect(child.y).toBeGreaterThan(parent.y);
-  // La posizione del nodo nuovo è salvata subito (ADR-007 D3).
+  // The new node's position is saved at once (ADR-007 D3).
   await expect
     .poll(() => readFileSync(layoutFile(), 'utf8'))
     .toContain('%% doc:requirements.md node Req-1.3 ');
 });
 
-test('si modifica il percorso di un collegamento e si torna al layout automatico', async ({
-  page,
-}) => {
+test('a link route is changed and the layout goes back to automatic', async ({ page }) => {
   await open(page);
   const link = page.locator('[model-id="Req-2>related>Req-1"] [joint-selector="wrapper"]');
   await link.click({ force: true });
-  const bar = page.getByRole('group', { name: 'Percorso del collegamento' });
+  const bar = page.getByRole('group', { name: 'Link route' });
   await expect(bar).toBeVisible();
-  await bar.getByRole('button', { name: 'Diretto' }).click();
-  await expect(bar.getByRole('button', { name: 'Diretto' })).toHaveAttribute(
+  await bar.getByRole('button', { name: 'Straight' }).click();
+  await expect(bar.getByRole('button', { name: 'Straight' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
   await expect
     .poll(() => existsSync(layoutFile()) && readFileSync(layoutFile(), 'utf8'))
     .toMatch(/%% doc:requirements.md edge Req-2>related>Req-1 \{"route":"straight"/);
-  // Il percorso diretto perde subito gli snodi (ADR-007 D4).
+  // The straight route loses its vertices at once (ADR-007 D4).
   expect(readFileSync(layoutFile(), 'utf8')).not.toMatch(
     /%% doc:requirements.md edge Req-2>related>Req-1 \{"route":"straight","points"/,
   );
-  // Spostando un nodo, il collegamento diretto resta diretto (ADR-007 D4).
+  // Moving a node, the straight link stays straight (ADR-007 D4).
   await drag(page, 'Req-2', 60, 40);
   await expect
     .poll(() => readFileSync(layoutFile(), 'utf8'))
@@ -279,18 +273,18 @@ test('si modifica il percorso di un collegamento e si torna al layout automatico
     /%% doc:requirements.md edge Req-2>related>Req-1 \{"route":"straight"/,
   );
   await link.click({ force: true });
-  await bar.getByRole('button', { name: 'Ortogonale' }).click();
+  await bar.getByRole('button', { name: 'Orthogonal' }).click();
   await expect
     .poll(() => readFileSync(layoutFile(), 'utf8'))
     .toMatch(/%% doc:requirements.md edge Req-2>related>Req-1 \{"route":"orthogonal"/);
 
-  // Il layout automatico nella direzione predefinita non scrive nulla (ADR-001 D2).
-  await page.getByRole('button', { name: 'Layout automatico verso il basso' }).click();
+  // The automatic layout in the default direction writes nothing (ADR-001 D2).
+  await page.getByRole('button', { name: 'Automatic layout downwards' }).click();
   await expect(graph(page)).toHaveAttribute('data-fixed', 'false');
   await expect.poll(() => readFileSync(layoutFile(), 'utf8')).toBe('%% visualspec:layout v1\n');
 });
 
-test('le voci orfane si eliminano con il comando dedicato', async ({ page }) => {
+test('orphan entries are deleted with the dedicated command', async ({ page }) => {
   await stop();
   writeFileSync(
     layoutFile(),
@@ -298,23 +292,24 @@ test('le voci orfane si eliminano con il comando dedicato', async ({ page }) => 
   );
   await start();
   await open(page);
-  await page.getByRole('button', { name: 'Elimina 1 voce orfana' }).click();
-  await expect(page.getByRole('button', { name: /voce orfana/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Remove 1 orphan entry' }).click();
+  await expect(page.getByRole('button', { name: /orphan entr/ })).toHaveCount(0);
   expect(readFileSync(layoutFile(), 'utf8')).not.toContain('Req-9');
 });
 
-test('si sceglie la direzione del layout automatico, e il layout manuale fissa la vista', async ({
+test('the automatic layout direction is chosen, and the manual layout fixes the view', async ({
   page,
 }) => {
   await open(page);
   const modes = page.getByRole('group', { name: 'Layout' });
-  await expect(
-    modes.getByRole('button', { name: 'Layout automatico verso il basso' }),
-  ).toHaveAttribute('aria-pressed', 'true');
-  await modes.getByRole('button', { name: 'Layout automatico verso l’alto' }).click();
+  await expect(modes.getByRole('button', { name: 'Automatic layout downwards' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await modes.getByRole('button', { name: 'Automatic layout upwards' }).click();
   await expect(graph(page)).toHaveAttribute('data-direction', 'up');
   await expect(graph(page)).toHaveAttribute('data-ready', 'true');
-  // Le frecce salgono: Req-2 (correlato a Req-1) e i figli stanno sotto Req-1 (ADR-007 D1).
+  // The arrows go up: Req-2 (related to Req-1) and the children stay below Req-1 (ADR-007 D1).
   const req1 = await position(page, 'Req-1');
   expect((await position(page, 'Req-2')).y).toBeGreaterThan(req1.y);
   expect((await position(page, 'Req-1.1')).y).toBeGreaterThan(req1.y);
@@ -322,20 +317,20 @@ test('si sceglie la direzione del layout automatico, e il layout manuale fissa l
     .poll(() => existsSync(layoutFile()) && readFileSync(layoutFile(), 'utf8'))
     .toBe('%% visualspec:layout v1\n%% doc:requirements.md view {"direction":"up"}\n');
 
-  // La direzione resta dopo un riavvio.
+  // The direction stays after a restart.
   await stop();
   await start();
   await open(page);
   await expect(graph(page)).toHaveAttribute('data-direction', 'up');
 
-  await modes.getByRole('button', { name: 'Layout manuale' }).click();
+  await modes.getByRole('button', { name: 'Manual layout' }).click();
   await expect(graph(page)).toHaveAttribute('data-fixed', 'true');
   await expect
     .poll(() => readFileSync(layoutFile(), 'utf8'))
     .toMatch(/%% doc:requirements.md view \{"direction":"up"}\n%% doc:requirements.md node Req-1 /);
 });
 
-/** Zoom e spostamento della vista disegnata. */
+/** Zoom and pan of the drawn view. */
 async function transform(page: Page): Promise<number[]> {
   const t = await page
     .locator('[data-testid=graph] .joint-layers')
@@ -344,14 +339,14 @@ async function transform(page: Page): Promise<number[]> {
   return (t?.match(/-?\d+(\.\d+)?(e-?\d+)?/g) ?? []).map(Number);
 }
 
-/** La stessa inquadratura: nel file l'origine è arrotondata a numeri interi (ADR-001 D3). */
+/** The same frame: in the file the origin is rounded to integers (ADR-001 D3). */
 const same = (a: number[], b: number[]) =>
   a.length === b.length && a.every((n, i) => Math.abs(n - b[i]!) <= 1);
 
-test("l'inquadratura di una vista si salva e si ritrova, anche arrivando da un nodo esterno", async ({
+test('the frame of a view is saved and found again, also arriving from an external node', async ({
   page,
 }) => {
-  // Un ADR che soddisfa Req-2: nella sua vista Req-2 è un nodo esterno, che apre la vista di Req-2.
+  // An ADR that satisfies Req-2: in its view Req-2 is an external node, which opens Req-2's view.
   await stop();
   mkdirSync(join(folder, 'spec', 'decisions'));
   writeFileSync(
@@ -360,21 +355,21 @@ test("l'inquadratura di una vista si salva e si ritrova, anche arrivando da un n
   );
   await start();
   await open(page, 'Req-2');
-  await page.getByRole('button', { name: 'Riduci' }).click();
-  // L'inquadratura si salva dopo una pausa, e l'utente vede lo stato del salvataggio (Requisito 5).
+  await page.getByRole('button', { name: 'Zoom out' }).click();
+  // The frame is saved after a pause, and the user sees the save state (Requirement 5).
   const state = page.getByTestId('save-state');
-  await expect(state).toHaveText('Salvataggio…');
+  await expect(state).toHaveText('Saving…');
   expect(existsSync(layoutFile())).toBe(false);
-  await expect(state).toHaveText('Salvato');
+  await expect(state).toHaveText('Saved');
   await expect(state).toHaveText('');
   await expect
     .poll(() => existsSync(layoutFile()) && readFileSync(layoutFile(), 'utf8'))
     .toMatch(/^%% visualspec:layout v1\n%% Req-2 view \{"zoom":0\.8,"origin":\[-?\d+,-?\d+\]\}\n$/);
-  // L'inquadratura non fissa la vista (ADR-007 D2).
+  // The frame does not fix the view (ADR-007 D2).
   await expect(graph(page)).toHaveAttribute('data-fixed', 'false');
   const left = await transform(page);
 
-  // Arrivando da un nodo esterno la vista è come l'utente l'ha lasciata, con il nodo selezionato.
+  // Arriving from an external node the view is as the user left it, with the node selected.
   await open(page, 'ADR-001');
   await node(page, 'Req-2').click();
   await expect(graph(page)).toHaveAttribute('data-view', 'Req-2');
@@ -382,36 +377,34 @@ test("l'inquadratura di una vista si salva e si ritrova, anche arrivando da un n
   await expect(page.getByTestId('detail')).toContainText('Req-2');
   await expect.poll(async () => same(await transform(page), left)).toBe(true);
 
-  // E dopo un riavvio.
+  // And after a restart.
   await stop();
   await start();
   await open(page, 'Req-2');
   await expect.poll(async () => same(await transform(page), left)).toBe(true);
 });
 
-test('si cambia progetto: le modifiche in attesa vengono scritte e si apre un altro progetto (Requisito 7)', async ({
+test('changing project: the pending changes are written and another project opens (Requirement 7)', async ({
   page,
 }) => {
-  // Due progetti nella stessa cartella: il selettore riparte da lì.
+  // Two projects in the same folder: the picker starts again from there.
   await stop();
-  const base = mkdtempSync(join(tmpdir(), 'visualspec-progetti-'));
-  cpSync('e2e/layout', join(base, 'primo'), { recursive: true });
-  cpSync('e2e/avvisi', join(base, 'secondo'), { recursive: true });
-  folder = join(base, 'primo');
+  const base = mkdtempSync(join(tmpdir(), 'visualspec-projects-'));
+  cpSync('e2e/layout', join(base, 'first'), { recursive: true });
+  cpSync('e2e/warnings', join(base, 'second'), { recursive: true });
+  folder = join(base, 'first');
   await start();
 
   await open(page);
   await drag(page, 'Req-2', 150, 60);
-  // Subito, prima che scada l'attesa del salvataggio.
-  await page.getByRole('button', { name: 'Cambia progetto' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Scegli la cartella del progetto' }),
-  ).toBeVisible();
+  // At once, before the save wait expires.
+  await page.getByRole('button', { name: 'Change project' }).click();
+  await expect(page.getByRole('heading', { name: 'Choose the project folder' })).toBeVisible();
   expect(readFileSync(layoutFile(), 'utf8')).toContain('%% doc:requirements.md node Req-2 ');
   expect(page.url()).not.toContain('view=');
 
-  await page.getByRole('button', { name: 'secondo' }).click();
-  await page.getByRole('button', { name: 'Apri questa cartella' }).click();
-  await expect(page.locator('.project')).toHaveText('secondo');
+  await page.getByRole('button', { name: 'second' }).click();
+  await page.getByRole('button', { name: 'Open this folder' }).click();
+  await expect(page.locator('.project')).toHaveText('second');
   await expect(graph(page)).toHaveAttribute('data-ready', 'true');
 });

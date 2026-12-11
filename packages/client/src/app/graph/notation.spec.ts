@@ -13,7 +13,7 @@ import {
   type Measure,
 } from './notation';
 
-// Ogni carattere è largo 6 pixel: le misure sono prevedibili.
+// Every character is 6 pixels wide: the measures are predictable.
 const measure: Measure = (text) => text.length * 6;
 const format = formatNotation(FAKE_FORMAT);
 const texts = (n: ViewNode) =>
@@ -43,8 +43,8 @@ const step: ViewNode = {
   view: 'r:pane',
 };
 
-describe('notazione dei nodi dalla descrizione del formato (Requisito 3.1; ADR-012 D3)', () => {
-  it("spezza il testo in righe e accorcia l'ultima", () => {
+describe('node notation from the format description (Requirement 3.1; ADR-012 D3)', () => {
+  it('breaks the text into lines and shortens the last', () => {
     expect(wrap('uno due tre quattro', 60, 12, measure, 3)).toEqual(['uno due', 'tre', 'quattro']);
     const two = wrap('uno due tre quattro cinque sei', 60, 12, measure, 2);
     expect(two).toHaveLength(2);
@@ -52,7 +52,7 @@ describe('notazione dei nodi dalla descrizione del formato (Requisito 3.1; ADR-0
     expect(wrap('parolalunghissimasenzaspazi', 60, 12, measure, 2)[0]).toMatch(/^parolalun…$/);
   });
 
-  it("l'intestazione in testa, poi lo stato, gli attributi del nodo e il numero delle parti, con i nomi del formato", () => {
+  it('the header first, then the status, the node attributes and the number of parts, with the format names', () => {
     const t = texts(recipe);
     expect(t[0]).toBe('Pane');
     expect(t).toContain('in bozza');
@@ -62,10 +62,10 @@ describe('notazione dei nodi dalla descrizione del formato (Requisito 3.1; ADR-0
     expect(texts({ ...recipe, parts: 0 })).toContain('0 passi');
   });
 
-  it("mostra l'avanzamento accanto al numero delle parti, nella lingua dell'interfaccia (Requisito 3.1)", () => {
+  it('shows the progress beside the number of parts, in the interface language (Requirement 3.1)', () => {
     const done = { ...recipe, progress: { done: 1, total: 3 } };
     expect(texts(done)).toContain('3 passi · 1 di 3 fatti');
-    // In inglese anche la descrizione del formato, che il guscio chiede nella lingua dell'interfaccia.
+    // In English the format description too, which the shell asks in the interface language.
     const english = formatNotation({
       ...FAKE_FORMAT,
       types: FAKE_FORMAT.types.map((t) =>
@@ -74,7 +74,7 @@ describe('notazione dei nodi dalla descrizione del formato (Requisito 3.1; ADR-0
     });
     const en = nodeShape(done, measure, english, MESSAGES.en.notation).prims;
     expect(en.some((p) => p.t === 'text' && p.text === '3 steps · 1 of 3 done')).toBe(true);
-    // Una riga troppo lunga per il nodo si accorcia.
+    // A line too long for the node is shortened.
     const long = nodeShape(
       { ...done, progress: { done: 120, total: 135 }, parts: 2400 },
       (t) => t.length * 9,
@@ -84,33 +84,33 @@ describe('notazione dei nodi dalla descrizione del formato (Requisito 3.1; ADR-0
     expect(line && line.t === 'text' && line.text.endsWith('…')).toBe(true);
   });
 
-  it('stato, attributi e parti hanno i colori del tono e dell’accento', () => {
+  it('status, attributes and parts have the colours of the tone and the accent', () => {
     const chips = nodeShape(recipe, measure, format).prims.filter((p) => p.t === 'chip');
     expect(chips.map((c) => c.fill)).toEqual([TONE_COLOR.proposed, CHIP_COLOR.steel]);
   });
 
-  it("una parte è un nodo più stretto, con la sua intestazione e l'inizio del testo", () => {
+  it('a part is a narrower node, with its header and the start of the text', () => {
     expect(texts(step)).toEqual(['2', 'Impastare a lungo']);
     expect(nodeShape(step, measure, format).width).toBeLessThan(
       nodeShape(recipe, measure, format).width,
     );
   });
 
-  it('la forma viene dalla struttura, il colore dall’accento del tipo', () => {
+  it('the shape comes from the structure, the colour from the type accent', () => {
     const shape = nodeShape(recipe, measure, format);
     expect(shape.body).toMatchObject({
       fill: LIGHT_COLORS.accent.orange.fill,
       stroke: LIGHT_COLORS.accent.orange.stroke,
     });
-    // Due tipi con la stessa struttura hanno la stessa forma: cambia solo il colore.
+    // Two types with the same structure have the same shape: only the colour changes.
     const pantry = nodeShape({ ...recipe, type: 'dispensa' }, measure, format);
     expect([pantry.width, pantry.height]).toEqual([shape.width, shape.height]);
     expect(pantry.body.stroke).toBe(LIGHT_COLORS.accent.violet.stroke);
-    // Un valore di attributo che il formato non mostra nel nodo, o uno stato sconosciuto, non si mostra.
+    // An attribute value the format does not show in the node, or an unknown status, is not shown.
     expect(texts({ ...recipe, status: 'altro', values: {} })).not.toContain('in bozza');
   });
 
-  it("un nodo esterno è attenuato e senza attributi; un elemento scartato si riconosce a colpo d'occhio", () => {
+  it('an external node is dimmed and without attributes; a discarded element is recognised at a glance', () => {
     const ext = nodeShape({ ...recipe, external: true }, measure, format);
     expect(ext.body.dash).toBeDefined();
     expect(texts({ ...recipe, external: true })).not.toContain('in bozza');
@@ -119,7 +119,7 @@ describe('notazione dei nodi dalla descrizione del formato (Requisito 3.1; ADR-0
     expect(rejected.body.fill).toBe(LIGHT_COLORS.retired.fill);
   });
 
-  it("l'altezza cresce con le righe del titolo", () => {
+  it('the height grows with the title lines', () => {
     const short = nodeShape({ ...recipe, title: 'Breve' }, measure, format).height;
     const long = {
       ...recipe,
@@ -128,7 +128,7 @@ describe('notazione dei nodi dalla descrizione del formato (Requisito 3.1; ADR-0
     expect(nodeShape(long, measure, format).height).toBeGreaterThan(short);
   });
 
-  it('senza descrizione il nodo ha intestazione, titolo e numero delle parti, senza stato né attributi', () => {
+  it('without a description the node has header, title and number of parts, without status or attributes', () => {
     const shape = nodeShape(recipe, measure, formatNotation(undefined));
     expect(shape.prims.map((p) => (p.t === 'text' || p.t === 'chip' ? p.text : ''))).toEqual([
       'Pane',
@@ -138,7 +138,7 @@ describe('notazione dei nodi dalla descrizione del formato (Requisito 3.1; ADR-0
   });
 });
 
-describe('collegamenti (Requisiti 3, 4 e 9.2)', () => {
+describe('links (Requirements 3, 4 and 9.2)', () => {
   const link = (l: Partial<ViewLink>): ViewLink => ({
     key: 'a>usa>b',
     from: 'a',
@@ -149,7 +149,7 @@ describe('collegamenti (Requisiti 3, 4 e 9.2)', () => {
     ...l,
   });
 
-  it('un tipo del formato ha il suo nome, colore e tratto; contenimenti e citazioni hanno il loro stile', () => {
+  it('a format type has its name, colour and stroke; containments and citations have their own style', () => {
     expect(linkStyle(link({}), format)).toMatchObject({
       label: 'Usa',
       color: LIGHT_COLORS.accent.green.line,
@@ -166,15 +166,15 @@ describe('collegamenti (Requisiti 3, 4 e 9.2)', () => {
     });
   });
 
-  it('un tipo che il formato non riconosce ha il nome scritto e l’accento degli altri (ADR-013 D2)', () => {
+  it("a type the format does not recognise has the written name and the others' accent (ADR-013 D2)", () => {
     const named = linkStyle(link({ type: 'sostituisce', label: 'Sostituisce' }), format);
     expect(named).toMatchObject({ color: LIGHT_COLORS.accent.steel.line, label: 'Sostituisce' });
     expect(named.dash).toBeUndefined();
   });
 
-  it('riporta le parti, i discendenti e il numero delle relazioni unite', () => {
+  it('shows the parts, the descendants and the number of merged relations', () => {
     expect(linkStyle(link({ parts: ['2', '5'], count: 2 }), format).label).toBe('Usa · 2, 5');
-    // Un titolo lungo al posto del numero si accorcia.
+    // A long title in place of the number is shortened.
     expect(
       linkStyle(link({ parts: ['Use Redis for session storage', 'D2'], count: 2 }), format).label,
     ).toBe('Usa · Use Redis for s…, D2');
@@ -186,8 +186,8 @@ describe('collegamenti (Requisiti 3, 4 e 9.2)', () => {
   });
 });
 
-describe('notazione nel tema scuro (Requisito 19)', () => {
-  it('nodi e collegamenti prendono i colori del tema; stato e geometria non cambiano', () => {
+describe('notation in the dark theme (Requirement 19)', () => {
+  it('nodes and links take the theme colours; status and geometry do not change', () => {
     const light = nodeShape(recipe, measure, format, undefined, LIGHT_COLORS);
     const dark = nodeShape(recipe, measure, format, undefined, DARK_COLORS);
     expect(dark.body.fill).toBe(DARK_COLORS.accent.orange.fill);

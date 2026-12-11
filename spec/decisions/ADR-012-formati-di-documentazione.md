@@ -232,7 +232,7 @@ tocca il client.
 ### D4. Un formato per progetto, riconosciuto dai percorsi e dal contenuto
 
 **Riconoscimento.**
-- Ogni adattatore dice quanto è certo che il progetto sia nel suo formato: **certo**, **possibile** oppure niente.
+- Ogni adattatore dice quanto è certo che il progetto sia nel suo formato: **certo** (`certain`), **possibile** (`possible`) oppure niente.
   Guarda i percorsi e, quando i percorsi non bastano, il contenuto di qualche file (ad esempio il primo file di una
   cartella di ADR).
 - *Certo* vuol dire che i documenti hanno un segno che nessun altro formato noto usa: un nome di file o una cartella

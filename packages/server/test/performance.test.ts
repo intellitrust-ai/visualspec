@@ -6,10 +6,10 @@ import { Project } from '../src/project/project';
 import { tempFolder } from './helpers';
 
 /**
- * Misura di riferimento dell'aggiornamento automatico (ADR-008 D1; PLAN-2, tappa 0): sul grafo sintetico del
- * Requisito 16, scritto su disco, si modifica un ADR e si aggiorna il progetto. È la misura che le tappe successive di
- * PLAN-2 non devono peggiorare: gli adattatori aggiungono chiamate nei passi generici. La soglia ha un ampio margine
- * per le macchine lente della CI; il tempo misurato è riportato nel nome del test.
+ * Reference measure of auto refresh (ADR-008 D1; PLAN-2, stage 0): on the synthetic graph of Requirement 16, written to
+ * disk, an ADR is changed and the project refreshed. It is the measure the later PLAN-2 stages must not worsen: the
+ * adapters add calls in the generic steps. The threshold has a wide margin for slow CI machines; the measured time is
+ * given in the test name.
  */
 const root = tempFolder(Object.fromEntries(syntheticProject().map((f) => [f.path, f.text ?? ''])));
 const project = await Project.open(root);
@@ -24,8 +24,8 @@ for (let i = 0; i < 7; i++) {
   ms = Math.min(ms, performance.now() - t);
 }
 
-describe('aggiornamento del grafo sintetico (ADR-008, Requisito 16)', () => {
-  it(`dopo la modifica di un ADR: ${ms.toFixed(1)} ms`, () => {
+describe('refresh of the synthetic graph (ADR-008, Requirement 16)', () => {
+  it(`after changing an ADR: ${ms.toFixed(1)} ms`, () => {
     expect(project.text(adr)).toContain('Modifica 6.');
     expect(project.resolved.elements.has('ADR-017')).toBe(true);
     expect(ms).toBeLessThan(250);

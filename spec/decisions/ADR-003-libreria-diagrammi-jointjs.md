@@ -20,7 +20,8 @@ La libreria serve solo per le viste grafiche dei requisiti e degli ADR e per la 
 visualizzano e si modificano con archyne, incorporato come componente separato (ADR-004): le due parti non condividono codice e non è
 richiesto che abbiano lo stesso aspetto.
 
-Per scegliere sono stati costruiti tre prototipi dello stesso scenario, in `prototypes/diagram-lib/`, con i dati
+Per scegliere sono stati costruiti tre prototipi dello stesso scenario (non più nel repository: restano nella sua
+storia git), con i dati
 estratti dai documenti di `spec/` (31 elementi, 41 collegamenti) e con un grafo sintetico (350 elementi,
 468 collegamenti). Tutti usano elkjs per il layout automatico.
 Al momento dei prototipi la vista principale mostrava le decisioni come righe di un compartimento nel nodo dell'ADR;
@@ -116,5 +117,3 @@ cambio di libreria, ad esempio verso maxGraph quando arriverà alla versione 1.
 - Con più collegamenti sullo stesso lato di un nodo gli estremi restano vicini, e quelli di `manhattan` partono
   dallo stesso punto. Distribuirli lungo il lato, come fa archyne (`berths.ts`, licenza MIT), è codice nostro:
   si può partire da quello di archyne, citandone l'origine.
-- I prototipi di React Flow e maxGraph restano in `prototypes/diagram-lib/` come riferimento finché questo ADR non è
-  accettato.

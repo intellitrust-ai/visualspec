@@ -1,13 +1,13 @@
 import type { FormatAdapter } from '../formats/adapter';
 import type { ProjectContent, ResolvedProject } from '../model/types';
 
-/** L'adattatore che ha letto un progetto, e i file che ha rivendicato. */
+/** The adapter that read a project, and the files it claimed. */
 interface Bound {
   adapter: FormatAdapter | undefined;
   claimed: ReadonlySet<string>;
 }
 
-/** L'adattatore che ha letto ciascun progetto: i passi successivi lo ritrovano dal contenuto. */
+/** The adapter that read each project: the next steps find it again from the content. */
 const bound = new WeakMap<ProjectContent, Bound>();
 
 export function bindAdapter(content: ProjectContent, adapter: FormatAdapter | undefined): void {
@@ -16,24 +16,25 @@ export function bindAdapter(content: ProjectContent, adapter: FormatAdapter | un
 }
 
 /**
- * Il legame è con l'oggetto restituito da `readProject`: una copia del contenuto non ce l'ha, e allora è un errore, non
- * un ripiego su un formato predefinito, che leggerebbe gli elementi di un altro formato senza accorgersene.
+ * The bond is with the object returned by `readProject`: a copy of the content does not have it, and then it is an
+ * error, not a fallback to a default format, which would read another format's elements without noticing.
  */
 function boundOf(project: ProjectContent | ResolvedProject): Bound {
   const content = 'content' in project ? project.content : project;
   const b = bound.get(content);
-  if (!b) throw new Error('Progetto senza adattatore: il contenuto non viene da readProject.');
+  if (!b)
+    throw new Error('Project without an adapter: the content does not come from readProject.');
   return b;
 }
 
 /**
- * L'adattatore del progetto (ADR-012 D4); `undefined` se il progetto aspetta che l'utente scelga il formato, e non è
- * stato letto.
+ * The project's adapter (ADR-012 D4); `undefined` if the project waits for the user to choose the format, and was not
+ * read.
  */
 export const adapterOf = (project: ProjectContent | ResolvedProject): FormatAdapter | undefined =>
   boundOf(project).adapter;
 
-/** L'adattatore, se ha rivendicato il file; `undefined` per un documento markdown qualsiasi o un altro file. */
+/** The adapter, if it claimed the file; `undefined` for any markdown document or another file. */
 export const adapterAt = (
   project: ProjectContent | ResolvedProject,
   path: string,
@@ -43,8 +44,8 @@ export const adapterAt = (
 };
 
 /**
- * L'adattatore che riconosce i riferimenti in un documento: quello del progetto, se il documento sta nella cartella
- * del formato (un documento markdown qualsiasi accanto ai documenti del formato ne usa le forme).
+ * The adapter that recognises references in a document: the project's, if the document is in the format folder (any
+ * markdown document beside the format's documents uses its forms).
  */
 export function adapterFor(
   project: ProjectContent | ResolvedProject,

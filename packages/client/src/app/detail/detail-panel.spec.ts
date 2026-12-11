@@ -6,7 +6,7 @@ import { FAKE_FORMAT } from '../../testing/fake-format';
 import { Format } from '../format/format';
 import { DetailPanel, type DetailTarget } from './detail-panel';
 
-// Un formato finto, descritto solo dai dati di prova: il pannello ne mostra i nomi senza voci nel suo dizionario
+// A fake format, described only by the test data: the panel shows its names without entries in its dictionary
 // (ADR-012 D3).
 const detail: ElementDetail = {
   id: 'r:pane',
@@ -78,7 +78,7 @@ const detail: ElementDetail = {
   unresolved: [{ target: 'i:lievito', path: 'ricette/pane.md', line: 5, attribute: 'Usa' }],
   warnings: [
     {
-      kind: 'riferimento-non-risolto',
+      kind: 'unresolved-reference',
       params: { target: 'i:lievito' },
       path: 'ricette/pane.md',
       line: 5,
@@ -87,7 +87,7 @@ const detail: ElementDetail = {
   ],
 };
 
-describe('pannello di dettaglio (Requisito 10)', () => {
+describe('detail panel (Requirement 10)', () => {
   let fixture: ComponentFixture<DetailPanel>;
   let http: HttpTestingController;
   const host = () => fixture.nativeElement as HTMLElement;
@@ -114,8 +114,8 @@ describe('pannello di dettaglio (Requisito 10)', () => {
 
   afterEach(() => http.verify());
 
-  it('mostra testo, attributi, relazioni con il tipo (citazioni comprese), non risolti e avvisi', () => {
-    // Il tipo, lo stato, i valori, il contenitore e le parti con i nomi del formato.
+  it('shows text, attributes, relations with the type (citations included), unresolved references and warnings', () => {
+    // The type, status, values, container and parts with the format's names.
     expect(host().querySelector('.head span')!.textContent!.trim()).toBe('Ricetta');
     expect(text()).toContain('collaudata');
     expect(text()).toContain('si fa in fretta');
@@ -126,17 +126,17 @@ describe('pannello di dettaglio (Requisito 10)', () => {
     expect(text()).toContain('Il testo.');
     const outgoing = host().querySelector('[data-testid=relations-outgoing]')!.textContent!;
     expect(outgoing).toContain('Usa');
-    // Un tipo che il formato non riconosce ha il nome scritto, testo dell'autore.
+    // A type the format does not recognise has the written name, the author's text.
     expect(outgoing).toContain('Ispirata da');
     expect(host().querySelector('[data-testid=relations-incoming]')?.textContent).toContain(
       'Citazione',
     );
     expect(text()).toContain('i:lievito non esiste: il riferimento non è risolto');
-    // La vista dell'elemento è quella aperta: niente comando per aprirla.
+    // The element's view is the open one: no command to open it.
     expect(text()).not.toContain('Apri la sua vista');
   });
 
-  it("ogni elemento nominato porta a quell'elemento", () => {
+  it('every named element leads to that element', () => {
     const went: DetailTarget[] = [];
     fixture.componentInstance.go.subscribe((t) => went.push(t));
     const button = (label: string) =>
@@ -155,7 +155,7 @@ describe('pannello di dettaglio (Requisito 10)', () => {
     ]);
   });
 
-  it('una parte si nomina con il suo contenitore', async () => {
+  it('a part is named with its container', async () => {
     fixture.componentRef.setInput('element', 'r:pane/2');
     fixture.detectChanges();
     http
@@ -176,7 +176,7 @@ describe('pannello di dettaglio (Requisito 10)', () => {
   });
 });
 
-describe('pannello di dettaglio di un testo proposto (Requisito 22.2)', () => {
+describe('detail panel of a proposed text (Requirement 22.2)', () => {
   const openspec: ElementDetail = {
     ...detail,
     id: 'cap:auth#user-login',
@@ -248,11 +248,11 @@ describe('pannello di dettaglio di un testo proposto (Requisito 22.2)', () => {
 
   afterEach(() => http.verify());
 
-  it("mostra le intestazioni, non gli identificatori sintetici, e il testo proposto accanto all'attuale", () => {
+  it('shows the headers, not the synthetic identifiers, and the proposed text beside the current one', () => {
     expect(host().querySelector('h2')!.textContent!.trim()).toBe('User login');
     expect(text()).not.toContain('cap:auth');
     expect(text()).not.toContain('change:add-2fa');
-    // Il contenitore si nomina con il tipo del formato.
+    // The container is named with the format's type.
     expect(text()).toContain('Dispensa');
     expect(host().querySelector('[data-testid=relations-incoming]')!.textContent).toContain('Usa');
     expect(host().querySelector('[data-testid=proposed]')!.textContent).toContain(
@@ -262,7 +262,7 @@ describe('pannello di dettaglio di un testo proposto (Requisito 22.2)', () => {
     expect(text()).toContain('authenticate users');
   });
 
-  it('il cambiamento che propone il testo porta alla sua vista', () => {
+  it('the change that proposes the text leads to its view', () => {
     const went: DetailTarget[] = [];
     fixture.componentInstance.go.subscribe((t) => went.push(t));
     host().querySelector<HTMLButtonElement>('[data-testid=proposed] button')!.click();

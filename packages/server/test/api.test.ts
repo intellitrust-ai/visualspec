@@ -45,7 +45,7 @@ graph LR
 `,
   'spec/model.md': '# Modello\n',
   'spec/model/dominio.mermaid': 'graph LR\n',
-  'segreto.md': '# Fuori dalla cartella delle specifiche',
+  'secret.md': '# Outside the spec folder',
 });
 
 beforeAll(async () => {
@@ -69,17 +69,17 @@ const post = (path: string, body: unknown, extra: Record<string, string> = {}) =
     body: JSON.stringify(body),
   });
 
-describe('API in sola lettura (ADR-006 D2)', () => {
-  it('GET /api/project: il progetto aperto', async () => {
+describe('read-only API (ADR-006 D2)', () => {
+  it('GET /api/project: the open project', async () => {
     const info = await json<ProjectInfo>('/api/project');
     expect(info).toMatchObject({ folder: root, name: basename(root), specRoot: 'spec' });
     expect(info.format).toMatchObject({
       choose: false,
       id: 'architecture-centric',
-      source: 'riconoscimento',
+      source: 'detection',
     });
     expect(info.format!.available.map((f) => f.id)).toEqual(['architecture-centric', 'openspec']);
-    // La descrizione del formato, in una lingua sola: quella chiesta, altrimenti l'inglese (ADR-012 D3).
+    // The format description, in a single language: the one asked for, otherwise English (ADR-012 D3).
     expect(info.description?.types.map((t) => t.label)).toEqual([
       'requirement',
       'ADR',
@@ -92,7 +92,7 @@ describe('API in sola lettura (ADR-006 D2)', () => {
     );
   });
 
-  it('GET /api/files: le cartelle con una vista, i file con titolo, vista e avvisi', async () => {
+  it('GET /api/files: the folders with a view, the files with title, view and warnings', async () => {
     const files = await json<FilesResponse>('/api/files');
     expect(files.folders).toEqual([{ path: 'spec/adr', view: 'dir:adr' }]);
     expect(files.files.map((f) => [f.path, f.view ?? null])).toEqual([
@@ -102,11 +102,11 @@ describe('API in sola lettura (ADR-006 D2)', () => {
       ['spec/requirements.md', 'Req-1'],
     ]);
     expect(files.files[3]!.warnings.map((w) => [w.kind, w.params])).toEqual([
-      ['riferimento-non-risolto', { target: 'Req-7' }],
+      ['unresolved-reference', { target: 'Req-7' }],
     ]);
   });
 
-  it('GET /api/view: la vista con le opzioni nei parametri', async () => {
+  it('GET /api/view: the view with the options in the parameters', async () => {
     const view = await json<View>('/api/view?id=Req-1');
     expect(view.nodes.map((n) => n.id)).toEqual(['Req-1', 'Req-1.1', 'ADR-001']);
     const filtered = await json<View>('/api/view?id=Req-1&external=0&types=adr,decision');
@@ -119,7 +119,7 @@ describe('API in sola lettura (ADR-006 D2)', () => {
     await json('/api/view?id=ADR-999', 404);
   });
 
-  it('GET /api/document: HTML con riferimenti e diagrammi', async () => {
+  it('GET /api/document: HTML with references and diagrams', async () => {
     const doc = await json<DocumentResponse>('/api/document?path=spec/adr/ADR-001-token.md');
     expect(doc.html).toContain('data-element="ADR-001/D1"');
     expect(doc.html).toContain('data-diagram="0"');
@@ -129,13 +129,13 @@ describe('API in sola lettura (ADR-006 D2)', () => {
     ).toContain('class="vs-ref vs-unresolved" data-ref="Req-7"');
   });
 
-  it('GET /api/element: il dettaglio, anche di una decisione', async () => {
+  it('GET /api/element: the detail, of a decision too', async () => {
     const req = await json<ElementDetail>('/api/element?id=Req-1');
     expect(req.incoming.map((r) => `${r.element.id}>${r.type}`)).toEqual(['ADR-001>satisfies']);
     expect(req.unresolved.map((u) => u.target)).toEqual(['Req-7']);
     const d = await json<ElementDetail>(`/api/element?id=${encodeURIComponent('ADR-001/D1')}`);
     expect([d.type, d.parent]).toEqual(['decision', 'ADR-001']);
-    // I filtri per attributo, uno per parametro.
+    // The attribute filters, one per parameter.
     const high = await json<View>('/api/view?id=Req-1&attribute.priority=high');
     expect(high.nodes.filter((n) => n.filteredOut).map((n) => n.id)).not.toContain('ADR-001');
     await json('/api/element?id=Req-99', 404);
@@ -147,7 +147,7 @@ describe('API in sola lettura (ADR-006 D2)', () => {
     expect((await json<SearchResponse>('/api/search?q=')).results).toEqual([]);
   });
 
-  it('una richiesta sconosciuta o con un metodo non ammesso', async () => {
+  it('an unknown request or one with a method not allowed', async () => {
     await json('/api/nulla', 404);
     expect((await call(port, '/api/files', { method: 'POST', headers: headers() })).status).toBe(
       405,
@@ -155,22 +155,22 @@ describe('API in sola lettura (ADR-006 D2)', () => {
   });
 });
 
-describe('sicurezza delle API (ADR-002 D3)', () => {
-  it('serve solo i documenti riconosciuti nella cartella delle specifiche', async () => {
+describe('API security (ADR-002 D3)', () => {
+  it('serves only the documents recognised in the spec folder', async () => {
     for (const path of [
-      'segreto.md',
-      'spec/../segreto.md',
-      '../segreto.md',
+      'secret.md',
+      'spec/../secret.md',
+      '../secret.md',
       '/etc/passwd',
       'spec/model/dominio.mermaid',
       'spec/manca.md',
-      root + '/segreto.md',
+      root + '/secret.md',
     ]) {
       await json(`/api/document?path=${encodeURIComponent(path)}`, 404);
     }
   });
 
-  it('senza token, con Host o Origin estranei le API rifiutano', async () => {
+  it('without token, with foreign Host or Origin the API refuses', async () => {
     expect((await call(port, '/api/files')).status).toBe(403);
     expect(
       (await call(port, '/api/files', { headers: { ...headers(), host: `evil.example:${port}` } }))
@@ -180,7 +180,7 @@ describe('sicurezza delle API (ADR-002 D3)', () => {
     expect(res.status).toBe(403);
   });
 
-  it('POST /api/project accetta solo JSON', async () => {
+  it('POST /api/project accepts only JSON', async () => {
     const res = await call(port, '/api/project', {
       method: 'POST',
       headers: { ...headers(), 'content-type': 'text/plain' },
@@ -190,25 +190,32 @@ describe('sicurezza delle API (ADR-002 D3)', () => {
   });
 });
 
-describe('progetto e selettore delle cartelle (ADR-002 D2; Requisito 7)', () => {
-  it('GET /api/folders: le sottocartelle, per impostazione predefinita quelle del progetto', async () => {
+describe('project and folder picker (ADR-002 D2; Requirement 7)', () => {
+  it('GET /api/folders: the subfolders, by default those of the project', async () => {
     const listing = await json<FolderListing>('/api/folders');
     expect(listing).toMatchObject({ path: root, folders: ['spec'], hasSpec: true });
     const spec = await json<FolderListing>(
       `/api/folders?path=${encodeURIComponent(join(root, 'spec'))}`,
     );
     expect(spec.folders).toEqual(['adr', 'model']);
-    await json(`/api/folders?path=${encodeURIComponent(join(root, 'manca'))}`, 404);
+    expect(await json(`/api/folders?path=${encodeURIComponent(join(root, 'manca'))}`, 404)).toEqual(
+      {
+        error: 'not-a-folder',
+      },
+    );
   });
 
-  it('chiude il progetto e ne apre un altro', async () => {
+  it('closes the project and opens another', async () => {
     const other = tempFolder({ 'requirements.md': '# Requisiti\n\n## Requisito 5 - Altro\n' });
     try {
       const closed = await call(port, '/api/project', { method: 'DELETE', headers: headers() });
       expect(JSON.parse(closed.body)).toEqual({ folder: null });
       await json('/api/files', 409);
 
-      expect((await post('/api/project', { folder: join(other, 'manca') })).status).toBe(400);
+      const missing = await post('/api/project', { folder: join(other, 'manca') });
+      expect(missing.status).toBe(400);
+      // A code that the client says in its language (Requirement 18).
+      expect(JSON.parse(missing.body)).toEqual({ error: 'not-a-folder' });
       const opened = await post('/api/project', { folder: other });
       expect(JSON.parse(opened.body)).toMatchObject({ folder: other, specRoot: '' });
       const view = await json<View>('/api/view?id=Req-5');
@@ -218,7 +225,7 @@ describe('progetto e selettore delle cartelle (ADR-002 D2; Requisito 7)', () => 
     }
   });
 
-  it("vale l'ultima cartella scelta, anche se la precedente finisce di aprirsi dopo", async () => {
+  it('the last folder chosen counts, even if the previous one finishes opening later', async () => {
     const a = tempFolder({ 'requirements.md': '# Requisiti\n\n## Requisito 1 - A\n' });
     const b = tempFolder({ 'requirements.md': '# Requisiti\n\n## Requisito 2 - B\n' });
     const real = Project.open.bind(Project);
@@ -230,11 +237,12 @@ describe('progetto e selettore delle cartelle (ADR-002 D2; Requisito 7)', () => 
     });
     try {
       const first = post('/api/project', { folder: a });
-      await new Promise((ok) => setTimeout(ok, 20)); // la richiesta per A è arrivata
+      await new Promise((ok) => setTimeout(ok, 20)); // the request for A has arrived
       expect((await post('/api/project', { folder: b })).status).toBe(200);
       releaseA();
       const late = await first;
       expect(late.status).toBe(409);
+      expect(JSON.parse(late.body)).toEqual({ error: 'opening-cancelled' });
       expect(late.headers['content-type']).toContain('application/json');
       expect((await json<ProjectInfo>('/api/project')).folder).toBe(b);
     } finally {
@@ -244,8 +252,8 @@ describe('progetto e selettore delle cartelle (ADR-002 D2; Requisito 7)', () => 
   });
 });
 
-describe('errori interni', () => {
-  it('le API rispondono in JSON anche per un errore interno', async () => {
+describe('internal errors', () => {
+  it('the API answers in JSON even for an internal error', async () => {
     const saved = state.project;
     state.project = {
       get resolved(): never {
@@ -257,7 +265,7 @@ describe('errori interni', () => {
       const res = await get('/api/files');
       expect(res.status).toBe(500);
       expect(res.headers['content-type']).toContain('application/json');
-      expect(JSON.parse(res.body)).toEqual({ error: 'Errore interno' });
+      expect(JSON.parse(res.body)).toEqual({ error: 'Internal error' });
     } finally {
       error.mockRestore();
       state.project = saved;

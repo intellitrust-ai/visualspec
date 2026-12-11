@@ -5,14 +5,14 @@ import { errorReason } from './layout-store';
 const http = (status: number, error: unknown) => new HttpErrorResponse({ status, error });
 
 describe('errorReason', () => {
-  it('tiene i codici degli errori del sistema, che il client traduce', () => {
+  it('keeps the system error codes, which the client translates', () => {
     expect(errorReason(http(500, { error: 'EACCES' }))).toBe('EACCES');
     expect(errorReason(http(409, { error: 'EPERM' }))).toBe('EPERM');
   });
 
-  it('non mostra i messaggi del server, ma una categoria', () => {
-    expect(errorReason(http(404, { error: 'Vista non trovata' }))).toBe('stale');
-    expect(errorReason(http(409, { error: 'Nessun progetto aperto' }))).toBe('stale');
+  it('does not show the server messages, but a category', () => {
+    expect(errorReason(http(404, { error: 'View not found' }))).toBe('stale');
+    expect(errorReason(http(409, { error: 'no-project' }))).toBe('stale');
     expect(errorReason(http(400, { error: 'Troppe voci' }))).toBe('rejected');
     expect(errorReason(http(413, null))).toBe('rejected');
     expect(errorReason(http(0, null))).toBe('offline');

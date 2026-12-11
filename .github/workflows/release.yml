@@ -1,4 +1,4 @@
-name: Pubblicazione
+name: Release
 
 on:
   push:
@@ -6,10 +6,10 @@ on:
 
 permissions:
   contents: read
-  id-token: write # provenienza npm (ADR-009 D4)
+  id-token: write # npm provenance (ADR-009 D4)
 
 jobs:
-  pubblica:
+  publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,7 +18,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
           registry-url: https://registry.npmjs.org
-      - name: La versione del pacchetto coincide con il tag
+      - name: The package version matches the tag
         run: test "v$(node -p "require('./packages/server/package.json').version")" = "$GITHUB_REF_NAME"
       - run: npm ci
       - run: npm run lint

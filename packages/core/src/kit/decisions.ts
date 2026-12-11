@@ -1,26 +1,26 @@
-// Il kit di lettura: le forme delle decisioni (format-archcentric.md, sezione 4.4), comuni ai formati che hanno decisioni scritte
-// in una sezione (gli ADR del formato architecture-centric, il design di una change di OpenSpec).
+// The reading kit: the decision forms (format-archcentric.md, section 4.4), shared by the formats that have decisions
+// written in a section (the architecture-centric format's ADRs, an OpenSpec change's design).
 
 import type { Token } from 'markdown-it';
 import type { Heading, Parsed } from './parse';
 import { numberedTitle, plainText } from './text';
 
-/** Una decisione trovata in un documento, prima di diventare un elemento del suo formato. */
+/** A decision found in a document, before it becomes an element of its format. */
 export interface DecisionPart {
-  /** Titolo che apre la decisione, per le decisioni scritte come titolo: dopo può esserci un blocco di attributi. */
+  /** Heading that opens the decision, for decisions written as a heading: an attribute block may follow. */
   heading?: Heading;
   number: number;
   title: string;
   summary?: string;
-  /** Prima riga del testo della decisione (da 0): dopo il titolo, se la decisione ne ha uno. */
+  /** First line of the decision's text (from 0): after the heading, if the decision has one. */
   textStart: number;
-  /** Riga da 1 in cui inizia. */
+  /** Line, from 1, where it starts. */
   line: number;
   lineStart: number;
   lineEnd: number;
 }
 
-/** Le righe di una sezione: quella del titolo (da 0) e quella in cui finisce, esclusa. */
+/** The lines of a section: the heading's (from 0) and the one where it ends, excluded. */
 export interface SectionLines {
   lineStart: number;
   lineEnd: number;
@@ -28,10 +28,10 @@ export interface SectionLines {
 
 const DECISION_TITLE = /^D(\d+)(?!\d)(.*)$/iu;
 
-/** Il numero e il titolo di un titolo di decisione `Dn - Titolo` (format-archcentric.md, sezione 4.4). */
+/** The number and title of a decision heading `Dn - Title` (format-archcentric.md, section 4.4). */
 export const decisionTitle = (t: string) => numberedTitle(DECISION_TITLE, t);
 
-/** La decisione aperta da un titolo, fino alla riga `end`. */
+/** The decision opened by a heading, up to line `end`. */
 export const headingDecision = (
   h: Heading,
   number: number,
@@ -48,11 +48,11 @@ export const headingDecision = (
 });
 
 /**
- * Le decisioni nel corpo di una sezione: le voci degli elenchi numerati, oppure il testo libero come una sola
- * decisione. Un elenco interrotto (ad esempio da un blocco di codice) continua solo se riprende la numerazione; uno
- * che non la riprende non contiene decisioni, e `gap` riceve il numero dopo cui si interrompe e la riga (da 1) del
- * nuovo elenco (format-archcentric.md, sezione 4.4). Le voci hanno il numero scritto (`written`, come in un ADR), oppure quello
- * con cui si mostrano, contate dalla prima (`shown`: `1.` su ogni voce dà 1, 2, 3; ADR-014 D2).
+ * The decisions in the body of a section: the items of the numbered lists, or the free text as a single decision. An
+ * interrupted list (for example by a code block) continues only if it resumes the numbering; one that does not holds
+ * no decisions, and `gap` receives the number after which it breaks and the line (from 1) of the new list
+ * (format-archcentric.md, section 4.4). Items have the written number (`written`, as in an ADR), or the one they are
+ * shown with, counted from the first (`shown`: `1.` on every item gives 1, 2, 3; ADR-014 D2).
  */
 export function bodyDecisions(
   p: Parsed,
@@ -96,7 +96,7 @@ export function bodyDecisions(
   ];
 }
 
-/** Voci di primo livello dell'elenco numerato che si apre al token `start`, con il numero scritto o quello mostrato. */
+/** Top-level items of the numbered list that opens at token `start`, with the written or the shown number. */
 function listItems(p: Parsed, start: number, numbering: 'written' | 'shown'): DecisionPart[] {
   const parts: DecisionPart[] = [];
   const first = Number(p.tokens[start]!.attrGet('start') ?? 1);
@@ -120,7 +120,7 @@ function listItems(p: Parsed, start: number, numbering: 'written' | 'shown'): De
   return parts;
 }
 
-/** L'inizio del testo di una decisione senza titolo, al più 160 caratteri. */
+/** The start of the text of a decision without a heading, at most 160 characters. */
 export function summary(inline: Token | undefined): string | undefined {
   const t = plainText(inline);
   if (!t) return undefined;

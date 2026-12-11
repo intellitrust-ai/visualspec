@@ -5,10 +5,10 @@ import { structureOf } from './structure';
 import { shownName, viewOf } from './views';
 
 /**
- * Il dettaglio di un elemento per il pannello di dettaglio (Requisito 10; ADR-006 D2): attributi, testo in HTML,
- * relazioni in ingresso e in uscita con le citazioni (Requisito 11), riferimenti non risolti, testi proposti dai
- * cambiamenti (Requisito 22.2) e avvisi. `text` è il testo del documento che contiene l'elemento, `textOf` quello di
- * un altro file del progetto (il file in cui è scritto un testo proposto). `undefined` se l'elemento non esiste.
+ * The detail of an element for the detail panel (Requirement 10; ADR-006 D2): attributes, text in HTML, incoming and
+ * outgoing relations with citations (Requirement 11), unresolved references, texts proposed by changes
+ * (Requirement 22.2) and warnings. `text` is the text of the document holding the element, `textOf` that of another
+ * project file (the file where a proposed text is written). `undefined` if the element does not exist.
  */
 export function elementDetail(
   project: ResolvedProject,
@@ -72,8 +72,8 @@ export function elementDetail(
   if (e.date) detail.date = e.date;
   if (e.progress) detail.progress = e.progress;
   if (e.summary) detail.summary = e.summary;
-  // Il contenitore e gli elementi contenuti (ADR-012 D2): quelli autonomi e le parti. Un contenitore di parti le
-  // elenca anche se non ne ha.
+  // The container and the contained elements (ADR-012 D2): the autonomous ones and the parts. A container of parts
+  // lists them even if it has none.
   const structure = structureOf(project);
   const children = project.children.get(id) ?? [];
   if (e.parent) detail.parent = e.parent;

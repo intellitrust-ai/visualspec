@@ -7,7 +7,7 @@ import { requirementTitle } from './text';
 import type { Warning } from '../../model/types';
 import type { RequirementElement } from './types';
 
-/** `requirements.md`: un titolo di livello 1, un preambolo e un requisito per titolo di livello 2 (format-archcentric.md, 3.1). */
+/** `requirements.md`: a level-1 heading, a preamble and one requirement per level-2 heading (format-archcentric.md, 3.1). */
 export function readRequirementsFile(p: Parsed, path: string, warnings: Warning[]) {
   const title = p.headings.find((h) => h.level === 1)?.text;
   const elements: RequirementElement[] = [];
@@ -20,8 +20,8 @@ export function readRequirementsFile(p: Parsed, path: string, warnings: Warning[
 }
 
 /**
- * `requirements/REQ-N-*.md`: il requisito principale con il titolo di livello 1, poi i suoi figli con i titoli di
- * livello 2 (format-archcentric.md, sezione 3.6).
+ * `requirements/REQ-N-*.md`: the main requirement with the level-1 heading, then its children with level-2 headings
+ * (format-archcentric.md, section 3.6).
  */
 export function readRequirementFile(
   p: Parsed,
@@ -38,7 +38,7 @@ export function readRequirementFile(
   const firstChild = headings.find((h) => h.level === 2);
   if (!h1) {
     warnings.push({
-      kind: 'titolo-mancante',
+      kind: 'missing-title',
       format: true,
       params: { id },
       path,
@@ -52,7 +52,7 @@ export function readRequirementFile(
     title = numbered.title;
     if (reqId(parseNumber(numbered.number)) !== id) {
       warnings.push({
-        kind: 'numero-diverso',
+        kind: 'number-mismatch',
         format: true,
         params: { title: reqId(parseNumber(numbered.number)), file: id },
         path,
@@ -73,7 +73,7 @@ export function readRequirementFile(
     if (!r) continue;
     if (!isPrefix(number, r.number)) {
       warnings.push({
-        kind: 'figlio-fuori-dal-file',
+        kind: 'child-outside-file',
         format: true,
         params: { id: r.id, file: id },
         path,
@@ -97,7 +97,7 @@ function readRequirement(
   const t = requirementTitle(h.text);
   if (!t) {
     warnings.push({
-      kind: 'titolo-non-riconosciuto',
+      kind: 'unrecognised-title',
       format: true,
       params: { heading: h.text, expected: 'requirement' },
       path,
@@ -140,7 +140,7 @@ function requirement(
   };
 }
 
-/** Un titolo di livello 1 dopo il primo conta come titolo di livello 2, con un avviso (Requisiti 21.1 e 21.4). */
+/** A level-1 heading after the first counts as a level-2 heading, with a warning (Requirements 21.1 and 21.4). */
 export function levelOneExtrasAsTwo(
   p: Parsed,
   path: string,
@@ -155,7 +155,7 @@ export function levelOneExtrasAsTwo(
       return h;
     }
     warnings.push({
-      kind: 'titolo-livello-1-in-piu',
+      kind: 'extra-level-1-heading',
       format: true,
       params: { heading: h.text },
       path,
@@ -171,7 +171,7 @@ function dedupe(elements: RequirementElement[], path: string, warnings: Warning[
   return elements.filter((e) => {
     if (!seen.has(e.id)) return seen.add(e.id);
     warnings.push({
-      kind: 'requisito-duplicato',
+      kind: 'duplicate-requirement',
       params: { id: e.id },
       path,
       line: e.line,

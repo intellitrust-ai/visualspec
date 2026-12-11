@@ -61,7 +61,7 @@ const files: FilesResponse = {
       view: 'ADR-002',
       warnings: [
         {
-          kind: 'titolo-mancante',
+          kind: 'missing-title',
           format: true,
           params: { id: 'ADR-002' },
           path: 'adr/ADR-002-server.md',
@@ -84,7 +84,7 @@ const files: FilesResponse = {
   ],
 };
 
-/** Un progetto OpenSpec: una cartella con elementi e una change, che è una cartella. */
+/** An OpenSpec project: a folder with elements and a change, which is a folder. */
 const openspec: FilesResponse = {
   root: 'openspec',
   folders: [
@@ -140,11 +140,11 @@ const openspec: FilesResponse = {
   ],
 };
 
-describe("l'elenco dei file (Requisito 4; ADR-012 D5)", () => {
+describe('the file list (Requirement 4; ADR-012 D5)', () => {
   const tree = fileTree(files);
   const node = (key: string) => [...allNodes(tree)].find((n) => n.key === key)!;
 
-  it("mette in cima la vista d'insieme, poi le cartelle e i file in ordine", () => {
+  it('puts the overview at the top, then the folders and the files in order', () => {
     expect(tree.map((n) => n.key)).toEqual([
       'view:all',
       'dir:adr',
@@ -155,14 +155,14 @@ describe("l'elenco dei file (Requisito 4; ADR-012 D5)", () => {
     expect(tree[1]!.children!.map((n) => n.data!.name)).toEqual(['ADR-002', 'ADR-010']);
   });
 
-  it('una cartella con elementi apre la sua vista; una senza elementi non apre niente', () => {
+  it('a folder with elements opens its view; one without elements opens nothing', () => {
     expect(node('dir:adr').data.place).toEqual({ mode: 'graph', view: 'dir:adr' });
     expect(node('dir:adr').selectable).toBe(true);
     expect(node('dir:diagrams').data.place).toBeUndefined();
     expect(node('dir:diagrams').selectable).toBe(false);
   });
 
-  it('mostra numero, titolo, stato e avvisi, e gli elementi di un documento che ne ha più di uno sotto il documento', () => {
+  it('shows number, title, status and warnings, and the elements of a document that has several under the document', () => {
     const [adr2, adr10] = tree[1]!.children!;
     expect(adr10!.data).toMatchObject({
       name: 'ADR-010',
@@ -185,11 +185,11 @@ describe("l'elenco dei file (Requisito 4; ADR-012 D5)", () => {
     });
   });
 
-  it("l'etichetta è il testo del filtro", () => {
+  it('the label is the filter text', () => {
     expect(tree[1]!.children![1]!.label).toBe('ADR-010 Repository ADR-010-repo.md');
   });
 
-  it('trova la voce di un luogo e il documento di una vista', () => {
+  it('finds the entry of a place and the document of a view', () => {
     expect(nodeForPlace(tree, { mode: 'graph', view: 'dir:adr' })!.key).toBe('dir:adr');
     expect(nodeForPlace(tree, { mode: 'graph', view: 'ADR-020', focus: 'ADR-020/D1' })!.key).toBe(
       'entry:decisions.md#ADR-020#0',
@@ -204,7 +204,7 @@ describe("l'elenco dei file (Requisito 4; ADR-012 D5)", () => {
     expect([...allNodes(tree)]).toHaveLength(10);
   });
 
-  it('dà chiavi diverse a un elemento duplicato, nello stesso file o in file diversi', () => {
+  it('gives different keys to a duplicate element, in the same file or in different files', () => {
     const adr = {
       id: 'ADR-003',
       type: 'adr',
@@ -239,7 +239,7 @@ describe("l'elenco dei file (Requisito 4; ADR-012 D5)", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it('una cartella che è un elemento ne mostra intestazione, titolo e stato, e apre la sua vista', () => {
+  it('a folder that is an element shows its header, title and status, and opens its view', () => {
     const t = fileTree(openspec);
     const change = [...allNodes(t)].find((n) => n.key === 'dir:changes/x')!;
     expect(change.data).toMatchObject({
@@ -251,24 +251,24 @@ describe("l'elenco dei file (Requisito 4; ADR-012 D5)", () => {
       type: 'change',
       place: { mode: 'graph', view: 'change:x' },
     });
-    // La proposta, che definisce la change della sua cartella, si mostra con il nome del file.
+    // The proposal, which defines the change of its folder, is shown with the file name.
     const proposal = [...allNodes(t)].find((n) => n.key === 'file:openspec/changes/x/proposal.md')!;
     expect([proposal.data.name, proposal.data.title, proposal.data.status]).toEqual([
       'proposal.md',
       undefined,
       undefined,
     ]);
-    // La cartella è la voce della vista della change; il documento della vista è la proposta, non una delta.
+    // The folder is the entry of the change's view; the view's document is the proposal, not a delta.
     expect(nodeForPlace(t, { mode: 'graph', view: 'change:x' })!.key).toBe('dir:changes/x');
     expect(documentOf(t, 'change:x')).toBe('openspec/changes/x/proposal.md');
-    // I compiti si aprono come testo, con il grafo della change per il selettore.
+    // The tasks open as text, with the change's graph for the switch.
     const tasks = [...allNodes(t)].find((n) => n.key === 'file:openspec/changes/x/tasks.md')!;
     expect(tasks.data.place).toEqual({
       mode: 'document',
       view: 'change:x',
       path: 'openspec/changes/x/tasks.md',
     });
-    // Arrivando da un file della change, la voce è quel file.
+    // Coming from a file of the change, the entry is that file.
     expect(
       nodeForPlace(t, {
         mode: 'graph',
@@ -281,18 +281,18 @@ describe("l'elenco dei file (Requisito 4; ADR-012 D5)", () => {
     );
   });
 
-  it("la vista d'insieme in cima contiene tutto", () => {
+  it('the overview at the top holds everything', () => {
     expect(tree[0]!.data!.place).toEqual({ mode: 'graph', view: 'all', overview: ALL_OVERVIEW });
   });
 
-  it("la vista d'insieme separa la cima dai file; ogni voce ha l'icona del suo genere", () => {
+  it('the overview separates the top from the files; every entry has the icon of its kind', () => {
     expect(tree.map((n) => n.styleClass ?? '')).toEqual(['vs-last-view', '', '', '', '']);
     const category = (key: string) => {
       const d = node(key).data;
       return [d.category, d.type ?? null];
     };
     expect(category('view:all')).toEqual(['overview', null]);
-    // Le voci di elementi hanno l'icona degli elementi, con il colore del tipo dell'elemento principale.
+    // Entries of elements have the elements icon, with the colour of the main element's type.
     expect(category('file:requirements.md')).toEqual(['elements', 'requirement']);
     expect(category('file:adr/ADR-010-repo.md')).toEqual(['elements', 'adr']);
     expect(category('file:decisions.md')).toEqual(['elements', 'adr']);
@@ -301,16 +301,16 @@ describe("l'elenco dei file (Requisito 4; ADR-012 D5)", () => {
     expect(category('dir:adr')).toEqual(['folder', null]);
   });
 
-  it("il nome della vista d'insieme segue la lingua (Requisito 18)", () => {
+  it('the overview name follows the language (Requirement 18)', () => {
     expect(fileTree(files, MESSAGES.en.views)[0]!.label).toBe('Overview');
   });
 
-  it('il filtro tiene le voci che contengono il testo, con i loro antenati aperti e i loro discendenti', () => {
+  it('the filter keeps the entries that contain the text, with their ancestors open and their descendants', () => {
     expect(filterNodes(tree, '  ')).toBe(tree);
     const keys = (nodes: ReturnType<typeof filterNodes>) => [...allNodes(nodes)].map((n) => n.key);
     expect(keys(filterNodes(tree, 'repository'))).toEqual(['dir:adr', 'file:adr/ADR-010-repo.md']);
     expect(filterNodes(tree, 'repository')[0]!.expanded).toBe(true);
-    // Una voce che corrisponde porta con sé i suoi figli.
+    // A matching entry brings its children with it.
     expect(keys(filterNodes(tree, 'DECISIONS.MD'))).toEqual([
       'file:decisions.md',
       'entry:decisions.md#ADR-020#0',
@@ -318,7 +318,7 @@ describe("l'elenco dei file (Requisito 4; ADR-012 D5)", () => {
     expect(filterNodes(tree, 'nessuna voce')).toEqual([]);
   });
 
-  it('toglie la cartella del formato dai percorsi', () => {
+  it('removes the format folder from the paths', () => {
     const t = fileTree({
       ...files,
       root: 'spec',

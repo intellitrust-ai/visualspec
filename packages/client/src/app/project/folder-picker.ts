@@ -1,19 +1,14 @@
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
-import type {
-  ErrorResponse,
-  FolderListing,
-  OpenProjectRequest,
-  ProjectInfo,
-} from '@visualspec/protocol';
+import type { FolderListing, OpenProjectRequest, ProjectInfo } from '@visualspec/protocol';
 import { HlmAlert } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmSpinner } from '@spartan-ng/helm/spinner';
-import { I18n } from '../i18n';
+import { I18n, failureReason } from '../i18n';
 
 /**
- * Il selettore della cartella del progetto, quando il comando è avviato senza cartella o dopo aver chiuso un progetto
- * (ADR-002 D2; Requisito 7).
+ * The project folder picker, when the command is started without a folder or after closing a project (ADR-002 D2;
+ * Requirement 7).
  */
 @Component({
   selector: 'app-folder-picker',
@@ -62,7 +57,7 @@ import { I18n } from '../i18n';
         <div hlmAlert variant="destructive">{{ t().picker.listFailed }}</div>
       }
       @if (error(); as e) {
-        <div hlmAlert variant="destructive">{{ e }}</div>
+        <div hlmAlert variant="destructive">{{ t().picker.openFailed(reason(e)) }}</div>
       }
     </section>
   `,
@@ -117,7 +112,7 @@ export class FolderPicker {
   readonly opened = output<ProjectInfo>();
   protected readonly t = inject(I18n).t;
 
-  /** La cartella da cui partire; senza, quella in cui è stato avviato il comando. */
+  /** The folder to start from; without it, the one the command was started in. */
   readonly start = input<string | undefined>(undefined);
   protected readonly path = linkedSignal(() => this.start());
   protected readonly listing = httpResource<FolderListing>(() => {
@@ -128,7 +123,12 @@ export class FolderPicker {
     this.listing.hasValue() ? this.listing.value() : undefined,
   );
   protected readonly opening = signal(false);
-  protected readonly error = signal<string | undefined>(undefined);
+  protected readonly error = signal<HttpErrorResponse | undefined>(undefined);
+
+  /** Said when shown, so that it follows the interface language. */
+  protected reason(e: HttpErrorResponse): string {
+    return failureReason(e, this.t());
+  }
 
   protected join(parent: string, name: string): string {
     const sep = parent.includes('\\') && !parent.includes('/') ? '\\' : '/';
@@ -145,7 +145,7 @@ export class FolderPicker {
       },
       error: (e: HttpErrorResponse) => {
         this.opening.set(false);
-        this.error.set((e.error as ErrorResponse | null)?.error ?? this.t().picker.openFailed);
+        this.error.set(e);
       },
     });
   }

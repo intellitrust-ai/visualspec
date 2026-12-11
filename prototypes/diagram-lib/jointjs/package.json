@@ -1,8 +1,0 @@
-{
-  "name": "proto-jointjs",
-  "private": true,
-  "type": "module",
-  "scripts": { "dev": "vite --port 5101 --strictPort", "build": "tsc --noEmit && vite build" },
-  "dependencies": { "@joint/core": "^4.3.4", "elkjs": "^0.12.1" },
-  "devDependencies": { "vite": "^7.0.0", "typescript": "^5.9.0" }
-}
