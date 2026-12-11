@@ -42,7 +42,7 @@ editor.
 - [x] An end-to-end test in `e2e/diagrams.spec.ts` ("the editor and the theme") that opens the editor with
   VisualSpec in the dark theme, switches to light and back, and checks `data-theme` on archyne's page. It runs
   **without** `colorScheme` emulation (`colorScheme: null`), which would force the preference inside the iframe too.
-- [ ] Bring Requirement 19 to 🟢 implemented and remove the note in stage 8 of the plan.
+- [x] Requirement 19 is 🟢 implemented; the note in stage 8 of the plan now says how the editor follows the theme.
 
 ## 2. Publishing 0.2.0
 

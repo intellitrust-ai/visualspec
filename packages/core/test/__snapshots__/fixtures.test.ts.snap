@@ -496,7 +496,7 @@ exports[`the documents of spec/ > the reading result does not change unintention
     ],
     "id": "Req-19",
     "line": 1,
-    "status": "accepted",
+    "status": "implemented",
     "title": "L'interfaccia ha un tema chiaro e uno scuro",
   },
   {
@@ -2093,7 +2093,6 @@ exports[`the documents of spec/ > the reading result does not change unintention
       "PLAN-2",
       "Req-19",
       "ADR-004/D6",
-      "Req-19",
       "ADR-009/D2",
       "ADR-011",
       "Req-16",
@@ -6317,10 +6316,9 @@ azioni del PO. La <code>0.1.0</code> non è stata pubblicata: la prima versione 
 con il selettore accanto a quello della lingua; i colori dei nostri componenti sono variabili <code>--vs-*</code> di
 <code>styles.css</code>, quelli della vista grafica le due tavolozze di <code>graph/notation.ts</code> (JointJS scrive i colori come
 attributi SVG, dove le variabili CSS non valgono), e i diagrammi della vista documento si disegnano nel tema attuale.
-L'editor dei diagrammi segue il tema di VisualSpec quando il tema di archyne è quello del sistema: dentro l'iframe la
-preferenza del sistema è il <code>color-scheme</code> della pagina che lo contiene, che <code>styles.css</code> imposta per ogni tema. Senza
-una scelta salvata, però, archyne parte scuro; finché non partirà dal tema del sistema anche incorporato (<a href="#" class="vs-ref" data-ref="ADR-004/D6">ADR-004 D6</a>),
-il <a href="#" class="vs-ref" data-ref="Req-19">Requisito 19</a> non è implementato per intero.</p>
+L'editor dei diagrammi segue il tema di VisualSpec: senza una scelta salvata, archyne incorporato parte dal tema del
+sistema (dalla versione 1.7.0-alpha.1, <a href="#" class="vs-ref" data-ref="ADR-004/D6">ADR-004 D6</a>), e dentro l'iframe la preferenza del sistema è il <code>color-scheme</code>
+della pagina che lo contiene, che <code>styles.css</code> imposta per ogni tema. Lo verifica <code>e2e/diagrams.spec.ts</code>.</p>
 <ul>
 <li>File delle licenze di terze parti nel pacchetto (<a href="#" class="vs-ref" data-ref="ADR-009/D2">ADR-009 D2</a>), README per npm. Per i componenti del client
 (<a href="../decisions/ADR-011-componenti-del-client.md" class="vs-ref" data-ref="ADR-011">ADR-11</a>) il file comprende Spartan UI (<code>@spartan-ng/brain</code> e i
@@ -7555,11 +7553,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 235,
+            "line": 234,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 257,
+            "line": 256,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -7728,7 +7726,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 242,
+            "line": 241,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -7842,7 +7840,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 239,
+            "line": 238,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -7952,7 +7950,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 255,
+            "line": 254,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -7977,7 +7975,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 255,
+            "line": 254,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -7998,7 +7996,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 259,
+            "line": 258,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -8223,7 +8221,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 243,
+            "line": 242,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -8243,10 +8241,6 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "line": 228,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
-          {
-            "line": 236,
-            "path": "spec/plans/PLAN-1-prima-versione.md",
-          },
         ],
         "type": "citation",
       },
@@ -8261,7 +8255,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "kind": "citation",
         "sources": [
           {
-            "line": 238,
+            "line": 237,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -8278,7 +8272,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "kind": "citation",
         "sources": [
           {
-            "line": 243,
+            "line": 242,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -9945,7 +9939,7 @@ exports[`the responses on spec/ (PLAN-2 safety net) > the file list does not cha
         "header": "Req-19",
         "id": "Req-19",
         "line": 1,
-        "status": "accepted",
+        "status": "implemented",
         "title": "L'interfaccia ha un tema chiaro e uno scuro",
         "type": "requirement",
         "view": "Req-19",
