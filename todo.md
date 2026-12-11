@@ -35,9 +35,10 @@ editor.
   VisualSpec by putting the fork's build in place of `dist/archyne`: the editor starts light or dark like VisualSpec
   and follows it when the theme changes.
 - [x] The fork's PR #7 merged into `main-intellitrust`.
-- [ ] The fork's release, together with the next changes (not right away).
-- [ ] After the release: update the `archyne` and `archyne-render` URLs in the two `package.json` files (same version)
-  and ADR-004 D6, which lists what the fork adds.
+- [x] No fork release was needed: the change went into the original project (archyne/archyne#163, in 1.7.0-alpha.1),
+  and from 1.8.0-alpha.1 the original project has everything the fork added.
+- [x] The two `package.json` files use the original `archyne` and `archyne-render` 1.8.0-alpha.1 from npm; ADR-004
+  D6, ADR-009, ADR-010, README and CLAUDE.md say so.
 - [ ] An end-to-end test in `e2e/diagrams.spec.ts` that opens the editor with VisualSpec in the light and the dark
   theme and checks `data-theme` on archyne's page. The test context must be created **without** `colorScheme`
   emulation (`colorScheme: null`), which would force the preference inside the iframe too.

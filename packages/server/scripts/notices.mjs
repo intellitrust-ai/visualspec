@@ -43,10 +43,7 @@ function describe(dir) {
     name: pkg.name,
     version: pkg.version,
     license: license ?? 'see license text',
-    // archyne's packages come from the fork's release (ADR-004 D6), not from the original project.
-    source: /intellitrust/.test(pkg.version)
-      ? 'https://github.com/intellitrust-ai/archyne'
-      : sourceUrl(pkg),
+    source: sourceUrl(pkg),
     text,
   };
 }
@@ -180,9 +177,8 @@ export function notices({ version, metafile, root, cwd }) {
   out.push(
     '## Diagram editor (`dist/archyne/`)',
     '',
-    `archyne ${archyne.version} (${archyne.license}), from the fork https://github.com/intellitrust-ai/archyne`,
-    '(original project: https://github.com/archyne/archyne), copied as built. Its license and the notices for the',
-    'software it includes are in `dist/archyne/LICENSE`, `dist/archyne/NOTICE` and',
+    `archyne ${archyne.version} (${archyne.license}), ${archyne.source}, copied as built. Its license and the notices`,
+    'for the software it includes are in `dist/archyne/LICENSE`, `dist/archyne/NOTICE` and',
     '`dist/archyne/THIRD-PARTY-NOTICES.md`.',
     '',
   );

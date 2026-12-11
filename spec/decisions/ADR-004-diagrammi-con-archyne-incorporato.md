@@ -60,7 +60,8 @@ Archyne mostra un diagramma per volta: le sue schede e il suo elenco dei documen
   di sessione (ADR-002 D3).
 - Il client la carica in un iframe con `?embed=1` e indica come unica origine ammessa la propria.
 - Il client chiede con `pan=drag` che il trascinamento sullo sfondo sposti la vista, come nelle viste grafiche dei
-  requisiti e degli ADR; il rettangolo di selezione diventa Maiusc + trascinamento. L'opzione è del fork del PO (D6).
+  requisiti e degli ADR; il rettangolo di selezione diventa Maiusc + trascinamento. L'opzione c'è dalla versione
+  1.8.0-alpha.1 (D6).
 - Il client invia il contenuto del diagramma selezionato con `load` e riceve le modifiche dell'utente con
   `change`. Prima di passare a un altro file, il client chiede il testo corrente con `getCode` e salva le modifiche
   non ancora inviate.
@@ -105,23 +106,24 @@ salvati da archyne nei commenti `%% graph:...`, quindi il diagramma appare come 
 che non sa disegnare (`canRender` restituisce falso) o in caso di errore, il diagramma si disegna con Mermaid, senza
 le posizioni salvate.
 
-### D6. Archyne viene dal fork del PO, dai pacchetti della sua release
+### D6. Archyne viene dai pacchetti del progetto originale pubblicati su npm
 
-L'editor e `archyne-render` sono i pacchetti `archyne` e `archyne-render` del fork del PO
-([`intellitrust-ai/archyne`](https://github.com/intellitrust-ai/archyne)), allegati alle sue release su GitHub e non
-pubblicati su npm.
-- npm li installa dall'indirizzo del file della release, con i nomi originali dei pacchetti. VisualSpec usa la stessa
-  versione per i due pacchetti, e il `package-lock.json` ne fissa il contenuto con l'impronta del file. Si aggiornano
-  insieme, cambiando i due indirizzi.
+L'editor e `archyne-render` sono i pacchetti `archyne` e `archyne-render` del progetto originale, pubblicati su npm.
+- VisualSpec usa una versione esatta, la stessa per i due pacchetti, e il `package-lock.json` ne fissa il contenuto.
+  Si aggiornano insieme, cambiando la versione.
 - Il progetto originale modifica e disegna anche i diagrammi SysML, come i diagrammi dei requisiti
-  (`requirementDiagram`). Il fork è il progetto originale con in più due modifiche che servono a incorporarlo in
-  VisualSpec:
-  - il caricamento corretto nel modo incorporato: archyne non apre un diagramma suo, ma aspetta quello inviato con
-    `load`; prima del primo `load` risponde a `getCode` senza testo, e invia `change` solo per le modifiche
-    dell'utente fatte dopo di esso;
-  - l'opzione `pan=drag` (D2).
-- Quando queste modifiche entreranno nel progetto originale, si potrà tornare ai suoi pacchetti su npm cambiando solo
-  le dipendenze.
+  (`requirementDiagram`). Dalla versione 1.8.0-alpha.1 ha anche le modifiche che servono a incorporarlo in
+  VisualSpec, proposte dal PO:
+  - il caricamento corretto nel modo incorporato (1.6.0-alpha.1): archyne non apre un diagramma suo, ma aspetta
+    quello inviato con `load`; prima del primo `load` risponde a `getCode` senza testo, e invia `change` solo per le
+    modifiche dell'utente fatte dopo di esso;
+  - il tema della pagina che lo ospita (1.7.0-alpha.1): senza una scelta salvata, nell'iframe archyne parte dal tema
+    di sistema, che lì è il `color-scheme` di VisualSpec, e lo segue quando cambia;
+  - l'opzione `pan=drag` (1.8.0-alpha.1; D2).
+- Fino alla versione 1.8.0-alpha.1 queste modifiche venivano dal fork del PO
+  ([`intellitrust-ai/archyne`](https://github.com/intellitrust-ai/archyne)), installato dai file allegati alle sue
+  release. Se servirà di nuovo una modifica che il progetto originale non ha ancora, si potrà tornare a quel fork
+  cambiando solo le dipendenze.
 
 ## Conseguenze
 
@@ -139,8 +141,8 @@ pubblicati su npm.
   diagramma.
 - L'editor e `archyne-render` cambiano sempre insieme: aggiornare archyne è un cambio di versione delle dipendenze,
   da provare con i diagrammi del progetto.
-- Il fork va tenuto allineato al progetto originale: ogni aggiornamento è una nuova release del fork, con i due
-  pacchetti allegati (D6).
+- Una modifica di archyne che serve a VisualSpec si propone al progetto originale; finché non vi entra, si usa il
+  fork del PO (D6).
 - Il numero d'ordine di un blocco cambia se l'utente aggiunge o toglie un blocco sopra di esso mentre lo modifica:
   il controllo sul testo di partenza (D3) trasforma questo caso in un conflitto, non in una scrittura nel posto
   sbagliato.
