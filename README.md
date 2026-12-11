@@ -7,7 +7,7 @@
 <p align="center">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg">
   <img alt="Node 22.22+" src="https://img.shields.io/badge/node-%E2%89%A5%2022.22-339933.svg">
-  <a href="https://www.npmjs.com/package/visualspec"><img alt="npm" src="https://img.shields.io/npm/v/visualspec.svg"></a>
+  <a href="https://www.npmjs.com/package/@intellitrust-ai/visualspec"><img alt="npm" src="https://img.shields.io/npm/v/@intellitrust-ai/visualspec.svg"></a>
 </p>
 
 ---
@@ -127,7 +127,7 @@ file by hand, or change the format from the header.
 ## Quick start
 
 ```sh
-npx visualspec path/to/project
+npx @intellitrust-ai/visualspec path/to/project
 ```
 
 The browser opens on your project. Requires Node 22.22 or later.

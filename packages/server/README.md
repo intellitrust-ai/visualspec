@@ -10,7 +10,7 @@ requirement, which plan implements it.
 ## Quick start
 
 ```sh
-npx visualspec path/to/project
+npx @intellitrust-ai/visualspec path/to/project
 ```
 
 The browser opens on the project. Without a folder, VisualSpec asks you to choose one. Requires Node 22.22 or later.
@@ -18,7 +18,7 @@ The browser opens on the project. Without a folder, VisualSpec asks you to choos
 For a team, install it as a development dependency, so everyone uses the same version, pinned next to the documents:
 
 ```sh
-npm install --save-dev visualspec
+npm install --save-dev @intellitrust-ai/visualspec
 npx visualspec
 ```
 
