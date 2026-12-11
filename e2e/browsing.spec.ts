@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { TOKEN, WARNINGS } from '../playwright.config';
 
-// Consultazione di spec/ (PLAN-1, tappa 5): vista documento, dettaglio, ricerca, filtri e avvisi (Requisiti 4.3, 10,
-// 11 e 14).
+// Browsing spec/ (PLAN-1, stage 5): document view, detail, search, filters and warnings (Requirements 4.3, 10, 11 and
+// 14).
 const graph = (page: Page) => page.getByTestId('graph');
 const node = (page: Page, id: string) => page.locator(`[data-testid=graph] [model-id="${id}"]`);
 const detail = (page: Page) => page.getByTestId('detail');
@@ -14,24 +14,24 @@ async function ready(page: Page, view: string) {
   await expect(graph(page)).toHaveAttribute('data-ready', 'true');
 }
 
-test.describe('su spec/', () => {
+test.describe('on spec/', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto(`/?token=${TOKEN}`);
     await ready(page, 'dir:requirements');
   });
 
-  test("dal grafo al documento sullo stesso elemento, da un riferimento all'elemento citato, e di nuovo al grafo", async ({
+  test('from the graph to the document on the same element, from a reference to the cited element, and back to the graph', async ({
     page,
   }) => {
     await page.goto('/?view=ADR-004');
     await ready(page, 'ADR-004');
     await node(page, 'ADR-004/D2').click();
-    await page.getByText('Documento', { exact: true }).click();
+    await page.getByText('Document', { exact: true }).click();
     await expect(page).toHaveURL(/mode=document.*focus=ADR-004%2FD2/);
     await expect(element(page, 'ADR-004/D2')).toHaveClass(/vs-target/);
     await expect(element(page, 'ADR-004/D2')).toBeInViewport();
 
-    // Un riferimento nel testo apre il documento dell'elemento citato, nel punto in cui inizia.
+    // A reference in the text opens the cited element's document, at the point where it starts.
     await element(page, 'ADR-004/D2')
       .locator('xpath=following-sibling::ul[1]')
       .locator('[data-ref="ADR-002/D3"]')
@@ -39,26 +39,26 @@ test.describe('su spec/', () => {
     await expect(documentView(page)).toHaveAttribute('data-path', /ADR-002-/);
     await expect(element(page, 'ADR-002/D3')).toHaveClass(/vs-target/);
 
-    // Il comando accanto all'elemento lo mostra nella vista grafica, selezionato.
+    // The command beside the element shows it in the graph view, selected.
     await element(page, 'ADR-002/D3')
-      .getByRole('button', { name: /Mostra nel grafo/ })
+      .getByRole('button', { name: /Show in the graph/ })
       .click();
     await ready(page, 'ADR-002');
     await expect(node(page, 'ADR-002/D3')).toHaveClass(/vs-selected/);
     await expect(detail(page)).toContainText('ADR-002/D3');
 
-    // Indietro si torna al documento.
-    await page.getByRole('button', { name: '← Indietro' }).click();
+    // Back returns to the document.
+    await page.getByRole('button', { name: '← Back' }).click();
     await expect(element(page, 'ADR-002/D3')).toHaveClass(/vs-target/);
   });
 
-  test("tornando a un documento dall'editor dei diagrammi si ritrova il punto in cui lo si leggeva", async ({
+  test('going back to a document from the diagram editor finds the point where it was being read', async ({
     page,
   }) => {
     await page.goto('/?doc=requirements%2Fmodel.md');
     const third = page.locator('.vs-diagram').nth(2);
     await expect(third.locator('.vs-diagram-svg svg')).toBeVisible({ timeout: 15000 });
-    // Il terzo diagramma un po' sotto il bordo alto, come lo si lascerebbe leggendo.
+    // The third diagram a little below the top edge, as one would leave it while reading.
     await page.locator('app-document-view').evaluate((host) => {
       const block = host.querySelectorAll('.vs-diagram')[2]!;
       host.scrollTop += block.getBoundingClientRect().top - host.getBoundingClientRect().top - 150;
@@ -66,7 +66,7 @@ test.describe('su spec/', () => {
     const top = async () => (await third.boundingBox())!.y;
     const before = await top();
 
-    await third.getByRole('button', { name: 'Modifica' }).click();
+    await third.getByRole('button', { name: 'Edit' }).click();
     await expect(page).toHaveURL(/diagram=2&edit=1/);
     await expect(page.locator('app-diagram-editor iframe')).toBeVisible();
 
@@ -75,11 +75,11 @@ test.describe('su spec/', () => {
     await expect(third.locator('.vs-diagram-svg svg')).toBeVisible({ timeout: 15000 });
     await expect.poll(async () => Math.abs((await top()) - before)).toBeLessThan(2);
 
-    // Ricaricando la pagina i diagrammi si disegnano di nuovo, dopo il testo, e cambiano l'altezza di ciò che precede
-    // il punto: si resta comunque lì.
+    // Reloading the page the diagrams are drawn again, after the text, and change the height of what precedes the
+    // point: it stays there anyway.
     const diagrams = await page.locator('.vs-diagram').count();
-    // Senza la compensazione del browser (scroll anchoring), che non tutti i browser hanno: lo stile c'è prima che
-    // la pagina si disegni.
+    // Without the browser's compensation (scroll anchoring), which not all browsers have: the style is there before
+    // the page is drawn.
     await page.addInitScript(() =>
       document.addEventListener('DOMContentLoaded', () => {
         const style = document.createElement('style');
@@ -91,35 +91,33 @@ test.describe('su spec/', () => {
     await expect(page.locator('.vs-diagram-svg svg')).toHaveCount(diagrams, { timeout: 15000 });
     await expect.poll(async () => Math.abs((await top()) - before)).toBeLessThan(2);
 
-    // Uno scorrimento senza rotella, clic o tasti (es. la ricerca del browser) è dell'utente: ridisegnando i
-    // diagrammi in un altro tema, il documento non torna al punto di prima.
+    // A scroll without wheel, click or keys (e.g. the browser's find) is the user's: redrawing the diagrams in another
+    // theme, the document does not go back to the previous point.
     const host = page.locator('app-document-view');
     await host.evaluate((h) => (h.scrollTop = 0));
-    await page.getByTitle('Tema scuro', { exact: true }).click();
+    await page.getByTitle('Dark theme', { exact: true }).click();
     await expect(page.locator('.vs-diagram[data-drawn^="dark"].vs-drawn')).toHaveCount(diagrams);
     await expect(page.locator('.vs-diagram-svg svg')).toHaveCount(diagrams, { timeout: 15000 });
     await page.waitForTimeout(300);
     expect(await host.evaluate((h) => h.scrollTop)).toBe(0);
   });
 
-  test("dal documento al grafo si arriva sull'elemento che si sta leggendo", async ({ page }) => {
+  test('from the document to the graph one arrives on the element being read', async ({ page }) => {
     await page.goto('/?view=ADR-004&mode=document&focus=ADR-004%2FD5');
     await expect(element(page, 'ADR-004/D5')).toBeInViewport();
-    await page.getByText('Grafo', { exact: true }).click();
+    await page.getByText('Graph', { exact: true }).click();
     await ready(page, 'ADR-004');
     await expect(node(page, 'ADR-004/D5')).toHaveClass(/vs-selected/);
   });
 
-  test('il pannello di dettaglio porta agli elementi collegati e al documento', async ({
-    page,
-  }) => {
+  test('the detail panel leads to the linked elements and to the document', async ({ page }) => {
     await page.goto('/?view=ADR-004');
     await ready(page, 'ADR-004');
     await node(page, 'ADR-004/D2').click();
-    await expect(detail(page)).toContainText('Relazioni in uscita');
-    await expect(detail(page).getByTestId('relations-outgoing')).toContainText('Citazione');
+    await expect(detail(page)).toContainText('Outgoing relations');
+    await expect(detail(page).getByTestId('relations-outgoing')).toContainText('Citation');
 
-    // Un elemento della stessa vista si seleziona e si centra lì.
+    // An element of the same view is selected and centred there.
     await detail(page)
       .getByTestId('relations-outgoing')
       .getByRole('button', { name: 'ADR-004/D6', exact: true })
@@ -129,26 +127,26 @@ test.describe('su spec/', () => {
     await expect(node(page, 'ADR-004/D6')).toBeInViewport();
     await expect(detail(page)).toContainText('Archyne viene dal fork del PO');
 
-    // Un elemento di un altro documento apre la sua vista.
+    // An element of another document opens its view.
     await node(page, 'ADR-004/D2').click();
     await detail(page).getByRole('button', { name: 'ADR-002/D3', exact: true }).click();
     await ready(page, 'ADR-002');
     await expect(node(page, 'ADR-002/D3')).toHaveClass(/vs-selected/);
 
-    // Dal pannello si apre il documento che contiene l'elemento.
-    await detail(page).getByRole('button', { name: 'Apri nel documento' }).click();
+    // From the panel the document holding the element opens.
+    await detail(page).getByRole('button', { name: 'Open in the document' }).click();
     await expect(element(page, 'ADR-002/D3')).toHaveClass(/vs-target/);
 
-    // Chiudendo il pannello si toglie la selezione.
-    await page.getByText('Grafo', { exact: true }).click();
+    // Closing the panel removes the selection.
+    await page.getByText('Graph', { exact: true }).click();
     await ready(page, 'ADR-002');
-    await detail(page).getByRole('button', { name: 'Chiudi' }).click();
+    await detail(page).getByRole('button', { name: 'Close' }).click();
     await expect(detail(page)).toHaveCount(0);
     await expect(node(page, 'ADR-002/D3')).not.toHaveClass(/vs-selected/);
   });
 
-  test('selezionare un nodo apre il pannello senza spostare la vista', async ({ page }) => {
-    // Un nodo nella metà sinistra, che il pannello non copre.
+  test('selecting a node opens the panel without moving the view', async ({ page }) => {
+    // A node in the left half, which the panel does not cover.
     const target = node(page, 'Req-1');
     const center = async () => {
       const b = (await target.boundingBox())!;
@@ -158,16 +156,14 @@ test.describe('su spec/', () => {
     await target.click();
     await expect(detail(page)).toContainText('Req-1');
     await expect(target).toHaveClass(/vs-selected/);
-    // Il bordo della selezione è più spesso: si confronta il centro.
+    // The selection border is thicker: the centre is compared.
     const after = await center();
     expect(Math.abs(after.x - before.x)).toBeLessThan(1);
     expect(Math.abs(after.y - before.y)).toBeLessThan(1);
   });
 
-  test('un nodo che il pannello coprirebbe resta visibile, anche dopo Indietro', async ({
-    page,
-  }) => {
-    // Il nodo più a destra della vista: il pannello, che si apre a destra, lo coprirebbe.
+  test('a node the panel would cover stays visible, also after Back', async ({ page }) => {
+    // The rightmost node of the view: the panel, which opens on the right, would cover it.
     const id = await page.evaluate(() => {
       const nodes = [
         ...document.querySelectorAll(
@@ -190,7 +186,7 @@ test.describe('su spec/', () => {
       .poll(async () => (await target.boundingBox())!.x + (await target.boundingBox())!.width)
       .toBeLessThanOrEqual(panel.x);
 
-    // Un altro nodo visibile, poi Indietro.
+    // Another visible node, then Back.
     const other = await page.evaluate(
       ({ id, limit }) => {
         const canvas = document.querySelector('[data-testid=graph]')!.getBoundingClientRect();
@@ -217,10 +213,10 @@ test.describe('su spec/', () => {
     ).toBeLessThanOrEqual(panel.x);
   });
 
-  test("tornando a un nodo con un'inquadratura in cui il pannello lo coprirebbe, la vista scorre", async ({
+  test('going back to a node with a frame in which the panel would cover it, the view scrolls', async ({
     page,
   }) => {
-    // Il nodo più a destra della vista, che il pannello aperto coprirebbe.
+    // The rightmost node of the view, which the open panel would cover.
     const id = await page.evaluate(() => {
       const canvas = document.querySelector('[data-testid=graph]')!.getBoundingClientRect();
       const right = (e: Element) => e.getBoundingClientRect().right;
@@ -239,7 +235,7 @@ test.describe('su spec/', () => {
     const right = async () => (await target.boundingBox())!.x + (await target.boundingBox())!.width;
     expect(await right()).toBeGreaterThan(panel.x);
 
-    // Una voce della cronologia con il nodo e l'inquadratura di adesso, come la ritroverebbero Indietro o Avanti.
+    // A history entry with the node and the current frame, as Back or Forward would find it.
     await page.evaluate((id) => {
       const state = history.state as { depth: number; viewport?: unknown };
       history.pushState(
@@ -253,13 +249,11 @@ test.describe('su spec/', () => {
     expect(await right()).toBeLessThanOrEqual(panel.x);
   });
 
-  test('il pannello di dettaglio si allarga con la maniglia, e la larghezza resta', async ({
-    page,
-  }) => {
+  test('the detail panel widens with the handle, and the width stays', async ({ page }) => {
     await page.goto('/?view=ADR-004&focus=ADR-004%2FD2');
     await ready(page, 'ADR-004');
     await expect(detail(page)).toContainText('ADR-004/D2');
-    const handle = page.getByRole('separator', { name: 'Larghezza del pannello di dettaglio' });
+    const handle = page.getByRole('separator', { name: 'Detail panel width' });
     const width = async () => (await detail(page).boundingBox())!.width;
     const initial = await width();
     const box = (await handle.boundingBox())!;
@@ -269,37 +263,35 @@ test.describe('su spec/', () => {
     await page.mouse.up();
     await expect.poll(width).toBeGreaterThan(initial + 140);
     const wide = await width();
-    // Con le frecce: verso il pannello lo si restringe.
+    // With the arrows: towards the panel it narrows.
     await handle.press('ArrowRight');
     await expect.poll(width).toBeLessThan(wide);
     await page.reload();
     await ready(page, 'ADR-004');
     await expect.poll(width).toBeGreaterThan(initial + 100);
-    // Il doppio clic torna alla larghezza iniziale.
+    // A double click goes back to the initial width.
     await handle.dblclick();
     await expect.poll(width).toBeCloseTo(initial, 0);
   });
 
-  test('dalla vista di una cartella, il pannello apre la vista di un elemento interno', async ({
-    page,
-  }) => {
+  test('from a folder view, the panel opens the view of an internal element', async ({ page }) => {
     await node(page, 'Req-3').click();
     await expect(detail(page)).toContainText('Req-3');
-    await detail(page).getByRole('button', { name: 'Apri la sua vista' }).click();
+    await detail(page).getByRole('button', { name: 'Open its view' }).click();
     await ready(page, 'Req-3');
     await expect(node(page, 'Req-3')).toHaveClass(/vs-selected/);
   });
 
-  test('la ricerca evidenzia i risultati nella vista e nei file, e apre un risultato', async ({
+  test('search highlights the results in the view and in the files, and opens a result', async ({
     page,
   }) => {
-    await page.getByRole('combobox', { name: 'Cerca negli elementi' }).fill('archyne-render');
+    await page.getByRole('combobox', { name: 'Search the elements' }).fill('archyne-render');
     const results = page.getByTestId('search-results');
     await expect(results).toContainText('ADR-004/D5');
     await expect(node(page, 'ADR-004')).toHaveClass(/vs-match/);
     await expect(node(page, 'Req-4')).not.toHaveClass(/vs-match/);
     await expect(
-      page.getByRole('treeitem', { name: /^ADR-004 / }).getByRole('img', { name: /risultati/ }),
+      page.getByRole('treeitem', { name: /^ADR-004 / }).getByRole('img', { name: /results/ }),
     ).toBeVisible();
 
     await results.getByRole('option', { name: /ADR-004\/D5/ }).click();
@@ -309,25 +301,23 @@ test.describe('su spec/', () => {
     await expect(results).toHaveCount(0);
   });
 
-  test('i filtri mostrano le citazioni e attenuano gli elementi esclusi, in tutte le viste', async ({
-    page,
-  }) => {
+  test('filters show citations and dim the excluded elements, in all views', async ({ page }) => {
     await page.goto('/?view=ADR-004');
     await ready(page, 'ADR-004');
     const citations = page.locator('[data-testid=graph] [data-type="citation"]');
     await expect(citations).toHaveCount(0);
-    await page.getByRole('button', { name: 'Filtri' }).click();
-    await page.getByRole('checkbox', { name: 'Citazioni' }).click();
+    await page.getByRole('button', { name: 'Filters' }).click();
+    await page.getByRole('checkbox', { name: 'Citations' }).click();
     await ready(page, 'ADR-004');
     await expect(citations.first()).toBeAttached();
 
-    await page.getByRole('checkbox', { name: 'Requisiti', exact: true }).click();
+    await page.getByRole('checkbox', { name: 'Requirements', exact: true }).click();
     await ready(page, 'ADR-004');
     await expect(node(page, 'Req-15')).toHaveAttribute('opacity', '0.3');
     await expect(node(page, 'ADR-004')).not.toHaveAttribute('opacity', '0.3');
-    await expect(page.getByRole('button', { name: /Filtri/ })).toContainText('2');
+    await expect(page.getByRole('button', { name: /Filters/ })).toContainText('2');
 
-    // I filtri restano passando a un'altra vista.
+    // The filters stay when moving to another view.
     await page.keyboard.press('Escape');
     await page
       .getByRole('treeitem', { name: /^ADR-002 / })
@@ -337,43 +327,43 @@ test.describe('su spec/', () => {
     await ready(page, 'ADR-002');
     await expect(citations.first()).toBeAttached();
 
-    await page.getByRole('button', { name: /Filtri/ }).click();
-    await page.getByRole('button', { name: 'Ripristina' }).click();
+    await page.getByRole('button', { name: /Filters/ }).click();
+    await page.getByRole('button', { name: 'Reset' }).click();
     await ready(page, 'ADR-002');
     await expect(citations).toHaveCount(0);
   });
 });
 
-test.describe('su un progetto con avvisi', () => {
+test.describe('on a project with warnings', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto(`${WARNINGS}/?token=${TOKEN}`);
     await ready(page, 'doc:requirements.md');
   });
 
-  test("l'elenco degli avvisi porta all'elemento coinvolto o al punto del documento", async ({
+  test('the warning list leads to the element involved or to the point of the document', async ({
     page,
   }) => {
-    const button = page.getByRole('button', { name: /avvisi/ });
-    await expect(button).toContainText('4 avvisi');
+    const button = page.getByRole('button', { name: /warnings/ });
+    await expect(button).toContainText('4 warnings');
     await button.click();
     const list = page.getByTestId('warnings');
-    await expect(list).toContainText('Nessun ADR trovato nella cartella delle specifiche');
-    await expect(list).toContainText('Stato non riconosciuto: "boh"');
+    await expect(list).toContainText('No ADRs found in the specification folder');
+    await expect(list).toContainText('Unrecognized status: "boh"');
 
-    // Un avviso con un elemento porta all'elemento, con il dettaglio e i suoi avvisi.
-    await list.getByRole('button', { name: /Req-9 non esiste/ }).click();
+    // A warning with an element leads to the element, with the detail and its warnings.
+    await list.getByRole('button', { name: /Req-9 does not exist/ }).click();
     await ready(page, 'doc:requirements.md');
     await expect(node(page, 'Req-1')).toHaveClass(/vs-selected/);
-    await expect(detail(page)).toContainText('Req-9 non esiste: il riferimento non è risolto');
+    await expect(detail(page)).toContainText('Req-9 does not exist: the reference is unresolved');
 
-    // Un avviso senza elemento porta alla sua riga nel documento.
+    // A warning without an element leads to its line in the document.
     await button.click();
-    await list.getByRole('button', { name: /"Note libere" non è il titolo/ }).click();
+    await list.getByRole('button', { name: /"Note libere" is not the heading/ }).click();
     await expect(page).toHaveURL(/mode=document.*line=9/);
     await expect(documentView(page).locator('[data-line="9"]')).toHaveClass(/vs-target/);
   });
 
-  test('tornando a un documento si ritrova il punto anche vicino o dentro una sezione a scomparsa', async ({
+  test('going back to a document finds the point also near or inside a collapsible section', async ({
     page,
   }) => {
     await page.goto(`${WARNINGS}/?doc=spec%2Flettura.md`);
@@ -381,7 +371,7 @@ test.describe('su un progetto con avvisi', () => {
     const details = documentView(page).locator('details');
     const away = async () => {
       await page
-        .getByRole('treeitem', { name: /Requisiti/ })
+        .getByRole('treeitem', { name: /Requisiti/ }) // the document's title
         .locator('.entry')
         .first()
         .click();
@@ -389,7 +379,7 @@ test.describe('su un progetto con avvisi', () => {
       await page.goBack();
       await expect(documentView(page)).toBeVisible();
     };
-    /** Porta un blocco a `at` pixel dal bordo alto della vista. */
+    /** Takes a block to `at` pixels from the top edge of the view. */
     const scrollTo = (selector: string, at: number) =>
       host.evaluate(
         (h, { selector, at }) => {
@@ -400,7 +390,7 @@ test.describe('su un progetto con avvisi', () => {
       );
     const y = async (text: string) => (await documentView(page).getByText(text).boundingBox())!.y;
 
-    // La sezione chiusa appena sotto il bordo alto: il punto non è un paragrafo nascosto nella sezione.
+    // The closed section just below the top edge: the point is not a paragraph hidden in the section.
     await expect(details).toBeVisible();
     await scrollTo('details', -5);
     const summary = details.locator('summary');
@@ -411,7 +401,7 @@ test.describe('su un progetto con avvisi', () => {
       .poll(async () => Math.abs((await summary.boundingBox())!.y - before))
       .toBeLessThan(2);
 
-    // Dentro la sezione aperta: tornandoci, la sezione (chiusa nel documento disegnato di nuovo) si riapre.
+    // Inside the open section: going back there, the section (closed in the redrawn document) reopens.
     await summary.click();
     await expect(details).toHaveAttribute('open');
     await scrollTo('details p:nth-of-type(5)', 30);
@@ -421,10 +411,12 @@ test.describe('su un progetto con avvisi', () => {
     await expect.poll(async () => Math.abs((await y('Dentro 5:')) - inside)).toBeLessThan(2);
   });
 
-  test("gli avvisi sono nella lingua dell'interfaccia", async ({ page }) => {
-    await page.getByText('EN', { exact: true }).click();
-    await page.getByRole('button', { name: /warnings/ }).click();
-    await expect(page.getByTestId('warnings')).toContainText('Unrecognized status: "boh"');
-    await expect(page.getByTestId('warnings')).toContainText('No ADRs found');
+  test('the warnings are in the interface language, also in Italian (Requirement 18)', async ({
+    page,
+  }) => {
+    await page.getByText('IT', { exact: true }).click();
+    await page.getByRole('button', { name: /avvisi/ }).click();
+    await expect(page.getByTestId('warnings')).toContainText('Stato non riconosciuto: "boh"');
+    await expect(page.getByTestId('warnings')).toContainText('Nessun ADR trovato');
   });
 });

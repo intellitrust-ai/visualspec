@@ -12,13 +12,13 @@ import {
 } from './text';
 import type { Attribute, RawReference, Warning } from '../../model/types';
 
-/** Attributi, stato, priorità, data e citazioni di un elemento che inizia con `heading` e finisce a `end`. */
+/** Attributes, status, priority, date and citations of an element that starts with `heading` and ends at `end`. */
 export interface Body {
   attributes: Attribute[];
   references: RawReference[];
-  /** Uno stato della descrizione del formato (`describe.ts`). */
+  /** A status of the format description (`describe.ts`). */
   status?: string;
-  /** Una priorità della descrizione del formato. */
+  /** A priority of the format description. */
   priority?: string;
   date?: string;
 }
@@ -45,7 +45,7 @@ export function readBody(
     const value = plainValue(a.value);
     const unrecognized = (attribute: 'status' | 'priority') =>
       warnings.push({
-        kind: 'valore-non-riconosciuto',
+        kind: 'unrecognised-value',
         format: true,
         params: { attribute, value: a.value },
         path,

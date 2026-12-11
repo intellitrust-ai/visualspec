@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Tipi del contratto tra server e client (ADR-006 D2). Solo tipi, nessuna logica.",
+  "description": "Types of the server-client contract (ADR-006 D2). Only types, no logic.",
   "exports": {
     ".": "./src/index.ts"
   },

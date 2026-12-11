@@ -2,19 +2,19 @@ import { timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 
 /**
- * Controlli di ADR-002 D3: il server risponde solo alle richieste per il proprio indirizzo, dalla propria origine e
- * con il token di sessione.
+ * ADR-002 D3 checks: the server answers only requests for its own address, from its own origin and with the session
+ * token.
  */
 
-/** Nome del cookie del token. Contiene la porta, perché i cookie non distinguono le porte dello stesso host. */
+/** Name of the token cookie. It holds the port, because cookies do not distinguish the ports of the same host. */
 export const cookieName = (port: number) => `visualspec-token-${port}`;
 
-/** Host accettati: protezione dal DNS rebinding. */
+/** Accepted Hosts: protection from DNS rebinding. */
 export function hostAllowed(host: string | undefined, port: number): boolean {
   return host === `127.0.0.1:${port}` || host === `localhost:${port}`;
 }
 
-/** Origin accettati, se presenti: solo il server stesso. */
+/** Accepted Origins, if present: only the server itself. */
 export function originAllowed(origin: string | undefined, port: number): boolean {
   if (origin === undefined) return true;
   return origin === `http://127.0.0.1:${port}` || origin === `http://localhost:${port}`;

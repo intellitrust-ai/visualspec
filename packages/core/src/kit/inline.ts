@@ -1,22 +1,22 @@
-// Il kit di lettura: il testo di un token inline e i riferimenti che contiene. Come riconoscere un identificatore o la
-// destinazione di un link lo dice il formato (`LineScanner`); il resto è comune.
+// The reading kit: the text of an inline token and the references it holds. How to recognise an identifier or a link
+// target is up to the format (`LineScanner`); the rest is shared.
 
 import type { Token } from 'markdown-it';
 import { isLineBreakTag } from '../html';
 import type { RawReference } from '../model/types';
 
-/** Un identificatore trovato in un testo, con la sua posizione: serve anche a marcarlo nell'HTML (ADR-006 D1). */
+/** An identifier found in a text, with its position: also used to mark it in the HTML (ADR-006 D1). */
 export interface IdentifierMatch {
   index: number;
   length: number;
   target: string;
-  /** Il riferimento comprende l'elemento e quelli che contiene (`Req-N.*`, format-archcentric.md, sezione 6.3). */
+  /** The reference covers the element and those it contains (`Req-N.*`, format-archcentric.md, section 6.3). */
   subtree: boolean;
 }
 
 /**
- * Come un formato riconosce i riferimenti in un punto di un documento (ADR-015 D4): gli identificatori in un testo
- * semplice e la destinazione di un link. La lettura e l'HTML della vista documento usano lo stesso.
+ * How a format recognises references at a point of a document (ADR-015 D4): the identifiers in a plain text and the
+ * target of a link. Reading and the document view's HTML use the same.
  */
 export interface LineScanner {
   identifiers(text: string): IdentifierMatch[];
@@ -24,26 +24,26 @@ export interface LineScanner {
 }
 
 /**
- * Un tratto di testo continuo di un token inline, come lo legge la ricerca degli identificatori. Il testo continua
- * attraverso gli a capo e la formattazione (enfasi, grassetto): così `ADR-004` a fine riga seguito da `D3` all'inizio
- * della successiva, o `ADR-004 **D3**`, è un unico riferimento. Il codice inline, le immagini e i link lo interrompono.
+ * A continuous run of text of an inline token, as the identifier search reads it. The text continues across line
+ * breaks and formatting (emphasis, bold): so `ADR-004` at the end of a line followed by `D3` at the start of the
+ * next, or `ADR-004 **D3**`, is a single reference. Inline code, images and links break it.
  */
 export interface TextRun {
   text: string;
-  /** I figli dell'inline che compongono il tratto, nell'ordine, con la posizione e la lunghezza nel testo. */
+  /** The inline's children that make up the run, in order, with their position and length in the text. */
   pieces: { child: number; at: number; length: number }[];
-  /** Riga (da 1) delle posizioni del testo: ogni voce vale dalla posizione `at` in poi. */
+  /** Line (from 1) of the text positions: each entry applies from position `at` on. */
   breaks: { at: number; line: number }[];
 }
 
-/** Il contributo di un figlio al testo del tratto: `undefined` se il figlio interrompe il tratto. */
+/** A child's contribution to the run's text: `undefined` if the child breaks the run. */
 function contribution(c: Token): string | undefined {
   if (c.type === 'text') return c.content;
   if (c.type === 'softbreak' || c.type === 'hardbreak') return ' ';
-  // Un `<br>` separa le parole come un a capo; gli altri tag HTML ammessi sono formattazione (ADR-006 D6).
+  // A `<br>` separates words like a line break; the other allowed HTML tags are formatting (ADR-006 D6).
   if (c.type === 'html_inline') return isLineBreakTag(c.content) ? ' ' : '';
-  // In `Req-1.*, Req-2.*` markdown-it legge i due `*` come enfasi: il carattere torna nel testo, così il
-  // sottoalbero si riconosce come è scritto (format-archcentric.md, sezione 6.3).
+  // In `Req-1.*, Req-2.*` markdown-it reads the two `*` as emphasis: the character goes back into the text, so the
+  // subtree is recognised as written (format-archcentric.md, section 6.3).
   if ((c.type === 'em_open' || c.type === 'em_close') && c.markup === '*') return '*';
   if (
     c.type === 'code_inline' ||
@@ -53,13 +53,13 @@ function contribution(c: Token): string | undefined {
   ) {
     return undefined;
   }
-  return ''; // altra formattazione: non interrompe il testo
+  return ''; // other formatting: it does not break the text
 }
 
 /**
- * I tratti di testo e i link di un token inline. È l'unica lettura del testo inline: la usano sia la lettura dei
- * riferimenti sia il rendering HTML, così il documento mostra come riferimento ciò che la lettura ha registrato
- * (ADR-006 D1). Il testo dei link non è interpretato (format-archcentric.md, sezione 6.1).
+ * The text runs and links of an inline token. It is the only reading of inline text: both reference reading and
+ * HTML rendering use it, so the document shows as a reference what reading recorded (ADR-006 D1). Link text is not
+ * interpreted (format-archcentric.md, section 6.1).
  */
 export function inlineRuns(inline: Token): {
   runs: TextRun[];
@@ -76,7 +76,7 @@ export function inlineRuns(inline: Token): {
   };
   (inline.children ?? []).forEach((c, child) => {
     const isBreak = c.type === 'softbreak' || c.type === 'hardbreak';
-    // Un tag o un commento HTML può andare a capo (`<!-- nota⏎altro -->`): le righe che occupa contano.
+    // An HTML tag or comment can span lines (`<!-- note⏎more -->`): the lines it takes count.
     const htmlLines = c.type === 'html_inline' ? c.content.split('\n').length - 1 : 0;
     if (inLink) {
       line += htmlLines;
@@ -106,8 +106,8 @@ export function inlineRuns(inline: Token): {
 }
 
 /**
- * Riferimenti in un token inline: link (solo la destinazione) e identificatori nei testi. Il codice inline e il testo
- * dei link non sono interpretati (format-archcentric.md, sezioni 2.1 e 6.1).
+ * References in an inline token: links (only the target) and identifiers in the texts. Inline code and link text are
+ * not interpreted (format-archcentric.md, sections 2.1 and 6.1).
  */
 export function inlineReferences(inline: Token, scan: LineScanner): RawReference[] {
   const children = inline.children ?? [];
@@ -131,6 +131,6 @@ export function inlineReferences(inline: Token, scan: LineScanner): RawReference
       refs.push({ child: r.pieces[0]!.child, ref });
     }
   }
-  // Nell'ordine del testo: i link e i tratti si alternano.
+  // In text order: links and runs alternate.
   return refs.sort((a, b) => a.child - b.child).map((r) => r.ref);
 }

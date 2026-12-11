@@ -10,13 +10,12 @@ import { structureOf } from './structure';
 import { containersOf } from './containers';
 
 /**
- * L'elenco dei file a sinistra (Requisito 4; ADR-012 D5): tutti i documenti markdown e i file di diagramma della
- * cartella del formato, con l'elemento principale di ogni documento, gli elementi principali di un documento che ne
- * ha più di uno, la vista che ogni documento apre, le cartelle con una vista e gli avvisi di ogni file
- * (Requisito 14). Gli avvisi di `visualspec.layout`, che non è nell'elenco, sono tra quelli del
- * progetto, con il loro percorso, insieme agli altri avvisi che non vengono dai documenti (es. osservazione della
- * cartella non riuscita). Il numero delle voci orfane del layout lo calcola chi chiama (`layoutOrphans`), che può
- * ricordarlo finché layout e progetto non cambiano.
+ * The file list on the left (Requirement 4; ADR-012 D5): all the markdown documents and diagram files of the format
+ * folder, with each document's main element, the main elements of a document that has more than one, the view each
+ * document opens, the folders with a view and each file's warnings (Requirement 14). The warnings of
+ * `visualspec.layout`, which is not in the list, are among the project's, with their path, together with the other
+ * warnings that do not come from documents (e.g. a folder that could not be watched). The number of orphan layout
+ * entries is computed by the caller (`layoutOrphans`), which can remember it until layout and project change.
  */
 export function fileList(
   project: ResolvedProject,
@@ -49,17 +48,17 @@ export function fileList(
     if (info) {
       const { main, folder } = info;
       const single = !info.ownView && main.length === 1 ? main[0] : undefined;
-      // Il tipo dell'elemento principale; per un documento di relazioni o senza elementi, quello della cartella che è
-      // un elemento (una delta e il design sono file della change), altrimenti quello del primo elemento.
+      // The type of the main element; for a document of relations or without elements, that of the folder that is an
+      // element (a delta and the design are files of the change), otherwise that of the first element.
       const type =
         single?.type ??
         folder?.type ??
         main[0]?.type ??
         (doc?.elements[0] ? doc.elements[0].type : undefined);
       if (type) file.type = type;
-      // L'elemento principale del file, scartato come duplicato, non vale per il file ma ne dà il titolo; non lo danno
-      // le parti di un elemento di un altro documento (le decisioni di design.md) né un elemento contenuto da uno di
-      // un altro documento (un requisito di una delta).
+      // The file's main element, discarded as a duplicate, does not count for the file but gives its title; the parts
+      // of an element of another document (the decisions of design.md) do not give it, nor does an element contained
+      // by one of another document (a requirement of a delta).
       const discarded = doc?.elements.find(
         (e) => project.elements.get(e.id) !== e && e.parent === undefined,
       );
@@ -72,7 +71,7 @@ export function fileList(
     } else if (doc?.title !== undefined) file.title = doc.title;
     files.push(file);
   }
-  // Le cartelle con una vista che l'elenco mostra, cioè che contengono file.
+  // The folders with a view that the list shows, that is those holding files.
   const shown = new Set<string>();
   for (const f of files) {
     for (let i = f.path.lastIndexOf('/'); i > 0; i = f.path.lastIndexOf('/', i - 1)) {
@@ -96,8 +95,8 @@ export function fileList(
 }
 
 /**
- * I tipi delle relazioni del progetto, citazioni escluse: prima quelli che il formato riconosce, nell'ordine della sua
- * descrizione, poi gli altri per nome.
+ * The types of the project's relations, citations excluded: first those the format recognises, in the order of its
+ * description, then the others by name.
  */
 function relationTypes(project: ResolvedProject): FilesResponse['relationTypes'] {
   const known = structureOf(project).description?.relationTypes ?? [];

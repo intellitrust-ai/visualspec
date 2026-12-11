@@ -16,7 +16,7 @@ import type { AcSection, AdrElement, DecisionElement } from './types';
 
 type Read = { elements: (AdrElement | DecisionElement)[] };
 
-/** Un file di ADR (format-archcentric.md, sezioni 4.1-4.4): il numero viene dal nome del file. */
+/** An ADR file (format-archcentric.md, sections 4.1-4.4): the number comes from the file name. */
 export function readAdrFile(p: Parsed, path: string, number: number, warnings: Warning[]): Read {
   const id = adrId(number);
   const headings = levelOneExtrasAsTwo(p, path, warnings, id);
@@ -24,7 +24,7 @@ export function readAdrFile(p: Parsed, path: string, number: number, warnings: W
   let title = h1?.text ?? '';
   if (!h1) {
     warnings.push({
-      kind: 'titolo-mancante',
+      kind: 'missing-title',
       format: true,
       params: { id },
       path,
@@ -37,7 +37,7 @@ export function readAdrFile(p: Parsed, path: string, number: number, warnings: W
       title = t.title;
       if (+t.number !== number) {
         warnings.push({
-          kind: 'numero-diverso',
+          kind: 'number-mismatch',
           format: true,
           params: { title: adrId(+t.number), file: id },
           path,
@@ -55,8 +55,8 @@ export function readAdrFile(p: Parsed, path: string, number: number, warnings: W
 }
 
 /**
- * `decisions.md` (format-archcentric.md, sezione 4.5): un ADR per titolo di livello 2, che contiene il numero; dentro l'ADR tutti
- * i titoli sono abbassati di un livello.
+ * `decisions.md` (format-archcentric.md, section 4.5): one ADR per level-2 heading, which holds the number; inside the
+ * ADR all headings are one level lower.
  */
 export function readDecisionsFile(p: Parsed, path: string, warnings: Warning[]) {
   const title = p.headings.find((h) => h.level === 1)?.text;
@@ -66,7 +66,7 @@ export function readDecisionsFile(p: Parsed, path: string, warnings: Warning[]) 
     const t = adrTitle(h.text);
     if (!t) {
       warnings.push({
-        kind: 'titolo-non-riconosciuto',
+        kind: 'unrecognised-title',
         format: true,
         params: { heading: h.text, expected: 'adr' },
         path,
@@ -98,7 +98,7 @@ function readAdr(
   const sectionLevel = base + 1;
   const subLevel = base + 2;
 
-  // Sezioni (titoli di livello base+1) e decisioni scritte come titoli.
+  // Sections (headings of level base+1) and decisions written as headings.
   const sections: AcSection[] = [];
   const headingDecisions: (DecisionPart & { inAddendum: boolean })[] = [];
   let current: AcSection | undefined;
@@ -133,19 +133,19 @@ function readAdr(
     }
   });
 
-  // Se ci sono decisioni scritte come titoli fuori dagli addendum, le decisioni sono solo i titoli; altrimenti
-  // valgono l'elenco numerato o il testo libero della sezione delle decisioni, più i titoli degli addendum
-  // (format-archcentric.md, sezioni 4.3 e 4.4).
+  // If there are decisions written as headings outside the addenda, the decisions are only the headings; otherwise
+  // the numbered list or the free text of the decisions section counts, plus the addenda headings
+  // (format-archcentric.md, sections 4.3 and 4.4).
   let parts: DecisionPart[];
   if (headingDecisions.some((d) => !d.inAddendum)) {
     parts = headingDecisions;
   } else {
-    const section = sections.find((s) => s.type === 'decisioni');
+    const section = sections.find((s) => s.type === 'decisions');
     parts = [
       ...(section
         ? bodyDecisions(p, section, (after, line) =>
             warnings.push({
-              kind: 'elenco-non-continuo',
+              kind: 'discontinuous-list',
               params: { after },
               path,
               line,
@@ -163,7 +163,7 @@ function readAdr(
     const did = decisionId(number, d.number);
     if (seen.has(d.number)) {
       warnings.push({
-        kind: 'decisione-duplicata',
+        kind: 'duplicate-decision',
         params: { id: did },
         path,
         line: d.line,

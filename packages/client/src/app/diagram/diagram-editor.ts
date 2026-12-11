@@ -26,17 +26,17 @@ import { I18n } from '../i18n';
 import { Live, onNotice } from '../live/live';
 import { Navigation } from '../navigation';
 
-/** Perché le modifiche non si salvano: un conflitto con il server, o il diagramma cambiato sul disco (Requisito 13). */
-export type EditorConflict = DiagramConflict | 'diagramma-esterno';
+/** Why the changes are not saved: a conflict with the server, or the diagram changed on disk (Requirement 13). */
+export type EditorConflict = DiagramConflict | 'diagram-external';
 
-/** Attesa massima della risposta di archyne a `getCode`, prima di lasciare l'editor. */
+/** Maximum wait for archyne's answer to `getCode`, before leaving the editor. */
 const CODE_TIMEOUT = 1000;
 
 /**
- * L'editor dei diagrammi (ADR-004 D1 e D2): archyne in un iframe, nel suo modo incorporato, su un file `.mermaid` o
- * su un blocco di un documento. È l'unico componente che conosce archyne (ADR-004 D4): gli manda il testo con `load`,
- * riceve le modifiche con `change` e le scrive sul server, una richiesta alla volta, con il testo di partenza (D3).
- * I messaggi dell'iframe non aggiornano l'interfaccia uno per uno: cambia solo lo stato del salvataggio (ADR-005 D3).
+ * The diagram editor (ADR-004 D1 and D2): archyne in an iframe, in its embedded mode, on a `.mermaid` file or on a
+ * block of a document. It is the only component that knows archyne (ADR-004 D4): it sends it the text with `load`,
+ * receives the changes with `change` and writes them to the server, one request at a time, with the base text (D3).
+ * The iframe's messages do not update the interface one by one: only the save state changes (ADR-005 D3).
  */
 @Component({
   selector: 'app-diagram-editor',
@@ -64,12 +64,12 @@ const CODE_TIMEOUT = 1000;
       >
         <span>{{ t().diagramEditor.conflicts[c] }}</span>
         <span class="actions">
-          @if (c !== 'diagramma-mancante') {
+          @if (c !== 'diagram-missing') {
             <button hlmBtn variant="outline" size="sm" (click)="useDisk()">
               {{ t().diagramEditor.useDisk }}
             </button>
           }
-          @if (c !== 'diagramma-mancante' && c !== 'diagramma-non-valido') {
+          @if (c !== 'diagram-missing' && c !== 'diagram-invalid') {
             <button hlmBtn size="sm" (click)="keepMine()">{{ t().diagramEditor.keepMine }}</button>
           }
         </span>
@@ -94,7 +94,7 @@ const CODE_TIMEOUT = 1000;
     <iframe #frame class="frame" [src]="src" [title]="t().diagramEditor.title"></iframe>
   `,
   styles: `
-    /* In colonna: l'avviso di conflitto c'è solo a volte, e l'editor prende sempre tutto lo spazio che resta. */
+    /* In a column: the conflict notice is there only sometimes, and the editor always takes all the remaining space. */
     :host {
       display: flex;
       flex-direction: column;
@@ -138,11 +138,11 @@ const CODE_TIMEOUT = 1000;
   `,
 })
 export class DiagramEditor {
-  /** Il file, relativo alla cartella del progetto: un `.mermaid`, oppure il documento del blocco. */
+  /** The file, relative to the project folder: a `.mermaid`, or the block's document. */
   readonly path = input.required<string>();
-  /** Il blocco di diagramma del documento, da 0; assente per un file di diagramma. */
+  /** The document's diagram block, from 0; absent for a diagram file. */
   readonly block = input<number | undefined>(undefined);
-  /** L'utente chiude l'editor di un blocco: si torna alla vista documento. */
+  /** The user closes a block's editor: back to the document view. */
   readonly closed = output<void>();
 
   protected readonly t = inject(I18n).t;
@@ -151,8 +151,8 @@ export class DiagramEditor {
   private readonly window =
     inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.ownerDocument.defaultView!;
   /**
-   * archyne, sulla stessa origine; manda i diagrammi solo a questa pagina (`origin`). Con `pan=drag` il trascinamento
-   * sullo sfondo sposta la vista, come nelle viste grafiche; il rettangolo di selezione è Maiusc + trascinamento.
+   * archyne, on the same origin; it sends diagrams only to this page (`origin`). With `pan=drag` dragging on the
+   * background moves the view, as in the graph views; the selection rectangle is Shift + drag.
    */
   protected readonly src = inject(DomSanitizer).bypassSecurityTrustResourceUrl(
     `/archyne/?embed=1&origin=${encodeURIComponent(this.window.location.origin)}&pan=drag`,
@@ -160,30 +160,30 @@ export class DiagramEditor {
 
   protected readonly state = signal<'loading' | 'idle' | 'saving' | 'saved'>('loading');
   protected readonly conflict = signal<EditorConflict | null>(null);
-  /** Una richiesta non riuscita per un motivo che non è un conflitto: la lettura del diagramma o la scrittura. */
+  /** A request that failed for a reason other than a conflict: reading the diagram or writing it. */
   protected readonly error = signal<{ reason: string; read: boolean } | null>(null);
-  /** Si è chiesto di uscire con modifiche non salvate: una seconda richiesta, senza modifiche nuove, le abbandona. */
+  /** Leaving was asked with unsaved changes: a second request, without new changes, abandons them. */
   protected readonly unsavedLeave = signal(false);
   private warnedText: string | undefined;
-  /** Il diagramma è cambiato altrove, ma non si è potuto rileggerlo: `retry` lo rilegge. */
+  /** The diagram changed elsewhere, but could not be reread: `retry` rereads it. */
   private stale = false;
   protected readonly stateText = computed(() => {
     const t = this.t().diagramEditor;
     return { loading: t.loading, idle: '', saving: t.saving, saved: t.saved }[this.state()];
   });
 
-  /** Il testo del diagramma sul disco, come il server l'ha dato o scritto: il testo di partenza della scrittura. */
+  /** The diagram text on disk, as the server gave or wrote it: the base text of the write. */
   private base: string | undefined;
-  /** L'ultimo testo ricevuto da archyne e non ancora inviato. */
+  /** The last text received from archyne and not yet sent. */
   private latest: string | undefined;
-  /** La scrittura in corso. */
+  /** The write in progress. */
   private writing: Promise<void> | undefined;
   private ready = false;
-  /** Chi aspetta la risposta di archyne a `getCode`. */
+  /** Whoever waits for archyne's answer to `getCode`. */
   private codeWaiters: ((code: string | undefined) => void)[] = [];
 
   constructor() {
-    // Un altro diagramma: si legge e si manda ad archyne.
+    // Another diagram: it is read and sent to archyne.
     effect(() => {
       const path = this.path();
       const block = this.block();
@@ -193,9 +193,9 @@ export class DiagramEditor {
     this.window.addEventListener('message', onMessage);
     inject(DestroyRef).onDestroy(() => this.window.removeEventListener('message', onMessage));
 
-    // Il diagramma è cambiato altrove (Requisito 13): un file con la notifica `diagramma`, un blocco con il suo documento.
+    // The diagram changed elsewhere (Requirement 13): a file with the `diagram` notice, a block with its document.
     const live = inject(Live);
-    // Dopo una riconnessione (`paths: null`) può essere cambiato qualunque diagramma.
+    // After a reconnection (`paths: null`) any diagram may have changed.
     onNotice(live.diagram, (c) => {
       if (this.block() === undefined && c.path === this.path()) void this.external();
     });
@@ -204,11 +204,11 @@ export class DiagramEditor {
         void this.external();
     });
 
-    // Indietro / Avanti del browser passano dalla stessa uscita degli altri comandi.
+    // The browser's Back / Forward go through the same exit as the other commands.
     const nav = inject(Navigation);
     const guard = () => this.leave();
     nav.leaveGuard = guard;
-    // Chiudendo la scheda con modifiche non salvate, il browser chiede conferma.
+    // Closing the tab with unsaved changes, the browser asks for confirmation.
     const onUnload = (e: BeforeUnloadEvent) => {
       if (this.unsaved()) e.preventDefault();
     };
@@ -220,10 +220,10 @@ export class DiagramEditor {
   }
 
   /**
-   * Prima di lasciare l'editor (ADR-004 D2): si chiede ad archyne il testo corrente, che può contenere modifiche non
-   * ancora mandate, e lo si scrive; dopo un errore si riprova una volta. Restituisce `false` se restano modifiche non
-   * salvate (un conflitto, il server non raggiungibile): l'editor lo dice e si resta. Una seconda richiesta di uscire,
-   * senza modifiche nuove nel frattempo, le abbandona e restituisce `true`.
+   * Before leaving the editor (ADR-004 D2): archyne is asked for the current text, which may hold changes not yet
+   * sent, and it is written; after an error it is retried once. Returns `false` if unsaved changes remain (a conflict,
+   * the server unreachable): the editor says so and stays. A second request to leave, without new changes in the
+   * meantime, abandons them and returns `true`.
    */
   async leave(): Promise<boolean> {
     const code = await this.currentCode();
@@ -238,7 +238,7 @@ export class DiagramEditor {
     return false;
   }
 
-  /** C'è un testo dell'editor non ancora scritto sul disco. */
+  /** There is an editor text not yet written to disk. */
   private unsaved(): boolean {
     return this.latest !== undefined && this.latest !== this.base;
   }
@@ -247,20 +247,20 @@ export class DiagramEditor {
     void this.leave().then((ok) => ok && this.closed.emit());
   }
 
-  /** Usa la versione sul disco: le modifiche non salvate si perdono. */
+  /** Uses the version on disk: the unsaved changes are lost. */
   protected async useDisk(): Promise<void> {
     this.latest = undefined;
     this.conflict.set(null);
     await this.open(this.path(), this.block());
   }
 
-  /** Tiene la versione dell'editor: la si scrive sopra quella sul disco. */
+  /** Keeps the editor's version: it is written over the one on disk. */
   protected async keepMine(): Promise<void> {
     const mine = (await this.currentCode()) ?? this.latest;
     const disk = await this.read(this.path(), this.block());
     if (typeof disk === 'string') return this.conflict.set(disk);
     if ('error' in disk) {
-      // Senza la versione sul disco non si sceglie: si riprova la scrittura, che riporta il conflitto se c'è ancora.
+      // Without the version on disk there is no choice: the write is retried, which reports the conflict if it is still there.
       this.conflict.set(null);
       return this.error.set({ reason: disk.error, read: true });
     }
@@ -270,14 +270,14 @@ export class DiagramEditor {
     this.pump();
   }
 
-  /** Il motivo di una scrittura non riuscita, nella lingua dell'interfaccia. */
+  /** The reason a write failed, in the interface language. */
   protected reasonText(reason: string): string {
     const t = this.t();
     if (reason === 'offline' || reason === 'server') return t.graph.saveReasons[reason];
     return t.warnings.reasons[reason] ?? reason;
   }
 
-  /** Riprova ciò che non è riuscito: la lettura del diagramma, la rilettura dopo un cambiamento, o la scrittura. */
+  /** Retries what failed: reading the diagram, rereading after a change, or the write. */
   protected retry(): void {
     this.error.set(null);
     if (this.base === undefined) void this.open(this.path(), this.block());
@@ -302,12 +302,12 @@ export class DiagramEditor {
     if (this.ready) this.post({ type: 'load', code: source.text });
   }
 
-  /** Il diagramma è cambiato sul disco: senza modifiche in sospeso lo si ricarica, altrimenti si chiede all'utente. */
+  /** The diagram changed on disk: without pending changes it is reloaded, otherwise the user is asked. */
   private async external(): Promise<void> {
     const source = await this.read(this.path(), this.block());
     if (typeof source === 'string') return this.conflict.set(source);
     if ('error' in source) {
-      // Una lettura non riuscita non dice che il diagramma manca: si riprova, e intanto non si scrive.
+      // A failed read does not say the diagram is missing: it is retried, and meanwhile nothing is written.
       this.stale = true;
       return this.error.set({ reason: source.error, read: true });
     }
@@ -318,7 +318,7 @@ export class DiagramEditor {
       if (this.ready) this.post({ type: 'load', code: source.text });
       return;
     }
-    this.conflict.set('diagramma-esterno');
+    this.conflict.set('diagram-external');
   }
 
   private message(e: MessageEvent): void {
@@ -331,7 +331,7 @@ export class DiagramEditor {
         if (this.base !== undefined) this.post({ type: 'load', code: this.base });
         break;
       case 'change':
-        // archyne manda `change` solo per le modifiche dell'utente dopo il primo `load` (ADR-004 D2).
+        // archyne sends `change` only for the user's changes after the first `load` (ADR-004 D2).
         if (typeof data.code !== 'string') return;
         this.latest = data.code;
         this.unsavedLeave.set(false);
@@ -346,7 +346,7 @@ export class DiagramEditor {
     }
   }
 
-  /** Manda l'ultimo testo, se ce n'è uno nuovo e nessuna scrittura è in corso o bloccata da un conflitto. */
+  /** Sends the last text, if there is a new one and no write is in progress or blocked by a conflict. */
   private pump(): void {
     if (this.writing || this.base === undefined || this.conflict() || this.error()) return;
     const text = this.latest;
@@ -373,7 +373,7 @@ export class DiagramEditor {
       },
       (e: unknown) => {
         this.writing = undefined;
-        // Il testo non scritto resta da scrivere, dopo la scelta dell'utente.
+        // The unwritten text stays to be written, after the user's choice.
         this.latest ??= text;
         this.state.set('idle');
         const reason = errorOf(e);
@@ -384,8 +384,8 @@ export class DiagramEditor {
   }
 
   /**
-   * Il diagramma sul server. Manca (`diagramma-mancante`) solo se il server lo dice (404) o il file non c'è più
-   * (`ENOENT`); ogni altro errore (server non raggiungibile, codifica non valida) è un `error` da riprovare.
+   * The diagram on the server. It is missing (`diagram-missing`) only if the server says so (404) or the file is gone
+   * (`ENOENT`); every other error (server unreachable, invalid encoding) is an `error` to retry.
    */
   private async read(
     path: string,
@@ -399,14 +399,14 @@ export class DiagramEditor {
       const reason = errorOf(e);
       if (CONFLICTS.has(reason)) return reason as DiagramConflict;
       if (reason === 'ENOENT' || (e instanceof HttpErrorResponse && e.status === 404))
-        return 'diagramma-mancante';
+        return 'diagram-missing';
       return { error: reason };
     }
   }
 
-  /** Il testo che archyne mostra ora, o niente se non risponde. */
+  /** The text archyne shows now, or nothing if it does not answer. */
   private currentCode(): Promise<string | undefined> {
-    // Prima del primo `load` archyne risponde senza `code` (ADR-004 D6): niente da salvare.
+    // Before the first `load` archyne answers without `code` (ADR-004 D6): nothing to save.
     if (!this.ready) return Promise.resolve(undefined);
     return new Promise((ok) => {
       const timer = this.window.setTimeout(() => ok(undefined), CODE_TIMEOUT);
@@ -423,13 +423,9 @@ export class DiagramEditor {
   }
 }
 
-const CONFLICTS = new Set<string>([
-  'diagramma-cambiato',
-  'diagramma-mancante',
-  'diagramma-non-valido',
-]);
+const CONFLICTS = new Set<string>(['diagram-changed', 'diagram-missing', 'diagram-invalid']);
 
-/** Il motivo di un errore del server: un conflitto, un codice del sistema, o lo stato HTTP. */
+/** The reason of a server error: a conflict, a system code, or the HTTP status. */
 function errorOf(e: unknown): string {
   if (!(e instanceof HttpErrorResponse)) return 'server';
   const error = (e.error as Partial<ErrorResponse> | null)?.error;

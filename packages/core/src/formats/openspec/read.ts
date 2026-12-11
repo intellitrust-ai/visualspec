@@ -17,15 +17,15 @@ const REQUIREMENT = /^Requirement:\s*(.+)$/i;
 const SCENARIO = /^Scenario:\s*(.*)$/i;
 const OPERATION = /^(ADDED|MODIFIED|REMOVED|RENAMED)\s+Requirements$/i;
 const RENAME = /^(FROM|TO):\s*(?:#+\s*)?(?:Requirement:\s*)?(.+?)\s*$/i;
-/** I titoli di livello 1 dei modelli di OpenSpec, che non sono titoli del documento (ADR-014 D2). */
+/** The level-1 headings of OpenSpec's templates, which are not titles of the document (ADR-014 D2). */
 const TEMPLATE_TITLE = /^(?:proposal|change|design|tasks|spec delta)$/i;
-/** Il prefisso del titolo di una proposta. */
+/** The prefix of a proposal's title. */
 const PROPOSAL_PREFIX = /^(?:proposal|change)\s*:\s*/i;
 
 /**
- * Legge un documento del formato (ADR-006 D3; ADR-014 D2): funzione pura, che non vede gli altri documenti. Lo stato
- * che dipende dalla posizione del file è già qui (ADR-014 D6); quello che dipende da altri file (l'avanzamento di una
- * change) lo dà `link`. Gli avvisi sono quelli del Requisito 22.6 che si vedono nel solo documento.
+ * Reads a document of the format (ADR-006 D3; ADR-014 D2): a pure function, which does not see the other documents.
+ * The status that depends on the file's location is already here (ADR-014 D6); the one that depends on other files
+ * (a change's progress) comes from `link`. The warnings are those of Requirement 22.6 visible in the document alone.
  */
 export function read(
   file: OsClaim,
@@ -71,12 +71,12 @@ export function read(
 }
 
 /**
- * Le citazioni di un elemento, come sono scritte: `link` ne ricava i riferimenti, con le ancore ricondotte ai requisiti
- * del progetto (ADR-014 D5).
+ * The citations of an element, as written: `link` derives the references from them, with the anchors mapped to the
+ * project's requirements (ADR-014 D5).
  */
 const cited = (references: RawReference[]) => ({ references, citations: references });
 
-/** Una capability, con lo scopo come testo, e i suoi requisiti. */
+/** A capability, with the purpose as text, and its requirements. */
 function readCapability(
   file: OsClaim,
   p: Parsed,
@@ -106,7 +106,7 @@ function readCapability(
   return [cap, ...requirements];
 }
 
-/** I requisiti (`### Requirement: <nome>`) tra le righe `[from, to)`, con gli scenari nel loro testo. */
+/** The requirements (`### Requirement: <name>`) between lines `[from, to)`, with the scenarios in their text. */
 function requirementsIn(
   file: OsClaim,
   p: Parsed,
@@ -124,7 +124,7 @@ function requirementsIn(
     out.push({
       id: requirementId(capability, name),
       type: 'requirement',
-      // OpenSpec identifica un requisito per nome: il nome è l'intestazione, e il titolo non lo ripete (Req. 22.1).
+      // OpenSpec identifies a requirement by name: the name is the header, and the title does not repeat it (Req. 22.1).
       header: name,
       title: '',
       path: file.path,
@@ -141,22 +141,22 @@ function requirementsIn(
   return out;
 }
 
-/** Il nome di un titolo `### Requirement: <nome>`. */
+/** The name of a `### Requirement: <name>` heading. */
 function requirementName(h: Heading): string | undefined {
   const m = h.level === 3 ? REQUIREMENT.exec(h.text) : null;
   return m ? m[1]!.trim() : undefined;
 }
 
 /**
- * Gli scenari scritti con un titolo di livello diverso da 4, che OpenSpec non riconoscerebbe (Requisito 22.6): restano
- * comunque nel testo del requisito.
+ * The scenarios written with a heading level other than 4, which OpenSpec would not recognise (Requirement 22.6):
+ * they stay in the requirement's text anyway.
  */
 function scenarios(file: OsClaim, p: Parsed, warnings: Warning[]) {
   for (const h of p.headings) {
     const m = h.level !== 4 ? SCENARIO.exec(h.text) : null;
     if (!m) continue;
     warnings.push({
-      kind: 'scenario-livello-errato',
+      kind: 'wrong-scenario-level',
       format: true,
       params: { name: m[1]!.trim(), level: h.level },
       path: file.path,
@@ -166,8 +166,8 @@ function scenarios(file: OsClaim, p: Parsed, warnings: Warning[]) {
 }
 
 /**
- * La change, dalla sua proposta: il titolo senza `Proposal:` o `Change:`, se la proposta ne ha uno proprio (non quello
- * del modello di OpenSpec), il testo e le citazioni.
+ * The change, from its proposal: the title without `Proposal:` or `Change:`, if the proposal has its own (not the one
+ * of OpenSpec's template), the text and the citations.
  */
 export function readProposal(
   file: OsClaim,
@@ -195,7 +195,7 @@ export function readProposal(
   };
 }
 
-/** Una sezione di livello 2 con il titolo indicato: la riga del titolo e quella in cui finisce. */
+/** A level-2 section with the given title: the heading line and the line where it ends. */
 function section(p: Parsed, title: RegExp): { line: number; end: number } | undefined {
   const i = p.headings.findIndex((h) => h.level === 2 && title.test(h.text));
   if (i < 0) return undefined;
@@ -203,9 +203,9 @@ function section(p: Parsed, title: RegExp): { line: number; end: number } | unde
 }
 
 /**
- * Le decisioni della sezione `## Decisions` di `design.md` (ADR-014 D2), nelle forme del kit comune: i titoli di
- * livello 3, con il numero dell'autore se tutti lo scrivono (`### D1 — Titolo`), altrimenti numerati nell'ordine del
- * documento; senza titoli, le voci degli elenchi numerati o il testo della sezione come una sola decisione.
+ * The decisions of the `## Decisions` section of `design.md` (ADR-014 D2), in the forms of the shared kit: the level-3
+ * headings, with the author's number if all of them write one (`### D1 — Title`), otherwise numbered in document
+ * order; without headings, the items of the numbered lists or the section's text as a single decision.
  */
 function readDesign(file: OsClaim, p: Parsed, warnings: Warning[]): OsElement[] {
   const s = section(p, /^Decisions$/i);
@@ -232,7 +232,7 @@ function readDesign(file: OsClaim, p: Parsed, warnings: Warning[]): OsElement[] 
       { lineStart: s.line, lineEnd: s.end },
       (after, line) =>
         warnings.push({
-          kind: 'elenco-non-continuo',
+          kind: 'discontinuous-list',
           params: { after },
           path: file.path,
           line,
@@ -240,8 +240,8 @@ function readDesign(file: OsClaim, p: Parsed, warnings: Warning[]): OsElement[] 
         }),
       'shown',
     );
-    // Il testo libero (la decisione che parte dal titolo della sezione) è una decisione solo se ha del testo: un
-    // blocco di codice da solo non lo è.
+    // Free text (the decision that starts from the section heading) is a decision only if it has text: a code block
+    // alone is not.
     const free = parts.length === 1 && parts[0]!.lineStart === s.line;
     if (free && !parts[0]!.summary) parts = [];
   }
@@ -252,7 +252,7 @@ function readDesign(file: OsClaim, p: Parsed, warnings: Warning[]): OsElement[] 
     const id = decisionId(change.name, d.number);
     if (seen.has(d.number)) {
       warnings.push({
-        kind: 'decisione-duplicata',
+        kind: 'duplicate-decision',
         params: { id: `${change.name}/D${d.number}` },
         path: file.path,
         line: d.line,
@@ -264,8 +264,8 @@ function readDesign(file: OsClaim, p: Parsed, warnings: Warning[]): OsElement[] 
     out.push({
       id,
       type: 'design-decision',
-      // Il numero dell'autore, come per la decisione di un ADR; altrimenti il titolo, o l'inizio del testo
-      // (Requisito 22.1).
+      // The author's number, as for an ADR's decision; otherwise the title, or the start of the text
+      // (Requirement 22.1).
       header: authored ? `D${d.number}` : d.title || d.summary || `D${d.number}`,
       title: authored ? d.title : '',
       ...(d.summary ? { summary: d.summary } : {}),
@@ -284,10 +284,10 @@ function readDesign(file: OsClaim, p: Parsed, warnings: Warning[]): OsElement[] 
 }
 
 /**
- * Una delta di una change in corso (ADR-014 D5): i requisiti di ogni sezione di operazione, le coppie `FROM`/`TO` delle
- * rinomine e lo scopo. I requisiti aggiunti sono elementi della loro capability, proposti (ADR-014 D6); quelli
- * modificati danno il testo proposto. Le delta di una change archiviata sono già applicate alle specifiche e non si
- * leggono (ADR-014 D4).
+ * A delta of a change in progress (ADR-014 D5): the requirements of each operation section, the `FROM`/`TO` pairs of
+ * the renames and the purpose. Added requirements are elements of their capability, proposed (ADR-014 D6); modified
+ * ones give the proposed text. The deltas of an archived change are already applied to the specs and are not read
+ * (ADR-014 D4).
  */
 function readDelta(
   file: OsClaim,
@@ -302,12 +302,12 @@ function readDelta(
     ];
   });
 
-  // Un requisito fuori dalle sezioni delle operazioni non dice cosa fare (Requisito 22.6).
+  // A requirement outside the operation sections does not say what to do (Requirement 22.6).
   for (const h of p.headings) {
     const name = requirementName(h);
     if (name === undefined || sections.some((s) => h.line > s.line && h.line < s.end)) continue;
     warnings.push({
-      kind: 'requisito-fuori-da-operazione',
+      kind: 'requirement-outside-operation',
       format: true,
       params: { name },
       path: file.path,
@@ -315,8 +315,8 @@ function readDelta(
     });
   }
 
-  // Le rinomine prima delle altre operazioni, ovunque siano scritte: un `MODIFIED` o un `REMOVED` con il nome nuovo
-  // tocca il requisito con il nome di adesso (ADR-014 D5).
+  // Renames before the other operations, wherever they are written: a `MODIFIED` or `REMOVED` with the new name
+  // touches the requirement with its current name (ADR-014 D5).
   const deltas = sections
     .filter((s) => s.operation === 'RENAMED')
     .flatMap((s) => renames(file, p, s.line, s.end, warnings));
@@ -350,15 +350,15 @@ function readDelta(
 }
 
 /**
- * Le rinomine di una sezione `RENAMED`: ogni `FROM` con il `TO` che lo segue. Un `FROM` senza `TO`, o un `TO` senza
- * `FROM`, è una rinomina incompleta (Requisito 22.6).
+ * The renames of a `RENAMED` section: each `FROM` with the `TO` that follows it. A `FROM` without `TO`, or a `TO`
+ * without `FROM`, is an incomplete rename (Requirement 22.6).
  */
 function renames(file: OsClaim, p: Parsed, from: number, to: number, warnings: Warning[]): Delta[] {
   const capability = file.capability!;
   const out: Delta[] = [];
   const incomplete = (missing: 'from' | 'to', name: string, line: number) =>
     warnings.push({
-      kind: 'rinomina-incompleta',
+      kind: 'incomplete-rename',
       format: true,
       params: { missing, name },
       path: file.path,

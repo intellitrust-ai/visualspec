@@ -17,7 +17,7 @@ const doc: DocumentResponse = {
     '<p data-line="11">Testo.</p>\n</details>\n',
 };
 
-describe('vista documento (Requisito 4.3)', () => {
+describe('document view (Requirement 4.3)', () => {
   let fixture: ComponentFixture<DocumentView>;
   let http: HttpTestingController;
   const host = () => fixture.nativeElement as HTMLElement;
@@ -44,7 +44,7 @@ describe('vista documento (Requisito 4.3)', () => {
 
   afterEach(() => http.verify());
 
-  it('mostra il documento, con il comando per la vista grafica accanto a ogni elemento', async () => {
+  it('shows the document, with the command for the graph view beside every element', async () => {
     await load();
     expect(host().querySelector('details')!.open).toBe(false);
     expect(host().querySelector('h2[data-element="ADR-001"]')?.textContent).toContain(
@@ -67,10 +67,10 @@ describe('vista documento (Requisito 4.3)', () => {
     expect(refs).toEqual(['Req-1']);
   });
 
-  it("segna l'elemento del luogo, o il blocco della riga", async () => {
+  it("marks the place's element, or the line's block", async () => {
     await load({ focus: 'ADR-002' });
     expect(host().querySelector('.vs-target')?.getAttribute('data-element')).toBe('ADR-002');
-    // L'elemento è in una sezione a scomparsa chiusa: la vista la apre per mostrarlo.
+    // The element is in a closed collapsible section: the view opens it to show it.
     expect(host().querySelector('details')!.open).toBe(true);
     fixture.componentRef.setInput('place', { line: 7 });
     fixture.detectChanges();

@@ -1,8 +1,8 @@
 import { Directive, ElementRef, inject, input, output } from '@angular/core';
 
 /**
- * Per i pannelli che si aprono sopra la pagina (ricerca, filtri, avvisi): `dismiss` arriva con un clic fuori
- * dall'elemento o con Esc, solo mentre il pannello è aperto (`appDismiss`).
+ * For the panels that open above the page (search, filters, warnings): `dismiss` arrives with a click outside the
+ * element or with Esc, only while the panel is open (`appDismiss`).
  */
 @Directive({
   selector: '[appDismiss]',

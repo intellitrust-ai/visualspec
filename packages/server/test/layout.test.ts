@@ -42,21 +42,21 @@ const send = (method: string, path: string, body?: unknown) =>
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
 
-describe('layout salvato (ADR-001; ADR-007 D2)', () => {
-  it('legge il file: la vista con il suo layout, gli avvisi e le voci orfane', async () => {
+describe('saved layout (ADR-001; ADR-007 D2)', () => {
+  it('reads the file: the view with its layout, the warnings and the orphan entries', async () => {
     const view = await get<View>('/api/view?id=Req-1');
     expect(view.layout).toEqual({ nodes: { 'Req-1': { x: 10, y: 20 } }, links: {} });
     const files = await get<FilesResponse>('/api/files');
     const layoutWarnings = (f: FilesResponse) =>
       f.warnings.filter((w) => w.path.endsWith('.layout'));
     expect(layoutWarnings(files).map((w) => [w.kind, w.path, w.line])).toEqual([
-      ['layout-voce-duplicata', 'visualspec.layout', 3],
+      ['duplicate-layout-entry', 'visualspec.layout', 3],
     ]);
     expect(files.layoutOrphans).toBe(1);
     expect(files.files.some((f) => f.path.endsWith('visualspec.layout'))).toBe(false);
   });
 
-  it('fissa una vista, la aggiorna e risponde quando il file è scritto', async () => {
+  it('fixes a view, updates it and answers when the file is written', async () => {
     const fixed = await send('PUT', '/api/layout', {
       view: 'Req-1',
       replace: true,
@@ -68,7 +68,7 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
       'Req-1': { x: 0, y: 0 },
       'Req-1.1': { x: 0, y: 100 },
     });
-    // Due modifiche ravvicinate: una sola scrittura, ed entrambe nel file.
+    // Two close changes: a single write, and both in the file.
     const [a, b] = await Promise.all([
       send('PUT', '/api/layout', { view: 'Req-1', nodes: { 'Req-1': { x: 5, y: 6 } } }),
       send('PUT', '/api/layout', { view: 'all', nodes: { 'Req-1': { x: 1, y: 1 } } }),
@@ -86,18 +86,18 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
         '',
       ].join('\n'),
     );
-    // Il duplicato è sparito con la riscrittura.
+    // The duplicate disappeared with the rewrite.
     const after = await get<FilesResponse>('/api/files');
     expect(after.warnings.filter((w) => w.path.endsWith('.layout'))).toEqual([]);
   });
 
-  it('dopo un riavvio la posizione salvata è ancora lì', async () => {
+  it('after a restart the saved position is still there', async () => {
     const reopened = await Project.open(root);
     const { viewLayout } = await import('@visualspec/core');
     expect(viewLayout(reopened.layout, 'Req-1')?.nodes['Req-1']).toEqual({ x: 5, y: 6 });
   });
 
-  it('ripristina il layout automatico di una vista', async () => {
+  it('restores the automatic layout of a view', async () => {
     const res = await send('DELETE', '/api/layout?view=all');
     expect(JSON.parse(res.body)).toEqual({
       view: 'all',
@@ -109,7 +109,7 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
     expect(readFileSync(layoutFile, 'utf8')).not.toContain('%% all ');
   });
 
-  it('torna al layout automatico in una direzione scelta, che la vista riporta (ADR-007 D2)', async () => {
+  it('goes back to the automatic layout in a chosen direction, which the view reports (ADR-007 D2)', async () => {
     const res = await send('DELETE', '/api/layout?view=Req-1&direction=up');
     expect(JSON.parse(res.body)).toEqual({
       view: 'Req-1',
@@ -121,7 +121,7 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
     expect(view.direction).toBe('up');
     expect(view.layout).toBeUndefined();
     expect(readFileSync(layoutFile, 'utf8')).toContain('%% Req-1 view {"direction":"up"}\n');
-    // Fissare la vista non toglie la direzione.
+    // Fixing the view does not remove the direction.
     await send('PUT', '/api/layout', {
       view: 'Req-1',
       replace: true,
@@ -134,7 +134,7 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
     expect((await get<View>('/api/view?id=Req-1')).direction).toBeUndefined();
   });
 
-  it("salva l'inquadratura di una vista automatica senza fissarla", async () => {
+  it('saves the frame of an automatic view without fixing it', async () => {
     const res = await send('PUT', '/api/layout', {
       view: 'Req-1',
       frame: { zoom: 0.75, origin: [100, 200] },
@@ -156,14 +156,14 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
     expect((await get<View>('/api/view?id=Req-1')).frame).toBeUndefined();
   });
 
-  it('elimina le voci orfane', async () => {
+  it('deletes the orphan entries', async () => {
     const res = await send('POST', '/api/layout/orphans');
     expect(JSON.parse(res.body) as OrphansResponse).toEqual({ removed: 1 });
     expect(readFileSync(layoutFile, 'utf8')).not.toContain('Req-9');
     expect((await get<FilesResponse>('/api/files')).layoutOrphans).toBe(0);
   });
 
-  it('rifiuta richieste non valide', async () => {
+  it('rejects invalid requests', async () => {
     const bad = async (body: unknown, status = 400) =>
       expect((await send('PUT', '/api/layout', body)).status).toBe(status);
     await bad({ view: 'Req-1', nodes: { 'Req-1': { x: 'a', y: 0 } } });
@@ -183,7 +183,7 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
     expect(origin.status).toBe(403);
   });
 
-  it('crea il file al primo salvataggio, anche senza spec/', async () => {
+  it('creates the file at the first save, also without spec/', async () => {
     const plain = tempFolder({ 'requirements.md': '# R\n\n## Requisito 1 - A\n' });
     const project = await Project.open(plain);
     const { updateView } = await import('@visualspec/core');
@@ -193,7 +193,7 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
     expect(readFileSync(join(plain, 'visualspec.layout'), 'utf8')).toContain('Req-1 {"x":1,"y":2}');
   });
 
-  it('scrive attraverso un collegamento interno al progetto, senza sostituirlo', async () => {
+  it('writes through a link inside the project, without replacing it', async () => {
     const linked = tempFolder({
       'spec/requirements.md': '# R\n\n## Requisito 1 - A\n',
       'spec/data/layout.txt': '%% visualspec:layout v1\n',
@@ -208,9 +208,9 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
     expect(existsSync(join(linked, 'visualspec.layout'))).toBe(true);
   });
 
-  it('un errore di scrittura arriva al client', async () => {
+  it('a write error reaches the client', async () => {
     const ro = tempFolder({ 'spec/requirements.md': '# R\n\n## Requisito 1 - A\n' });
-    // Una cartella al posto del file: la sostituzione non riesce.
+    // A folder instead of the file: the replacement fails.
     writeFileSync(join(ro, 'spec/requirements.md'), '# R\n\n## Requisito 1 - A\n');
     const { mkdirSync } = await import('node:fs');
     mkdirSync(join(ro, 'visualspec.layout'));
@@ -222,8 +222,8 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
     ).rejects.toThrow();
   });
 
-  it('un file che esiste ma non si legge non viene sovrascritto', async () => {
-    if (process.getuid?.() === 0) return; // root legge anche i file senza permessi
+  it('a file that exists but cannot be read is not overwritten', async () => {
+    if (process.getuid?.() === 0) return; // root reads files without permissions too
     const locked = tempFolder({
       'spec/requirements.md': '# R\n\n## Requisito 1 - A\n',
       'visualspec.layout': '%% visualspec:layout v1\n%% all node Req-1 {"x":1,"y":1}\n',
@@ -235,7 +235,7 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
       const project = await Project.open(locked);
       expect(project.layoutUnreadable).toBe('EACCES');
       expect(project.layout.warnings.map((w) => [w.kind, w.params, w.path])).toEqual([
-        ['file-non-leggibile', { reason: 'EACCES' }, 'visualspec.layout'],
+        ['unreadable-file', { reason: 'EACCES' }, 'visualspec.layout'],
       ]);
       const { updateView } = await import('@visualspec/core');
       expect(() =>
@@ -247,7 +247,7 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
     expect(readFileSync(file, 'utf8')).toContain('%% all node Req-1 {"x":1,"y":1}');
   });
 
-  it('riconosce il file senza badare alle maiuscole e scrive in quello', async () => {
+  it('recognises the file case-insensitively and writes to it', async () => {
     const mixed = tempFolder({
       'spec/requirements.md': '# R\n\n## Requisito 1 - A\n',
       'VisualSpec.layout': '%% visualspec:layout v1\n%% all node Req-1 {"x":1,"y":1}\n',
@@ -264,7 +264,7 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
     expect(text).toContain('%% Req-1 node Req-1 {"x":0,"y":0}');
   });
 
-  it('scrive le modifiche in attesa di tutti i progetti, anche di uno non più aperto', async () => {
+  it('writes the pending changes of all projects, also of one no longer open', async () => {
     const first = tempFolder({ 'spec/requirements.md': '# R\n\n## Requisito 1 - A\n' });
     const project = await Project.open(first);
     const { updateView } = await import('@visualspec/core');
@@ -274,29 +274,29 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
     expect(readFileSync(join(first, 'visualspec.layout'), 'utf8')).toContain('Req-1 {"x":3,"y":4}');
   });
 
-  it('dopo la scrittura gli avvisi indicano le righe del file riordinato', async () => {
+  it('after the write the warnings point to the lines of the reordered file', async () => {
     const folder = tempFolder({
       'spec/requirements.md': '# R\n\n## Requisito 1 - A\n',
-      'visualspec.layout': '%% visualspec:layout v1\n%% riga non valida\n',
+      'visualspec.layout': '%% visualspec:layout v1\n%% invalid line\n',
     });
     const project = await Project.open(folder);
     expect(project.layout.warnings.map((w) => [w.kind, w.line])).toEqual([
-      ['layout-riga-non-valida', 2],
+      ['invalid-layout-line', 2],
     ]);
     const { updateView } = await import('@visualspec/core');
     await project.changeLayout((l) =>
       updateView(l, 'Req-1', { nodes: { 'Req-1': { x: 0, y: 0 } } }),
     ).saved;
-    // La riga conservata va in fondo, dopo la voce nuova.
+    // The kept line goes to the end, after the new entry.
     expect(readFileSync(join(folder, 'visualspec.layout'), 'utf8').split('\n')[2]).toBe(
-      '%% riga non valida',
+      '%% invalid line',
     );
     expect(project.layout.warnings.map((w) => [w.kind, w.line])).toEqual([
-      ['layout-riga-non-valida', 3],
+      ['invalid-layout-line', 3],
     ]);
   });
 
-  it('ricorda il numero delle voci orfane finché il layout non cambia', async () => {
+  it('remembers the number of orphan entries until the layout changes', async () => {
     const folder = tempFolder({
       'spec/requirements.md': '# R\n\n## Requisito 1 - A\n',
       'visualspec.layout': '%% visualspec:layout v1\n%% Req-1 node Req-9 {"x":0,"y":0}\n',
@@ -310,7 +310,7 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
     expect(project.layoutOrphans).toBe(2);
   });
 
-  it("riconosce come proprie anche le scritture precedenti all'ultima (ADR-008 D2)", async () => {
+  it('recognises as its own also the writes before the last one (ADR-008 D2)', async () => {
     const folder = tempFolder({ 'spec/requirements.md': '# R\n\n## Requisito 1 - A\n' });
     const project = await Project.open(folder);
     const file = join(folder, 'visualspec.layout');
@@ -322,7 +322,7 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
     await project.changeLayout((l) =>
       updateView(l, 'Req-1', { nodes: { 'Req-1': { x: 2, y: 2 } } }),
     ).saved;
-    // L'evento della prima scrittura arriva tardi e il file letto è ancora quello: non è un cambiamento esterno.
+    // The event of the first write arrives late and the file read is still that one: it is not an external change.
     writeFileSync(file, first);
     expect(await project.refresh(['visualspec.layout'])).toEqual({
       documents: [],
@@ -333,20 +333,20 @@ describe('layout salvato (ADR-001; ADR-007 D2)', () => {
       warnings: false,
     });
     expect(project.layout.views.get('Req-1')?.nodes.get('Req-1')).toEqual({ x: 2, y: 2 });
-    // Un contenuto mai scritto dall'applicazione è un cambiamento esterno.
+    // A content never written by the application is an external change.
     writeFileSync(file, '%% visualspec:layout v1\n%% Req-1 node Req-1 {"x":7,"y":7}\n');
     expect((await project.refresh(['visualspec.layout'])).layout).toBe(true);
     expect(project.layout.views.get('Req-1')?.nodes.get('Req-1')).toEqual({ x: 7, y: 7 });
   });
 
-  it('una modifica non ancora scritta resta se il file cambia da fuori nel frattempo (ADR-008 D2)', async () => {
+  it('a change not yet written stays if the file changes from outside in the meantime (ADR-008 D2)', async () => {
     const folder = tempFolder({
       'spec/requirements.md': '# R\n\n## Requisito 1 - A\n\n## Requisito 2 - B\n',
     });
     const project = await Project.open(folder);
     const file = join(folder, 'visualspec.layout');
     const { updateView } = await import('@visualspec/core');
-    // La modifica vale in memoria; la scrittura è ancora in attesa quando il file cambia da fuori.
+    // The change counts in memory; the write is still pending when the file changes from outside.
     const { saved } = project.changeLayout((l) =>
       updateView(l, 'Req-1', { nodes: { 'Req-1': { x: 1, y: 1 } } }),
     );

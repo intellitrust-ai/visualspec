@@ -1,32 +1,30 @@
 import { InjectionToken } from '@angular/core';
 import ELK, { type ElkNode } from 'elkjs/lib/elk-api';
 
-/** Chi calcola il layout di un grafo ELK. Nel client è un web worker (ADR-007 D1); nei test è sostituibile. */
+/** Whoever computes the layout of an ELK graph. In the client it is a web worker (ADR-007 D1); in tests it can be replaced. */
 export interface LayoutEngine {
   layout(graph: ElkNode): Promise<ElkNode>;
 }
 
 export class WorkerLayoutEngine implements LayoutEngine {
   private elk: InstanceType<typeof ELK> | undefined;
-  /** Rifiutata se il worker non si carica: elkjs non ascolta l'evento `error` e le sue promesse resterebbero aperte. */
+  /** Rejected if the worker does not load: elkjs does not listen to the `error` event and its promises would stay open. */
   private broken: Promise<never> | undefined;
 
   layout(graph: ElkNode): Promise<ElkNode> {
     if (!this.elk || !this.broken) {
       let fail: (e: Error) => void = () => undefined;
       const broken = new Promise<never>((_, reject) => (fail = reject));
-      broken.catch(() => undefined); // rifiutata anche se nessun layout la sta aspettando
+      broken.catch(() => undefined); // rejected even if no layout is waiting for it
       const elk = new ELK({
         workerFactory: () => {
           const worker = new Worker(new URL('./elk.worker', import.meta.url), { type: 'module' });
           worker.addEventListener('error', (e) => {
             fail(
-              new Error(
-                `Il worker del layout non è disponibile${e.message ? `: ${e.message}` : ''}`,
-              ),
+              new Error(`The layout worker is not available${e.message ? `: ${e.message}` : ''}`),
             );
             elk.terminateWorker();
-            // Al prossimo layout si prova con un worker nuovo.
+            // At the next layout a new worker is tried.
             if (this.elk === elk) this.elk = this.broken = undefined;
           });
           return worker;

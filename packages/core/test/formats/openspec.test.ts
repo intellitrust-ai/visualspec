@@ -16,9 +16,9 @@ import { describe as describeOpenSpec } from '../../src/formats/openspec/describ
 import { RESERVED_RELATION_TYPES } from '../../src/model/types';
 import { projectFiles } from '../helpers';
 
-// L'adattatore OpenSpec (ADR-014; PLAN-2, tappa 3) sul progetto di esempio in `formats/openspec/`: le specifiche
-// correnti, due change in corso (`add-2fa`, `drop-legacy-tokens`) e due archiviate (`add-billing`, poi
-// `rename-session`, che rinomina un requisito aggiunto da `add-billing` e ne rimuove un altro).
+// The OpenSpec adapter (ADR-014; PLAN-2, stage 3) on the example project in `formats/openspec/`: the current specs,
+// two changes in progress (`add-2fa`, `drop-legacy-tokens`) and two archived (`add-billing`, then `rename-session`,
+// which renames a requirement added by `add-billing` and removes another).
 
 const files = projectFiles(new URL('./openspec', import.meta.url).pathname);
 const project = resolveProject(readProject(files, openspec));
@@ -26,13 +26,13 @@ const textOf = (path: string) => files.find((f) => f.path === path)!.text!;
 const el = (id: string) => project.elements.get(id)!;
 const USER_AUTH = 'openspec/specs/auth/user-auth/spec.md';
 
-describe('il formato OpenSpec', () => {
-  it('i tipi delle delta sono riservati: un attributo di un altro formato non li produce (ADR-014 D5)', () => {
+describe('the OpenSpec format', () => {
+  it('the delta types are reserved: an attribute of another format does not produce them (ADR-014 D5)', () => {
     for (const r of Object.values(DELTA_RELATIONS))
       expect(RESERVED_RELATION_TYPES.has(r.type)).toBe(true);
   });
 
-  it('rivendica spec, proposte, design, compiti e delta; il resto è markdown', () => {
+  it('claims specs, proposals, designs, tasks and deltas; the rest is markdown', () => {
     const kinds = Object.fromEntries(project.content.files.map((f) => [f.path, f.kind]));
     expect(kinds).toMatchObject({
       'openspec/project.md': 'markdown',
@@ -41,17 +41,17 @@ describe('il formato OpenSpec', () => {
       'openspec/changes/archive/2026-10-01-rename-session/specs/auth/user-auth/spec.md': 'document',
     });
     expect(kinds).not.toHaveProperty('openspec/config.yaml');
-    // I documenti fuori dalla cartella del formato non si vedono (ADR-012 D4).
+    // Documents outside the format folder are not seen (ADR-012 D4).
     expect(kinds).not.toHaveProperty('README.md');
   });
 
-  it('normalizza i nomi dei requisiti (ADR-014 D3)', () => {
+  it('normalises requirement names (ADR-014 D3)', () => {
     expect(normalizeName('User login')).toBe('user-login');
     expect(normalizeName('  Two-factor: login (TOTP)! ')).toBe('two-factor-login-totp');
     expect(normalizeName('Città già')).toBe('città-già');
   });
 
-  it('legge capability, requisiti, change e decisioni con tipo e intestazione (Req. 22.1)', () => {
+  it('reads capabilities, requirements, changes and decisions with type and header (Req. 22.1)', () => {
     const row = (id: string) => {
       const e = el(id);
       return [e.type, e.header, e.title, e.parent];
@@ -74,7 +74,7 @@ describe('il formato OpenSpec', () => {
       'Add two-factor authentication',
       undefined,
     ]);
-    // Decisioni come titoli, e come voci di un elenco numerato.
+    // Decisions as headings, and as items of a numbered list.
     expect(row('change:add-2fa/D2')).toEqual([
       'design-decision',
       'Store recovery codes hashed',
@@ -84,7 +84,7 @@ describe('il formato OpenSpec', () => {
     expect(el('change:drop-legacy-tokens/D2').header).toBe(
       'Users are warned by email a month before.',
     );
-    // Gli scenari fanno parte del testo del requisito, non sono elementi.
+    // Scenarios are part of the requirement's text, they are not elements.
     expect(el('cap:auth/user-auth#user-login').text).toContain('#### Scenario: Wrong password');
     expect([...project.elements.keys()].some((id) => /scenario/i.test(id))).toBe(false);
     expect(el('cap:auth/user-auth').text).toBe(
@@ -92,7 +92,7 @@ describe('il formato OpenSpec', () => {
     );
   });
 
-  it('ricava lo stato dalla posizione e l’avanzamento dai compiti (Req. 22.3)', () => {
+  it('derives the status from the location and the progress from the tasks (Req. 22.3)', () => {
     const state = (id: string) => [el(id).status, el(id).progress];
     expect(state('cap:auth/user-auth#user-login')).toEqual(['current', undefined]);
     expect(state('cap:auth/user-auth#two-factor-login')).toEqual(['proposed', undefined]);
@@ -102,7 +102,7 @@ describe('il formato OpenSpec', () => {
     expect(el('change:rename-session').date).toBe('2026-10-01');
   });
 
-  it('conta anche le caselle senza testo, e non dà avanzamento a un tasks.md senza caselle', () => {
+  it('counts checkboxes without text too, and gives no progress to a tasks.md without checkboxes', () => {
     const extra = [
       ...files,
       { path: 'openspec/changes/no-boxes/tasks.md', text: '# Tasks\n\nTo be planned.\n' },
@@ -117,17 +117,17 @@ describe('il formato OpenSpec', () => {
     expect(state('change:bare-boxes')).toEqual(['in-progress', { done: 1, total: 3 }]);
   });
 
-  it('mette i requisiti aggiunti da una change in corso nella loro capability, anche nuova (Req. 22.2)', () => {
+  it('puts the requirements added by a change in progress in their capability, new ones too (Req. 22.2)', () => {
     expect(project.children.get('cap:auth/user-auth')).toContain(
       'cap:auth/user-auth#two-factor-login',
     );
     expect(el('cap:notifications')).toMatchObject({ type: 'capability', status: 'proposed' });
     expect(project.children.get('cap:notifications')).toEqual(['cap:notifications#login-alert']);
-    // I requisiti aggiunti da una change archiviata sono già nella specifica: non si leggono due volte.
+    // The requirements added by an archived change are already in the spec: they are not read twice.
     expect(el('cap:billing#invoice-generation').path).toBe('openspec/specs/billing/spec.md');
   });
 
-  it('collega le change ai requisiti con le operazioni delle delta (Req. 22.2; ADR-014 D5)', () => {
+  it('links changes to requirements with the delta operations (Req. 22.2; ADR-014 D5)', () => {
     const typed = project.relations
       .filter((r) => r.kind === 'typed')
       .map((r) => `${r.from} >${r.type}> ${r.to}`);
@@ -136,14 +136,14 @@ describe('il formato OpenSpec', () => {
       'change:add-2fa >modifies> cap:auth/user-auth#user-login',
       'change:add-2fa >adds> cap:notifications#login-alert',
       'change:drop-legacy-tokens >removes> cap:auth/user-auth#legacy-api-tokens',
-      // Una rinomina in corso tocca il requisito con il nome di adesso.
+      // A rename in progress touches the requirement with its current name.
       'change:drop-legacy-tokens >renames> cap:auth/user-auth#password-reset',
     ]);
-    // Le delta archiviate sono già applicate alle specifiche e non si leggono (ADR-014 D4): i requisiti che hanno
-    // rinominato o rimosso non sono riferimenti non risolti.
+    // Archived deltas are already applied to the specs and are not read (ADR-014 D4): the requirements they renamed
+    // or removed are not unresolved references.
     expect(project.outgoing.get('change:add-billing') ?? []).toEqual([]);
     expect(project.outgoing.get('change:rename-session') ?? []).toEqual([]);
-    // La relazione viene dal file della delta, non dalla proposta della change.
+    // The relation comes from the delta file, not from the change's proposal.
     const modifies = project.outgoing.get('change:add-2fa')!.find((r) => r.type === 'modifies')!;
     expect(modifies.sources).toEqual([
       {
@@ -156,7 +156,7 @@ describe('il formato OpenSpec', () => {
     expect(project.warnings).toEqual([]);
   });
 
-  it('riconosce i link a una spec come riferimenti alla capability o al requisito (Req. 22.2)', () => {
+  it('recognises links to a spec as references to the capability or the requirement (Req. 22.2)', () => {
     const cites = project.relations
       .filter((r) => r.type === 'citation')
       .map((r) => `${r.from} > ${r.to}`);
@@ -172,7 +172,7 @@ describe('il formato OpenSpec', () => {
     expect(html).toContain('data-ref="cap:auth/user-auth#user-login"');
   });
 
-  it('segnala la delta di un requisito che non esiste come riferimento non risolto (Req. 9.3)', () => {
+  it('reports the delta of a requirement that does not exist as an unresolved reference (Req. 9.3)', () => {
     const extra = [
       ...files,
       {
@@ -184,16 +184,16 @@ describe('il formato OpenSpec', () => {
     expect(p.unresolved).toEqual([
       {
         from: 'change:fix-typo',
-        // Il nome scritto, non l'identificatore sintetico, che non si mostra (ADR-015 D4).
+        // The written name, not the synthetic identifier, which is not shown (ADR-015 D4).
         target: 'Refunds',
         path: 'openspec/changes/fix-typo/specs/billing/spec.md',
         line: 3,
       },
     ]);
-    // Una change senza proposta esiste lo stesso, con un avviso.
+    // A change without a proposal exists anyway, with a warning.
     expect(p.warnings.map((w) => [w.kind, w.params])).toEqual([
-      ['proposta-mancante', { name: 'fix-typo' }],
-      ['riferimento-non-risolto', { target: 'Refunds' }],
+      ['missing-proposal', { name: 'fix-typo' }],
+      ['unresolved-reference', { target: 'Refunds' }],
     ]);
     expect(p.elements.get('change:fix-typo')).toMatchObject({
       header: 'fix-typo',
@@ -201,11 +201,11 @@ describe('il formato OpenSpec', () => {
     });
   });
 
-  it('riconduce un MODIFIED o un REMOVED con il nome nuovo di una rinomina al requisito di adesso (ADR-014 D5)', () => {
+  it("maps a MODIFIED or REMOVED with a rename's new name to the current requirement (ADR-014 D5)", () => {
     const extra = [
       ...files,
       {
-        // Il MODIFIED prima del RENAMED: l'ordine delle sezioni non conta.
+        // The MODIFIED before the RENAMED: the order of the sections does not matter.
         path: 'openspec/changes/rename-expiry/specs/auth/user-auth/spec.md',
         text: [
           '## MODIFIED Requirements',
@@ -230,7 +230,7 @@ describe('il formato OpenSpec', () => {
     expect(p.unresolved).toEqual([]);
   });
 
-  it('riconduce le ancore dei link ai requisiti, o alla capability (ADR-014 D5)', () => {
+  it('maps link anchors to the requirements, or to the capability (ADR-014 D5)', () => {
     const profiles = 'openspec/specs/profiles/spec.md';
     const extra = [
       ...files,
@@ -263,23 +263,23 @@ describe('il formato OpenSpec', () => {
         .filter((r) => r.type === 'citation' && r.from.startsWith('cap:profiles'))
         .map((r) => `${r.from} > ${r.to}`),
     ).toEqual([
-      // Un'ancora che non è un requisito (uno scenario, lo scopo) indica la capability.
+      // An anchor that is not a requirement (a scenario, the purpose) points to the capability.
       'cap:profiles > cap:auth/user-auth',
-      // L'ancora che GitHub dà al titolo, senza punteggiatura; `requirement-` non si toglie dal nome.
+      // The anchor GitHub gives the heading, without punctuation; `requirement-` is not removed from the name.
       'cap:profiles#user-s-profile > cap:profiles#requirement-tracking',
       'cap:profiles#user-s-profile > cap:profiles',
       'cap:profiles#requirement-tracking > cap:profiles#user-s-profile',
       'cap:profiles#audit > cap:auth/user-auth#user-login',
     ]);
     expect(p.unresolved).toEqual([]);
-    // Il rendering riconosce le stesse destinazioni.
+    // Rendering recognises the same targets.
     const html = renderDocument(p, profiles, extra.find((f) => f.path === profiles)!.text!)!.html;
     expect(html).toContain('data-ref="cap:profiles#requirement-tracking"');
     expect(html).toContain('data-ref="cap:profiles#user-s-profile"');
     expect(html).not.toContain('vs-unresolved');
   });
 
-  it('tiene il primo di due requisiti con lo stesso nome, e la change in corso su quella archiviata', () => {
+  it('keeps the first of two requirements with the same name, and the change in progress over the archived one', () => {
     const extra = [
       ...files,
       {
@@ -296,7 +296,7 @@ describe('il formato OpenSpec', () => {
     expect(p.elements.get('change:add-2fa')!.title).toBe('Add two-factor authentication');
   });
 
-  it('offre le viste dei contenitori: cartelle, capability, change e delta, con i nodi esterni (Req. 22.4; ADR-014 D7)', () => {
+  it('offers the container views: folders, capabilities, changes and deltas, with the external nodes (Req. 22.4; ADR-014 D7)', () => {
     expect(viewIds(project)).toEqual([
       'all',
       'dir:changes',
@@ -317,7 +317,7 @@ describe('il formato OpenSpec', () => {
       'doc:changes/drop-legacy-tokens/design.md',
       'doc:changes/drop-legacy-tokens/specs/auth/user-auth/spec.md',
     ]);
-    // Il design: la change e le sue decisioni, senza le relazioni della change, cioè senza le capability che tocca.
+    // The design: the change and its decisions, without the change's relations, that is without the capabilities it touches.
     const design = projectView(project, 'doc:changes/add-2fa/design.md', { citations: true })!;
     expect(design.nodes.map((n) => [n.id, n.external])).toEqual([
       ['change:add-2fa', false],
@@ -328,7 +328,7 @@ describe('il formato OpenSpec', () => {
       'change:add-2fa>containment>change:add-2fa/D1',
       'change:add-2fa>containment>change:add-2fa/D2',
     ]);
-    // I requisiti toccati sono rappresentati dalla loro capability, che apre la vista della delta.
+    // The touched requirements are represented by their capability, which opens the delta's view.
     const change = projectView(project, 'change:add-2fa')!;
     expect(change.nodes.map((n) => [n.id, n.external, n.view])).toEqual([
       ['change:add-2fa', false, 'change:add-2fa'],
@@ -337,8 +337,8 @@ describe('il formato OpenSpec', () => {
       ['cap:auth/user-auth', true, 'doc:changes/add-2fa/specs/auth/user-auth/spec.md'],
       ['cap:notifications', true, 'doc:changes/add-2fa/specs/notifications/spec.md'],
     ]);
-    // Un collegamento per operazione, con il numero dei requisiti; la citazione nella proposta è nascosta dal
-    // collegamento della delta tra gli stessi nodi.
+    // One link per operation, with the number of requirements; the citation in the proposal is hidden by the delta's
+    // link between the same nodes.
     expect(change.links.map((l) => `${l.key} ${l.kind} ${l.count}`)).toEqual([
       'change:add-2fa>containment>change:add-2fa/D1 containment 1',
       'change:add-2fa>containment>change:add-2fa/D2 containment 1',
@@ -347,8 +347,8 @@ describe('il formato OpenSpec', () => {
       'change:add-2fa>adds>cap:notifications typed 1',
     ]);
 
-    // La vista di una delta: i requisiti che la delta tocca sono interni, la change da cui partono le relazioni è
-    // esterna (ADR-012 D5).
+    // The view of a delta: the requirements the delta touches are internal, the change the relations start from is
+    // external (ADR-012 D5).
     const delta = projectView(project, 'doc:changes/add-2fa/specs/auth/user-auth/spec.md')!;
     expect(delta.nodes.map((n) => [n.id, n.external, n.view])).toEqual([
       ['cap:auth/user-auth#user-login', false, 'cap:auth/user-auth'],
@@ -359,15 +359,15 @@ describe('il formato OpenSpec', () => {
       'change:add-2fa>adds>cap:auth/user-auth#two-factor-login',
       'change:add-2fa>modifies>cap:auth/user-auth#user-login',
     ]);
-    // La delta che crea una capability mostra il requisito che aggiunge, non la capability: una capability è una
-    // cartella, e sta nella sua.
+    // The delta creating a capability shows the requirement it adds, not the capability: a capability is a folder,
+    // and sits in its own.
     const created = projectView(project, 'doc:changes/add-2fa/specs/notifications/spec.md')!;
     expect(created.nodes.map((n) => [n.id, n.external])).toEqual([
       ['cap:notifications#login-alert', false],
       ['change:add-2fa', true],
     ]);
-    // Nella vista della cartella delle change una capability toccata da più change apre la sua vista, una toccata da
-    // una sola la delta di quella change.
+    // In the view of the changes folder a capability touched by several changes opens its own view, one touched by
+    // a single change opens that change's delta.
     const all = projectView(project, 'dir:changes')!;
     expect(all.nodes.filter((n) => n.external).map((n) => [n.id, n.view])).toEqual([
       ['cap:auth/user-auth', 'cap:auth/user-auth'],
@@ -383,7 +383,7 @@ describe('il formato OpenSpec', () => {
       ['cap:billing', false],
       ['cap:billing#invoice-generation', false],
     ]);
-    // Una change archiviata ha la sua vista, con le decisioni, ma senza i requisiti che toccava.
+    // An archived change has its view, with the decisions, but without the requirements it touched.
     const archived = projectView(project, 'change:add-billing')!;
     expect(archived.nodes.every((n) => !n.external)).toBe(true);
     expect(archived.nodes[0]).toMatchObject({ status: 'archived' });
@@ -391,12 +391,12 @@ describe('il formato OpenSpec', () => {
     expect(
       changes.nodes.filter((n) => !n.filteredOut && n.type === 'change').map((n) => n.id),
     ).toEqual(['change:add-2fa', 'change:drop-legacy-tokens']);
-    // Un requisito ha la sua vista, come ogni elemento che non è una parte; una decisione di design no.
+    // A requirement has its view, like every element that is not a part; a design decision does not.
     expect(projectView(project, 'cap:billing#invoice-generation')!.nodes.map((n) => n.id)).toEqual([
       'cap:billing#invoice-generation',
     ]);
     expect(projectView(project, 'change:add-2fa/D1')).toBeUndefined();
-    // La cartella delle specifiche e quella dell'archivio hanno la loro vista.
+    // The specs folder and the archive folder have their view.
     expect(projectView(project, 'dir:specs')!.nodes.filter((n) => !n.external)).toHaveLength(10);
     expect(projectView(project, 'dir:changes/archive')!.nodes.map((n) => n.id)).toEqual([
       'change:add-billing',
@@ -406,14 +406,14 @@ describe('il formato OpenSpec', () => {
     ]);
   });
 
-  it('rappresenta i requisiti con la capability qualunque sia l’ordine delle relazioni (ADR-014 D7)', () => {
+  it('represents the requirements with the capability whatever the order of the relations (ADR-014 D7)', () => {
     const proposal = 'openspec/changes/add-2fa/proposal.md';
     const changed = files.map((f) =>
       f.path === proposal
-        ? // Una citazione della capability stessa, che si legge prima delle relazioni della delta.
+        ? // A citation of the capability itself, read before the delta's relations.
           { ...f, text: f.text!.replace('spec.md#user-login', 'spec.md') }
         : f.path === USER_AUTH
-          ? // Un requisito che la delta tocca cita un requisito della stessa capability che la delta non tocca.
+          ? // A requirement the delta touches cites a requirement of the same capability that the delta does not touch.
             {
               ...f,
               text: f.text!.replace(
@@ -428,7 +428,7 @@ describe('il formato OpenSpec', () => {
     expect(change.nodes.find((n) => n.id === 'cap:auth/user-auth')!.view).toBe(
       'doc:changes/add-2fa/specs/auth/user-auth/spec.md',
     );
-    // Nella vista della delta la change è esterna: il requisito non toccato ha il suo nodo esterno.
+    // In the delta's view the change is external: the untouched requirement has its external node.
     const deltaView = projectView(p, 'doc:changes/add-2fa/specs/auth/user-auth/spec.md', {
       citations: true,
     })!;
@@ -443,7 +443,7 @@ describe('il formato OpenSpec', () => {
     );
   });
 
-  it('una capability citata dal design di una change apre la sua vista, non quella del design (ADR-012 D5)', () => {
+  it("a capability cited by a change's design opens its own view, not the design's (ADR-012 D5)", () => {
     const design = 'openspec/changes/drop-legacy-tokens/design.md';
     const changed = files.map((f) =>
       f.path === design
@@ -463,13 +463,13 @@ describe('il formato OpenSpec', () => {
     expect(node?.view).toBe('cap:notifications');
   });
 
-  it('esclude dai filtri la capability solo se lo sono tutti i requisiti che rappresenta (Req. 11)', () => {
+  it('excludes the capability by the filters only if all the requirements it represents are (Req. 11)', () => {
     const external = (options: Parameters<typeof projectView>[2]) =>
       projectView(project, 'change:add-2fa', options)!
         .nodes.filter((n) => n.external)
         .map((n) => [n.id, !!n.filteredOut]);
-    // OpenSpec non ha attributi: un filtro per un attributo che il formato non descrive non filtra, e un tipo che non
-    // ha filtra tutto.
+    // OpenSpec has no attributes: a filter for an attribute the format does not describe does not filter, and a type
+    // it does not have filters everything.
     expect(external({ attributes: { priority: ['high'] } })).toEqual([
       ['cap:auth/user-auth', false],
       ['cap:notifications', false],
@@ -484,7 +484,7 @@ describe('il formato OpenSpec', () => {
     ]);
   });
 
-  it('elenca le cartelle con la loro vista, la capability e la change sulla loro cartella, e i file', () => {
+  it('lists the folders with their view, the capability and the change on their folder, and the files', () => {
     const list = fileList(project);
     expect(list.root).toBe('openspec');
     expect(list.folders.map((f) => [f.path, f.view, f.element?.header])).toEqual([
@@ -518,8 +518,8 @@ describe('il formato OpenSpec', () => {
       undefined,
       'change:add-2fa',
     ]);
-    // La delta di una change in corso apre la sua vista; quella di una change archiviata, non letta, la change.
-    // Una delta e il design sono file della change, anche se contengono requisiti o decisioni.
+    // The delta of a change in progress opens its view; that of an archived change, not read, the change.
+    // A delta and the design are files of the change, even if they hold requirements or decisions.
     expect(row('openspec/changes/add-2fa/specs/notifications/spec.md')).toEqual([
       'change',
       undefined,
@@ -530,8 +530,8 @@ describe('il formato OpenSpec', () => {
       undefined,
       'doc:changes/add-2fa/design.md',
     ]);
-    // La proposta, con il solo elemento della sua cartella, e i compiti, senza elementi, si aprono come documenti: il
-    // grafo della change si apre dalla cartella, e dal selettore Grafo / Documento.
+    // The proposal, with only its folder's element, and the tasks, without elements, open as documents: the change's
+    // graph opens from the folder, and from the Graph / Document switch.
     const opens = (path: string) => {
       const f = list.files.find((x) => x.path === path)!;
       return [f.view, f.document];
@@ -542,24 +542,24 @@ describe('il formato OpenSpec', () => {
       'change:add-billing',
       true,
     ]);
-    // La spec di una capability, che definisce anche i requisiti, apre il grafo della capability.
+    // The spec of a capability, which also defines the requirements, opens the capability's graph.
     expect(opens(USER_AUTH)).toEqual(['cap:auth/user-auth', undefined]);
     expect(opens('openspec/changes/add-2fa/design.md')[1]).toBeUndefined();
-    // Il design non prende il titolo della sua prima decisione.
+    // The design does not take the title of its first decision.
     expect(list.files.find((f) => f.path === 'openspec/changes/add-2fa/design.md')!.title).toBe(
       undefined,
     );
     expect(row('openspec/changes/archive/2026-09-15-add-billing/specs/billing/spec.md')[2]).toBe(
       'change:add-billing',
     );
-    // Un archivio senza data con il nome di una change in corso è un duplicato scartato: i suoi file non aprono la
-    // change in corso.
+    // An undated archive with the name of a change in progress is a discarded duplicate: its files do not open the
+    // change in progress.
     const archived = 'openspec/changes/archive/add-2fa/tasks.md';
     const p = resolveProject(
       readProject([...files, { path: archived, text: '- [x] Old\n' }], openspec),
     );
     expect(fileList(p).files.find((f) => f.path === archived)!.view).toBeUndefined();
-    // Nell'ordine della descrizione del formato.
+    // In the order of the format description.
     expect(list.relationTypes.map((r) => r.type)).toEqual([
       'adds',
       'modifies',
@@ -568,12 +568,12 @@ describe('il formato OpenSpec', () => {
     ]);
   });
 
-  it('cerca per nome e dà il dettaglio con l’avanzamento', () => {
+  it('searches by name and gives the detail with the progress', () => {
     expect(search(project, 'user login').map((r) => [r.id, r.field])[0]).toEqual([
       'cap:auth/user-auth#user-login',
       'id',
     ]);
-    // Il nome esatto viene prima di un nome che lo contiene, anche se quello è letto prima.
+    // The exact name comes before a name that contains it, even if that one is read first.
     const accounts = [
       ...files,
       {
@@ -597,7 +597,7 @@ describe('il formato OpenSpec', () => {
       { done: 2, total: 4 },
       ['change:add-2fa/D1', 'change:add-2fa/D2'],
     ]);
-    // Gli elementi nominati si mostrano con la loro intestazione.
+    // The named elements are shown with their header.
     expect(d.related!['change:add-2fa/D2']!.header).toBe('Store recovery codes hashed');
     const r = elementDetail(project, 'cap:auth/user-auth#user-login', textOf(USER_AUTH))!;
     expect([r.parent, r.related![r.parent!]]).toEqual([
@@ -612,8 +612,8 @@ describe('il formato OpenSpec', () => {
     ]);
   });
 
-  it('non prende per titoli quelli dei modelli di OpenSpec (ADR-014 D2)', () => {
-    // `# Proposal` non è un titolo; `# Proposal: <titolo>` lo è, senza il prefisso.
+  it('does not take the titles of OpenSpec templates as titles (ADR-014 D2)', () => {
+    // `# Proposal` is not a title; `# Proposal: <title>` is, without the prefix.
     expect(el('change:add-billing').title).toBe('');
     expect(el('change:drop-legacy-tokens').title).toBe('Drop legacy API tokens');
     const titles = Object.fromEntries(project.content.documents.map((d) => [d.path, d.title]));
@@ -622,7 +622,7 @@ describe('il formato OpenSpec', () => {
     expect(titles[USER_AUTH]).toBe('User Authentication Specification');
   });
 
-  it('dà a una capability nuova lo scopo scritto nella delta (Req. 22.1)', () => {
+  it('gives a new capability the purpose written in the delta (Req. 22.1)', () => {
     const delta = 'openspec/changes/add-2fa/specs/notifications/spec.md';
     expect(el('cap:notifications')).toMatchObject({
       text: 'Messages sent to users about their account.',
@@ -634,8 +634,8 @@ describe('il formato OpenSpec', () => {
     expect(d.html).not.toContain('Login alert');
   });
 
-  it('legge le decisioni di design nelle forme del kit, con il numero dell’autore (ADR-014 D2)', () => {
-    // `### D1 — Titolo`: intestazione `D1`, titolo senza il prefisso.
+  it("reads design decisions in the kit forms, with the author's number (ADR-014 D2)", () => {
+    // `### D1 — Title`: header `D1`, title without the prefix.
     expect([el('change:add-billing/D1').header, el('change:add-billing/D1').title]).toEqual([
       'D1',
       'Invoices are PDF files',
@@ -652,36 +652,36 @@ describe('il formato OpenSpec', () => {
         warnings: p.warnings.map((w) => [w.kind, w.params, w.line]),
       };
     };
-    // Basta un titolo senza `Dn` perché i titoli si numerino nell'ordine del documento.
+    // One heading without `Dn` is enough for the headings to be numbered in document order.
     expect(
       design('## Decisions\n\n### D3 - Third\nx\n\n### Unnumbered\ny\n#### Detail\nz\n').decisions,
     ).toEqual(['D1 D3 - Third|', 'D2 Unnumbered|']);
-    // Due decisioni con lo stesso numero: vale la prima (Req. 22.6).
+    // Two decisions with the same number: the first counts (Req. 22.6).
     expect(design('## Decisions\n\n### D1 - One\nx\n\n### D1 - Again\ny\n')).toEqual({
       decisions: ['D1 D1|One'],
-      warnings: [['decisione-duplicata', { id: 'add-2fa/D1' }, 6]],
+      warnings: [['duplicate-decision', { id: 'add-2fa/D1' }, 6]],
     });
-    // Le voci si numerano come le mostra markdown: `1.` su ogni voce dà D1, D2, D3 (ADR-014 D2).
+    // Items are numbered as markdown shows them: `1.` on every item gives D1, D2, D3 (ADR-014 D2).
     expect(design('## Decisions\n\n1. Use TOTP.\n1. Encrypt secrets.\n1. Rate-limit.\n')).toEqual({
       decisions: ['D1 Use TOTP.|', 'D2 Encrypt secrets.|', 'D3 Rate-limit.|'],
       warnings: [],
     });
-    // Senza testo una voce ha come intestazione il suo numero; un blocco di codice da solo non è una decisione.
+    // Without text an item has its number as header; a code block alone is not a decision.
     expect(design('## Decisions\n\n1. First.\n2. ```\n   code\n   ```\n').decisions).toEqual([
       'D1 First.|',
       'D2 D2|',
     ]);
     expect(design('## Decisions\n\n```\ncode\n```\n')).toEqual({ decisions: [], warnings: [] });
-    // Un elenco che non riprende la numerazione non contiene decisioni (Req. 22.6).
+    // A list that does not resume the numbering holds no decisions (Req. 22.6).
     expect(
       design('## Decisions\n\n1. First.\n2. Second.\n\n```\ncode\n```\n\n1. Again.\n'),
     ).toEqual({
       decisions: ['D1 First.|', 'D2 Second.|'],
-      warnings: [['elenco-non-continuo', { after: 2 }, 10]],
+      warnings: [['discontinuous-list', { after: 2 }, 10]],
     });
   });
 
-  it('indica sul nodo di una change quante decisioni ha', () => {
+  it("shows on a change's node how many decisions it has", () => {
     const changes = projectView(project, 'dir:changes')!;
     const decisions = Object.fromEntries(
       changes.nodes.filter((n) => n.type === 'change').map((n) => [n.id, n.parts]),
@@ -694,7 +694,7 @@ describe('il formato OpenSpec', () => {
     });
   });
 
-  it('le relazioni delle delta sono tipi della descrizione, con il nome in ogni lingua (ADR-014 D5)', () => {
+  it('the delta relations are types of the description, with the name in every language (ADR-014 D5)', () => {
     const change = projectView(project, 'change:add-2fa')!;
     expect(change.links.find((l) => l.type === 'adds')).toMatchObject({ kind: 'typed' });
     expect(change.links.find((l) => l.type === 'adds')!.label).toBeUndefined();
@@ -712,7 +712,7 @@ describe('il formato OpenSpec', () => {
     }
   });
 
-  it('mostra nel dettaglio il testo proposto da un MODIFIED accanto a quello corrente (Req. 22.2)', () => {
+  it('shows in the detail the text proposed by a MODIFIED beside the current one (Req. 22.2)', () => {
     const delta = 'openspec/changes/add-2fa/specs/auth/user-auth/spec.md';
     const d = elementDetail(project, 'cap:auth/user-auth#user-login', textOf(USER_AUTH), textOf)!;
     expect(d.html).not.toContain('one-time code');
@@ -731,7 +731,7 @@ describe('il formato OpenSpec', () => {
     expect(proposed!.html).toContain('followed by a one-time code');
     expect(proposed!.html).toContain('the one-time code is asked');
     expect(proposed!.html).not.toContain('User login');
-    // Senza il testo del file della delta il dettaglio non ha il testo proposto; un requisito non modificato non ne ha.
+    // Without the text of the delta file the detail has no proposed text; an unmodified requirement has none.
     expect(
       elementDetail(project, 'cap:auth/user-auth#user-login', textOf(USER_AUTH))!.proposed,
     ).toBeUndefined();
@@ -741,8 +741,8 @@ describe('il formato OpenSpec', () => {
     ).toBeUndefined();
   });
 
-  it('ricalcola il testo proposto a ogni legame dei documenti', () => {
-    // `link` aggiorna gli elementi letti: legati di nuovo senza il `MODIFIED`, non devono tenere il testo proposto.
+  it('recomputes the proposed text at every linking of the documents', () => {
+    // `link` updates the read elements: linked again without the `MODIFIED`, they must not keep the proposed text.
     const delta = 'openspec/changes/add-2fa/specs/auth/user-auth/spec.md';
     const content = readProject(files, openspec);
     const docs = content.documents.map((d) => {
@@ -757,7 +757,7 @@ describe('il formato OpenSpec', () => {
     expect(login.proposals).toBeUndefined();
   });
 
-  it('collega a tutte e due le change un requisito che aggiungono entrambe, senza avviso (ADR-014 D3)', () => {
+  it('links to both changes a requirement they both add, without a warning (ADR-014 D3)', () => {
     const delta = (change: string, purpose?: string) => ({
       path: `openspec/changes/${change}/specs/audit/spec.md`,
       text: [
@@ -774,12 +774,12 @@ describe('il formato OpenSpec', () => {
     const p = resolveProject(
       readProject([...files, delta('a-audit'), delta('b-audit', 'What is audited.')], openspec),
     );
-    expect(p.warnings.filter((w) => w.kind === 'requisito-duplicato')).toEqual([]);
+    expect(p.warnings.filter((w) => w.kind === 'duplicate-requirement')).toEqual([]);
     const added = p.relations
       .filter((r) => r.to === 'cap:audit#audit-log')
       .map((r) => `${r.from} ${r.type}`);
     expect(added).toEqual(['change:a-audit adds', 'change:b-audit adds']);
-    // Lo scopo viene dall'altra change solo se quella che crea la capability non lo scrive (ADR-014 D2).
+    // The purpose comes from the other change only if the one creating the capability does not write it (ADR-014 D2).
     expect(p.elements.get('cap:audit')!.text).toBe('What is audited.');
     const q = resolveProject(
       readProject([...files, delta('a-audit', 'From a.'), delta('b-audit', 'From b.')], openspec),
@@ -790,7 +790,7 @@ describe('il formato OpenSpec', () => {
     });
   });
 
-  it('segnala le anomalie del formato con il file e la riga (Req. 22.6)', () => {
+  it("reports the format's anomalies with file and line (Req. 22.6)", () => {
     const extra = [
       ...files,
       {
@@ -839,48 +839,48 @@ describe('il formato OpenSpec', () => {
     const p = resolveProject(readProject(extra, openspec));
     const fix = 'openspec/changes/fix-billing/specs/billing/spec.md';
     expect(p.warnings.map((w) => [w.kind, w.params, w.path, w.line, w.element ?? null])).toEqual([
-      ['requisito-fuori-da-operazione', { name: 'Credit notes' }, fix, 3, null],
-      ['rinomina-incompleta', { missing: 'to', name: 'Refunds' }, fix, 7, null],
-      ['rinomina-incompleta', { missing: 'from', name: 'Orphan' }, fix, 10, null],
-      ['scenario-livello-errato', { name: 'Deep', level: 5 }, fix, 17, null],
+      ['requirement-outside-operation', { name: 'Credit notes' }, fix, 3, null],
+      ['incomplete-rename', { missing: 'to', name: 'Refunds' }, fix, 7, null],
+      ['incomplete-rename', { missing: 'from', name: 'Orphan' }, fix, 10, null],
+      ['wrong-scenario-level', { name: 'Deep', level: 5 }, fix, 17, null],
       [
-        'scenario-livello-errato',
+        'wrong-scenario-level',
         { name: 'Partial refund', level: 3 },
         'openspec/specs/billing/spec.md',
         6,
         null,
       ],
       [
-        'requisito-duplicato',
+        'duplicate-requirement',
         { id: 'refunds' },
         'openspec/specs/billing/spec.md',
         8,
         'cap:billing#refunds',
       ],
       [
-        'cambiamento-duplicato',
+        'duplicate-change',
         { name: 'add-2fa', first: 'openspec/changes/add-2fa/proposal.md' },
         'openspec/changes/archive/2026-01-01-add-2fa/proposal.md',
         1,
         'change:add-2fa',
       ],
-      ['proposta-mancante', { name: 'fix-billing' }, fix, 1, 'change:fix-billing'],
+      ['missing-proposal', { name: 'fix-billing' }, fix, 1, 'change:fix-billing'],
       [
-        'requisito-duplicato',
+        'duplicate-requirement',
         { id: 'Refunds', first: { path: 'openspec/specs/billing/spec.md', line: 3 } },
         fix,
         14,
         'cap:billing#refunds',
       ],
-      // Una rinomina di un requisito che non esiste è un riferimento non risolto, con il nome scritto.
-      ['riferimento-non-risolto', { target: 'Invoices' }, fix, 8, 'change:fix-billing'],
+      // A rename of a requirement that does not exist is an unresolved reference, with the written name.
+      ['unresolved-reference', { target: 'Invoices' }, fix, 8, 'change:fix-billing'],
     ]);
-    // Il requisito fuori dalle operazioni non è un elemento.
+    // The requirement outside the operations is not an element.
     expect(p.elements.has('cap:billing#credit-notes')).toBe(false);
   });
 });
 
-describe('una change senza proposal.md (Req. 22.6; ADR-014 D2, D7)', () => {
+describe('a change without proposal.md (Req. 22.6; ADR-014 D2, D7)', () => {
   const FOLDER = 'openspec/changes/no-proposal';
   const delta = (capability: string, operation: 'ADDED' | 'MODIFIED', name: string) => ({
     path: `${FOLDER}/specs/${capability}/spec.md`,
@@ -902,7 +902,7 @@ describe('una change senza proposal.md (Req. 22.6; ADR-014 D2, D7)', () => {
   it.each([
     ['aggiunge', delta('audit', 'ADDED', 'Trail')],
     ['modifica', modified],
-  ])('la sola delta, che %s, ha la sua vista, e la change la apre', (_, d) => {
+  ])('the only delta, which %s, has its view, and the change opens it', (_, d) => {
     const { p, file, opens } = open(d);
     const view = `doc:${d.path.slice('openspec/'.length)}`;
     expect([file(d.path).view, file(d.path).document]).toEqual([view, undefined]);
@@ -914,14 +914,14 @@ describe('una change senza proposal.md (Req. 22.6; ADR-014 D2, D7)', () => {
     expect(opens(d.path.slice(`${FOLDER}/specs/`.length, -'/spec.md'.length))).toBe(view);
   });
 
-  it('ogni delta si apre dalla sua capability, anche la prima', () => {
+  it('every delta opens from its capability, the first too', () => {
     const added = delta('audit', 'ADDED', 'Trail');
     const { opens } = open(added, modified, tasks);
     expect(opens('audit')).toBe('doc:changes/no-proposal/specs/audit/spec.md');
     expect(opens('auth/user-auth')).toBe('doc:changes/no-proposal/specs/auth/user-auth/spec.md');
   });
 
-  it('il design mostra le sole decisioni, e i compiti sono un testo con il grafo della change', () => {
+  it("the design shows only the decisions, and the tasks are a text with the change's graph", () => {
     const { p, file } = open(design, modified, tasks);
     const view = 'doc:changes/no-proposal/design.md';
     expect(file(design.path).view).toBe(view);
@@ -936,23 +936,23 @@ describe('una change senza proposal.md (Req. 22.6; ADR-014 D2, D7)', () => {
     ]);
   });
 
-  it('la cartella indica il documento da aprire; la ricerca trova la change, non in un documento', () => {
+  it('the folder names the document to open; search finds the change, not in a document', () => {
     const { p } = open(design, modified);
     const folder = fileList(p).folders.find((f) => f.path === FOLDER)!;
     expect(folder.document).toBe(design.path);
     const [found] = search(p, 'no-proposal');
     expect([found!.id, found!.path]).toEqual(['change:no-proposal', undefined]);
-    // Una change con la proposta si trova nella proposta.
+    // A change with a proposal is found in the proposal.
     expect(search(p, 'add-2fa')[0]!.path).toBe('openspec/changes/add-2fa/proposal.md');
   });
 
-  it('la change si apre nel primo documento, con un avviso che manca la proposta', () => {
+  it('the change opens in the first document, with a warning that the proposal is missing', () => {
     const { p } = open(design, modified);
     const detail = elementDetail(p, 'change:no-proposal', design.text)!;
     expect([detail.path, detail.title]).toEqual([design.path, '']);
     expect(detail.warnings).toEqual([
       {
-        kind: 'proposta-mancante',
+        kind: 'missing-proposal',
         format: true,
         params: { name: 'no-proposal' },
         path: design.path,
@@ -960,6 +960,6 @@ describe('una change senza proposal.md (Req. 22.6; ADR-014 D2, D7)', () => {
         element: 'change:no-proposal',
       },
     ]);
-    expect(project.warnings.filter((w) => w.kind === 'proposta-mancante')).toEqual([]);
+    expect(project.warnings.filter((w) => w.kind === 'missing-proposal')).toEqual([]);
   });
 });

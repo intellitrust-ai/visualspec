@@ -1,5 +1,5 @@
-// Avvia il server su una copia su disco del grafo sintetico del Requisito 16 (300 requisiti, 50 ADR), per la misura
-// delle prestazioni della vista grafica (PLAN-1, tappa 4). La cartella è temporanea e si cancella all'uscita.
+// Starts the server on a copy on disk of the synthetic graph of Requirement 16 (300 requirements, 50 ADRs), for the
+// performance measure of the graph view (PLAN-1, stage 4). The folder is temporary and is deleted on exit.
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { syntheticProject } from '../packages/core/test/synthetic.ts';
 
 const port = process.argv[2] ?? '4798';
-const folder = mkdtempSync(join(tmpdir(), 'visualspec-sintetico-'));
+const folder = mkdtempSync(join(tmpdir(), 'visualspec-synthetic-'));
 for (const f of syntheticProject()) {
   mkdirSync(dirname(join(folder, f.path)), { recursive: true });
   writeFileSync(join(folder, f.path), f.text ?? '');

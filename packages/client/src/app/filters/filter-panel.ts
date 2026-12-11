@@ -15,9 +15,9 @@ interface Option {
 }
 
 /**
- * Il pulsante dei filtri delle viste grafiche e il pannello che apre (Requisito 11): tipo di elemento, stato, attributi
- * filtrabili, tipo di relazione, citazioni, nodi esterni e relazioni in ingresso. Tipi, stati e attributi sono quelli
- * della descrizione del formato (ADR-012 D3).
+ * The filters button of the graph views and the panel it opens (Requirement 11): element type, status, filterable
+ * attributes, relation type, citations, external nodes and incoming relations. Types, statuses and attributes are
+ * those of the format description (ADR-012 D3).
  */
 @Component({
   selector: 'app-filter-panel',
@@ -110,7 +110,7 @@ interface Option {
   `,
 })
 export class FilterPanel {
-  /** I tipi di relazione del progetto, citazioni escluse (`FilesResponse.relationTypes`). */
+  /** The project's relation types, citations excluded (`FilesResponse.relationTypes`). */
   readonly relationTypes = input<FilesResponse['relationTypes']>([]);
 
   protected readonly filters = inject(ViewFilters);

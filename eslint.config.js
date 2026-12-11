@@ -7,19 +7,19 @@ import tseslint from 'typescript-eslint';
 
 const nodeBuiltins = [...builtinModules, ...builtinModules.map((m) => `node:${m}`)];
 
-/** La regola degli import del nucleo (ADR-010 D2), con i confini di una sua cartella (ADR-015 D5). */
+/** The core's import rule (ADR-010 D2), with the boundaries of one of its folders (ADR-015 D5). */
 function coreImports(...folderPatterns) {
   return [
     'error',
     {
       paths: nodeBuiltins.map((name) => ({
         name,
-        message: 'Il nucleo non usa le API di Node (ADR-010 D2).',
+        message: 'The core does not use Node APIs (ADR-010 D2).',
       })),
       patterns: [
         {
           group: ['visualspec', '@visualspec/server', '@visualspec/client'],
-          message: 'Il nucleo dipende solo da @visualspec/protocol (ADR-010 D2).',
+          message: 'The core depends only on @visualspec/protocol (ADR-010 D2).',
         },
         ...folderPatterns,
       ],
@@ -29,23 +29,17 @@ function coreImports(...folderPatterns) {
 
 export default tseslint.config(
   {
-    ignores: [
-      '**/dist/**',
-      '**/.angular/**',
-      'prototypes/**',
-      'playwright-report/**',
-      'test-results/**',
-    ],
+    ignores: ['**/dist/**', '**/.angular/**', 'playwright-report/**', 'test-results/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    // Script e configurazioni che girano in Node.
+    // Scripts and configurations that run in Node.
     files: ['**/*.{js,mjs}', '**/scripts/**', '*.config.ts', 'e2e/**', 'packages/*/test/**'],
     languageOptions: { globals: globals.node },
   },
 
-  // Confini tra i pacchetti (ADR-010 D2).
+  // Boundaries between the packages (ADR-010 D2).
   {
     files: ['packages/protocol/src/**/*.ts'],
     rules: {
@@ -54,14 +48,14 @@ export default tseslint.config(
         {
           selector:
             'Program > :matches(VariableDeclaration, FunctionDeclaration, ClassDeclaration, ExpressionStatement, TSEnumDeclaration), ExportNamedDeclaration > :matches(VariableDeclaration, FunctionDeclaration, ClassDeclaration, TSEnumDeclaration)',
-          message: '@visualspec/protocol contiene solo tipi (ADR-010 D2).',
+          message: '@visualspec/protocol holds only types (ADR-010 D2).',
         },
       ],
       'no-restricted-imports': [
         'error',
         {
           patterns: [
-            { group: ['*'], message: '@visualspec/protocol non importa nulla (ADR-010 D2).' },
+            { group: ['*'], message: '@visualspec/protocol imports nothing (ADR-010 D2).' },
           ],
         },
       ],
@@ -71,14 +65,14 @@ export default tseslint.config(
     files: ['packages/core/src/**/*.ts'],
     rules: { 'no-restricted-imports': coreImports() },
   },
-  // I confini dentro il nucleo (ADR-015 D5): la parte generica non conosce nessun formato, e un formato non conosce
-  // gli altri né la pipeline.
+  // The boundaries inside the core (ADR-015 D5): the generic part knows no format, and a format knows neither the
+  // others nor the pipeline.
   {
     files: ['packages/core/src/model/**/*.ts'],
     rules: {
       'no-restricted-imports': coreImports({
         group: ['../**', './../**'],
-        message: 'Il modello usa solo @visualspec/protocol (ADR-015 D5).',
+        message: 'The model uses only @visualspec/protocol (ADR-015 D5).',
       }),
     },
   },
@@ -87,7 +81,7 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': coreImports({
         group: ['**/formats', '**/formats/**', '**/pipeline', '**/pipeline/**'],
-        message: 'Il kit di lettura non conosce i formati né la pipeline (ADR-015 D5).',
+        message: 'The reading kit knows neither the formats nor the pipeline (ADR-015 D5).',
       }),
     },
   },
@@ -95,16 +89,16 @@ export default tseslint.config(
     files: ['packages/core/src/formats/*/**/*.ts'],
     rules: {
       'no-restricted-imports': coreImports({
-        // Espressioni regolari, non glob: un import può nominare una cartella senza percorso dopo (il suo index), e
-        // con i glob `..` escluderebbe anche il modello e il kit.
+        // Regular expressions, not globs: an import can name a folder with no path after it (its index), and with
+        // globs `..` would also exclude the model and the kit.
         regex: [
-          '^\\.\\.(/index)?$', // l'elenco dei formati
-          '^\\.\\./(?!adapter$|\\.\\.(/|$))', // un altro formato, da formats/<formato>/
-          '(^|/)formats(/(?!adapter$)|$)', // l'elenco o un altro formato, da più in alto
+          '^\\.\\.(/index)?$', // the list of formats
+          '^\\.\\./(?!adapter$|\\.\\.(/|$))', // another format, from formats/<format>/
+          '(^|/)formats(/(?!adapter$)|$)', // the list or another format, from higher up
           '^(\\.\\./)+(pipeline|render|layout)(/|$)',
         ].join('|'),
         message:
-          'Un formato usa solo il modello, il kit e formats/adapter.ts: non gli altri formati né la pipeline (ADR-015 D5).',
+          'A format uses only the model, the kit and formats/adapter.ts: not the other formats nor the pipeline (ADR-015 D5).',
       }),
     },
   },
@@ -113,7 +107,7 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': coreImports({
         group: ['**/pipeline', '**/pipeline/**'],
-        message: "L'elenco e l'interfaccia dei formati non usano la pipeline (ADR-015 D5).",
+        message: 'The format list and interface do not use the pipeline (ADR-015 D5).',
       }),
     },
   },
@@ -133,7 +127,7 @@ export default tseslint.config(
           '!**/formats/index',
         ],
         message:
-          "La parte generica raggiunge un formato solo attraverso l'interfaccia FormatAdapter (ADR-015 D2, D5).",
+          'The generic part reaches a format only through the FormatAdapter interface (ADR-015 D2, D5).',
       }),
     },
   },
@@ -144,7 +138,10 @@ export default tseslint.config(
         'error',
         {
           patterns: [
-            { group: ['@visualspec/client'], message: 'Il server non usa il client (ADR-010 D2).' },
+            {
+              group: ['@visualspec/client'],
+              message: 'The server does not use the client (ADR-010 D2).',
+            },
           ],
         },
       ],
@@ -161,7 +158,8 @@ export default tseslint.config(
           patterns: [
             {
               group: ['@visualspec/core', 'visualspec'],
-              message: 'Il client non legge markdown e non usa il nucleo (ADR-006 D1, ADR-010 D2).',
+              message:
+                'The client reads no markdown and does not use the core (ADR-006 D1, ADR-010 D2).',
             },
           ],
         },
@@ -173,8 +171,8 @@ export default tseslint.config(
     },
   },
   {
-    // I componenti di Spartan copiati nel progetto (ADR-011 D4): prefisso `hlm` e input con alias `class` e
-    // `aria-label`, come nell'originale.
+    // The Spartan components copied into the project (ADR-011 D4): `hlm` prefix and inputs aliased `class` and
+    // `aria-label`, as in the original.
     files: ['packages/client/src/ui/**/*.ts'],
     rules: {
       '@angular-eslint/component-selector': [

@@ -12,7 +12,7 @@ import type { ClassValue } from 'clsx';
     role: 'status',
     '[attr.aria-label]': 'ariaLabel()',
   },
-  // L'icona di Lucide (loader-2, licenza ISC) scritta qui, senza la libreria di icone.
+  // Lucide's icon (loader-2, ISC licence) written here, without the icon library.
   template: `
     <svg
       class="size-full"

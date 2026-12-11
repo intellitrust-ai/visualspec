@@ -11,7 +11,7 @@ const project: ProjectInfo = {
   name: 'progetto',
   subfolder: 'spec',
   specRoot: 'spec',
-  // La descrizione del formato decide la vista iniziale: la prima cartella con una gerarchia.
+  // The format description decides the initial view: the first folder with a hierarchy.
   description: {
     name: 'architecture-centric',
     types: [
@@ -79,7 +79,7 @@ describe('App', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<App>;
   const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
-  /** Lascia arrivare le risposte e aggiorna la pagina. */
+  /** Lets the responses arrive and updates the page. */
   const settle = async () => {
     await new Promise((r) => setTimeout(r));
     fixture.detectChanges();
@@ -99,7 +99,7 @@ describe('App', () => {
 
   afterEach(() => http.verify());
 
-  it('mostra la versione e, senza progetto, il selettore delle cartelle (ADR-002 D2)', async () => {
+  it('shows the version and, without a project, the folder picker (ADR-002 D2)', async () => {
     http.expectOne('/api/health').flush(health);
     http.expectOne((r) => r.url === '/api/project').flush({ folder: null } satisfies ProjectInfo);
     await settle();
@@ -116,7 +116,7 @@ describe('App', () => {
     expect(text()).toContain('progetto');
   });
 
-  it("con un progetto mostra l'elenco dei file e apre la vista della cartella dei requisiti", async () => {
+  it('with a project it shows the file list and opens the requirements folder view', async () => {
     http.expectOne('/api/health').flush(health);
     http.expectOne((r) => r.url === '/api/project').flush(project);
     await settle();
@@ -124,21 +124,21 @@ describe('App', () => {
     await settle();
     expect(text()).toContain('requirements');
     expect(text()).toContain('ADR-001');
-    // Il nome del progetto, con la cartella aperta al suo interno, e nel titolo della scheda.
+    // The project name, with the folder opened inside it, and in the tab title.
     const shown = (fixture.nativeElement as HTMLElement).querySelector('.project')!;
     expect(shown.textContent).toBe('progetto / spec');
     expect(shown.getAttribute('title')).toBe('/progetto/spec');
     expect(document.title).toBe('progetto · VisualSpec');
-    // La prima cartella con una gerarchia: i requisiti contengono requisiti autonomi.
+    // The first folder with a hierarchy: the requirements contain autonomous requirements.
     expect(new URLSearchParams(location.search).get('view')).toBe('dir:requirements');
     const view = http.expectOne((r) => r.url === '/api/view');
     expect(view.request.params.get('id')).toBe('dir:requirements');
-    view.flush({ error: 'Vista non trovata' }, { status: 404, statusText: 'Not Found' });
+    view.flush({ error: 'View not found' }, { status: 404, statusText: 'Not Found' });
     await settle();
     expect(text()).toContain('Vista non trovata');
   });
 
-  it("cambiando lingua rilegge la descrizione del formato senza togliere l'elenco dei file e le viste", async () => {
+  it('changing language rereads the format description without removing the file list and the views', async () => {
     http.expectOne('/api/health').flush(health);
     http.expectOne((r) => r.url === '/api/project').flush(project);
     await settle();
@@ -146,7 +146,7 @@ describe('App', () => {
     await settle();
     http
       .expectOne((r) => r.url === '/api/view')
-      .flush({ error: 'Vista non trovata' }, { status: 404, statusText: 'Not Found' });
+      .flush({ error: 'View not found' }, { status: 404, statusText: 'Not Found' });
     await settle();
     const tree = (fixture.nativeElement as HTMLElement).querySelector('app-file-list');
     expect(tree).not.toBeNull();
@@ -155,7 +155,7 @@ describe('App', () => {
     await settle();
     const again = http.expectOne((r) => r.url === '/api/project');
     expect(again.request.params.get('lang')).toBe('en');
-    // Mentre arriva, resta il progetto di prima: l'elenco dei file è lo stesso, e non si rilegge.
+    // While it arrives, the previous project stays: the file list is the same, and is not reread.
     expect((fixture.nativeElement as HTMLElement).querySelector('app-file-list')).toBe(tree);
     again.flush(project);
     await settle();
@@ -163,7 +163,7 @@ describe('App', () => {
     http.expectNone('/api/files');
   });
 
-  it('segnala se il server non risponde', async () => {
+  it('reports when the server does not answer', async () => {
     http.expectOne('/api/health').flush('', { status: 500, statusText: 'Errore' });
     http
       .expectOne((r) => r.url === '/api/project')
@@ -175,7 +175,7 @@ describe('App', () => {
 });
 
 describe('parentFolder', () => {
-  it('la cartella che contiene il progetto, con i separatori di POSIX o di Windows', () => {
+  it('the folder containing the project, with POSIX or Windows separators', () => {
     expect(parentFolder('/home/me/progetto')).toBe('/home/me');
     expect(parentFolder('/home/me/progetto/')).toBe('/home/me');
     expect(parentFolder('/progetto')).toBe('/');

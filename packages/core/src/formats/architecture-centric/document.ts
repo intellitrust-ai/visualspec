@@ -6,8 +6,8 @@ import { readRequirementFile, readRequirementsFile } from './requirements';
 import type { AcClaim, AcDocument } from './types';
 
 /**
- * Legge un documento del formato (ADR-006 D3): funzione pura, che non vede gli altri documenti. Ogni anomalia diventa
- * un avviso con il percorso e la riga in `warnings` (Requisito 14).
+ * Reads a document of the format (ADR-006 D3): a pure function, which does not see the other documents. Every anomaly
+ * becomes a warning with path and line in `warnings` (Requirement 14).
  */
 export function read(
   file: AcClaim,

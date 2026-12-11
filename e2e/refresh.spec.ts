@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
-// Aggiornamento automatico (PLAN-1, tappa 7; Requisito 13; ADR-008): i documenti cambiano sul disco mentre
-// l'applicazione è aperta, e più schede restano allineate. Ogni prova ha la sua copia di e2e/layout e il suo server.
-const TOKEN = 'token-aggiornamento';
+// Auto refresh (PLAN-1, stage 7; Requirement 13; ADR-008): the documents change on disk while the application is
+// open, and several tabs stay aligned. Every test has its own copy of e2e/layout and its own server.
+const TOKEN = 'token-refresh';
 const PORT = 4795;
 const URL = `http://127.0.0.1:${PORT}`;
 
@@ -17,7 +17,7 @@ const requirements = () => join(folder, 'spec', 'requirements.md');
 test.describe.configure({ mode: 'serial' });
 
 test.beforeEach(async () => {
-  folder = mkdtempSync(join(tmpdir(), 'visualspec-aggiornamento-'));
+  folder = mkdtempSync(join(tmpdir(), 'visualspec-refresh-'));
   cpSync('e2e/layout', folder, { recursive: true });
   server = spawn(
     process.execPath,
@@ -28,7 +28,7 @@ test.beforeEach(async () => {
     server!.stdout!.on('data', (chunk: Buffer) => {
       if (chunk.toString().includes('VisualSpec')) ok();
     });
-    server!.once('exit', (code) => fail(new Error(`Il server è uscito: ${code}`)));
+    server!.once('exit', (code) => fail(new Error(`The server exited: ${code}`)));
   });
 });
 test.afterEach(async () => {
@@ -56,7 +56,7 @@ async function position(page: Page, id: string): Promise<{ x: number; y: number 
   return { x: Number(m?.[1]), y: Number(m?.[2]) };
 }
 
-test('un requisito aggiunto con un editor compare da solo, con la stessa selezione', async ({
+test('a requirement added with an editor appears by itself, with the same selection', async ({
   page,
 }) => {
   await open(page);
@@ -69,14 +69,14 @@ test('un requisito aggiunto con un editor compare da solo, con la stessa selezio
     readFileSync(requirements(), 'utf8') + '\n## Requisito 3 - Nuovo\n',
   );
   await expect(node(page, 'Req-3')).toHaveCount(1);
-  // La vista e l'elemento selezionato restano (Requisito 13).
+  // The view and the selected element stay (Requirement 13).
   await expect(graph(page)).toHaveAttribute('data-view', 'doc:requirements.md');
   await expect(page.getByTestId('detail')).toContainText('Req-2');
   expect(page.url()).toContain('view=doc%3Arequirements.md');
 });
 
-test('un nodo spostato in una scheda si sposta anche nell’altra', async ({ browser }) => {
-  const context = await browser.newContext({ locale: 'it-IT' });
+test('a node moved in one tab also moves in the other', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'en-US' });
   const [a, b] = [await context.newPage(), await context.newPage()];
   await open(a);
   await open(b);
@@ -101,61 +101,61 @@ test('un nodo spostato in una scheda si sposta anche nell’altra', async ({ bro
   await context.close();
 });
 
-test("chi usa l'elenco dei file da tastiera resta sulla sua voce, senza che l'elenco scorra", async ({
+test('whoever uses the file list by keyboard stays on their entry, without the list scrolling', async ({
   page,
 }) => {
   const note = (n: number) => join(folder, 'spec', 'note', `nota-${n}.md`);
   mkdirSync(join(folder, 'spec', 'note'));
-  for (let n = 10; n < 60; n++) writeFileSync(note(n), '# Nota\n');
+  for (let n = 10; n < 60; n++) writeFileSync(note(n), '# Note\n');
   await open(page);
   const list = page.locator('app-file-list');
   const item = (n: number) =>
     list.locator(`[role=treeitem]:has(> div > [data-key="file:spec/note/nota-${n}.md"])`);
   await expect(item(59)).toBeAttached();
   await item(30).focus();
-  // La voce con il focus resta in vista, ma non dove il browser la porterebbe da sola.
+  // The focused entry stays in view, but not where the browser would take it by itself.
   await list.evaluate((e) => (e.scrollTop += 60));
   const before = await list.evaluate((e) => e.scrollTop);
   expect(before).toBeGreaterThan(0);
 
-  writeFileSync(note(50), '# Titolo nuovo\n');
-  await expect(item(50)).toContainText('Titolo nuovo');
+  writeFileSync(note(50), '# New title\n');
+  await expect(item(50)).toContainText('New title');
   await expect(item(30)).toBeFocused();
   expect(await list.evaluate((e) => e.scrollTop)).toBe(before);
   await page.keyboard.press('ArrowDown');
   await expect(item(31)).toBeFocused();
 
-  // Nemmeno di lato.
+  // Not sideways either.
   await list.evaluate((e) => e.style.setProperty('width', '120px'));
   await list.evaluate((e) => (e.scrollLeft = 9999));
   const left = await list.evaluate((e) => e.scrollLeft);
   expect(left).toBeGreaterThan(0);
-  writeFileSync(note(50), '# Altro titolo\n');
-  await expect(item(50)).toContainText('Altro titolo');
+  writeFileSync(note(50), '# Another title\n');
+  await expect(item(50)).toContainText('Another title');
   await expect(item(31)).toBeFocused();
   expect(await list.evaluate((e) => e.scrollLeft)).toBe(left);
 
-  // Chi scrive nel filtro non perde il posto.
+  // Whoever types in the filter does not lose their place.
   const filter = list.getByRole('searchbox');
   await filter.focus();
-  writeFileSync(note(50), '# Titolo di nuovo\n');
-  await expect(item(50)).toContainText('Titolo di nuovo');
+  writeFileSync(note(50), '# Title again\n');
+  await expect(item(50)).toContainText('Title again');
   await expect(filter).toBeFocused();
 });
 
-test('il documento aperto viene eliminato: lo si dice e si torna alla vista iniziale', async ({
+test('the open document is deleted: the user is told and the initial view comes back', async ({
   page,
 }) => {
   await open(page);
-  // Un documento creato mentre l'applicazione è aperta compare nell'elenco dei file.
-  writeFileSync(join(folder, 'spec', 'note.md'), '# Note\n\nAppunti.\n');
+  // A document created while the application is open appears in the file list.
+  writeFileSync(join(folder, 'spec', 'note.md'), '# Notes\n\nSome notes.\n');
   await page.getByRole('treeitem', { name: /note\.md/ }).click();
-  await expect(page.getByText('Appunti.')).toBeVisible();
+  await expect(page.getByText('Some notes.')).toBeVisible();
 
   rmSync(join(folder, 'spec', 'note.md'));
-  // Mentre si apre la vista iniziale c'è anche lo stato del caricamento: si cerca l'avviso per il suo testo.
+  // While the initial view opens there is also the loading status: the notice is looked for by its text.
   await expect(
-    page.getByRole('status').filter({ hasText: 'Il documento spec/note.md non esiste più' }),
+    page.getByRole('status').filter({ hasText: 'The document spec/note.md no longer exists' }),
   ).toBeVisible();
   await expect(graph(page)).toHaveAttribute('data-view', 'doc:requirements.md');
 });

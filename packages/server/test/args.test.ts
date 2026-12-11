@@ -2,26 +2,26 @@ import { describe, expect, it } from 'vitest';
 import { nodeVersionOk, parseCommand } from '../src/cli/args';
 
 describe('parseCommand', () => {
-  it('senza argomenti usa una porta libera e apre il browser', () => {
+  it('without arguments it uses a free port and opens the browser', () => {
     expect(parseCommand([])).toEqual({
       kind: 'run',
       options: { folder: undefined, port: 0, open: true, poll: false },
     });
   });
 
-  it('legge cartella e opzioni', () => {
+  it('reads folder and options', () => {
     expect(parseCommand(['spec', '--port', '4000', '--no-open', '--poll'])).toEqual({
       kind: 'run',
       options: { folder: 'spec', port: 4000, open: false, poll: true },
     });
   });
 
-  it('riconosce --help e --version', () => {
+  it('recognises --help and --version', () => {
     expect(parseCommand(['--help'])).toEqual({ kind: 'help' });
     expect(parseCommand(['--version'])).toEqual({ kind: 'version' });
   });
 
-  it('rifiuta porte non valide, opzioni sconosciute e più cartelle', () => {
+  it('rejects invalid ports, unknown options and several folders', () => {
     for (const argv of [['--port', 'abc'], ['--port', '70000'], ['--boh'], ['a', 'b']]) {
       expect(parseCommand(argv).kind).toBe('error');
     }
@@ -29,7 +29,7 @@ describe('parseCommand', () => {
 });
 
 describe('nodeVersionOk', () => {
-  it('richiede Node 22.22 o successivo', () => {
+  it('requires Node 22.22 or later', () => {
     expect(nodeVersionOk('v22.22.0')).toBe(true);
     expect(nodeVersionOk('v24.1.0')).toBe(true);
     expect(nodeVersionOk('v22.21.9')).toBe(false);

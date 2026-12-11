@@ -10,17 +10,16 @@ import { parseDocument } from '../kit/parse';
 export { relativeFile };
 
 /**
- * Rendering HTML dei documenti (ADR-006 D1 e D2). Si parte dai token della lettura (`parseDocument`, la stessa
- * configurazione di markdown-it), così ciò che il documento mostra come riferimento è ciò che la lettura ha
- * registrato come riferimento, e il codice resta codice. Le classi e gli attributi prodotti sono descritti in
- * `DocumentResponse` (`@visualspec/protocol`).
+ * HTML rendering of documents (ADR-006 D1 and D2). It starts from the reading's tokens (`parseDocument`, the same
+ * markdown-it configuration), so what the document shows as a reference is what reading recorded as a reference, and
+ * code stays code. The classes and attributes produced are described in `DocumentResponse` (`@visualspec/protocol`).
  */
 
 const md = createMarkdown();
 const TokenClass = new md.core.State('', md, {}).Token;
 const escape = md.utils.escapeHtml;
 
-/** Stato del rendering di un documento: il numero del prossimo blocco di diagramma. */
+/** Rendering state of a document: the number of the next diagram block. */
 const DIAGRAM = 'visualspecDiagram';
 
 const defaultFence = md.renderer.rules.fence!;
@@ -34,8 +33,8 @@ md.renderer.rules.fence = (tokens, idx, options, env, self) => {
   return `<div class="vs-diagram" data-diagram="${n}"${line}><pre><code>${escape(t.content)}</code></pre></div>\n`;
 };
 
-// L'HTML del documento non si copia mai: i tag ammessi sono riscritti, il resto diventa testo (ADR-006 D6). Un blocco
-// HTML non può ricevere attributi: la sua riga (`data-line`) va su un segnaposto vuoto subito prima.
+// The document's HTML is never copied: allowed tags are rewritten, the rest becomes text (ADR-006 D6). An HTML block
+// cannot take attributes: its line (`data-line`) goes on an empty placeholder right before it.
 md.renderer.rules.html_inline = (tokens, idx) => inlineHtml(tokens[idx]!);
 md.renderer.rules.html_block = (tokens, idx) => {
   const t = tokens[idx]!;
@@ -45,25 +44,25 @@ md.renderer.rules.html_block = (tokens, idx) => {
 };
 
 export interface RenderOptions {
-  /** Percorso del file, relativo alla cartella del progetto: serve a risolvere i link relativi. */
+  /** Path of the file, relative to the project folder: needed to resolve relative links. */
   path: string;
-  /** Il riconoscimento dei riferimenti del formato alla riga indicata (da 0, nel testo che si rende). */
+  /** Recognition of the format's references at the given line (from 0, in the text being rendered). */
   scanAt: (line: number) => LineScanner;
-  /** L'elemento esiste: altrimenti il riferimento è marcato come non risolto (Requisito 9.3). */
+  /** The element exists: otherwise the reference is marked as unresolved (Requirement 9.3). */
   exists: (id: string) => boolean;
-  /** I file del progetto: un link verso uno di essi porta alla sua vista documento. */
+  /** The project's files: a link to one of them leads to its document view. */
   files: ReadonlySet<string>;
-  /** Elementi che iniziano a una riga (da 0): il titolo o la voce che li apre riceve `data-element`. */
+  /** Elements starting at a line (from 0): the heading or item opening them gets `data-element`. */
   elementsAt?: ReadonlyMap<number, string>;
-  /** Numero del primo blocco di diagramma, per un estratto di un documento. */
+  /** Number of the first diagram block, for an excerpt of a document. */
   diagramOffset?: number;
-  /** Segna con `data-line` la riga (da 1) dei blocchi di primo livello: la vista documento ci arriva da un avviso. */
+  /** Marks with `data-line` the line (from 1) of top-level blocks: the document view gets there from a warning. */
   lines?: boolean;
-  /** Per un estratto: i tag HTML di blocco aperti prima del testo, le cui chiusure si tolgono (ADR-006 D6). */
+  /** For an excerpt: the block HTML tags open before the text, whose closes are removed (ADR-006 D6). */
   outsideTags?: readonly string[];
 }
 
-/** L'HTML di un testo markdown e i suoi blocchi di diagramma, numerati come in `findDiagramBlocks`. */
+/** The HTML of a markdown text and its diagram blocks, numbered as in `findDiagramBlocks`. */
 export function renderMarkdown(
   text: string,
   options: RenderOptions,
@@ -83,14 +82,14 @@ export function renderMarkdown(
         marked.add(id);
       }
     }
-    // La riga dei blocchi di primo livello, da 1 come negli avvisi (Requisito 14): quelli che si aprono e quelli
-    // senza contenuto annidato (blocchi di codice, linee orizzontali); non le chiusure.
-    // I diagrammi la ricevono a ogni livello: la vista documento li raggiunge anche dentro un elenco.
+    // The line of top-level blocks, from 1 as in the warnings (Requirement 14): those that open and those without
+    // nested content (code blocks, horizontal rules); not the closes.
+    // Diagrams get it at every level: the document view reaches them inside a list too.
     const top = t.block && t.level === 0 && t.nesting !== -1;
     if (options.lines && (top || isDiagramFence(t)) && line !== undefined) {
       t.attrSet('data-line', String(line + 1));
     }
-    // I titoli non contengono riferimenti, come nella lettura: il titolo di un elemento ne contiene l'identificatore.
+    // Headings hold no references, as in reading: an element's heading holds its identifier.
     if (t.type === 'inline' && tokens[i - 1]?.type !== 'heading_open') {
       markInline(t, options.scanAt(line ?? 0), options);
     }
@@ -99,7 +98,7 @@ export function renderMarkdown(
   return { html: md.renderer.render(tokens, md.options, env), diagrams };
 }
 
-/** L'HTML di un testo su una riga, come il valore di un attributo, con i riferimenti marcati. */
+/** The HTML of a one-line text, like an attribute value, with the references marked. */
 export function renderInline(text: string, scan: LineScanner, options: RenderOptions): string {
   const tokens = md.parseInline(text, {});
   for (const t of tokens) markInline(t, scan, options);
@@ -107,17 +106,17 @@ export function renderInline(text: string, scan: LineScanner, options: RenderOpt
 }
 
 /**
- * Marca i riferimenti di un token inline: i link che indicano un elemento e gli identificatori nei testi fuori dai
- * link (format-archcentric.md, sezioni 6.1 e 6.2). I tratti di testo sono quelli della lettura (`inlineRuns`), così ciò che si
- * marca è ciò che la lettura ha registrato: `ADR-004` a fine riga seguito da `D3`, o `ADR-004 **D3**`, è un unico
- * riferimento. Un riferimento che attraversa la formattazione o un a capo diventa più link con la stessa destinazione.
+ * Marks the references of an inline token: the links pointing to an element and the identifiers in the texts outside
+ * links (format-archcentric.md, sections 6.1 and 6.2). The text runs are the reading's (`inlineRuns`), so what is
+ * marked is what reading recorded: `ADR-004` at the end of a line followed by `D3`, or `ADR-004 **D3**`, is a single
+ * reference. A reference crossing formatting or a line break becomes several links with the same target.
  */
 function markInline(inline: Token, scan: LineScanner, options: RenderOptions) {
   const children = inline.children ?? [];
   const { runs, links } = inlineRuns(inline);
   for (const l of links) decorateLink(children[l.child]!, scan, options);
 
-  // Per ogni figlio di un tratto, i riferimenti che lo coprono (posizioni relative al figlio).
+  // For each child of a run, the references covering it (positions relative to the child).
   const covered = new Map<number, { from: number; to: number; target: string; match: number }[]>();
   let match = 0;
   for (const r of runs) {
@@ -135,8 +134,8 @@ function markInline(inline: Token, scan: LineScanner, options: RenderOptions) {
   }
   if (!covered.size) return;
 
-  // Un `*` letto come enfasi dentro un riferimento (`Req-1.*`) torna testo, come nella lettura, insieme all'altro
-  // `*` della coppia, così l'HTML resta ben formato.
+  // A `*` read as emphasis inside a reference (`Req-1.*`) goes back to text, as in reading, together with the other
+  // `*` of the pair, so the HTML stays well formed.
   const literal = new Set<number>();
   const partner = emphasisPairs(children);
   for (const i of covered.keys()) {
@@ -148,7 +147,7 @@ function markInline(inline: Token, scan: LineScanner, options: RenderOptions) {
   }
 
   const out: Token[] = [];
-  /** La chiusura di ogni link prodotto, con il riferimento a cui appartiene. */
+  /** The close of each link produced, with the reference it belongs to. */
   const closes = new Map<Token, number>();
   children.forEach((c, i) => {
     const marks = covered.get(i);
@@ -160,7 +159,7 @@ function markInline(inline: Token, scan: LineScanner, options: RenderOptions) {
     const content =
       c.type === 'text' ? c.content : c.type === 'softbreak' ? '\n' : isLiteral ? '*' : undefined;
     if (content === undefined) {
-      out.push(c); // `hardbreak`: resta com'è, il riferimento continua dopo
+      out.push(c); // `hardbreak`: it stays as is, the reference continues after
       return;
     }
     let at = 0;
@@ -169,7 +168,7 @@ function markInline(inline: Token, scan: LineScanner, options: RenderOptions) {
       const piece = textToken(content.slice(m.from, m.to));
       const last = out[out.length - 1];
       if (m.from === 0 && last && closes.get(last) === m.match) {
-        out.splice(out.length - 1, 0, piece); // continua il link della parte precedente
+        out.splice(out.length - 1, 0, piece); // continues the link of the previous piece
       } else {
         const close = new TokenClass('link_close', 'a', -1);
         closes.set(close, m.match);
@@ -182,7 +181,7 @@ function markInline(inline: Token, scan: LineScanner, options: RenderOptions) {
   inline.children = out;
 }
 
-/** Le coppie di enfasi con `*` tra i figli di un inline: per ogni apertura la chiusura, e viceversa. */
+/** The emphasis pairs with `*` among an inline's children: for each opening the close, and vice versa. */
 function emphasisPairs(children: Token[]): Map<number, number> {
   const pairs = new Map<number, number>();
   const open: number[] = [];
@@ -215,7 +214,7 @@ function markReference(t: Token, id: string, options: RenderOptions) {
   t.attrSet('data-ref', id);
 }
 
-/** Un link: riferimento a un elemento, link a un altro file del progetto, oppure link esterno. */
+/** A link: reference to an element, link to another project file, or external link. */
 function decorateLink(t: Token, scan: LineScanner, options: RenderOptions) {
   const href = String(t.attrGet('href') ?? '');
   const target = scan.link(href);

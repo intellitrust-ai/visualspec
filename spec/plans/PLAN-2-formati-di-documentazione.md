@@ -33,7 +33,7 @@ Obiettivo: fissare il comportamento attuale, così che le tappe 1 e 2 possano di
   elemento per tipo (`elementDetail`), ricerca (`search`), elenco delle viste (`viewIds`) e vista che contiene un
   elemento (`viewOf`).
 - Registrare le misure di riferimento: tempo di aggiornamento sul grafo sintetico (oggi circa 25 ms) e
-  `e2e/prestazioni.spec.ts`.
+  `e2e/performance.spec.ts`.
 
 Verifica: `npm test` e `npm run test:e2e` verdi; i nuovi risultati attesi salvati.
 
@@ -46,7 +46,7 @@ da confrontare sulla stessa macchina:
 | lettura e risoluzione del grafo sintetico | `core/test/performance.test.ts` | 20,3 ms e 0,9 ms |
 | vista d'insieme, tutte le 53 viste | `core/test/performance.test.ts` | 1,7 ms, 8,6 ms |
 | aggiornamento dopo la modifica di un ADR | `server/test/performance.test.ts` | 21,1 ms |
-| primo disegno e trascinamento nella vista d'insieme | `e2e/prestazioni.spec.ts` | 1382 ms; 59,5 fotogrammi/s, fotogramma più lungo 33,3 ms |
+| primo disegno e trascinamento nella vista d'insieme | `e2e/performance.spec.ts` | 1382 ms; 59,5 fotogrammi/s, fotogramma più lungo 33,3 ms |
 
 ## Tappa 1 - Ruoli e intestazioni · M
 
@@ -196,7 +196,7 @@ mostrano solo con più formati attivi. Nei risultati attesi di `spec/` sono camb
 `roots` e `format`; le prove end-to-end esistenti sono passate cambiando solo la casella della vista d'insieme.
 Prove: `core/test/compose.test.ts` con il progetto di esempio `core/test/formats/mixed/`,
 `server/test/formats.test.ts`, la cartella di un formato creata a progetto aperto in `server/test/live.test.ts`,
-`client/.../format-chooser.spec.ts`, ed `e2e/formati.spec.ts` (progetto misto, progetto ambiguo con la scelta salvata
+`client/.../format-chooser.spec.ts`, ed `e2e/formats.spec.ts` (progetto misto, progetto ambiguo con la scelta salvata
 e la riapertura, impostazioni scritte a mano e modificate, avviso di un formato nuovo che porta alla scelta). Misure
 sulla macchina di sviluppo, da confrontare con la tappa 0: lettura e risoluzione 22,5 ms e 1,1 ms (21,7 ms la lettura
 senza la tappa, misurata ora), tutte le viste 9,1 ms; aggiornamento 22–25 ms; primo disegno 1378 ms, 59,1

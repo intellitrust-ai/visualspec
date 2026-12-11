@@ -15,7 +15,7 @@ h1 {
   font-size: 1.1rem;
   margin: 0;
 }
-/* Il progetto aperto: il nome del progetto in evidenza, la cartella aperta al suo interno più tenue. */
+/* The open project: the project name highlighted, the folder opened inside it fainter. */
 .project {
   color: var(--muted-foreground);
 }
@@ -26,7 +26,7 @@ h1 {
 .spacer {
   flex: 1;
 }
-/* Il selettore del tema (Requisito 19): tre icone; l'icona della cartella su "Cambia progetto". */
+/* The theme switch (Requirement 19): three icons; the folder icon on "Change project". */
 .change-project svg,
 .theme svg {
   width: 1rem;
@@ -34,7 +34,7 @@ h1 {
 }
 .body {
   display: grid;
-  /* La larghezza dell'elenco la sceglie l'utente con la maniglia (content/resizer.ts); mai oltre il 60% della pagina. */
+  /* The list width is chosen by the user with the handle (content/resizer.ts); never beyond 60% of the page. */
   grid-template-columns: calc(min(var(--files-width, 22rem), 60%) - 1px) 1px minmax(0, 1fr);
   min-height: 0;
 }
@@ -52,7 +52,7 @@ h1 {
   min-width: 0;
   min-height: 0;
 }
-/* Il documento o la vista mostrati non esistono più (ADR-008 D4): sopra il contenuto, finché non lo si chiude. */
+/* The shown document or view no longer exists (ADR-008 D4): above the content, until it is closed. */
 .removed {
   position: absolute;
   top: 3.25rem;
@@ -100,7 +100,7 @@ h1 {
   min-width: 0;
 }
 .stage.with-detail {
-  /* La larghezza del pannello la sceglie l'utente con la maniglia (content/resizer.ts); mai oltre il 70% della vista. */
+  /* The panel width is chosen by the user with the handle (content/resizer.ts); never beyond 70% of the view. */
   grid-template-columns: minmax(0, 1fr) 1px calc(min(var(--detail-width, 26rem), 70%) - 1px);
 }
 .canvas-area {
@@ -135,7 +135,7 @@ h1 {
   color: var(--muted-foreground);
 }
 
-/* Il comando che crea un file di diagramma (Requisito 15), in fondo all'elenco dei file. */
+/* The command that creates a diagram file (Requirement 15), at the bottom of the file list. */
 .new-diagram {
   border-top: 1px solid var(--border);
   padding: 0.35rem 0.5rem;

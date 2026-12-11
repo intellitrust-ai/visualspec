@@ -855,8 +855,8 @@ pacchetto `@visualspec/protocol`.
 `GET /api/project`: il progetto aperto, con la cartella delle specifiche relativa alla cartella del progetto (`spec`,
 oppure vuota se le specifiche sono nella cartella stessa). Senza progetto aperto, `folder` è `null`.
 
-La risposta dice anche il formato del progetto (`format`): quello in uso, da dove viene (`impostazioni`,
-`riconoscimento`, oppure `predefinito` senza candidate), le candidate del riconoscimento e i formati che
+La risposta dice anche il formato del progetto (`format`): quello in uso, da dove viene (`settings`,
+`detection`, oppure `default` senza candidate), le candidate del riconoscimento e i formati che
 l'applicazione sa leggere. Con un riconoscimento ambiguo `choose` è vero: il progetto è aperto ma non letto, e il
 client propone le candidate (sezione 3.6). Con il progetto letto, `description` è la descrizione del formato nella
 lingua chiesta con `lang` (ADR-012 D3): il client la chiede di nuovo quando la lingua cambia. `GET /api/project?lang=it`:
@@ -897,7 +897,7 @@ lingua chiesta con `lang` (ADR-012 D3): il client la chiede di nuovo quando la l
 
 `PUT /api/format` con `{"format": "openspec"}`: salva il formato scelto in `visualspec.settings` e rilegge il
 progetto con quel formato; risponde come `GET /api/project`. Un formato sconosciuto è un errore 400. Le altre schede
-ricevono la notifica `apertura`.
+ricevono la notifica `opened`.
 
 `GET /api/folders?path=...`: le sottocartelle di una cartella, per il selettore (Requisito 7); senza `path` parte
 dalla cartella del progetto. `hasSpec` dice se la cartella ha una sottocartella `spec/`.

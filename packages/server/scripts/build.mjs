@@ -1,4 +1,4 @@
-// Build del pacchetto pubblicato (ADR-009 D2): server in un unico file, client compilato e licenze accanto.
+// Build of the published package (ADR-009 D2): the server in a single file, the compiled client and the licences beside it.
 import { build } from 'esbuild';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -22,11 +22,11 @@ const { metafile } = await build({
   format: 'esm',
   target: 'node22',
   define: { __VERSION__: JSON.stringify(version) },
-  // Le librerie CommonJS incluse nel file usano require: lo si ricrea in ESM.
+  // The CommonJS libraries bundled into the file use require: it is recreated in ESM.
   banner: {
     js: "#!/usr/bin/env node\nimport { createRequire as __cr } from 'node:module';\nconst require = __cr(import.meta.url);",
   },
-  // I testi completi delle licenze sono in THIRD-PARTY-NOTICES.md; nel file restano i commenti brevi.
+  // The full licence texts are in THIRD-PARTY-NOTICES.md; the short comments stay in the file.
   legalComments: 'eof',
   metafile: true,
 });
@@ -35,11 +35,11 @@ const client = join(root, 'packages/client/dist/client/browser');
 if (existsSync(client)) cpSync(client, join(dist, 'public'), { recursive: true });
 else
   console.warn(
-    'Client non compilato: il pacchetto conterrà solo il server (eseguire prima la build del client).',
+    'Client not built: the package will contain only the server (run the client build first).',
   );
 
-// L'editor dei diagrammi (ADR-004 D2, ADR-010 D5): l'applicazione compilata di archyne, con la sua licenza e le note
-// sulle terze parti, servita su /archyne/.
+// The diagram editor (ADR-004 D2, ADR-010 D5): archyne's compiled application, with its licence and third-party
+// notices, served at /archyne/.
 const archyne = join(root, 'node_modules/archyne');
 cpSync(join(archyne, 'dist'), join(dist, 'archyne'), { recursive: true });
 for (const f of ['LICENSE', 'NOTICE', 'THIRD-PARTY-NOTICES.md'])

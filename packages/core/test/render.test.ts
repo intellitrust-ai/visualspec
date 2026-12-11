@@ -82,18 +82,18 @@ const text = (path: string) => files.find((f) => f.path === path)!.text!;
 const doc = (path: string) => renderDocument(project, path, text(path))!;
 const refs = (html: string) => [...html.matchAll(/data-ref="([^"]+)"/g)].map((m) => m[1]);
 
-describe('documento in HTML (Requisito 4.3; ADR-006 D1 e D2)', () => {
-  it('marca i riferimenti, link e identificatori nel testo, ma non il codice né i titoli', () => {
+describe('document in HTML (Requirement 4.3; ADR-006 D1 and D2)', () => {
+  it('marks the references, links and identifiers in the text, but not code or headings', () => {
     const { html } = doc('spec/requirements.md');
     expect(refs(html)).toEqual(['ADR-001', 'Req-9', 'ADR-001/D2', 'ADR-001/D1']);
     expect(html).toContain('<a href="./adr/ADR-001-token.md" class="vs-ref" data-ref="ADR-001">');
     expect(html).toContain('<a href="#" class="vs-ref vs-unresolved" data-ref="Req-9">Req-9</a>');
     expect(html).toContain('<code>Req-2</code>');
-    // Un identificatore che continua sulla riga successiva è un unico riferimento, come nella lettura.
+    // An identifier continuing on the next line is a single reference, as in reading.
     expect(html).toContain('data-ref="ADR-001/D1">ADR-001\nD1</a>');
   });
 
-  it('un riferimento che attraversa la formattazione o un a capo forzato è uno solo, come nella lettura', () => {
+  it('a reference crossing formatting or a hard break is a single one, as in reading', () => {
     const files: ProjectFile[] = [
       {
         path: 'spec/adr/ADR-001-x.md',
@@ -120,13 +120,13 @@ describe('documento in HTML (Requisito 4.3; ADR-006 D1 e D2)', () => {
     );
     expect(adr).toContain('data-ref="ADR-004/D1">ADR-004</a><br />');
 
-    // `Req-1.*` resta scritto com'è: i due `*` non diventano enfasi.
+    // `Req-1.*` stays written as it is: the two `*` do not become emphasis.
     const plan = renderDocument(p, files[1]!.path, files[1]!.text!)!.html;
     expect(plan).toContain('data-ref="Req-1">Req-1.*</a>, <a');
     expect(plan).toContain('data-ref="Req-2">Req-2.*</a> e <em>poi</em> altro');
   });
 
-  it("dell'HTML scritto nei documenti passano solo i tag ammessi; i link esterni si aprono in un'altra scheda", () => {
+  it('of the HTML written in documents only the allowed tags pass; external links open in another tab', () => {
     const { html } = doc('spec/requirements.md');
     expect(html).toContain('<b>ammesso</b>, &lt;span&gt;non ammesso&lt;/span&gt;');
     expect(html).toContain(
@@ -134,13 +134,13 @@ describe('documento in HTML (Requisito 4.3; ADR-006 D1 e D2)', () => {
     );
   });
 
-  it('i link agli altri file del progetto portano alla loro vista documento', () => {
+  it('links to other project files lead to their document view', () => {
     expect(doc('spec/requirements.md').html).toContain(
       '<a href="./model.md#viste" data-path="spec/model.md">',
     );
   });
 
-  it('marca il titolo che apre ogni elemento, per passare dalla vista grafica al documento', () => {
+  it('marks the heading that opens each element, to go from the graph view to the document', () => {
     const { html } = doc('spec/requirements.md');
     expect(html).toContain('<h2 data-element="Req-1" data-line="3">');
     expect(html).toContain('<h2 data-element="Req-1.1" data-line="11">');
@@ -149,27 +149,27 @@ describe('documento in HTML (Requisito 4.3; ADR-006 D1 e D2)', () => {
     );
   });
 
-  it('segna la riga dei blocchi di primo livello, per arrivare nel documento da un avviso', () => {
+  it('marks the line of top-level blocks, to reach the document from a warning', () => {
     const { html } = doc('spec/requirements.md');
     expect(html).toContain('<h1 data-line="1">Requisiti</h1>');
     expect(html).toContain('<ul data-line="4">\n<li><strong>');
     expect(html).toContain('<p data-line="7">Vedi');
-    // Anche i blocchi senza contenuto annidato: il codice e le linee orizzontali.
+    // Blocks without nested content too: code and horizontal rules.
     const model = doc('spec/model.md').html;
     expect(model).toContain('<pre><code data-line="5" class="language-ts">');
     expect(model).toContain('<hr data-line="9" />');
-    // Nel pannello di dettaglio le righe non servono.
+    // In the detail panel the lines are not needed.
     expect(elementDetail(project, 'Req-1', text('spec/requirements.md'))!.html).not.toContain(
       'data-line',
     );
   });
 
-  it("`Dn` indica una decisione dell'ADR che contiene il testo, anche in decisions.md", () => {
+  it('`Dn` names a decision of the ADR holding the text, in decisions.md too', () => {
     expect(refs(doc('spec/decisions.md').html)).toEqual(['ADR-002/D1', 'ADR-003/D1']);
     expect(refs(doc('spec/adr/ADR-001-token.md').html)).toEqual(['ADR-001/D2', 'Req-1', 'Req-1.1']);
   });
 
-  it('i blocchi di diagramma sono segnaposto numerati come in findDiagramBlocks', () => {
+  it('diagram blocks are placeholders numbered as in findDiagramBlocks', () => {
     const d = doc('spec/adr/ADR-001-token.md');
     const blocks = findDiagramBlocks(text('spec/adr/ADR-001-token.md'));
     expect(d.diagrams).toEqual(blocks.map(({ index, code }) => ({ index, code })));
@@ -179,13 +179,13 @@ describe('documento in HTML (Requisito 4.3; ADR-006 D1 e D2)', () => {
     expect(d.html).toContain('<div class="vs-diagram" data-diagram="1" data-line="17">');
   });
 
-  it('solo i documenti markdown del progetto si rendono', () => {
+  it("only the project's markdown documents are rendered", () => {
     expect(renderDocument(project, 'spec/model/dominio.mermaid', '')).toBeUndefined();
     expect(renderDocument(project, 'spec/altro.md', '')).toBeUndefined();
     expect(doc('spec/model.md').html).toContain('data-ref="PLAN-7"');
   });
 
-  it('risolve i link relativi senza uscire dal progetto', () => {
+  it('resolves relative links without leaving the project', () => {
     expect(relativeFile('spec/adr/ADR-001.md', '../model.md#x')).toBe('spec/model.md');
     expect(relativeFile('spec/adr/ADR-001.md', './d%20e.md')).toBe('spec/adr/d e.md');
     expect(relativeFile('spec/a.md', '../../etc/passwd')).toBeUndefined();
@@ -194,11 +194,11 @@ describe('documento in HTML (Requisito 4.3; ADR-006 D1 e D2)', () => {
   });
 });
 
-describe('i documenti di spec/', () => {
+describe('the documents of spec/', () => {
   const spec = projectFiles(repoRoot).filter((f) => f.path.startsWith('spec/'));
   const resolved = resolveProject(readProject(spec));
 
-  it('ogni riferimento letto è cliccabile nella vista documento (ADR-006 D1)', () => {
+  it('every reference read is clickable in the document view (ADR-006 D1)', () => {
     for (const d of resolved.content.documents) {
       const read = new Set(
         d.elements.flatMap((e) => [
@@ -214,8 +214,8 @@ describe('i documenti di spec/', () => {
   });
 });
 
-describe('dettaglio di un elemento (Requisito 10)', () => {
-  it('attributi in HTML, testo senza titolo né attributi, relazioni e riferimenti non risolti', () => {
+describe('detail of an element (Requirement 10)', () => {
+  it('attributes in HTML, text without heading or attributes, relations and unresolved references', () => {
     const d = elementDetail(project, 'Req-1', text('spec/requirements.md'))!;
     expect(d.attributes.map((a) => a.name)).toEqual(['Priorità', 'Correlato']);
     expect(d.attributes[1]!.html).toContain('data-ref="ADR-001"');
@@ -234,10 +234,10 @@ describe('dettaglio di un elemento (Requisito 10)', () => {
     expect(d.unresolved).toEqual([
       { target: 'Req-9', path: 'spec/requirements.md', line: 5, attribute: 'Correlato' },
     ]);
-    expect(d.warnings.map((w) => w.kind)).toEqual(['riferimento-non-risolto']);
+    expect(d.warnings.map((w) => w.kind)).toEqual(['unresolved-reference']);
   });
 
-  it('una decisione: il suo ADR, i diagrammi numerati come nel documento', () => {
+  it('a decision: its ADR, the diagrams numbered as in the document', () => {
     const d = elementDetail(project, 'ADR-001/D2', text('spec/adr/ADR-001-token.md'))!;
     expect([d.parent, d.parts, d.children]).toEqual(['ADR-001', undefined, undefined]);
     expect(d.view).toBe('ADR-001');
@@ -246,7 +246,7 @@ describe('dettaglio di un elemento (Requisito 10)', () => {
     expect(d.attributes.map((a) => a.name)).toEqual(['Soddisfa']);
   });
 
-  it('una decisione scritta come voce di elenco: il contenuto della voce, senza il numero', () => {
+  it("a decision written as a list item: the item's content, without the number", () => {
     const files: ProjectFile[] = [
       {
         path: 'spec/adr/ADR-005-x.md',
@@ -265,23 +265,23 @@ describe('dettaglio di un elemento (Requisito 10)', () => {
     expect(elementDetail(p, 'ADR-005/D2', files[0]!.text!)!.html).toBe('<p>Rinnovarli.</p>\n');
   });
 
-  it('un ADR: decisioni, sezioni e stato', () => {
+  it('an ADR: decisions, sections and status', () => {
     const d = elementDetail(project, 'ADR-001', text('spec/adr/ADR-001-token.md'))!;
     expect(d.parts).toEqual(['ADR-001/D1', 'ADR-001/D2']);
-    expect(d.sections?.map((s) => s.type)).toEqual(['decisioni']);
+    expect(d.sections?.map((s) => s.type)).toEqual(['decisions']);
     expect(d.status).toBe('accepted');
   });
 
-  it('un elemento che non esiste non ha dettaglio', () => {
+  it('an element that does not exist has no detail', () => {
     expect(elementDetail(project, 'Req-99', '')).toBeUndefined();
   });
 });
 
-describe('elenco dei file (Requisito 4)', () => {
+describe('file list (Requirement 4)', () => {
   const list = fileList(project);
   const entry = (path: string) => list.files.find((f) => f.path === path)!;
 
-  it('i tipi di relazione del progetto, per il filtro: prima i noti, senza le citazioni', () => {
+  it("the project's relation types, for the filter: known ones first, without citations", () => {
     const p = resolveProject(
       readProject([
         {
@@ -297,7 +297,7 @@ describe('elenco dei file (Requisito 4)', () => {
     ]);
   });
 
-  it('le cartelle con una vista; i file con titolo, stato e vista (ADR-012 D5)', () => {
+  it('the folders with a view; the files with title, status and view (ADR-012 D5)', () => {
     expect(list.folders).toEqual([
       { path: 'spec/adr', view: 'dir:adr' },
       { path: 'spec/requirements', view: 'dir:requirements' },
@@ -321,7 +321,7 @@ describe('elenco dei file (Requisito 4)', () => {
       view: 'Req-2',
       element: { id: 'Req-2', status: 'proposed' },
     });
-    // Un documento con un solo elemento principale (Req-1 con i suoi figli) apre la vista dell'elemento.
+    // A document with a single main element (Req-1 with its children) opens the element's view.
     expect(entry('spec/requirements.md')).toMatchObject({
       view: 'Req-1',
       element: { id: 'Req-1' },
@@ -334,7 +334,7 @@ describe('elenco dei file (Requisito 4)', () => {
     });
   });
 
-  it('sotto un documento con più elementi principali, come decisions.md, i suoi elementi con la loro vista', () => {
+  it('under a document with several main elements, like decisions.md, its elements with their view', () => {
     expect(entry('spec/decisions.md').view).toBe('doc:decisions.md');
     expect(entry('spec/decisions.md').entries?.map((a) => [a.id, a.view, a.line])).toEqual([
       ['ADR-002', 'ADR-002', 3],
@@ -342,19 +342,19 @@ describe('elenco dei file (Requisito 4)', () => {
     ]);
   });
 
-  it('gli avvisi stanno sul file a cui si riferiscono', () => {
+  it('warnings sit on the file they refer to', () => {
     expect(entry('spec/requirements.md').warnings.map((w) => w.kind)).toEqual([
-      'riferimento-non-risolto',
+      'unresolved-reference',
     ]);
     expect(entry('spec/model.md').warnings).toEqual([]);
   });
 });
 
-describe('codifica (ADR-006 D4)', () => {
-  it('un file con sequenze UTF-8 non valide produce un avviso', () => {
+describe('encoding (ADR-006 D4)', () => {
+  it('a file with invalid UTF-8 sequences produces a warning', () => {
     const p = readProject([
       { path: 'spec/requirements.md', text: '# Requisiti\n', invalidEncoding: true },
     ]);
-    expect(p.documents[0]!.warnings.map((w) => w.kind)).toEqual(['codifica-non-valida']);
+    expect(p.documents[0]!.warnings.map((w) => w.kind)).toEqual(['invalid-encoding']);
   });
 });

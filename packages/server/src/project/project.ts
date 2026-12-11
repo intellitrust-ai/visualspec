@@ -58,104 +58,104 @@ import {
   type OwnFolder,
 } from './fs';
 
-/** Cosa ha cambiato un aggiornamento dal disco (ADR-008 D1). */
+/** What a refresh from disk changed (ADR-008 D1). */
 export interface Refresh {
-  /** I documenti creati, modificati o eliminati, relativi al progetto; vuoto se nessuno è cambiato davvero. */
+  /** The documents created, changed or deleted, relative to the project; empty if none really changed. */
   documents: string[];
-  /** Il layout è cambiato da fuori (non per una scrittura dell'applicazione). */
+  /** The layout changed from outside (not by an application write). */
   layout: boolean;
-  /** I file di diagramma (`.mermaid`) cambiati da fuori. */
+  /** The diagram files (`.mermaid`) changed from outside. */
   diagrams: string[];
-  /** È cambiato il formato del progetto, o il progetto è passato dallo stato "formato da scegliere" o vi è entrato. */
+  /** The project's format changed, or the project left or entered the "format to choose" state. */
   formats: boolean;
   /**
-   * Con lo stesso formato, è cambiato ciò che `/api/project` dice del formato: l'origine della scelta, le candidate o
-   * i formati da proporre.
+   * With the same format, what `/api/project` says about the format changed: where the choice comes from, the
+   * candidates or the formats to offer.
    */
   formatInfo: boolean;
-  /** Sono cambiati gli avvisi dei file dell'applicazione rimasti fuori posto (`ignoredOwnFiles`). */
+  /** The warnings about the application files left out of place (`ignoredOwnFiles`) changed. */
   warnings: boolean;
 }
 
-/** Il file delle impostazioni (ADR-012 D4): se c'è, il formato che indica e gli avvisi della sua lettura. */
+/** The settings file (ADR-012 D4): if present, the format it names and the warnings of its reading. */
 interface Settings extends ProjectSettings {
   present: boolean;
   warnings: Warning[];
 }
 
 /**
- * Il progetto aperto (Requisito 7): il testo dei documenti e il progetto risolto, tenuti in memoria (ADR-006 D3).
- * La lettura e la risoluzione sono del nucleo; qui ci sono solo i file.
+ * The open project (Requirement 7): the text of the documents and the resolved project, kept in memory (ADR-006 D3).
+ * Reading and resolution belong to the core; here there are only the files.
  */
 export class Project {
   private constructor(
-    /** Percorso assoluto della cartella del progetto. */
+    /** Absolute path of the project folder. */
     readonly folder: string,
-    /** I file del progetto come sono stati letti, per percorso relativo: testo dei markdown, errori di lettura. */
+    /** The project's files as they were read, by relative path: markdown text, reading errors. */
     private files: Map<string, ProjectFile>,
     private resolvedProject: ResolvedProject,
-    /** Il layout salvato (ADR-001), modificato in memoria subito e scritto sul disco poco dopo. */
+    /** The saved layout (ADR-001), changed in memory at once and written to disk shortly after. */
     private layoutFile: LayoutFile,
     /**
-     * Dove sta la cartella aperta nel suo repository (`projectName`): il nome del progetto, e la cartella di
-     * `visualspec.layout` e `visualspec.settings` (ADR-001 D1).
+     * Where the project is (`projectName`): the project name, and the folder of `visualspec.layout` and
+     * `visualspec.settings` (ADR-001 D1).
      */
     private readonly place: ProjectPlace,
-    /** Il file delle impostazioni e il riconoscimento del formato (ADR-012 D4). */
+    /** The settings file and the format detection (ADR-012 D4). */
     private settings: Settings,
     private detection: Detection,
-    /** Gli avvisi sul luogo del progetto (`placeWarnings`): file rimasti dove non si cercano, cartella aperta. */
+    /** The warnings about the project's place (`placeWarnings`): files left where they are not looked for, opened folder. */
     private ignored: Warning[],
-    /** Non si sa dove sono i documenti (`documentsUnknown`). */
+    /** It is not known where the documents are (`documentsUnknown`). */
     private unknownDocuments: boolean,
     private unreadableLayout?: string,
   ) {}
 
-  /** Gli avvisi dei file `visualspec.*` rimasti in una cartella in cui non si cercano (ADR-001 D1). */
+  /** The warnings of `visualspec.*` files left in a folder where they are not looked for (ADR-001 D1). */
   get ignoredWarnings(): Warning[] {
     return this.ignored;
   }
 
-  /** Il formato del progetto, per `/api/project` (Requisito 20.3). */
+  /** The project's format, for `/api/project` (Requirement 20.3). */
   get format(): ProjectFormat {
     return { ...this.detection.format, available: availableFormats() };
   }
 
-  /** La descrizione del formato del progetto nella lingua chiesta; assente mentre il progetto aspetta la scelta. */
+  /** The description of the project's format in the requested language; absent while the project awaits the choice. */
   describe(language: Language): FormatDescription | undefined {
     return this.detection.adapter?.describe(language);
   }
 
-  /** Il riconoscimento è ambiguo e non c'è una scelta salvata: il progetto aspetta l'utente (ADR-012 D4). */
+  /** Detection is ambiguous and there is no saved choice: the project waits for the user (ADR-012 D4). */
   get choosing(): boolean {
     return this.detection.format.choose;
   }
 
-  /** Gli avvisi delle impostazioni e del riconoscimento del formato: riguardano il progetto, non un documento. */
+  /** The warnings of the settings and of format detection: they concern the project, not a document. */
   get formatWarnings(): Warning[] {
     return [...this.settings.warnings, ...this.detection.warnings];
   }
 
-  /** Il progetto risolto; cambia quando i documenti cambiano sul disco (ADR-008 D1). */
+  /** The resolved project; it changes when the documents change on disk (ADR-008 D1). */
   get resolved(): ResolvedProject {
     return this.resolvedProject;
   }
 
   /**
-   * Il motivo per cui `visualspec.layout` esiste ma non si è potuto leggere (es. `EACCES`): il layout resta in sola
-   * lettura, perché scriverlo sostituirebbe il file dell'utente con le sole modifiche di questa sessione.
+   * Why `visualspec.layout` exists but could not be read (e.g. `EACCES`): the layout stays read-only, because writing
+   * it would replace the user's file with only this session's changes.
    */
   get layoutUnreadable(): string | undefined {
     return this.unreadableLayout;
   }
 
-  /** Avvisi che non vengono dai documenti: osservazione della cartella non riuscita (ADR-008 D1). */
+  /** Warnings that do not come from the documents: a folder that could not be watched (ADR-008 D1). */
   watchWarnings: Warning[] = [];
 
-  /** I progetti con scritture del layout in attesa o in corso, anche se nel frattempo se n'è aperto un altro. */
+  /** The projects with layout writes pending or in progress, even if another one was opened in the meantime. */
   private static readonly unsaved = new Set<Project>();
 
-  /** Scrive le modifiche del layout in attesa di tutti i progetti: prima di chiudere, o di aprire un progetto. */
+  /** Writes the pending layout changes of all projects: before closing, or before opening a project. */
   static async flushAll(): Promise<void> {
     await Promise.all([...Project.unsaved].map((p) => p.flush()));
   }
@@ -167,44 +167,44 @@ export class Project {
   private orphanCount: number | undefined;
 
   /**
-   * Il numero delle voci orfane del layout (Requisito 5.1; ADR-001 D4). Per contarle si proietta ogni vista salvata,
-   * quindi il numero si calcola quando serve e si ricorda finché non cambiano il layout (`changeLayout`) o i
-   * documenti (`refresh`).
+   * The number of orphan layout entries (Requirement 5.1; ADR-001 D4). Counting them projects every saved view, so the
+   * number is computed when needed and remembered until the layout (`changeLayout`) or the documents (`refresh`)
+   * change.
    */
   get layoutOrphans(): number {
     return (this.orphanCount ??= layoutOrphans(this.layoutFile, this.resolvedProject).length);
   }
 
-  /** Il nome del progetto: la cartella del repository che contiene la cartella aperta, o la cartella aperta. */
+  /** The project name: the name of the project folder the user opened. */
   get name(): string {
     return this.place.name;
   }
 
-  /** La cartella di `visualspec.layout` e `visualspec.settings` (ADR-001 D1): quella del repository, o quella aperta. */
+  /** The folder of `visualspec.layout` and `visualspec.settings` (ADR-001 D1): the project folder. */
   get home(): string {
     return this.place.home;
   }
 
-  /** La cartella aperta relativa al repository (es. `spec`); vuota se coincidono o se non c'è un repository. */
+  /** The folder the documents are read from, relative to the project folder (e.g. `docs/specs`); empty if they coincide. */
   get subfolder(): string {
     return this.place.subfolder;
   }
 
-  /** Apre il progetto in una cartella: elenca i file, legge i documenti, risolve. */
+  /** Opens the project in a folder: lists the files, reads the documents, resolves. */
   static async open(folder: string): Promise<Project> {
     let path = resolve(folder);
     const info = await stat(path).catch(() => undefined);
-    if (!info?.isDirectory()) throw new ProjectError(`Non è una cartella: ${path}`);
+    if (!info?.isDirectory()) throw new ProjectError(`Not a folder: ${path}`);
     let place = await projectName(path);
     const settings = await readSettings(place);
-    // Aperta la cartella del progetto, se le impostazioni dicono dove sono i documenti si apre quella (ADR-012 D4).
+    // Once the project folder is open, if the settings say where the documents are that folder is opened (ADR-012 D4).
     if (settings.folder !== undefined && settings.folder !== '.' && place.folder === place.home) {
       const documents = await documentsFolder(place, settings.folder);
-      // Il progetto resta quello aperto: lì stanno layout e impostazioni.
+      // The project stays the opened one: layout and settings are there.
       if (documents) place = within(place, (path = documents));
       else
         settings.warnings.push({
-          kind: 'cartella-documenti-mancante',
+          kind: 'missing-documents-folder',
           params: { folder: settings.folder },
           path: ownPath(place.prefix, SETTINGS_FILE),
         });
@@ -230,8 +230,8 @@ export class Project {
   }
 
   /**
-   * Salva la cartella dei documenti scelta dall'utente (`.` è la cartella del progetto) in `visualspec.settings`
-   * (ADR-012 D4), tenendo il formato. Il chiamante riapre poi il progetto dalla sua cartella (`home`).
+   * Saves the documents folder chosen by the user (`.` is the project folder) in `visualspec.settings` (ADR-012 D4),
+   * keeping the format. The caller then reopens the project from its folder (`home`).
    */
   chooseDocuments(folder: string): Promise<void> {
     const next = this.refreshing
@@ -240,7 +240,7 @@ export class Project {
         const valid =
           folder === '.' || parseSettings(JSON.stringify({ folder }), '').folder === folder;
         if (!valid || (folder !== '.' && !(await documentsFolder(this.place, folder))))
-          throw new ProjectError(`Cartella non valida: ${folder}`);
+          throw new ProjectError(`Invalid folder: ${folder}`);
         const { format } = this.settings;
         await this.writeSettings({ ...(format !== undefined ? { format } : {}), folder });
       });
@@ -249,14 +249,14 @@ export class Project {
   }
 
   /**
-   * Il progetto non dice dove sono i documenti e nella sua cartella non se ne riconosce nessuno: si chiede all'utente
-   * (Requisito 8.1; ADR-012 D4).
+   * The project does not say where the documents are and none is recognised in its folder: the user is asked
+   * (Requirement 8.1; ADR-012 D4).
    */
   get choosingDocuments(): boolean {
     return this.unknownDocuments;
   }
 
-  /** Scrive `visualspec.settings` per intero, ricordando l'impronta del contenuto (ADR-008 D2). */
+  /** Writes the whole `visualspec.settings`, remembering the content hash (ADR-008 D2). */
   private async writeSettings(settings: ProjectSettings): Promise<void> {
     const found = await findOwnFile(this.place, SETTINGS_FILE);
     const path = found?.path ?? ownPath(this.place.prefix, SETTINGS_FILE);
@@ -267,8 +267,8 @@ export class Project {
   }
 
   /**
-   * Salva il formato scelto dall'utente in `visualspec.settings` (Requisito 20.3; ADR-012 D4) e rilegge il progetto
-   * con quel formato. Passa dalla coda degli aggiornamenti.
+   * Saves the format chosen by the user in `visualspec.settings` (Requirement 20.3; ADR-012 D4) and rereads the
+   * project with that format. It goes through the refresh queue.
    */
   chooseFormat(format: FormatId): Promise<void> {
     const next = this.refreshing.catch(() => {}).then(() => this.applyChoice(format));
@@ -278,9 +278,9 @@ export class Project {
 
   private async applyChoice(format: FormatId): Promise<void> {
     if (typeof format !== 'string' || !adapterById(format))
-      throw new ProjectError(`Formato non valido: ${String(format)}`);
+      throw new ProjectError(`Invalid format: ${String(format)}`);
     const specRoot = this.resolvedProject.content.specRoot;
-    // La cartella dei documenti ricordata resta.
+    // The remembered documents folder stays.
     const { folder } = this.settings;
     await this.writeSettings({ format, ...(folder !== undefined ? { folder } : {}) });
     const { detection, content } = detect(
@@ -294,7 +294,7 @@ export class Project {
     this.orphanCount = undefined;
   }
 
-  /** Testo di un documento markdown del progetto, come è stato letto. */
+  /** Text of a markdown document of the project, as it was read. */
   text(path: string): string | undefined {
     return this.files.get(path)?.text;
   }
@@ -302,9 +302,9 @@ export class Project {
   private refreshing: Promise<unknown> = Promise.resolve();
 
   /**
-   * Aggiorna il progetto dopo cambiamenti sul disco (ADR-008 D1): rielenca i file, rilegge solo quelli indicati e quelli
-   * nuovi, e risolve di nuovo se un documento è cambiato davvero. Il layout si rilegge se è cambiato da fuori: una
-   * scrittura dell'applicazione si riconosce dall'impronta del contenuto (D2). Un aggiornamento alla volta.
+   * Updates the project after changes on disk (ADR-008 D1): lists the files again, rereads only the given ones and the
+   * new ones, and resolves again if a document really changed. The layout is reread if it changed from outside: an
+   * application write is recognised by the content hash (D2). One refresh at a time.
    */
   refresh(paths: Iterable<string>): Promise<Refresh> {
     const changed = new Set(paths);
@@ -327,10 +327,10 @@ export class Project {
     }
     for (const path of this.files.keys()) if (!next.has(path)) documents.add(path);
 
-    // Il riconoscimento si ripete quando cambiano i documenti o le impostazioni (ADR-012 D4). Le impostazioni cambiate
-    // da fuori valgono come all'apertura, e così ogni cambiamento mentre il progetto aspetta la scelta del formato:
-    // la domanda resta finché il riconoscimento è ambiguo. Altrimenti il formato in uso resta, con un avviso per le
-    // candidate nuove.
+    // Detection is repeated when the documents or the settings change (ADR-012 D4). Settings changed from outside
+    // count as at opening, and so does every change while the project awaits the choice of the format: the question
+    // stays as long as detection is ambiguous. Otherwise the format in use stays, with a warning for the new
+    // candidates.
     const settings = await this.readChangedSettings(changed);
     let detection = this.detection;
     let resolved = this.resolvedProject;
@@ -344,7 +344,7 @@ export class Project {
         keep ? this.detection : undefined,
       );
       detection = found.detection;
-      // Una modifica delle sole impostazioni che non cambia il formato non rilegge i documenti.
+      // A change to the settings alone that does not change the format does not reread the documents.
       if (documents.size || !sameFormats(detection, this.detection))
         resolved = resolveProject(found.content);
     }
@@ -352,7 +352,7 @@ export class Project {
     const formatInfo = !formats && !sameFormatInfo(detection, this.detection);
     const layout = await this.readChangedLayout(changed);
 
-    // Da qui in poi nessuna attesa: le richieste vedono il progetto vecchio o quello nuovo, mai uno a metà.
+    // From here on no waiting: requests see the old project or the new one, never one half done.
     this.files = next;
     if (settings) this.settings = settings;
     this.detection = detection;
@@ -367,7 +367,7 @@ export class Project {
     const ignored = await placeWarnings(this.place);
     const warnings = JSON.stringify(ignored) !== JSON.stringify(this.ignored);
     this.ignored = ignored;
-    // Una cartella dei documenti comparsa, o sparita, cambia la domanda: per le schede è come riaprire il progetto.
+    // A documents folder that appeared, or disappeared, changes the question: for the tabs it is like reopening the project.
     const unknown = await documentsUnknown(this.place, this.settings, detection);
     const asking = unknown !== this.unknownDocuments;
     this.unknownDocuments = unknown;
@@ -382,8 +382,8 @@ export class Project {
   }
 
   /**
-   * Le impostazioni rilette, se `visualspec.settings` è cambiato da fuori: comparso, sparito o modificato, e non con
-   * un contenuto scritto dall'applicazione (ADR-008 D2).
+   * The settings reread, if `visualspec.settings` changed from outside: appeared, disappeared or changed, and not with
+   * a content written by the application (ADR-008 D2).
    */
   private async readChangedSettings(changed: Set<string>): Promise<Settings | undefined> {
     const { prefix } = this.place;
@@ -398,7 +398,7 @@ export class Project {
     return readSettings(this.place);
   }
 
-  /** I file di diagramma esistenti tra quelli cambiati, il cui contenuto non è stato scritto dall'applicazione (D2). */
+  /** The existing diagram files among the changed ones, whose content was not written by the application (D2). */
   private async changedDiagrams(
     listed: ListedFile[],
     changed: Set<string>,
@@ -414,21 +414,21 @@ export class Project {
     return out;
   }
 
-  // ---------- Diagrammi (ADR-004 D3)
+  // ---------- Diagrams (ADR-004 D3)
 
-  /** Il diagramma come è ora sul disco: un file `.mermaid`, o il blocco `block` di un documento. */
+  /** The diagram as it is now on disk: a `.mermaid` file, or the block `block` of a document. */
   async readDiagram(path: string, block?: number): Promise<DiagramSource | DiagramConflict> {
     const text = normalizeBom(await this.readDiagramFile(path, block));
     if (block === undefined) return { path, text };
     const found = findDiagramBlocks(text)[block];
-    return found ? { path, block, text: found.code } : 'diagramma-mancante';
+    return found ? { path, block, text: found.code } : 'diagram-missing';
   }
 
   /**
-   * Scrive un diagramma se ha ancora il testo di partenza (ADR-004 D3): rilegge il file, e per un blocco sostituisce
-   * solo il suo contenuto, lasciando il resto identico byte per byte. Lo stato in memoria si aggiorna subito, e
-   * l'impronta del contenuto fa riconoscere la scrittura quando l'osservatore la segnala (ADR-008 D2). Le scritture
-   * passano dalla stessa coda degli aggiornamenti dal disco.
+   * Writes a diagram if it still has its base text (ADR-004 D3): rereads the file, and for a block replaces only its
+   * content, leaving the rest identical byte for byte. The state in memory is updated at once, and the content hash
+   * lets the write be recognised when the watcher reports it (ADR-008 D2). Writes go through the same queue as the
+   * refreshes from disk.
    */
   writeDiagram(change: DiagramWrite): Promise<DiagramSource | DiagramConflict> {
     const next = this.refreshing.catch(() => {}).then(() => this.applyDiagramWrite(change));
@@ -441,8 +441,8 @@ export class Project {
     const current = await this.readDiagramFile(path, block);
     let written: string;
     if (block === undefined) {
-      if (normalizeText(normalizeBom(current)) !== normalizeText(base)) return 'diagramma-cambiato';
-      // Il file si scrive così com'è (D3), con il BOM se l'aveva.
+      if (normalizeText(normalizeBom(current)) !== normalizeText(base)) return 'diagram-changed';
+      // The file is written as is (D3), with the BOM if it had one.
       written = (current.startsWith('\uFEFF') ? '\uFEFF' : '') + text;
     } else {
       const replaced = replaceDiagramBlock(current, block, base, text);
@@ -453,7 +453,7 @@ export class Project {
     this.remember(path, normalizeBom(written));
     await atomicWrite(target, written);
     if (block === undefined) return { path, text };
-    // Il documento cambiato vale subito per le richieste successive (ADR-008 D2).
+    // The changed document counts at once for the following requests (ADR-008 D2).
     const files = new Map(this.files);
     files.set(path, { path, text: normalizeBom(written) });
     this.files = files;
@@ -469,8 +469,8 @@ export class Project {
   }
 
   /**
-   * Il testo di un diagramma sul disco, con l'eventuale BOM: un file `.mermaid` del progetto, o un documento markdown
-   * del progetto se si chiede un blocco. Ogni altro percorso è rifiutato (ADR-004 D3; ADR-002 D3).
+   * The text of a diagram on disk, with any BOM: a `.mermaid` file of the project, or a markdown document of the
+   * project if a block is asked for. Every other path is rejected (ADR-004 D3; ADR-002 D3).
    */
   private async readDiagramFile(path: string, block: number | undefined): Promise<string> {
     const known =
@@ -482,15 +482,15 @@ export class Project {
     try {
       return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
     } catch {
-      // Riscrivere un file con sequenze non valide le perderebbe: non si scrive (ADR-006 D4).
-      throw Object.assign(new Error(`Codifica non valida: ${path}`), { code: 'EILSEQ' });
+      // Rewriting a file with invalid sequences would lose them: it is not written (ADR-006 D4).
+      throw Object.assign(new Error(`Invalid encoding: ${path}`), { code: 'EILSEQ' });
     }
   }
 
   /**
-   * Crea un file di diagramma (Requisito 15): dentro la cartella del formato, che è quella che l'elenco dei file
-   * mostra (ADR-012 D4), con estensione `.mermaid`, in una cartella non nascosta; le cartelle mancanti si creano. Il
-   * file non deve esistere.
+   * Creates a diagram file (Requirement 15): inside the format folder, which is the one the file list shows
+   * (ADR-012 D4), with the `.mermaid` extension, in a non-hidden folder; missing folders are created. The file must not
+   * exist.
    */
   async createDiagram(path: string): Promise<DiagramSource> {
     const { specRoot, format } = this.resolvedProject.content;
@@ -500,10 +500,10 @@ export class Project {
       isDiagramFile(path) &&
       (listed === '' || path.startsWith(`${listed}/`)) &&
       parts.every((p) => p !== '' && !p.startsWith('.') && p !== 'node_modules');
-    if (!valid) throw new ProjectError(`Percorso non valido per un diagramma: ${path}`);
+    if (!valid) throw new ProjectError(`Invalid path for a diagram: ${path}`);
     const root = await realpath(this.folder);
-    // Le cartelle si controllano e si creano una alla volta: anche attraverso un collegamento devono restare dentro il
-    // progetto (ADR-002 D3), e fuori non si crea nulla.
+    // Folders are checked and created one at a time: even through a link they must stay inside the project
+    // (ADR-002 D3), and nothing is created outside.
     let dir = root;
     for (const part of parts.slice(0, -1)) {
       dir = join(dir, part);
@@ -512,7 +512,7 @@ export class Project {
           if (e.code !== 'EEXIST') throw e;
         });
       if (!inside(root, await realpath(dir)))
-        throw new ProjectError(`Percorso fuori dal progetto: ${path}`);
+        throw new ProjectError(`Path outside the project: ${path}`);
     }
     const target = join(dir, parts[parts.length - 1]!);
     const text = NEW_DIAGRAM;
@@ -522,20 +522,20 @@ export class Project {
     return { path, text };
   }
 
-  /** Ricorda l'impronta di un contenuto scritto dall'applicazione (ADR-008 D2). */
+  /** Remembers the hash of a content written by the application (ADR-008 D2). */
   private remember(path: string, text: string): void {
     const recent = this.written.get(path) ?? [];
     this.written.set(path, [...recent.slice(1 - RECENT_WRITES), hash(text)]);
   }
 
-  /** Il contenuto letto è uno di quelli scritti di recente dall'applicazione. */
+  /** The content read is one of those recently written by the application. */
   private isOwnWrite(path: string, text: string): boolean {
     return !!this.written.get(path)?.includes(hash(text));
   }
 
   /**
-   * Il layout riletto, se è cambiato da fuori: il file è tra quelli cambiati (o è comparso, o sparito, o ha cambiato
-   * nome) e il suo contenuto non è quello scritto dall'applicazione (ADR-008 D2).
+   * The layout reread, if it changed from outside: the file is among the changed ones (or appeared, disappeared or
+   * changed name) and its content is not the one written by the application (ADR-008 D2).
    */
   private async readChangedLayout(
     changed: Set<string>,
@@ -548,7 +548,7 @@ export class Project {
       (found?.path ?? ownPath(prefix, LAYOUT_FILE)) !== current;
     if (!touched) return undefined;
     if (!found) {
-      // Eliminato da fuori: senza file il layout è vuoto, come all'apertura.
+      // Deleted from outside: without a file the layout is empty, as at opening.
       if (!this.layoutFile.views.size && this.unreadableLayout === undefined) return undefined;
       return { file: emptyLayout(ownPath(prefix, LAYOUT_FILE)) };
     }
@@ -559,39 +559,40 @@ export class Project {
   }
 
   /**
-   * Impronte degli ultimi contenuti scritti dall'applicazione, per file (ADR-008 D2). Non basta l'ultima: con due
-   * scritture ravvicinate l'evento della prima può arrivare dopo la seconda, e il file letto allora può essere l'uno o
-   * l'altro; entrambi sono nostri, e il layout in memoria è già il più recente.
+   * Hashes of the latest contents written by the application, per file (ADR-008 D2). The last one is not enough: with
+   * two close writes the event of the first can arrive after the second, and the file read then can be either; both
+   * are ours, and the layout in memory is already the most recent.
    */
   private readonly written = new Map<string, string[]>();
 
   private pending: Promise<void> | undefined;
   private writing: Promise<void> = Promise.resolve();
   /**
-   * Le modifiche del layout non ancora scritte sul disco. Se nel frattempo il file cambia da fuori, il layout riletto
-   * le riceve di nuovo (`replayUnwritten`): altrimenti la scrittura in attesa scriverebbe il file esterno senza di esse.
-   * Ripeterle è sicuro: impostano posizioni o tolgono voci, e il risultato non dipende da quante volte si applicano.
+   * The layout changes not yet written to disk. If the file changes from outside in the meantime, the reread layout
+   * receives them again (`replayUnwritten`): otherwise the pending write would write the external file without them.
+   * Repeating them is safe: they set positions or remove entries, and the result does not depend on how many times
+   * they are applied.
    */
   private unwritten: ((layout: LayoutFile) => unknown)[] = [];
 
   /**
-   * Modifica il layout e lo salva (ADR-001 D3). La modifica vale subito per le richieste successive; la scrittura
-   * avviene poco dopo, una sola per le modifiche ravvicinate, e la promessa si risolve quando il file è scritto.
+   * Changes the layout and saves it (ADR-001 D3). The change counts at once for the following requests; the write
+   * happens shortly after, a single one for close changes, and the promise resolves when the file is written.
    */
   changeLayout<T>(change: (layout: LayoutFile) => T): { result: T; saved: Promise<void> } {
     if (this.layoutUnreadable !== undefined) throw new LayoutUnreadableError(this.layoutUnreadable);
     Project.unsaved.add(this);
-    // La modifica vale solo in memoria: il testo si ricava una volta, alla scrittura, non a ogni richiesta.
+    // The change is only in memory: the text is computed once, at the write, not at every request.
     const result = change(this.layoutFile);
     this.unwritten.push(change);
     this.orphanCount = undefined;
     return { result, saved: (this.pending ??= this.scheduleWrite()) };
   }
 
-  /** Applica al layout riletto da fuori le modifiche non ancora scritte, e le scrive. */
+  /** Applies the changes not yet written to the layout reread from outside, and writes them. */
   private replayUnwritten(): void {
     if (!this.unwritten.length) return;
-    // Un layout non leggibile resta in sola lettura: le modifiche non si possono scrivere.
+    // A layout that cannot be read stays read-only: the changes cannot be written.
     if (this.unreadableLayout !== undefined) {
       this.unwritten = [];
       return;
@@ -601,7 +602,7 @@ export class Project {
     this.pending ??= this.scheduleWrite();
   }
 
-  /** Scrive subito le modifiche in attesa, ad esempio prima di chiudere il programma. */
+  /** Writes the pending changes at once, for example before closing the program. */
   async flush(): Promise<void> {
     await this.pending?.catch(() => {});
     await this.writing.catch(() => {});
@@ -610,7 +611,7 @@ export class Project {
   private scheduleWrite(): Promise<void> {
     return new Promise<void>((ok) => setTimeout(ok, WRITE_DELAY)).then(() => {
       this.pending = undefined;
-      // Una scrittura alla volta, nell'ordine delle modifiche.
+      // One write at a time, in the order of the changes.
       const file = this.layoutFile;
       const text = serializeLayout(file);
       const sent = this.unwritten;
@@ -618,10 +619,10 @@ export class Project {
         .catch(() => {})
         .then(() => this.write(text))
         .then(() => {
-          // Il file è riordinato: gli avvisi delle righe conservate si rileggono dal testo scritto, così indicano le
-          // righe giuste; quelli delle voci ripetute spariscono, perché nel testo non ci sono più.
+          // The file is reordered: the warnings of the kept lines are reread from the written text, so they point to
+          // the right lines; those of the repeated entries disappear, because they are no longer in the text.
           file.warnings = parseLayout(text, file.path).warnings;
-          // Le modifiche scritte non vanno più ripetute; restano quelle arrivate dopo il testo.
+          // The written changes need not be repeated any more; those that arrived after the text stay.
           this.unwritten = this.unwritten.filter((c) => !sent.includes(c));
         });
       this.writing = write;
@@ -634,17 +635,17 @@ export class Project {
     });
   }
 
-  /** Scrive il file in modo atomico: un file temporaneo accanto, poi la sostituzione. */
+  /** Writes the file atomically: a temporary file beside it, then the replacement. */
   private async write(text: string): Promise<void> {
     const target = await this.layoutDiskPath();
-    // Prima della scrittura: l'osservatore può segnalare il file appena sostituito, anche prima che la promessa finisca.
+    // Before the write: the watcher can report the file just replaced, even before the promise ends.
     this.remember(this.layoutFile.path, text);
     await atomicWrite(target, text);
   }
 
   /**
-   * Il file sul disco, nella cartella del repository (ADR-001 D1): quello che esiste già (anche tramite un collegamento
-   * interno), oppure uno nuovo.
+   * The file on disk, in the project folder (ADR-001 D1): the one that already exists (also through an internal
+   * link), or a new one.
    */
   private async layoutDiskPath(): Promise<string> {
     const found = await findOwnFile(this.place, LAYOUT_FILE);
@@ -652,42 +653,42 @@ export class Project {
   }
 }
 
-/** Quante impronte di scritture recenti si ricordano per file. */
+/** How many hashes of recent writes are remembered per file. */
 const RECENT_WRITES = 8;
 
-/** Attesa prima di scrivere il layout: le modifiche ravvicinate finiscono in una sola scrittura (ADR-001 D3). */
+/** Wait before writing the layout: close changes end up in a single write (ADR-001 D3). */
 const WRITE_DELAY = 200;
 
-/** Un file elencato, letto se è un documento markdown. */
+/** A listed file, read if it is a markdown document. */
 const readListed = (f: ListedFile): Promise<ProjectFile> =>
   f.path.toLowerCase().endsWith('.md') ? readText(f) : Promise.resolve({ path: f.path });
 
-/** Lo stesso contenuto letto: stesso testo e stessi problemi di lettura. */
+/** The same content read: same text and same reading problems. */
 const sameFile = (a: ProjectFile, b: ProjectFile) =>
   a.text === b.text && a.unreadable === b.unreadable && !!a.invalidEncoding === !!b.invalidEncoding;
 
 const isDiagramFile = (path: string) => /\.mermaid$/i.test(path);
 
-/** Il testo senza il BOM iniziale, come lo legge `readText`. */
+/** The text without the leading BOM, as `readText` reads it. */
 const normalizeBom = (text: string) => text.replace(/^\uFEFF/, '');
 
-/** Il contenuto di un file di diagramma nuovo: un diagramma di flusso vuoto, che archyne apre. */
+/** The content of a new diagram file: an empty flowchart, which archyne opens. */
 const NEW_DIAGRAM = 'flowchart TD\n';
 
 const CONFLICTS: Record<'missing' | 'changed' | 'invalid', DiagramConflict> = {
-  missing: 'diagramma-mancante',
-  changed: 'diagramma-cambiato',
-  invalid: 'diagramma-non-valido',
+  missing: 'diagram-missing',
+  changed: 'diagram-changed',
+  invalid: 'diagram-invalid',
 };
 
 /**
- * Scrive un file in modo atomico: un file temporaneo accanto, poi la sostituzione. Il file sostituito tiene i permessi
- * e, se si può, il proprietario dell'originale; un file con più collegamenti (hard link) si scrive invece al suo posto,
- * perché la sostituzione lo staccherebbe dagli altri nomi.
+ * Writes a file atomically: a temporary file beside it, then the replacement. The replaced file keeps the permissions
+ * and, if possible, the owner of the original; a file with several links (hard links) is instead written in place,
+ * because the replacement would detach it from the other names.
  */
 async function atomicWrite(target: string, text: string): Promise<void> {
-  // Un collegamento simbolico non si attraversa: si sostituisce con il file. I file dell'applicazione passano di qui
-  // anche quando un collegamento con il loro nome è stato scartato perché punta fuori (`findOwnFile`).
+  // A symbolic link is not followed: it is replaced with the file. The application files go through here also when a
+  // link with their name was discarded because it points outside (`findOwnFile`).
   const link = await lstat(target).catch(() => undefined);
   const before = link?.isSymbolicLink() ? undefined : link;
   if (before && before.nlink > 1) return writeFile(target, text, 'utf8');
@@ -696,7 +697,7 @@ async function atomicWrite(target: string, text: string): Promise<void> {
     await writeFile(temp, text, 'utf8');
     if (before) {
       await chmod(temp, before.mode & 0o7777);
-      // Cambiare il proprietario riesce solo con i privilegi giusti; altrimenti resta chi scrive.
+      // Changing the owner succeeds only with the right privileges; otherwise the writer stays the owner.
       await chown(temp, before.uid, before.gid).catch(() => {});
     }
     await rename(temp, target);
@@ -707,8 +708,8 @@ async function atomicWrite(target: string, text: string): Promise<void> {
 }
 
 /**
- * Il formato del progetto (ADR-012 D4), dai documenti letti e dalle impostazioni. `before` è il riconoscimento
- * precedente, durante un aggiornamento: il formato in uso resta.
+ * The project's format (ADR-012 D4), from the read documents and the settings. `before` is the previous detection,
+ * during a refresh: the format in use stays.
  */
 function detect(
   files: ProjectFile[],
@@ -725,15 +726,15 @@ function detect(
   });
 }
 
-/** Lo stesso formato del progetto, e lo stesso stato di scelta. */
+/** The same project format, and the same choice state. */
 const sameFormats = (a: Detection, b: Detection) =>
   a.format.choose === b.format.choose && a.adapter === b.adapter;
 
-/** Le stesse informazioni sul formato, oltre a quello in uso: origine, candidate e formati da proporre. */
+/** The same information about the format, beyond the one in use: origin, candidates and formats to offer. */
 const sameFormatInfo = (a: Detection, b: Detection) =>
   JSON.stringify(a.format) === JSON.stringify(b.format);
 
-/** Le impostazioni del progetto, nella cartella del repository (ADR-012 D4; ADR-001 D1). */
+/** The project settings, in the project folder (ADR-012 D4; ADR-001 D1). */
 async function readSettings(place: ProjectPlace): Promise<Settings> {
   const found = await findOwnFile(place, SETTINGS_FILE);
   if (!found) return { present: false, warnings: [] };
@@ -742,7 +743,7 @@ async function readSettings(place: ProjectPlace): Promise<Settings> {
     return {
       present: true,
       warnings: [
-        { kind: 'file-non-leggibile', params: { reason: read.unreadable }, path: found.path },
+        { kind: 'unreadable-file', params: { reason: read.unreadable }, path: found.path },
       ],
     };
   }
@@ -750,16 +751,16 @@ async function readSettings(place: ProjectPlace): Promise<Settings> {
 }
 
 /**
- * Gli avvisi sul luogo del progetto: i file dell'applicazione rimasti dove non si cercano (`ignoredOwnFiles`) e,
- * se la cartella aperta è quella dei documenti di un formato (`spec/`, `openspec/`), il suggerimento di aprire la
- * cartella del progetto, dove stanno layout e impostazioni (ADR-001 D1).
+ * The warnings about the project's place: the application files left where they are not looked for
+ * (`ignoredOwnFiles`) and, if the opened folder is a format's documents folder (`spec/`, `openspec/`), the hint to
+ * open the project folder, where layout and settings are (ADR-001 D1).
  */
 async function placeWarnings(place: ProjectPlace): Promise<Warning[]> {
   const opened: Warning[] =
     place.folder === place.home && rootFolders().includes(basename(place.folder))
       ? [
           {
-            kind: 'cartella-documenti-aperta',
+            kind: 'documents-folder-opened',
             params: { folder: basename(place.folder) },
             path: '',
           },
@@ -769,8 +770,8 @@ async function placeWarnings(place: ProjectPlace): Promise<Warning[]> {
 }
 
 /**
- * Non si sa dove sono i documenti (ADR-012 D4): le impostazioni non lo dicono, la cartella del progetto non ha
- * nessuna delle cartelle che gli adattatori conoscono (`spec/`, `openspec/`) e nessun formato riconosce i suoi file.
+ * It is not known where the documents are (ADR-012 D4): the settings do not say, the project folder has none of the
+ * folders the adapters know (`spec/`, `openspec/`) and no format recognises its files.
  */
 async function documentsUnknown(
   place: ProjectPlace,
@@ -785,7 +786,7 @@ async function documentsUnknown(
   return true;
 }
 
-/** Lo stesso progetto, aperto da una sua cartella (`folder`, percorso reale). */
+/** The same project, opened from one of its folders (`folder`, real path). */
 const within = (place: ProjectPlace, folder: string): ProjectPlace => ({
   ...place,
   subfolder: relative(place.home, folder).split(sep).join('/'),
@@ -793,7 +794,7 @@ const within = (place: ProjectPlace, folder: string): ProjectPlace => ({
   folder,
 });
 
-/** La cartella dei documenti delle impostazioni, se esiste ed è dentro la cartella del progetto (ADR-002 D3). */
+/** The documents folder of the settings, if it exists and is inside the project folder (ADR-002 D3). */
 async function documentsFolder(place: ProjectPlace, folder: string): Promise<string | undefined> {
   const real = await realpath(join(place.home, ...folder.split('/'))).catch(() => undefined);
   if (!real || real === place.home || !inside(place.home, real)) return undefined;
@@ -803,10 +804,10 @@ async function documentsFolder(place: ProjectPlace, folder: string): Promise<str
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');
 
 /**
- * I file dell'applicazione rimasti nella cartella aperta o in quelle che gli adattatori conoscono (`spec/`,
- * `openspec/`), che non sono la cartella del progetto: non si leggono, e un avviso dice dove si cercano (ADR-001 D1).
- * Le cartelle fuori dalla cartella aperta, raggiunte con un collegamento, non si guardano; un file che è il
- * bersaglio di un collegamento in uso nella cartella del progetto non è rimasto indietro.
+ * The application files left in the opened folder or in those the adapters know (`spec/`, `openspec/`), which are not
+ * the project folder: they are not read, and a warning says where they are looked for (ADR-001 D1). Folders outside
+ * the opened folder, reached through a link, are not looked at; a file that is the target of a link in use in the
+ * project folder was not left behind.
  */
 async function ignoredOwnFiles(place: ProjectPlace): Promise<Warning[]> {
   const used = new Set<string>();
@@ -824,7 +825,7 @@ async function ignoredOwnFiles(place: ProjectPlace): Promise<Warning[]> {
     for (const name of names.sort()) {
       if (used.has(await realpath(join(dir, name)).catch(() => join(dir, name)))) continue;
       out.push({
-        kind: 'file-ignorato',
+        kind: 'ignored-file',
         params: { expected: ownPath(place.prefix, name.toLowerCase()) },
         path: root ? `${root}/${name}` : name,
       });
@@ -833,18 +834,18 @@ async function ignoredOwnFiles(place: ProjectPlace): Promise<Warning[]> {
   return out;
 }
 
-/** Il layout del progetto, nella cartella del progetto (ADR-001 D1). */
+/** The project layout, in the project folder (ADR-001 D1). */
 async function readLayout(place: ProjectPlace): Promise<{ file: LayoutFile; unreadable?: string }> {
   const found = await findOwnFile(place, LAYOUT_FILE);
   if (!found) return { file: emptyLayout(ownPath(place.prefix, LAYOUT_FILE)) };
   return layoutOf(found.path, await readText(found));
 }
 
-/** Il layout letto da un file; se il file non si legge resta vuoto, con l'avviso, e in sola lettura. */
+/** The layout read from a file; if the file cannot be read it stays empty, with the warning, and read-only. */
 function layoutOf(path: string, read: ProjectFile): { file: LayoutFile; unreadable?: string } {
   if (read.unreadable !== undefined) {
     const file = emptyLayout(path);
-    file.warnings.push({ kind: 'file-non-leggibile', params: { reason: read.unreadable }, path });
+    file.warnings.push({ kind: 'unreadable-file', params: { reason: read.unreadable }, path });
     return { file, unreadable: read.unreadable };
   }
   return { file: read.text === undefined ? emptyLayout(path) : parseLayout(read.text, path) };
@@ -852,10 +853,10 @@ function layoutOf(path: string, read: ProjectFile): { file: LayoutFile; unreadab
 
 const LAYOUT_FILE = 'visualspec.layout';
 
-/** Letture contemporanee all'apertura: abbastanza per non aspettare il disco, poche per non esaurire i descrittori. */
+/** Concurrent reads at opening: enough not to wait for the disk, few enough not to run out of descriptors. */
 const READ_CONCURRENCY = 32;
 
-/** `fn` su ogni elemento, con al più `limit` chiamate in corso; i risultati nell'ordine degli elementi. */
+/** `fn` on every item, with at most `limit` calls in progress; the results in the order of the items. */
 async function mapLimited<T, R>(
   items: T[],
   limit: number,
@@ -873,26 +874,26 @@ async function mapLimited<T, R>(
   return out;
 }
 
-/** Un errore da mostrare all'utente, non un errore interno. */
+/** An error to show the user, not an internal error. */
 export class ProjectError extends Error {}
 
-/** Il percorso non è un diagramma del progetto: né un file `.mermaid` né un documento markdown. */
+/** The path is not a diagram of the project: neither a `.mermaid` file nor a markdown document. */
 export class DiagramNotFound extends Error {
   constructor(readonly path: string) {
-    super(`Diagramma non trovato: ${path}`);
+    super(`Diagram not found: ${path}`);
   }
 }
 
-/** Il layout non si può modificare: il file esiste ma non si è potuto leggere; `code` è il motivo (es. `EACCES`). */
+/** The layout cannot be changed: the file exists but could not be read; `code` is the reason (e.g. `EACCES`). */
 export class LayoutUnreadableError extends Error {
   constructor(readonly code: string) {
-    super(`visualspec.layout non leggibile: ${code}`);
+    super(`visualspec.layout not readable: ${code}`);
   }
 }
 
 /**
- * Il nome del progetto, la cartella aperta relativa a esso e la cartella dei file dell'applicazione (`OwnFolder`):
- * `home` è la cartella del progetto.
+ * The project name, the documents folder relative to it and the folder of the application files (`OwnFolder`):
+ * `home` is the project folder.
  */
 export interface ProjectPlace extends OwnFolder {
   name: string;
@@ -900,8 +901,8 @@ export interface ProjectPlace extends OwnFolder {
 }
 
 /**
- * Il progetto di una cartella (ADR-001 D1): la cartella aperta è la cartella del progetto, e il suo nome è quello
- * con cui è stata aperta. Lì stanno layout e impostazioni.
+ * The project of a folder (ADR-001 D1): the opened folder is the project folder, and its name is the one it was
+ * opened with. Layout and settings are there.
  */
 export async function projectName(folder: string): Promise<ProjectPlace> {
   const real = await realpath(folder).catch(() => folder);

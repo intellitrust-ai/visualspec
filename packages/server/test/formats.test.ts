@@ -10,13 +10,13 @@ import { listFiles } from '../src/project/fs';
 import { Project } from '../src/project/project';
 import { call, tempFolder } from './helpers';
 
-// I formati del progetto nel server (Requisito 20.3; ADR-012 D4): riconoscimento, scelta e visualspec.settings.
+// The project formats in the server (Requirement 20.3; ADR-012 D4): detection, choice and visualspec.settings.
 
 const ADR = '# ADR 001 - Sessioni\n\n- **Stato:** accettato\n\n## Decisioni\n\n### D1 - Cookie\n';
 const REQ = '# Requisito 1 - Accesso\n- **Priorità:** alta\n';
 const SPEC = '# Auth\n\n## Requirements\n\n### Requirement: User login\nThe system SHALL.\n';
 
-/** Un progetto con OpenSpec e requisiti architecture-centric insieme: il riconoscimento è ambiguo. */
+/** A project with OpenSpec and architecture-centric requirements together: detection is ambiguous. */
 const ambiguous = () =>
   tempFolder({
     'openspec/specs/auth/spec.md': SPEC,
@@ -26,8 +26,8 @@ const ambiguous = () =>
 
 const ids = (p: Project) => [...p.resolved.elements.keys()];
 
-describe('il formato del progetto (ADR-012 D4)', () => {
-  it('elenca la cartella delle specifiche e quelle dei formati, per il riconoscimento', async () => {
+describe('the project format (ADR-012 D4)', () => {
+  it('lists the spec folder and those of the formats, for detection', async () => {
     const root = tempFolder({
       'spec/a.md': '# A\n',
       'openspec/specs/x/spec.md': SPEC,
@@ -40,14 +40,10 @@ describe('il formato del progetto (ADR-012 D4)', () => {
     ]);
   });
 
-  it('un progetto OpenSpec si apre senza domande e senza scrivere le impostazioni; spec/ non si vede', async () => {
+  it('an OpenSpec project opens without questions and without writing the settings; spec/ is not seen', async () => {
     const root = tempFolder({ 'openspec/specs/auth/spec.md': SPEC, 'spec/note.md': '# Note\n' });
     const p = await Project.open(root);
-    expect([p.choosing, p.format.id, p.format.source]).toEqual([
-      false,
-      'openspec',
-      'riconoscimento',
-    ]);
+    expect([p.choosing, p.format.id, p.format.source]).toEqual([false, 'openspec', 'detection']);
     expect(ids(p)).toEqual(['cap:auth', 'cap:auth#user-login']);
     const list = fileList(p.resolved);
     expect([list.root, list.files.map((f) => f.path)]).toEqual([
@@ -57,7 +53,7 @@ describe('il formato del progetto (ADR-012 D4)', () => {
     expect(existsSync(join(root, 'visualspec.settings'))).toBe(false);
   });
 
-  it('con un riconoscimento ambiguo il progetto aspetta la scelta, che si salva e vale alla riapertura', async () => {
+  it('with an ambiguous detection the project waits for the choice, which is saved and counts at reopening', async () => {
     const root = ambiguous();
     const p = await Project.open(root);
     expect([p.choosing, ids(p)]).toEqual([true, []]);
@@ -67,29 +63,29 @@ describe('il formato del progetto (ADR-012 D4)', () => {
     const text = readFileSync(file, 'utf8');
     expect(JSON.parse(text)).toEqual({ format: 'openspec' });
     expect([p.choosing, ids(p)]).toEqual([false, ['cap:auth', 'cap:auth#user-login']]);
-    // La notifica della propria scrittura non cambia niente.
+    // The notice of its own write changes nothing.
     expect((await p.refresh(['visualspec.settings'])).formats).toBe(false);
 
     const again = await Project.open(root);
     expect([again.choosing, again.format.id, again.format.source, again.format.candidates]).toEqual(
-      [false, 'openspec', 'impostazioni', ['architecture-centric', 'openspec']],
+      [false, 'openspec', 'settings', ['architecture-centric', 'openspec']],
     );
     expect(readFileSync(file, 'utf8')).toBe(text);
   });
 
-  it('mentre il progetto aspetta la scelta, un documento cambiato non la sostituisce', async () => {
+  it('while the project waits for the choice, a changed document does not replace it', async () => {
     const root = ambiguous();
     const p = await Project.open(root);
     writeFileSync(join(root, 'spec', 'note.md'), '# Note\n');
     const change = await p.refresh(['spec/note.md']);
     expect([change.formats, p.choosing, ids(p)]).toEqual([false, true, []]);
-    // Tolta l'ambiguità, il progetto si apre da solo.
+    // Without the ambiguity, the project opens by itself.
     rmSync(join(root, 'openspec'), { recursive: true });
     expect((await p.refresh(['openspec/specs/auth/spec.md'])).formats).toBe(true);
     expect([p.choosing, ids(p)]).toEqual([false, ['Req-1', 'ADR-001', 'ADR-001/D1']]);
   });
 
-  it('una cartella spec/ senza documenti è la cartella delle specifiche (format-archcentric.md, sezione 1)', async () => {
+  it('a spec/ folder without documents is the spec folder (format-archcentric.md, section 1)', async () => {
     const root = tempFolder({ 'spec/helper_spec.rb': '', 'openspec/specs/auth/spec.md': SPEC });
     const p = await Project.open(root);
     expect(p.resolved.content.specRoot).toBe('spec');
@@ -97,15 +93,15 @@ describe('il formato del progetto (ADR-012 D4)', () => {
     await p.chooseFormat('openspec');
     expect(existsSync(join(root, 'visualspec.settings'))).toBe(true);
     const again = await Project.open(root);
-    expect(again.format.source).toBe('impostazioni');
+    expect(again.format.source).toBe('settings');
   });
 
-  it('rifiuta un formato sconosciuto', async () => {
+  it('rejects an unknown format', async () => {
     const p = await Project.open(ambiguous());
-    await expect(p.chooseFormat('nessuno')).rejects.toThrow(/Formato non valido/);
+    await expect(p.chooseFormat('none')).rejects.toThrow(/Invalid format/);
   });
 
-  it('le impostazioni scritte a mano valgono, anche cambiate a progetto aperto, e quelle non valide si segnalano', async () => {
+  it('hand-written settings count, also changed while the project is open, and invalid ones are reported', async () => {
     const root = ambiguous();
     const file = join(root, 'visualspec.settings');
     writeFileSync(file, '{ "format": "architecture-centric" }');
@@ -117,24 +113,24 @@ describe('il formato del progetto (ADR-012 D4)', () => {
     expect(changed.formats).toBe(true);
     expect(ids(p)).toEqual(['cap:auth', 'cap:auth#user-login']);
 
-    // La forma con un formato per categoria non vale: il riconoscimento è ambiguo, e si chiede di nuovo.
+    // The form with one format per category is invalid: detection is ambiguous, and the client asks again.
     writeFileSync(file, '{ "formats": { "specifications": "openspec" } }');
     await p.refresh(['visualspec.settings']);
     expect(p.choosing).toBe(true);
     expect(p.formatWarnings).toEqual([
-      { kind: 'impostazioni-non-valide', params: {}, path: 'visualspec.settings' },
+      { kind: 'invalid-settings', params: {}, path: 'visualspec.settings' },
     ]);
 
-    writeFileSync(file, '{ non è JSON');
+    writeFileSync(file, '{ not JSON');
     await p.refresh(['visualspec.settings']);
-    expect(p.formatWarnings.map((w) => w.kind)).toEqual(['impostazioni-non-valide']);
+    expect(p.formatWarnings.map((w) => w.kind)).toEqual(['invalid-settings']);
 
     rmSync(file);
     await p.refresh(['visualspec.settings']);
     expect([p.choosing, p.formatWarnings]).toEqual([true, []]);
   });
 
-  it('un file delle impostazioni senza formato non fa dimenticare il formato in uso; un formato vuoto si segnala', async () => {
+  it('a settings file without a format does not forget the format in use; an empty format is reported', async () => {
     const root = tempFolder({
       'spec/requirements/REQ-1-accesso.md': REQ,
       'visualspec.settings': '{}',
@@ -148,13 +144,13 @@ describe('il formato del progetto (ADR-012 D4)', () => {
 
     writeFileSync(join(root, 'visualspec.settings'), '{ "format": "" }');
     await p.refresh(['visualspec.settings']);
-    expect(p.formatWarnings.map((w) => w.kind)).toContain('impostazioni-non-valide');
+    expect(p.formatWarnings.map((w) => w.kind)).toContain('invalid-settings');
   });
 
-  it('un diagramma nuovo di un progetto OpenSpec sta nella cartella del formato e si elenca', async () => {
+  it('a new diagram of an OpenSpec project is in the format folder and is listed', async () => {
     const root = tempFolder({ 'openspec/specs/auth/spec.md': SPEC });
     const p = await Project.open(root);
-    await expect(p.createDiagram('modello.mermaid')).rejects.toThrow(/Percorso non valido/);
+    await expect(p.createDiagram('modello.mermaid')).rejects.toThrow(/Invalid path/);
     await p.createDiagram('openspec/modello.mermaid');
     await p.refresh(['openspec/modello.mermaid']);
     expect(fileList(p.resolved).files.map((f) => f.path)).toContain('openspec/modello.mermaid');
@@ -163,7 +159,7 @@ describe('il formato del progetto (ADR-012 D4)', () => {
     });
   });
 
-  it("un formato che compare durante l'aggiornamento non sostituisce quello in uso, ma lo segnala", async () => {
+  it('a format appearing during a refresh does not replace the one in use, but is reported', async () => {
     const root = tempFolder({ 'spec/requirements/REQ-1-accesso.md': REQ });
     const p = await Project.open(root);
     const nested = join(root, 'openspec', 'specs', 'auth');
@@ -171,7 +167,7 @@ describe('il formato del progetto (ADR-012 D4)', () => {
     writeFileSync(join(nested, 'spec.md'), SPEC);
     const change = await p.refresh(['openspec/specs/auth/spec.md']);
     expect(change.formats).toBe(false);
-    // Le schede rileggono il progetto, per le candidate e i formati nuovi da proporre.
+    // The tabs reread the project, for the candidates and the new formats to offer.
     expect(change.formatInfo).toBe(true);
     expect([p.format.id, p.format.choices]).toEqual([
       'architecture-centric',
@@ -179,7 +175,7 @@ describe('il formato del progetto (ADR-012 D4)', () => {
     ]);
     expect(p.formatWarnings.map((w) => [w.kind, w.params])).toEqual([
       [
-        'formato-diverso',
+        'format-mismatch',
         {
           format: 'architecture-centric',
           saved: false,
@@ -194,7 +190,7 @@ describe('PUT /api/format', () => {
   let server: Server | undefined;
   afterEach(() => new Promise<void>((ok) => (server ? server.close(() => ok()) : ok())));
 
-  it('salva la scelta e risponde con il progetto', async () => {
+  it('saves the choice and answers with the project', async () => {
     const root = ambiguous();
     const state: AppState = { version: '1', project: await Project.open(root), cwd: root };
     const started = await startServer({ token: 't', publicDir: undefined, state }, 0);
@@ -216,17 +212,17 @@ describe('PUT /api/format', () => {
     expect([after.format?.choose, after.format?.id, after.format?.source]).toEqual([
       false,
       'openspec',
-      'impostazioni',
+      'settings',
     ]);
     expect((await call(started.port, '/api/format', { headers })).status).toBe(405);
   });
 });
 
-describe('PUT /api/documents e GET /api/project/folders (ADR-012 D4)', () => {
+describe('PUT /api/documents and GET /api/project/folders (ADR-012 D4)', () => {
   let server: Server | undefined;
   afterEach(() => new Promise<void>((ok) => (server ? server.close(() => ok()) : ok())));
 
-  it('elenca le cartelle del progetto, salva la cartella scelta e riapre il progetto', async () => {
+  it('lists the project folders, saves the chosen folder and reopens the project', async () => {
     const root = tempFolder({
       'README.md': '# Progetto\n',
       'docs/specifiche/requirements/REQ-1-accesso.md': REQ,
@@ -256,7 +252,7 @@ describe('PUT /api/documents e GET /api/project/folders (ADR-012 D4)', () => {
     const put = (body: unknown) =>
       call(started.port, '/api/documents', { method: 'PUT', headers, body: JSON.stringify(body) });
     expect((await put({})).status).toBe(400);
-    expect((await put({ folder: '../fuori' })).status).toBe(400);
+    expect((await put({ folder: '../outside' })).status).toBe(400);
     const res = await put({ folder: 'docs/specifiche' });
     expect(res.status).toBe(200);
     const after = JSON.parse(res.body) as ProjectInfo;

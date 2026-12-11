@@ -2,73 +2,73 @@ import type { ViewId, ViewOptions } from '@visualspec/protocol';
 import { definedIn, type Element, type Relation, type ResolvedProject } from '../model/types';
 import { structureOf } from './structure';
 
-/** La vista d'insieme (Requisito 3): la vista della cartella del formato, con tutti gli elementi che non sono parti. */
+/** The overview (Requirement 3): the view of the format folder, with all the elements that are not parts. */
 export const OVERVIEW: ViewId = 'all';
 
 const DIR = 'dir:';
 const DOC = 'doc:';
 
-/** Un documento del formato come contenitore (ADR-012 D5). */
+/** A document of the format as a container (ADR-012 D5). */
 export interface DocumentInfo {
-  /** Gli elementi che definisce e che valgono (non i duplicati scartati), in ordine di lettura. */
+  /** The elements it defines that count (not the discarded duplicates), in reading order. */
   defined: Element[];
   /**
-   * I suoi elementi principali: quelli che non sono parti né contenuti da un altro elemento del documento (un
-   * requisito con i suoi figli, un ADR con le sue decisioni).
+   * Its main elements: those that are neither parts nor contained by another element of the document (a requirement
+   * with its children, an ADR with its decisions).
    */
   main: Element[];
-  /** Le relazioni scritte nel documento per elementi di altri documenti (le delta di una change di OpenSpec). */
+  /** The relations written in the document for elements of other documents (the deltas of an OpenSpec change). */
   written: Relation[];
   /**
-   * I contenitori, definiti in altri documenti, delle parti che il documento definisce da solo (la change delle
-   * decisioni di `design.md`): nella vista del documento si mostrano con le loro parti, senza le loro relazioni.
+   * The containers, defined in other documents, of the parts the document defines on its own (the change of the
+   * decisions of `design.md`): in the document's view they are shown with their parts, without their relations.
    */
   context: Element[];
   /**
-   * La vista del documento (`doc:<percorso>`), se ne ha una: più elementi principali, relazioni scritte, oppure solo
-   * parti di un elemento di un altro documento.
+   * The view of the document (`doc:<path>`), if it has one: several main elements, written relations, or only parts of
+   * an element of another document.
    */
   ownView?: ViewId;
   /**
-   * La vista grafica del documento: la sua, quella del suo elemento, o quella della cartella che è un elemento. Con
-   * `document` è quella del selettore Grafo / Documento, e il documento si apre nella vista documento.
+   * The graph view of the document: its own, its element's, or that of the folder that is an element. With `document`
+   * it is the one of the Graph / Document switch, and the document opens in the document view.
    */
   view?: ViewId;
   /**
-   * Il documento si apre nella vista documento: non definisce elementi, oppure solo l'elemento della cartella in cui
-   * sta (la proposta di una change), il cui grafo si apre dalla cartella.
+   * The document opens in the document view: it defines no elements, or only the element of the folder it is in (a
+   * change's proposal), whose graph opens from the folder.
    */
   document?: boolean;
-  /** La cartella più vicina che contiene il documento ed è un elemento (la change di una delta). */
+  /** The nearest folder that holds the document and is an element (the change of a delta). */
   folder?: Element;
 }
 
 /**
- * I contenitori del progetto (ADR-012 D2, D5): le cartelle della cartella del formato, i documenti e gli elementi, con
- * le loro viste. Sono uguali in ogni formato: li ricava la pipeline dai percorsi, dal contenitore di ogni elemento
- * (`parent`), dalle cartelle che sono elementi (`folder`) e dalla struttura della descrizione.
+ * The project's containers (ADR-012 D2, D5): the folders of the format folder, the documents and the elements, with
+ * their views. They are the same in every format: the pipeline derives them from the paths, from each element's
+ * container (`parent`), from the folders that are elements (`folder`) and from the description's structure.
  */
 export interface Containers {
-  /** La cartella del formato, relativa al progetto (`''` è il progetto stesso). */
+  /** The format folder, relative to the project (`''` is the project itself). */
   root: string;
-  /** Le cartelle con una vista, relative al progetto, in ordine di percorso: la loro, o quella dell'elemento che sono. */
+  /** The folders with a view, relative to the project, in path order: their own, or that of the element they are. */
   folders: ReadonlyMap<string, ViewId>;
-  /** Gli elementi che sono cartelle, per cartella. */
+  /** The elements that are folders, by folder. */
   folderElements: ReadonlyMap<string, Element>;
-  /** I documenti del formato, per percorso. */
+  /** The format's documents, by path. */
   documents: ReadonlyMap<string, DocumentInfo>;
-  /** Tutte le viste dei contenitori elencati, nell'ordine dell'elenco dei file. */
+  /** All the views of the listed containers, in the order of the file list. */
   ids: readonly ViewId[];
-  /** Gli elementi che hanno un nodo interno nella vista; `undefined` se la vista non esiste. */
+  /** The elements that have an internal node in the view; `undefined` if the view does not exist. */
   internal(id: ViewId, options: ViewOptions): ReadonlySet<string> | undefined;
   /**
-   * La vista che apre il nodo esterno di un elemento (Requisito 4): quella dell'elemento più esterno che lo contiene,
-   * in cui l'elemento è interno.
+   * The view an element's external node opens (Requirement 4): that of the outermost element containing it, in which
+   * the element is internal.
    */
   viewOf(e: Element): ViewId;
-  /** La vista che apre il documento `path`, per un nodo che rappresenta relazioni scritte lì (ADR-012 D5). */
+  /** The view that opens document `path`, for a node that represents relations written there (ADR-012 D5). */
   documentView(path: string): ViewId | undefined;
-  /** Gli elementi di contesto di una vista: i contenitori delle parti di `design.md`, senza le loro relazioni. */
+  /** The context elements of a view: the containers of the parts of `design.md`, without their relations. */
   contextOf(id: ViewId): ReadonlySet<string>;
 }
 
@@ -80,7 +80,7 @@ export function containersOf(project: ResolvedProject): Containers {
   return c;
 }
 
-/** Il percorso dentro la cartella `folder` (`''` è la cartella del progetto), oppure la cartella stessa. */
+/** The path inside folder `folder` (`''` is the project folder), or the folder itself. */
 const within = (path: string, folder: string) =>
   folder === '' || path === folder || path.startsWith(`${folder}/`);
 
@@ -92,14 +92,14 @@ const parentFolder = (path: string) => {
 function build(project: ResolvedProject): Containers {
   const { elements } = project;
   const structure = structureOf(project);
-  // Senza formato (il progetto che aspetta la scelta) non ci sono viste.
+  // Without a format (the project waiting for the choice) there are no views.
   const format = project.content.format;
   const root = format?.root ?? project.content.specRoot;
-  // Il percorso negli identificatori delle viste, relativo alla cartella del formato, con gli spazi e gli altri caratteri
-  // speciali codificati come in un indirizzo: il file di layout separa i campi con gli spazi (ADR-001 D2).
+  // The path in view identifiers, relative to the format folder, with spaces and other special characters encoded as
+  // in a URL: the layout file separates fields with spaces (ADR-001 D2).
   const relative = (path: string) => encodeURI(root === '' ? path : path.slice(root.length + 1));
 
-  // L'elemento più esterno che contiene ciascun elemento: ne decide la cartella e la vista che apre.
+  // The outermost element containing each element: it decides its folder and the view it opens.
   const tops = new Map<string, Element>();
   const topOf = (e: Element): Element => {
     let t = tops.get(e.id);
@@ -115,7 +115,7 @@ function build(project: ResolvedProject): Containers {
     tops.set(e.id, t);
     return t;
   };
-  /** Dove sta un elemento, per le viste delle cartelle: la cartella o il documento del suo elemento più esterno. */
+  /** Where an element is, for folder views: the folder or the document of its outermost element. */
   const placeOf = (e: Element) => {
     const t = topOf(e);
     return t.folder ?? t.path;
@@ -123,7 +123,7 @@ function build(project: ResolvedProject): Containers {
 
   const folderElements = new Map<string, Element>();
   for (const e of elements.values()) if (e.folder !== undefined) folderElements.set(e.folder, e);
-  /** La cartella più vicina che contiene `path` ed è un elemento. */
+  /** The nearest folder that holds `path` and is an element. */
   const enclosing = (path: string): Element | undefined => {
     for (let f = parentFolder(path); within(f, root) && f !== root; f = parentFolder(f)) {
       const e = folderElements.get(f);
@@ -133,7 +133,7 @@ function build(project: ResolvedProject): Containers {
     return undefined;
   };
 
-  // I documenti del formato, con i loro elementi e le relazioni scritte per elementi di altri documenti.
+  // The format's documents, with their elements and the relations written for elements of other documents.
   const byPath = new Map<string, Element[]>();
   for (const e of elements.values()) {
     if (e.undefinedInPath) continue;
@@ -161,8 +161,8 @@ function build(project: ResolvedProject): Containers {
       (e) => !structure.isPart(e) && !(e.parent !== undefined && ids.has(e.parent)),
     );
     const written = (writtenIn.get(f.path) ?? []).filter((r) => !ids.has(r.from));
-    // Solo parti di elementi di altri documenti: i loro contenitori fanno da contesto. Non se il documento aveva un
-    // elemento principale, scartato come duplicato (un ADR ripetuto, con una decisione che l'altro non ha).
+    // Only parts of elements of other documents: their containers act as context. Not if the document had a main
+    // element, discarded as a duplicate (a repeated ADR, with a decision the other does not have).
     const discardedMain = (read.get(f.path)?.elements ?? []).some(
       (e) => elements.get(e.id) !== e && !ids.has(e.id) && e.parent === undefined,
     );
@@ -179,13 +179,13 @@ function build(project: ResolvedProject): Containers {
     if (written.length || main.length > 1 || context.length) info.ownView = DOC + relative(f.path);
     const view = info.ownView ?? main[0]?.id ?? folder?.id;
     if (view !== undefined) info.view = view;
-    // Senza una vista propria, un documento senza elementi, o con il solo elemento della sua cartella, è un testo.
+    // Without a view of its own, a document without elements, or with only its folder's element, is a text.
     const onlyFolder = defined.length === 1 && main[0] !== undefined && main[0] === folder;
     if (!info.ownView && (!defined.length || onlyFolder)) info.document = true;
     documents.set(f.path, info);
   }
 
-  // Le cartelle con elementi, e quelle che sono elementi; la cartella del formato è la vista d'insieme.
+  // The folders with elements, and those that are elements; the format folder is the overview.
   const places = [...elements.values()].map(placeOf);
   const folders = new Map<string, ViewId>();
   const candidates = new Set<string>();
@@ -208,7 +208,7 @@ function build(project: ResolvedProject): Containers {
 
   const viewOf = (e: Element): ViewId => topOf(e).id;
 
-  // Gli elementi di un contenitore, con quelli che contengono a ogni livello.
+  // The elements of a container, with those they contain at every level.
   const withDescendants = (ids: Iterable<string>): Set<string> => {
     const set = new Set<string>();
     const visit = (id: string) => {
@@ -226,7 +226,7 @@ function build(project: ResolvedProject): Containers {
     for (const e of elements.values()) {
       if (!structure.isPart(e) && !without.has(e.type)) set.add(e.id);
     }
-    // Una parte segue il suo contenitore.
+    // A part follows its container.
     for (const e of elements.values()) {
       if (structure.isPart(e) && set.has(e.parent)) set.add(e.id);
     }
@@ -234,7 +234,7 @@ function build(project: ResolvedProject): Containers {
   };
 
   const internal = (id: ViewId, options: ViewOptions): Set<string> | undefined => {
-    // Senza formato (il progetto che aspetta la scelta) la vista d'insieme è vuota, e non ci sono altre viste.
+    // Without a format (the project waiting for the choice) the overview is empty, and there are no other views.
     if (id === OVERVIEW) return format ? overview(options) : new Set();
     if (!format) return undefined;
     const dir = dirs.get(id);
@@ -246,9 +246,9 @@ function build(project: ResolvedProject): Containers {
     const doc = docViews.get(id);
     if (doc !== undefined) {
       const d = documents.get(doc)!;
-      // Gli elementi del documento, e quelli a cui vanno le relazioni che vi sono scritte; da cui partono sono esterni.
-      // Un elemento che è una cartella sta nella sua cartella, non nel documento che lo descrive: la delta che crea
-      // una capability mostra i requisiti che aggiunge, non la capability con i suoi.
+      // The document's elements, and those the relations written in it go to; those they start from are external.
+      // An element that is a folder sits in its folder, not in the document describing it: the delta creating a
+      // capability shows the requirements it adds, not the capability with its own.
       const own = d.defined.filter((e) => e.folder === undefined).map((e) => e.id);
       const targets = d.written.map((r) => r.to);
       if (d.context.length) return new Set([...own, ...d.context.map((e) => e.id)]);
@@ -256,18 +256,18 @@ function build(project: ResolvedProject): Containers {
         ? new Set([...own, ...targets])
         : withDescendants([...own, ...targets]);
     }
-    // Un elemento con ciò che contiene; una parte non ha una vista propria: esiste solo nel suo contenitore.
+    // An element with what it contains; a part has no view of its own: it exists only in its container.
     const e = elements.get(id);
     return e && !structure.isPart(e) ? withDescendants([id]) : undefined;
   };
 
-  // Le viste nell'ordine dell'elenco dei file: la vista d'insieme, le cartelle, poi i documenti e i loro elementi.
+  // The views in the order of the file list: the overview, the folders, then the documents and their elements.
   const ids = new Set<ViewId>(format ? [OVERVIEW] : []);
   if (format) {
     for (const v of folders.values()) ids.add(v);
     for (const d of documents.values()) {
       if (d.view !== undefined) ids.add(d.view);
-      // Gli elementi principali di un documento che ne ha più di uno si elencano sotto il documento.
+      // The main elements of a document that has more than one are listed under the document.
       if (d.ownView && d.main.length > 1) for (const e of d.main) ids.add(e.id);
     }
   }

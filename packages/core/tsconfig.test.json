@@ -1,7 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    // I test leggono i documenti di spec/ dal disco, quindi possono usare Node.
+    // The tests read the spec/ documents from disk, so they can use Node.
     "lib": ["ES2023"],
     "types": ["node"]
   },

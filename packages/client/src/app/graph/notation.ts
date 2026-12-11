@@ -13,21 +13,20 @@ import type {
 import { MESSAGES, type NotationText } from '../i18n';
 
 /**
- * La notazione semplice delle viste grafiche (Requisito 3.1, valutata in `prototypes/notation/`): intestazione in
- * testa, stato e attributi come etichette colorate, tipi di relazione distinti da colore ed etichetta (Requisito 9.2).
- * La forma di un nodo viene dalla struttura (una parte è un nodo più piccolo, un contenitore di parti ne mostra il
- * numero), il colore dall'accento che la descrizione del formato dà al tipo, il colore dello stato dal suo tono
- * (ADR-012 D3): la notazione non conosce nessun formato.
+ * The simple notation of the graph views (Requirement 3.1): header first, status and attributes as coloured labels,
+ * relation types told apart by colour and label (Requirement 9.2). The shape of a node comes from the structure (a part
+ * is a smaller node, a container of parts shows their number), the colour from the accent the format description gives
+ * the type, the status colour from its tone (ADR-012 D3): the notation knows no format.
  *
- * Qui si calcola solo la geometria di ogni nodo, come elenco di primitive, a partire da una funzione che misura il
- * testo: il disegno con JointJS è in `diagram.ts`. Così la notazione non dipende dalla libreria (ADR-003 D3) e si
- * prova senza browser. I testi dell'applicazione vengono dal dizionario della lingua scelta (Requisito 18), quelli del
- * formato dalla sua descrizione, che arriva nella stessa lingua.
+ * Only the geometry of every node is computed here, as a list of primitives, from a function that measures the text:
+ * the drawing with JointJS is in `diagram.ts`. So the notation does not depend on the library (ADR-003 D3) and is
+ * tested without a browser. The application's texts come from the dictionary of the chosen language (Requirement 18),
+ * the format's from its description, which arrives in the same language.
  */
 
 export const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
-/** Larghezza in pixel di un testo, con il carattere `FONT`. */
+/** Width in pixels of a text, with the font `FONT`. */
 export type Measure = (text: string, size: number, weight?: 'normal' | 'bold') => number;
 
 export type Primitive =
@@ -54,7 +53,7 @@ const PAD = 10;
 const LINE = 15;
 const CHIP_H = 15;
 
-/** I colori di un accento in un tema: fondo e bordo dei nodi, colore dei collegamenti. */
+/** The colours of an accent in a theme: nodes' background and border, links' colour. */
 export interface AccentColors {
   fill: string;
   stroke: string;
@@ -62,19 +61,18 @@ export interface AccentColors {
 }
 
 /**
- * I colori della notazione in un tema (Requisito 19). Gli stati e i valori degli attributi sono etichette con il testo
- * bianco e hanno gli stessi colori nei due temi (`TONE_COLOR`, `CHIP_COLOR`); cambiano fondi, bordi, testi e
- * collegamenti.
+ * The notation colours in a theme (Requirement 19). Statuses and attribute values are labels with white text and have
+ * the same colours in both themes (`TONE_COLOR`, `CHIP_COLOR`); backgrounds, borders, texts and links change.
  */
 export interface NotationColors {
-  /** Il fondo della tela. */
+  /** The canvas background. */
   background: string;
   ink: string;
-  /** Testo e contrassegni dei nodi esterni e degli elementi che non valgono più. */
+  /** Text and marks of external nodes and of elements that no longer count. */
   gray: string;
-  /** Il numero delle parti di un contenitore. */
+  /** The number of parts of a container. */
   secondary: string;
-  /** L'intestazione di una parte (`D2`). */
+  /** The header of a part (`D2`). */
   partChip: string;
   accent: Record<Accent, AccentColors>;
   external: { fill: string; stroke: string };
@@ -140,7 +138,7 @@ export const DARK_COLORS: NotationColors = {
   label: { ink: '#c9cdd3', fill: '#121317' },
 };
 
-/** Il colore di ogni tono di stato, uguale nei due temi. */
+/** The colour of every status tone, the same in both themes. */
 export const TONE_COLOR: Record<Tone, string> = {
   proposed: '#c99400',
   accepted: '#2f8f46',
@@ -151,7 +149,7 @@ export const TONE_COLOR: Record<Tone, string> = {
   superseded: '#555b63',
 };
 
-/** Il colore delle etichette dei valori di attributo, per accento, uguale nei due temi. */
+/** The colour of the attribute value labels, by accent, the same in both themes. */
 export const CHIP_COLOR: Record<Accent, string> = {
   ...(Object.fromEntries(
     Object.entries(LIGHT_COLORS.accent).map(([a, c]) => [a, c.line]),
@@ -161,28 +159,28 @@ export const CHIP_COLOR: Record<Accent, string> = {
   steel: '#5d8aa8',
 };
 
-/** I toni degli elementi che non valgono più: si riconoscono a colpo d'occhio (Requisito 3.1). */
+/** The tones of elements that no longer count: they are recognised at a glance (Requirement 3.1). */
 const RETIRED: ReadonlySet<Tone> = new Set(['rejected', 'deprecated', 'superseded']);
 
-/** Larghezza dei nodi: dalla struttura, una parte è più stretta (ADR-012 D3). */
+/** Node width: from the structure, a part is narrower (ADR-012 D3). */
 const WIDTH = { part: 240, other: 250 };
 
 /**
- * Ciò che la notazione sa del formato del progetto, dalla sua descrizione: come si chiamano e che aspetto hanno tipi,
- * stati, attributi e relazioni. Senza descrizione (un formato che non si è ancora letto) i nodi non hanno né stato né
- * etichette del formato, e i colori sono quelli dell'accento `gray`.
+ * What the notation knows about the project's format, from its description: what types, statuses, attributes and
+ * relations are called and look like. Without a description (a format not read yet) nodes have neither status nor
+ * format labels, and the colours are those of the `gray` accent.
  */
 export interface FormatNotation {
   type(id: string): TypeDescription | undefined;
   status(id: string | undefined): StatusDescription | undefined;
-  /** Gli attributi che il formato riconosce, e quelli che il nodo mostra. */
+  /** The attributes the format recognises, and those the node shows. */
   attributes: readonly AttributeDescription[];
   nodeAttributes: readonly AttributeDescription[];
-  /** Il tipo delle parti di un contenitore. */
+  /** The type of the parts of a container. */
   partType(container: string): TypeDescription | undefined;
-  /** Il tipo contiene elementi autonomi: è un gruppo, come un requisito con i figli o una capability. */
+  /** The type contains autonomous elements: it is a group, like a requirement with children or a capability. */
   hasAutonomous(type: string): boolean;
-  /** Nome e aspetto di un tipo di relazione tipizzata; per un tipo che il formato non riconosce, il nome scritto. */
+  /** Name and look of a typed relation type; for a type the format does not recognise, the written name. */
   relation(type: string, written?: string): { label: string; accent: Accent; stroke?: Stroke };
 }
 
@@ -211,17 +209,17 @@ export function formatNotation(d: FormatDescription | undefined): FormatNotation
   };
 }
 
-/** Il numero delle parti, con il nome del loro tipo: "3 decisioni". */
+/** The number of parts, with the name of their type: "3 decisions". */
 export const partsLabel = (n: number, part: TypeDescription | undefined): string =>
   part ? `${n} ${n === 1 ? part.label : part.plural}` : String(n);
 
-/** L'elemento non vale più: il tono del suo stato (Requisito 3.1). */
+/** The element no longer counts: the tone of its status (Requirement 3.1). */
 export const isRetired = (n: ViewNode, format: FormatNotation) => {
   const tone = format.status(n.status)?.tone;
   return !!tone && RETIRED.has(tone);
 };
 
-/** Spezza un testo in righe larghe al più `width`, con al più `maxLines` righe (l'ultima termina con "…"). */
+/** Breaks a text into lines at most `width` wide, with at most `maxLines` lines (the last ends with "…"). */
 export function wrap(
   text: string,
   width: number,
@@ -247,7 +245,7 @@ export function wrap(
     while (words.length > 1 && measure(`${words.join(' ')} …`, size) > width) words.pop();
     lines[maxLines - 1] = `${words.join(' ')} …`;
   }
-  // Una parola più lunga della riga resta intera: la si accorcia per non uscire dal nodo.
+  // A word longer than the line stays whole: it is shortened so as not to leave the node.
   return lines.map((l) => (measure(l, size) > width ? shorten(l, width, size, measure) : l));
 }
 
@@ -259,7 +257,7 @@ function shorten(text: string, width: number, size: number, measure: Measure): s
 
 const chipWidth = (text: string, measure: Measure) => Math.ceil(measure(text, 10)) + 14;
 
-/** La geometria di un nodo (Requisito 3.1). */
+/** The geometry of a node (Requirement 3.1). */
 export function nodeShape(
   n: ViewNode,
   measure: Measure,
@@ -276,7 +274,7 @@ export function nodeShape(
   let y = PAD + 12;
 
   if (n.part) {
-    // Intestazione della parte (`D2`) e titolo, o l'inizio del testo se non ha titolo.
+    // Header of the part (`D2`) and title, or the start of the text if it has no title.
     const label = n.header;
     const w = chipWidth(label, measure);
     prims.push({
@@ -323,7 +321,7 @@ export function nodeShape(
     );
     y += Math.max(0, lines.length - 1) * LINE;
     if (!ext) {
-      // Gli attributi che il formato mostra nel nodo (la priorità di un requisito), come etichette.
+      // The attributes the format shows in the node (a requirement's priority), as labels.
       for (const a of format.nodeAttributes) {
         const value = a.values.find((v) => v.id === n.values?.[a.id]);
         if (!value) continue;
@@ -339,7 +337,7 @@ export function nodeShape(
         });
         y += CHIP_H;
       }
-      // Il numero delle parti e l'avanzamento, se il formato li prevede, su una riga (Requisito 3.1).
+      // The number of parts and the progress, if the format has them, on one line (Requirement 3.1).
       const facts = [
         ...(n.parts !== undefined ? [partsLabel(n.parts, format.partType(n.type))] : []),
         ...(n.progress ? [text.progress(n.progress.done, n.progress.total)] : []),
@@ -350,7 +348,7 @@ export function nodeShape(
           t: 'text',
           x: PAD,
           y: y + 11,
-          // Una riga sola, accorciata se non sta nel nodo.
+          // A single line, shortened if it does not fit in the node.
           text: wrap(facts.join(' · '), width - PAD * 2, 11, measure, 1)[0] ?? '',
           size: 11,
           fill: retired ? GRAY : colors.secondary,
@@ -369,19 +367,19 @@ export function nodeShape(
   return { width, height: Math.ceil(y + PAD), body, prims };
 }
 
-// ---------- collegamenti
+// ---------- links
 
 export interface LinkStyle {
   color: string;
   width: number;
   dash?: string;
-  /** Freccia alla destinazione; i contenimenti non ne hanno. */
+  /** Arrow at the target; containments have none. */
   arrow: boolean;
-  /** Testo dell'etichetta; vuoto se il collegamento non ne ha. */
+  /** Label text; empty if the link has none. */
   label: string;
 }
 
-/** Il tratteggio di ogni tratto, uguale nei due temi; le citazioni hanno il loro. */
+/** The dash pattern of every stroke, the same in both themes; citations have their own. */
 const DASH: Record<Stroke, string> = {
   dashed: '6 3',
   'dash-dot': '8 3 2 3',
@@ -389,17 +387,17 @@ const DASH: Record<Stroke, string> = {
 };
 const CITATION_DASH = '2 3';
 
-/** Quanti caratteri tiene l'intestazione di una parte sull'etichetta di un collegamento. */
+/** How many characters a part's header keeps on a link label. */
 const PART_LABEL = 16;
 
 /**
- * L'intestazione di una parte sull'etichetta di un collegamento: un numero come `D3` resta com'è, un titolo lungo (una
- * decisione di design senza numero dell'autore) si accorcia, perché l'etichetta non copra il disegno.
+ * A part's header on a link label: a number like `D3` stays as it is, a long title (a design decision without the
+ * author's number) is shortened, so that the label does not cover the drawing.
  */
 export const shortPart = (header: string): string =>
   header.length > PART_LABEL ? `${header.slice(0, PART_LABEL - 1).trimEnd()}…` : header;
 
-/** Stile ed etichetta di un collegamento (Requisiti 3, 3.2, 4 e 9.2). */
+/** Style and label of a link (Requirements 3, 3.2, 4 and 9.2). */
 export function linkStyle(
   l: ViewLink,
   format: FormatNotation,
@@ -429,7 +427,7 @@ export function linkStyle(
   };
 }
 
-/** Misura il testo con un canvas: è lo stesso carattere che disegna l'SVG. */
+/** Measures the text with a canvas: it is the same font that draws the SVG. */
 export function canvasMeasure(): Measure {
   const ctx = document.createElement('canvas').getContext('2d');
   if (!ctx) return (text, size) => text.length * size * 0.55;

@@ -2,13 +2,13 @@ import { TestBed } from '@angular/core/testing';
 import { DARK_COLORS, LIGHT_COLORS } from './graph/notation';
 import { Theme, initialTheme } from './theme';
 
-describe("tema dell'interfaccia (Requisito 19)", () => {
+describe('interface theme (Requirement 19)', () => {
   afterEach(() => {
     localStorage.removeItem('visualspec.theme');
     document.documentElement.classList.remove('dark');
   });
 
-  it('parte dalla scelta salvata, altrimenti dal tema del sistema', () => {
+  it('starts from the saved choice, otherwise from the system theme', () => {
     expect(initialTheme('dark')).toBe('dark');
     expect(initialTheme('light')).toBe('light');
     expect(initialTheme('system')).toBe('system');
@@ -16,7 +16,7 @@ describe("tema dell'interfaccia (Requisito 19)", () => {
     expect(initialTheme(null)).toBe('system');
   });
 
-  it('il tema scuro mette la classe dark sulla radice, cambia i colori della notazione e resta salvato', () => {
+  it('the dark theme puts the dark class on the root, changes the notation colours and stays saved', () => {
     localStorage.setItem('visualspec.theme', 'light');
     const theme = TestBed.inject(Theme);
     TestBed.tick();
@@ -30,7 +30,7 @@ describe("tema dell'interfaccia (Requisito 19)", () => {
     expect(localStorage.getItem('visualspec.theme')).toBe('dark');
   });
 
-  it('le due tavolozze hanno gli stessi accenti', () => {
+  it('the two palettes have the same accents', () => {
     expect(Object.keys(DARK_COLORS.accent).sort()).toEqual(Object.keys(LIGHT_COLORS.accent).sort());
   });
 });

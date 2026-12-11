@@ -1,4 +1,4 @@
-// Il formato OpenSpec (ADR-014): capability con i loro requisiti, change con proposta, design, compiti e delta.
+// The OpenSpec format (ADR-014): capabilities with their requirements, changes with proposal, design, tasks and deltas.
 
 import { CITATION_KIND } from '../../model/types';
 import type { FormatAdapter } from '../adapter';
@@ -19,9 +19,9 @@ export const openspec: FormatAdapter = {
   read: (file, parsed, warnings) => read(file as OsClaim, parsed, warnings),
   link: (documents) => link(documents),
   references: documentScanner,
-  // Niente identificatori da scrivere nel testo (ADR-014 D3): la ricerca trova gli elementi per nome.
+  // No identifiers to write in the text (ADR-014 D3): search finds the elements by name.
   identifiers: () => [],
-  // Niente attributi: le relazioni vengono dalle delta (ADR-014 D5).
+  // No attributes: relations come from the deltas (ADR-014 D5).
   relation: () => ({ kind: CITATION_KIND, subtrees: false }),
   resolve: () => ({ statuses: new Map() }),
 };

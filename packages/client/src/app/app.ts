@@ -66,16 +66,16 @@ import { Search } from './search/search';
 import { SearchBox } from './search/search-box';
 import { WarningList } from './warnings/warning-list';
 
-/** Il valore di una risorsa, `undefined` mentre carica o se la richiesta è fallita (`value()` lancia un errore). */
+/** The value of a resource, `undefined` while loading or if the request failed (`value()` throws an error). */
 export const valueOf = <T>(r: HttpResourceRef<T | undefined>) =>
   computed(() => (r.hasValue() ? r.value() : undefined));
 
-/** Gli avvisi che indicano un duplicato: l'elemento che nominano è l'altro, quello che vale. */
+/** The warnings that report a duplicate: the element they name is the other one, the one that counts. */
 const DUPLICATES = new Set<Warning['kind']>([
-  'requisito-duplicato',
-  'adr-duplicato',
-  'piano-duplicato',
-  'decisione-duplicata',
+  'duplicate-requirement',
+  'duplicate-adr',
+  'duplicate-plan',
+  'duplicate-decision',
 ]);
 
 interface ViewRequest {
@@ -86,13 +86,13 @@ interface ViewRequest {
 const sameRequest = (a: ViewRequest | undefined, b: ViewRequest | undefined) =>
   a === b || (!!a && !!b && JSON.stringify(a) === JSON.stringify(b));
 
-/** Lo stesso luogo, a parte l'elemento selezionato: selezionare un nodo non porta altrove. */
+/** The same place, apart from the selected element: selecting a node does not lead elsewhere. */
 const sameSpot = (a: Place | undefined, b: Place | undefined) =>
   a === b || (!!a && !!b && encodePlace({ ...a, focus: '' }) === encodePlace({ ...b, focus: '' }));
 
 /**
- * Il guscio dell'applicazione (Requisito 4): ricerca e avvisi in alto, elenco dei file a sinistra, vista scelta al
- * centro e, nella vista grafica, il dettaglio dell'elemento selezionato a destra.
+ * The application shell (Requirement 4): search and warnings at the top, file list on the left, chosen view in the
+ * centre and, in the graph view, the detail of the selected element on the right.
  */
 @Component({
   selector: 'app-root',
@@ -124,7 +124,7 @@ export class App {
   protected readonly i18n = inject(I18n);
   protected readonly search = inject(Search);
   private readonly filters = inject(ViewFilters);
-  /** La descrizione del formato del progetto, per tutti i componenti che la mostrano (ADR-012 D3). */
+  /** The description of the project's format, for all the components that show it (ADR-012 D3). */
   private readonly description = inject(Format);
   private readonly http = inject(HttpClient);
   private readonly title = inject(Title);
@@ -132,7 +132,7 @@ export class App {
   protected readonly langs = LANGS.map((value) => ({ value, label: value.toUpperCase() }));
   protected readonly theme = inject(Theme);
   protected readonly themes = THEMES;
-  /** Le icone del selettore del tema (Lucide `monitor`, `sun` e `moon`, licenza ISC), scritte qui senza la libreria. */
+  /** The theme switch icons (Lucide `monitor`, `sun` and `moon`, ISC licence), written here without the library. */
   protected readonly themeIcons: Record<ThemeChoice, string> = {
     system:
       'M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M8 21h8 M12 17v4',
@@ -143,14 +143,14 @@ export class App {
 
   protected readonly health = httpResource<HealthResponse>(() => '/api/health');
   protected readonly version = valueOf(this.health);
-  /** Il progetto, con la descrizione del formato nella lingua dell'interfaccia: si rilegge quando cambia (ADR-012 D3). */
+  /** The project, with the format description in the interface language: reread when it changes (ADR-012 D3). */
   protected readonly project = httpResource<ProjectInfo>(() => ({
     url: '/api/project',
     params: { lang: this.i18n.lang() },
   }));
   /**
-   * Il progetto mostrato. Mentre si rilegge per un'altra lingua resta quello di prima: la richiesta nuova svuoterebbe
-   * la risorsa, e la pagina toglierebbe elenco dei file e viste, perdendo selezione e inquadratura (Requisito 18).
+   * The shown project. While it is reread for another language the previous one stays: the new request would empty
+   * the resource, and the page would remove file list and views, losing selection and frame (Requirement 18).
    */
   private readonly projectValue = valueOf(this.project);
   protected readonly info = linkedSignal<
@@ -161,19 +161,19 @@ export class App {
     computation: (s, previous) => s.value ?? (s.loading ? previous?.value : undefined),
   });
   /**
-   * Il progetto di cui si legge l'elenco dei file: lo stesso progetto riletto dopo una notifica non cambia, e l'elenco
-   * mostrato resta finché arriva quello nuovo. Una richiesta nuova, invece, lo svuoterebbe.
+   * The project whose file list is read: the same project reread after a notice does not change, and the shown list
+   * stays until the new one arrives. A new request, instead, would empty it.
    */
   private readonly filesOf = computed(() => {
     const info = this.info();
     return info?.folder && !info.format?.choose ? `${info.folder}\n${info.format?.id ?? ''}` : '';
   });
-  /** L'elenco dei file; non c'è finché il progetto aspetta la scelta del formato (Requisito 20.3). */
+  /** The file list; absent while the project awaits the choice of the format (Requirement 20.3). */
   protected readonly files = httpResource<FilesResponse>(() =>
     this.filesOf() ? '/api/files' : undefined,
   );
   protected readonly filesValue = valueOf(this.files);
-  /** Dopo una notifica (ADR-008 D4) si rileggono progetto, file e vista, anche se una loro richiesta è in corso. */
+  /** After a notice (ADR-008 D4) project, files and view are reread, even if one of their requests is in flight. */
   private readonly projectReload = reloader(this.project);
   private readonly filesReload = reloader(this.files);
   protected readonly tree = computed(() => {
@@ -181,37 +181,37 @@ export class App {
     return files ? fileTree(files, this.t().views) : [];
   });
 
-  /** Il formato del progetto (Requisito 20.3). */
+  /** The project's format (Requirement 20.3). */
   protected readonly format = computed(() => this.info()?.format);
-  /** I nomi dei formati, per gli avvisi che li nominano. */
+  /** The format names, for the warnings that name them. */
   protected readonly formatNames = computed(() =>
     Object.fromEntries((this.format()?.available ?? []).map((f) => [f.id, f.name])),
   );
-  /** Il formato in uso, come si mostra nell'intestazione. */
+  /** The format in use, as shown in the header. */
   protected readonly formatName = computed(() => {
     const f = this.format();
     return f && !f.choose && f.id ? formatName(f.id, f) : '';
   });
-  /** La scelta del formato aperta dal comando dell'intestazione o da un avviso. */
+  /** The format choice opened by the header command or by a warning. */
   protected readonly choosingFormats = signal(false);
-  /** Si mostra la scelta del formato al posto del progetto: richiesta dall'utente, o necessaria (riconoscimento ambiguo). */
+  /** The format choice is shown instead of the project: asked for by the user, or needed (ambiguous detection). */
   protected readonly showChooser = computed(
     () => !!this.format()?.choose || (this.choosingFormats() && !!this.format()),
   );
 
   protected readonly place = this.nav.place;
-  /** La voce dell'elenco dei file del luogo attuale. */
+  /** The file list entry of the current place. */
   protected readonly entryNode = computed(() => nodeForPlace(this.tree(), this.place()) ?? null);
   protected readonly entry = computed(() => this.entryNode()?.data);
-  /** Il file della vista documento, per il selettore Grafo / Documento. */
+  /** The file of the document view, for the Graph / Document switch. */
   protected readonly documentPath = computed(() => {
     const p = this.place();
     return p?.path ?? (p?.view ? documentOf(this.tree(), p.view) : undefined);
   });
   protected readonly isDiagram = computed(() => !!this.documentPath()?.endsWith('.mermaid'));
   /**
-   * Dove portare la vista documento: cambia solo con il luogo, così ogni visita si raggiunge una volta. Tornando a un
-   * documento con Indietro / Avanti, il punto in cui lo si stava leggendo.
+   * Where to take the document view: it changes only with the place, so each visit is reached once. Going back to a
+   * document with Back / Forward, the point where it was being read.
    */
   protected readonly documentPlace = computed<DocumentPlace>(() => {
     const p = this.place();
@@ -225,8 +225,8 @@ export class App {
   });
 
   /**
-   * La richiesta della vista: cambia solo se cambiano la vista, le opzioni della vista d'insieme o i filtri, non
-   * l'elemento centrato, così spostarsi nella stessa vista non la ricalcola.
+   * The view request: it changes only if the view, the overview options or the filters change, not the centred
+   * element, so moving within the same view does not recompute it.
    */
   private readonly viewRequest = computed<ViewRequest | undefined>(
     () => {
@@ -243,16 +243,16 @@ export class App {
   private readonly viewReload = reloader(this.viewResource);
   private readonly viewValue = valueOf(this.viewResource);
   /**
-   * L'ultima vista ricevuta: resta disegnata mentre arriva la successiva, ma non se la richiesta fallisce (si vedrebbe
-   * la vista precedente sotto il messaggio di errore).
+   * The last view received: it stays drawn while the next arrives, but not if the request fails (the previous view
+   * would show under the error message).
    */
   protected readonly view = linkedSignal<View | null | undefined, View | undefined>({
     source: () => (this.viewResource.error() ? null : this.viewValue()),
     computation: (v, previous) => (v === null ? undefined : (v ?? previous?.value)),
   });
   /**
-   * Il luogo e l'inquadratura raggiunti dalla vista grafica, con le opzioni calcolate da essi. Mentre la vista del luogo
-   * nuovo carica, resta il valore precedente, così il luogo nuovo non si applica alla vista vecchia ancora disegnata.
+   * The place and frame reached by the graph view, with the options computed from them. While the new place's view
+   * loads, the previous value stays, so the new place does not apply to the old view still drawn.
    */
   private readonly reached = linkedSignal<
     { loading: boolean; place: Place | undefined; viewport: ShowOptions['viewport'] },
@@ -274,24 +274,24 @@ export class App {
     },
   });
   /**
-   * Dove portare la vista grafica: elemento e inquadratura del luogo attuale. Per lo stesso luogo resta lo stesso
-   * oggetto: la vista grafica riconosce così una vista ricevuta di nuovo (es. con altri filtri).
+   * Where to take the graph view: element and frame of the current place. For the same place the object stays the
+   * same: that is how the graph view recognises a view received again (e.g. with other filters).
    */
   protected readonly graphPlace = computed(() => this.reached().options);
   protected readonly viewLoading = this.viewResource.isLoading;
   protected readonly viewError = computed(() => (this.viewResource.error() ? true : false));
 
   /**
-   * La vista grafica del luogo. È un `computed` perché notifica solo quando la vista cambia: `linkedSignal` ricalcola
-   * a ogni notifica della sorgente, e selezionare un nodo cambia il luogo ma non la vista.
+   * The graph view of the place. It is a `computed` because it notifies only when the view changes: `linkedSignal`
+   * recomputes at every notification of the source, and selecting a node changes the place but not the view.
    */
   private readonly graphViewId = computed(() =>
     this.place()?.mode === 'graph' ? this.place()?.view : undefined,
   );
 
   /**
-   * L'elemento selezionato nella vista grafica, di cui si mostra il dettaglio (Requisito 10). Si azzera cambiando
-   * vista: la vista nuova, una volta disegnata, comunica la sua selezione.
+   * The element selected in the graph view, whose detail is shown (Requirement 10). It is reset when the view changes:
+   * the new view, once drawn, reports its selection.
    */
   protected readonly selected = linkedSignal<ViewId | undefined, string | null>({
     source: this.graphViewId,
@@ -304,8 +304,8 @@ export class App {
   ]);
 
   /**
-   * Le opzioni della vista d'insieme (Requisito 3): una per tipo di elemento del formato che non è una parte, con il suo
-   * nome; le parti seguono il loro contenitore.
+   * The overview options (Requirement 3): one per element type of the format that is not a part, with its name; parts
+   * follow their container.
    */
   protected readonly overviewOptions = computed(() => {
     const d = this.description.description();
@@ -324,25 +324,25 @@ export class App {
   private readonly documentView = viewChild(DocumentView);
 
   private readonly live = inject(Live);
-  /** Cresce quando il layout della vista mostrata è cambiato altrove (ADR-008): la vista grafica usa quello ricevuto. */
+  /** Grows when the layout of the shown view changed elsewhere (ADR-008): the graph view uses the one received. */
   protected readonly layoutRevision = signal(0);
-  /** Il documento o la vista mostrati non esistono più (ADR-008 D4): lo si dice all'utente. */
+  /** The shown document or view no longer exists (ADR-008 D4): the user is told. */
   protected readonly removed = signal<{ kind: 'document' | 'view'; name: string } | null>(null);
   /**
-   * Il luogo mostrato quando sono arrivati gli ultimi cambiamenti dei documenti: se il suo documento o la sua vista
-   * spariscono, sono stati eliminati. Un luogo che non è mai esistito (un indirizzo sbagliato) mostra invece l'errore.
+   * The place shown when the last document changes arrived: if its document or view disappears, it was deleted. A
+   * place that never existed (a wrong address) shows the error instead.
    */
   private noticePlace: Place | undefined;
 
   constructor() {
-    // La descrizione arriva con il progetto, nella lingua dell'interfaccia; mentre il progetto si rilegge resta quella
-    // di prima, così le viste non perdono nomi e colori.
+    // The description arrives with the project, in the interface language; while the project is reread the previous
+    // one stays, so the views do not lose names and colours.
     effect(() => {
       const info = this.info();
       if (info) this.description.description.set(info.description);
     });
-    // Lasciando un luogo se ne ricorda il punto del documento o l'inquadratura della vista grafica, se è quella del
-    // luogo (mentre arriva un'altra vista, quella disegnata è ancora la vecchia).
+    // Leaving a place, the document's reading point or the graph view's frame is remembered, if it is the place's
+    // (while another view arrives, the one drawn is still the old one).
     this.nav.snapshot = () => {
       const p = this.place();
       if (p?.mode === 'document') {
@@ -352,30 +352,30 @@ export class App {
       const viewport = this.view()?.id === p?.view ? this.graph()?.currentViewport() : undefined;
       return viewport ? { viewport } : {};
     };
-    // Il nome del progetto nel titolo della scheda, per distinguere più progetti aperti in più schede.
+    // The project name in the tab title, to tell apart several projects open in several tabs.
     effect(() => {
       const name = this.info()?.name;
       this.title.setTitle(name ? `${name} · VisualSpec` : 'VisualSpec');
     });
-    // Senza un luogo nell'indirizzo si apre la vista dei requisiti, o la vista d'insieme se non ci sono requisiti.
+    // Without a place in the address the requirements view opens, or the overview if there are no requirements.
     effect(() => {
       const files = this.filesValue();
       if (!files || this.place()) return;
       untracked(() => this.goHome(files));
     });
 
-    // Aggiornamento automatico (ADR-008 D4): si richiede di nuovo solo ciò che si mostra; vista, inquadratura e
-    // selezione restano, perché il luogo non cambia.
+    // Auto refresh (ADR-008 D4): only what is shown is requested again; view, frame and selection stay, because the
+    // place does not change.
     onNotice(this.live.documents, () => {
       this.noticePlace = this.place();
-      // Il progetto riletto dice i formati (cambiano con i documenti) e, dopo una riconnessione, se è stato aperto un
-      // altro progetto (sotto).
+      // The reread project gives the formats (they change with the documents) and, after a reconnection, whether
+      // another project was opened (below).
       this.projectReload.reload();
       this.filesReload.reload();
       if (this.viewRequest()) this.viewReload.reload();
     });
     onNotice(this.live.layout, (change) => {
-      this.filesReload.reload(); // il numero delle voci orfane
+      this.filesReload.reload(); // the number of orphan entries
       const p = this.place();
       const shown = p?.mode === 'graph' ? p.view : undefined;
       if (!shown || !this.viewRequest()) return;
@@ -383,15 +383,15 @@ export class App {
       this.layoutRevision.update((n) => n + 1);
       this.viewResource.reload();
     });
-    // Un'altra scheda ha aperto o chiuso un progetto: il server ne ha uno solo (Requisito 7).
+    // Another tab opened or closed a project: the server has only one (Requirement 7).
     onNotice(this.live.opening, () => {
       this.nav.clear();
       this.project.reload();
-      this.reloadFiles(); // stesso indirizzo, altro progetto
+      this.reloadFiles(); // same address, another project
     });
 
-    // Il progetto aperto è diverso da quello mostrato (es. cambiato mentre la connessione era caduta): il luogo
-    // apparteneva al progetto precedente.
+    // The open project differs from the shown one (e.g. changed while the connection was down): the place belonged
+    // to the previous project.
     let shownFolder: string | null | undefined;
     effect(() => {
       const folder = this.info()?.folder;
@@ -401,13 +401,13 @@ export class App {
       if (before !== undefined && before !== folder) untracked(() => this.nav.clear());
     });
 
-    // Il documento mostrato è stato eliminato: lo si dice e si torna alla vista iniziale.
+    // The shown document was deleted: the user is told and the initial view comes back.
     effect(() => {
       const files = this.filesValue();
       const place = this.place();
       const path = place?.path;
       if (!files || !path || files.files.some((f) => f.path === path)) return;
-      // Un elenco arrivato dopo la notifica può essere di prima (vedi sotto per la vista).
+      // A list that arrived after the notice may be from before (see below for the view).
       if (this.filesReload.stale()) return;
       if (
         !sameSpot(
@@ -421,15 +421,15 @@ export class App {
         this.goHome(files);
       });
     });
-    // Lo stesso per una vista che non esiste più (es. l'ADR è stato eliminato o rinumerato).
+    // The same for a view that no longer exists (e.g. the ADR was deleted or renumbered).
     effect(() => {
       const error = this.viewResource.error();
       const place = this.place();
       const view = place?.view;
       const files = this.filesValue();
       if (!(error instanceof HttpErrorResponse) || error.status !== 404 || !view || !files) return;
-      // Un 404 arrivato dopo la notifica può essere la risposta a una richiesta partita prima, quando la vista non
-      // esisteva ancora (es. appena creata sul disco): decide la risposta alla richiesta nuova.
+      // A 404 that arrived after the notice may answer a request sent earlier, when the view did not exist yet (e.g.
+      // just created on disk): the answer to the new request decides.
       if (this.viewReload.stale()) return;
       if (
         !sameSpot(
@@ -438,7 +438,7 @@ export class App {
         )
       )
         return;
-      // Se manca la vista iniziale stessa resta il messaggio di errore: tornarci non servirebbe.
+      // If the initial view itself is missing the error message stays: going back there would not help.
       if (view === homeView(files, this.description.notation())) return;
       untracked(() => {
         this.removed.set({ kind: 'view', name: view });
@@ -447,7 +447,7 @@ export class App {
     });
   }
 
-  /** La vista iniziale: la prima cartella con una gerarchia, o la vista d'insieme. */
+  /** The initial view: the first folder with a hierarchy, or the overview. */
   private goHome(files: FilesResponse): void {
     const view = homeView(files, this.description.notation());
     this.nav.replace({
@@ -460,14 +460,14 @@ export class App {
   protected open(place: Place): void {
     this.removed.set(null);
     const go = () => this.nav.go(place);
-    // Lasciando l'editor dei diagrammi si salva prima il testo che mostra (ADR-004 D2); se non si è potuto salvare si
-    // resta nell'editor, che lo dice (una seconda richiesta di uscire le abbandona).
+    // Leaving the diagram editor first saves the text it shows (ADR-004 D2); if it could not be saved the editor stays,
+    // and says so (a second request to leave abandons the changes).
     const editor = this.diagramEditor();
     if (editor) void editor.leave().then((ok) => ok && go());
     else go();
   }
 
-  /** Un blocco di diagramma della vista documento si apre nell'editor (ADR-004 D1). */
+  /** A diagram block of the document view opens in the editor (ADR-004 D1). */
   protected editDiagram(index: number): void {
     const p = this.place();
     const path = this.documentPath();
@@ -481,17 +481,17 @@ export class App {
     });
   }
 
-  /** Chiudendo l'editor di un blocco si torna alla vista documento, sul blocco (ADR-004 D1). */
+  /** Closing a block's editor goes back to the document view, on the block (ADR-004 D1). */
   protected closeEditor(): void {
     const p = this.place();
     if (!p) return;
     const next: Place = { ...p };
     delete next.edit;
-    // Al blocco appena modificato, non a un punto di lettura che la voce ricordasse.
+    // To the block just edited, not to a reading point the entry might remember.
     this.nav.replace(next, null);
   }
 
-  /** Il percorso proposto per un diagramma nuovo, relativo alla cartella delle specifiche; `null` senza il modulo. */
+  /** The path proposed for a new diagram, relative to the spec folder; `null` without the form. */
   protected readonly newDiagram = signal<string | null>(null);
   protected readonly newDiagramError = signal<string | null>(null);
 
@@ -500,11 +500,11 @@ export class App {
     this.newDiagram.set(this.t().files.newDiagramName);
   }
 
-  /** Crea un file di diagramma e lo apre nell'editor (Requisito 15). */
+  /** Creates a diagram file and opens it in the editor (Requirement 15). */
   protected async createDiagram(): Promise<void> {
     const name = (this.newDiagram() ?? '').trim().replace(/^\/+/, '');
     if (!name) return;
-    // Nella cartella del formato, la radice dell'elenco dei file (ADR-012 D4).
+    // In the format folder, the root of the file list (ADR-012 D4).
     const root = this.filesValue()?.root ?? this.info()?.specRoot ?? '';
     const file = /\.mermaid$/i.test(name) ? name : `${name}.mermaid`;
     const path = root ? `${root}/${file}` : file;
@@ -527,14 +527,14 @@ export class App {
     this.open({ mode: 'document', path });
   }
 
-  /** Un nodo esterno apre la vista del suo documento, centrata sull'elemento (Requisito 4). */
+  /** An external node opens its document's view, centred on the element (Requirement 4). */
   protected openExternal(node: ViewNode): void {
     this.open({ mode: 'graph', view: node.view, focus: node.id });
   }
 
   /**
-   * Un elemento nominato nel pannello di dettaglio: se è un nodo della vista lo si centra lì, altrimenti si apre la
-   * vista del suo documento (Requisito 10).
+   * An element named in the detail panel: if it is a node of the view it is centred there, otherwise its document's
+   * view opens (Requirement 10).
    */
   protected relate(target: DetailTarget): void {
     const p = this.place();
@@ -543,22 +543,22 @@ export class App {
     else void this.goToElement(target.id, 'graph', target.view ?? node?.view);
   }
 
-  /** La vista grafica del documento dell'elemento del pannello, centrata sull'elemento (Requisito 10). */
+  /** The graph view of the panel element's document, centred on the element (Requirement 10). */
   protected openViewOf(d: ElementDetail): void {
     this.open({ mode: 'graph', view: d.view, focus: d.id });
   }
 
-  /** Il documento che contiene l'elemento del pannello, dal punto in cui inizia (Requisito 10). */
+  /** The document holding the panel's element, from the point where it starts (Requirement 10). */
   protected openDocumentOf(d: ElementDetail): void {
     this.open({ mode: 'document', view: d.view, path: d.path, focus: d.id });
   }
 
-  /** Un link a un altro file del progetto: la sua vista documento (Requisito 4.3). */
+  /** A link to another project file: its document view (Requirement 4.3). */
   protected openFile(path: string): void {
     this.open(this.documentAt(path));
   }
 
-  /** La vista documento di un file, con la vista grafica del file per il selettore Grafo / Documento. */
+  /** The document view of a file, with the file's graph view for the Graph / Document switch. */
   private documentAt(path: string, line?: number): Place {
     const view = nodeForPlace(this.tree(), { mode: 'document', path })?.data?.place?.view;
     return { mode: 'document', path, ...(view ? { view } : {}), ...(line ? { line } : {}) };
@@ -569,32 +569,32 @@ export class App {
   }
 
   /**
-   * Un avviso porta all'elemento coinvolto (Requisito 14); un avviso senza elemento, o su un duplicato, porta al punto
-   * del documento in cui si trova.
+   * A warning leads to the element involved (Requirement 14); a warning without an element, or about a duplicate,
+   * leads to the point of the document where it is.
    */
   protected async openWarning(w: Warning): Promise<void> {
-    // Gli avvisi sul formato permettono di sceglierlo di nuovo (Requisito 20.3).
-    if (w.kind === 'formato-diverso' || w.kind === 'impostazioni-non-valide') {
+    // Format warnings let the user choose it again (Requirement 20.3).
+    if (w.kind === 'format-mismatch' || w.kind === 'invalid-settings') {
       this.choosingFormats.set(true);
       return;
     }
     if (w.element && !DUPLICATES.has(w.kind)) {
       if (await this.goToElement(w.element, 'graph')) return;
     }
-    // `visualspec.layout` e `visualspec.settings` non sono documenti: i loro avvisi non portano da nessuna parte.
+    // `visualspec.layout` and `visualspec.settings` are not documents: their warnings lead nowhere.
     if (
       w.path &&
       !w.kind.startsWith('layout-') &&
-      w.kind !== 'file-ignorato' &&
-      w.kind !== 'cartella-documenti-mancante'
+      w.kind !== 'ignored-file' &&
+      w.kind !== 'missing-documents-folder'
     )
       this.open(this.documentAt(w.path, w.line));
   }
 
   /**
-   * Va a un elemento nella vista grafica o nella vista documento del suo documento. Se la vista non è nota la chiede
-   * al server; restituisce `false` se l'elemento non esiste. Se nel frattempo l'utente è andato altrove, non si muove
-   * e restituisce `true`: chi chiama non deve ripiegare su un'altra destinazione.
+   * Goes to an element in the graph view or in its document's document view. If the view is not known it asks the
+   * server; returns `false` if the element does not exist. If the user went elsewhere in the meantime, it does not
+   * move and returns `true`: the caller must not fall back to another destination.
    */
   protected async goToElement(id: string, mode: Place['mode'], view?: string): Promise<boolean> {
     if (mode === 'graph' && view) {
@@ -613,14 +613,14 @@ export class App {
   }
 
   /**
-   * L'utente ha selezionato un nodo della vista grafica (Requisito 10): il nodo entra nel luogo, con una voce nuova
-   * della cronologia che parte dall'inquadratura attuale, così la vista non si muove e Indietro torna alla selezione
-   * di prima. Togliere la selezione cambia solo l'indirizzo.
+   * The user selected a node of the graph view (Requirement 10): the node enters the place, with a new history entry
+   * that starts from the current frame, so the view does not move and Back returns to the previous selection.
+   * Removing the selection changes only the address.
    */
   protected choose(id: string | null): void {
     const p = this.place();
     if (!p || p.mode !== 'graph') return;
-    // Mentre arriva un'altra vista, il clic è su un nodo della vista vecchia ancora disegnata: non è del luogo.
+    // While another view arrives, the click is on a node of the old view still drawn: it is not the place's.
     if (this.view()?.id !== p.view) return;
     const next: Place = { ...p };
     delete next.focus;
@@ -629,12 +629,12 @@ export class App {
     const viewport = this.graph()?.currentViewport();
     const kept = viewport ? { viewport } : {};
     if (id) this.nav.go(next, kept);
-    // Si era partiti da lì: ci si torna, invece di lasciare due voci uguali una dopo l'altra.
+    // We came from there: go back to it, instead of leaving two equal entries one after the other.
     else if (this.nav.cameFrom(next)) this.nav.retreat(kept);
     else this.nav.replace(next, kept);
   }
 
-  /** Chiudendo il pannello di dettaglio si toglie la selezione, anche se la vista grafica non ne ha una. */
+  /** Closing the detail panel removes the selection, even if the graph view has none. */
   protected closeDetail(): void {
     this.selected.set(null);
     this.graph()?.select(null);
@@ -642,16 +642,17 @@ export class App {
   }
 
   /**
-   * Il selettore Grafo / Documento passa dall'elemento selezionato allo stesso elemento nell'altra vista (Requisito
-   * 4.3): dal grafo, all'elemento selezionato o a quello della vista; dal documento, all'elemento che si sta leggendo.
+   * The Graph / Document switch goes from the selected element to the same element in the other view
+   * (Requirement 4.3): from the graph, to the selected element or the view's; from the document, to the element being
+   * read.
    */
   protected setMode(value: unknown): void {
     if (value !== 'graph' && value !== 'document') return;
     const mode: Place['mode'] = value;
     const p = this.place();
     if (!p || p.mode === mode) return;
-    // Senza un nodo selezionato, il documento è il file da cui si è arrivati (`design.md`, non la proposta della
-    // change), dall'elemento della vista se è lì (un ADR di `decisions.md`).
+    // Without a selected node, the document is the file we came from (`design.md`, not the change's proposal), from
+    // the view's element if it is there (an ADR of `decisions.md`).
     const own =
       p.view &&
       !this.isCollection(p.view) &&
@@ -678,14 +679,14 @@ export class App {
   }
 
   /**
-   * Le viste di un contenitore che non è un elemento: la vista d'insieme, quelle delle cartelle e dei documenti
-   * (ADR-012 D5). Le altre hanno l'identificatore del loro elemento.
+   * The views of a container that is not an element: the overview, those of the folders and documents (ADR-012 D5).
+   * The others have their element's identifier.
    */
   private isCollection(view: ViewId): boolean {
     return view === 'all' || view.startsWith('dir:') || view.startsWith('doc:');
   }
 
-  /** Mostra o esclude dalla vista d'insieme gli elementi di alcuni tipi. */
+  /** Shows or excludes from the overview the elements of some types. */
   protected setOverview(types: string[], shown: boolean): void {
     const p = this.place();
     if (!p) return;
@@ -697,7 +698,7 @@ export class App {
   }
 
   /**
-   * Il formato, o la cartella dei documenti, scelto è salvato: il progetto riletto si mostra dalla vista iniziale.
+   * The chosen format, or documents folder, is saved: the reread project is shown from the initial view.
    */
   protected formatChosen(info: ProjectInfo): void {
     this.choosingFormats.set(false);
@@ -707,8 +708,8 @@ export class App {
   }
 
   /**
-   * Rilegge l'elenco dei file di un progetto riaperto, anche con altri formati: quello vecchio non resta mentre arriva
-   * il nuovo, perché sceglierebbe la vista iniziale tra viste che non ci sono più.
+   * Rereads the file list of a reopened project, also with other formats: the old one does not stay while the new one
+   * arrives, because it would choose the initial view among views that no longer exist.
    */
   private reloadFiles(): void {
     this.files.set(undefined);
@@ -716,7 +717,7 @@ export class App {
   }
 
   protected setTheme(choice: unknown): void {
-    // Un clic sul tema già scelto lo deselezionerebbe: la scelta resta quella.
+    // A click on the theme already chosen would deselect it: the choice stays.
     if (THEMES.includes(choice as ThemeChoice)) this.theme.choice.set(choice as ThemeChoice);
   }
 
@@ -730,12 +731,12 @@ export class App {
 
   private readonly layoutStore = inject(LayoutStore);
   protected readonly closing = signal(false);
-  /** Dove parte il selettore dopo aver chiuso un progetto: la cartella che lo contiene. */
+  /** Where the picker starts after closing a project: the folder containing it. */
   protected readonly pickerStart = signal<string | undefined>(undefined);
 
   /**
-   * Chiude il progetto e torna al selettore della cartella, per aprirne un altro (Requisito 7; ADR-002 D2). Prima si
-   * inviano le modifiche del layout ancora in attesa, che dopo la chiusura il server rifiuterebbe.
+   * Closes the project and goes back to the folder picker, to open another (Requirement 7; ADR-002 D2). First the
+   * layout changes still pending are sent, which the server would reject after closing.
    */
   protected async closeProject(): Promise<void> {
     const folder = this.info()?.folder;
@@ -744,12 +745,12 @@ export class App {
       this.graph()?.flushLayout();
       await this.layoutStore.idle();
       const closed = await firstValueFrom(this.http.delete<ProjectInfo>('/api/project'));
-      // Il progetto chiuso sparisce subito, con l'elenco dei file: la vista iniziale non torna nell'indirizzo.
+      // The closed project disappears at once, with the file list: the initial view does not come back into the address.
       this.pickerStart.set(folder ? parentFolder(folder) : undefined);
       this.project.set(closed);
       this.nav.clear();
     } catch {
-      // Se la chiusura non riesce, lo stato vero lo dice il server.
+      // If closing fails, the server says the real state.
       this.project.reload();
     } finally {
       this.closing.set(false);
@@ -757,20 +758,20 @@ export class App {
   }
 }
 
-/** La cartella che contiene `folder`, con i separatori di POSIX o di Windows; nessuna per la radice. */
+/** The folder containing `folder`, with POSIX or Windows separators; none for the root. */
 export function parentFolder(folder: string): string | undefined {
   const trimmed = folder.replace(/[\\/]+$/, '');
   const i = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'));
   if (i < 0) return undefined;
   const parent = trimmed.slice(0, i);
-  // `/progetto` → `/`, `C:\progetto` → `C:\`.
+  // `/project` → `/`, `C:\project` → `C:\`.
   return parent === '' || /^[A-Za-z]:$/.test(parent) ? trimmed.slice(0, i + 1) : parent;
 }
 
 /**
- * La vista iniziale di un progetto: la prima cartella con una gerarchia, cioè con documenti di un tipo che contiene
- * elementi autonomi (`requirements/`, `specs/`), altrimenti il primo documento con più elementi di quel tipo
- * (`requirements.md`), altrimenti la vista d'insieme.
+ * The initial view of a project: the first folder with a hierarchy, that is with documents of a type that contains
+ * autonomous elements (`requirements/`, `specs/`), otherwise the first document with several elements of that type
+ * (`requirements.md`), otherwise the overview.
  */
 function homeView(files: FilesResponse, format: FormatNotation): string {
   const hierarchy = (type: string | undefined) => !!type && format.hasAutonomous(type);

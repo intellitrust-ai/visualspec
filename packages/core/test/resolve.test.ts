@@ -23,8 +23,8 @@ Cita Req-1 due volte: Req-1. Cita anche se stesso: Req-2.
 `,
 };
 
-describe('tipi di relazione (format-archcentric.md, sezione 6.3)', () => {
-  // Un tipo noto ha il suo identificatore; un nome non riconosciuto è un tipo a sé, con il nome scritto come etichetta
+describe('relation types (format-archcentric.md, section 6.3)', () => {
+  // A known type has its identifier; an unrecognised name is a type of its own, with the written name as label
   // (ADR-013 D2).
   it.each([
     ['Correlato', 'related', undefined],
@@ -39,10 +39,10 @@ describe('tipi di relazione (format-archcentric.md, sezione 6.3)', () => {
     ['Priorità', 'priorita', 'Priorità'],
     ['Citation', 'attribute-citation', 'Citation'],
     ['containment', 'attribute-containment', 'containment'],
-    // Un nome scritto con il trattino non è il tipo noto, e non deve diventarlo.
+    // A name written with the hyphen is not the known type, and must not become it.
     ['Superseded-by', 'attribute-superseded-by', 'Superseded-by'],
     ['Depends-on', 'attribute-depends-on', 'Depends-on'],
-    // Né le operazioni delle delta di OpenSpec (ADR-014 D5).
+    // Nor are the operations of OpenSpec deltas (ADR-014 D5).
     ['Adds', 'attribute-adds', 'Adds'],
     ['Modifies', 'attribute-modifies', 'Modifies'],
   ])('%s → %s', (name, type, label) => {
@@ -50,8 +50,8 @@ describe('tipi di relazione (format-archcentric.md, sezione 6.3)', () => {
   });
 });
 
-describe('risoluzione (model.md, sezione 4)', () => {
-  it('ricava le relazioni tipizzate e le citazioni, unendo i riferimenti uguali e scartando quelli a se stesso', () => {
+describe('resolution (model.md, section 4)', () => {
+  it('derives typed relations and citations, merging equal references and discarding those to itself', () => {
     const p = resolve([requirements]);
     expect(rels(p)).toEqual([
       'Req-2>derives-from>Req-1',
@@ -70,7 +70,7 @@ describe('risoluzione (model.md, sezione 4)', () => {
     expect(p.incoming.get('Req-1')!.map((r) => r.type)).toEqual(['derives-from', 'citation']);
   });
 
-  it("l'origine è l'elemento più specifico: la decisione, se il riferimento è nel suo testo", () => {
+  it('the source is the most specific element: the decision, if the reference is in its text', () => {
     const p = resolve([
       requirements,
       {
@@ -87,7 +87,7 @@ describe('risoluzione (model.md, sezione 4)', () => {
     ]);
   });
 
-  it('espande `Req-N.*` verso Req-N e tutti i suoi discendenti, segnando il sottoalbero', () => {
+  it('expands `Req-N.*` to Req-N and all its descendants, marking the subtree', () => {
     const p = resolve([
       requirements,
       { path: 'spec/plans/PLAN-1-a.md', text: '# PLAN 1 - A\n- **Realizza:** Req-1.*, Req-2\n' },
@@ -102,7 +102,7 @@ describe('risoluzione (model.md, sezione 4)', () => {
     expect(p.children.get('Req-1')).toEqual(['Req-1.1']);
   });
 
-  it('segnala i riferimenti non risolti, compreso `Req-N.*` senza Req-N (Requisito 9.3)', () => {
+  it('reports unresolved references, `Req-N.*` without Req-N included (Requirement 9.3)', () => {
     const p = resolve([
       requirements,
       {
@@ -114,14 +114,14 @@ describe('risoluzione (model.md, sezione 4)', () => {
         text: '# Senza numero\n\n## Requisito 3.1 - Figlio\n',
       },
     ]);
-    // Req-3 esiste (dal nome del file), quindi `Req-3.*` è risolto; Req-9 e ADR-007/D2 no.
+    // Req-3 exists (from the file name), so `Req-3.*` is resolved; Req-9 and ADR-007/D2 are not.
     expect(p.unresolved.map((u) => [u.target, u.line, u.attribute])).toEqual([
       ['Req-9', 2, 'Realizza'],
       ['ADR-007/D2', 4, undefined],
     ]);
-    expect(p.warnings.filter((w) => w.kind === 'riferimento-non-risolto')).toEqual([
+    expect(p.warnings.filter((w) => w.kind === 'unresolved-reference')).toEqual([
       {
-        kind: 'riferimento-non-risolto',
+        kind: 'unresolved-reference',
         params: { target: 'Req-9' },
         path: 'spec/plans/PLAN-1-a.md',
         line: 2,
@@ -131,7 +131,7 @@ describe('risoluzione (model.md, sezione 4)', () => {
     ]);
   });
 
-  it('`Req-N.*` senza Req-N non è risolto, anche se esistono requisiti che iniziano per N', () => {
+  it('`Req-N.*` without Req-N is not resolved, even if requirements starting with N exist', () => {
     const p = resolve([
       { path: 'spec/requirements.md', text: '# R\n\n## Requisito 5.1 - Orfano\n' },
       { path: 'spec/plans/PLAN-1-a.md', text: '# PLAN 1 - A\n- **Realizza:** Req-5.*\n' },
@@ -140,7 +140,7 @@ describe('risoluzione (model.md, sezione 4)', () => {
     expect(p.unresolved.map((u) => u.target)).toEqual(['Req-5.*']);
   });
 
-  it('un ADR è superato per stato, come destinazione di Sostituisce o come origine di Superato da', () => {
+  it('an ADR is superseded by status, as target of Sostituisce or as source of Superato da', () => {
     const adr = (n: number, attrs: string) => ({
       path: `spec/adr/ADR-00${n}-x.md`,
       text: `# ADR ${n} - X\n${attrs}\n`,
@@ -163,7 +163,7 @@ describe('risoluzione (model.md, sezione 4)', () => {
     ]);
   });
 
-  it('stato, priorità e data non sono attributi di relazione; lo stato superato indica chi sostituisce', () => {
+  it('status, priority and date are not relation attributes; the superseded status names the replacement', () => {
     const p = resolve([
       {
         path: 'spec/adr/ADR-001-a.md',
@@ -186,10 +186,10 @@ describe('risoluzione (model.md, sezione 4)', () => {
     expect(statusOf(p, p.elements.get('ADR-002')!)).toBe('accepted');
   });
 
-  it('raccoglie gli avvisi della lettura e quelli della risoluzione', () => {
+  it('gathers the warnings of reading and those of resolution', () => {
     const p = resolve([
       { path: 'spec/requirements.md', text: '# R\n\n## Requisito 1 - A\nVedi Req-2.\n' },
     ]);
-    expect(p.warnings.map((w) => w.kind)).toEqual(['adr-mancanti', 'riferimento-non-risolto']);
+    expect(p.warnings.map((w) => w.kind)).toEqual(['missing-adrs', 'unresolved-reference']);
   });
 });

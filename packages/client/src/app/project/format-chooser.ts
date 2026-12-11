@@ -12,14 +12,14 @@ import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmSpinner } from '@spartan-ng/helm/spinner';
 import { I18n } from '../i18n';
 
-/** Il nome di un formato, come lo dà il server. */
+/** The name of a format, as the server gives it. */
 export const formatName = (id: FormatId, format: ProjectFormat): string =>
   format.available.find((f) => f.id === id)?.name ?? id;
 
 /**
- * La scelta del formato dei documenti (Requisito 20.3; ADR-012 D4): all'apertura di un progetto con un riconoscimento
- * ambiguo, prima di mostrarlo, oppure dal comando che mostra il formato in uso. I formati sono quelli che propone il
- * server. La scelta si salva sul server.
+ * Choosing the documents' format (Requirement 20.3; ADR-012 D4): when opening a project with ambiguous detection,
+ * before showing it, or from the command that shows the format in use. The formats are those the server offers. The
+ * choice is saved on the server.
  */
 @Component({
   selector: 'app-format-chooser',
@@ -115,10 +115,10 @@ export class FormatChooser {
     return f.choices.map((id) => ({
       id,
       name: formatName(id, f),
-      current: !f.choose && f.source !== 'predefinito' && f.id === id,
+      current: !f.choose && f.source !== 'default' && f.id === id,
     }));
   });
-  /** Il formato scelto: all'inizio quello in uso, oppure, per la domanda all'apertura, nessuno. */
+  /** The chosen format: at the start the one in use, or, for the question at opening, none. */
   protected readonly selected = linkedSignal<number | null>(() => {
     const i = this.options().findIndex((o) => o.current);
     return i >= 0 ? i : null;
@@ -132,7 +132,7 @@ export class FormatChooser {
     this.saving.set(true);
     this.error.set(undefined);
     this.http
-      // La risposta diventa il progetto mostrato: la descrizione del formato deve essere nella lingua dell'interfaccia.
+      // The answer becomes the shown project: the format description must be in the interface language.
       .put<ProjectInfo>('/api/format', { format: option.id } satisfies FormatChoiceRequest, {
         params: { lang: this.i18n.lang() },
       })

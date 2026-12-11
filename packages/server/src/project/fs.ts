@@ -3,36 +3,35 @@ import { join, sep } from 'node:path';
 import { listingRoots, type ProjectFile } from '@visualspec/core';
 
 /**
- * Adattatore per il file system (ADR-002 D1): elenca e legge i file del progetto per il nucleo, che non accede mai
- * al disco. Non esce mai dalla cartella del progetto (ADR-002 D3): un collegamento simbolico vale solo se punta
- * dentro il progetto.
+ * File system adapter (ADR-002 D1): lists and reads the project's files for the core, which never touches the disk.
+ * It never leaves the project folder (ADR-002 D3): a symbolic link counts only if it points inside the project.
  */
 
-/** File che il nucleo riconosce (format-archcentric.md, sezione 1; ADR-012 D4): solo questi si elencano. */
+/** Files the core recognises (format-archcentric.md, section 1; ADR-012 D4): only these are listed. */
 export const RELEVANT = /\.(md|mermaid)$/i;
 /**
- * I file dell'applicazione, `visualspec.layout` e `visualspec.settings` (ADR-001 D1; ADR-012 D4): non si elencano con
- * i documenti, perché stanno nella cartella del repository, che può essere sopra la cartella aperta (`findOwnFile`).
+ * The application's files, `visualspec.layout` and `visualspec.settings` (ADR-001 D1; ADR-012 D4): they are not listed
+ * with the documents, because they are in the project folder, which can be above the documents folder (`findOwnFile`).
  */
 export const OWN_FILE = /^visualspec\.(layout|settings)$/i;
-/** Cartelle saltate: nascoste e dipendenze (format-archcentric.md, sezione 1). */
+/** Skipped folders: hidden ones and dependencies (format-archcentric.md, section 1). */
 export const skipDir = (name: string) => name.startsWith('.') || name === 'node_modules';
 
-/** `child` è `root` o sta dentro `root`. */
+/** `child` is `root` or inside `root`. */
 export const inside = (root: string, child: string) =>
   child === root || child.startsWith(root.endsWith(sep) ? root : root + sep);
 
-/** Un file del progetto: il percorso con cui il progetto lo vede e il file sul disco, già controllato. */
+/** A project file: the path the project sees it by and the file on disk, already checked. */
 export interface ListedFile {
-  /** Percorso relativo alla cartella del progetto, separato da `/`; attraverso i collegamenti è quello del link. */
+  /** Path relative to the project folder, separated by `/`; through links it is the link's. */
   path: string;
-  /** Percorso reale sul disco, dentro il progetto. */
+  /** Real path on disk, inside the project. */
   disk: string;
 }
 
 /**
- * Le cartelle da elencare e osservare, relative al progetto (ADR-012 D4): la cartella delle specifiche (`spec/` se
- * esiste, altrimenti il progetto) e quelle dei formati, come `openspec/`, se esistono.
+ * The folders to list and watch, relative to the project (ADR-012 D4): the spec folder (`spec/` if it exists,
+ * otherwise the project) and those of the formats, like `openspec/`, if they exist.
  */
 export async function projectRoots(folder: string): Promise<{ specRoot: string; roots: string[] }> {
   const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
@@ -49,17 +48,17 @@ export async function projectRoots(folder: string): Promise<{ specRoot: string; 
 }
 
 /**
- * I file del progetto, in ordine di percorso. Si percorrono solo le cartelle dei formati (`projectRoots`). Un file o
- * una cartella raggiunti tramite un collegamento simbolico hanno il percorso del collegamento, così restano dove
- * l'autore li ha messi (format-archcentric.md, sezione 1).
+ * The project's files, in path order. Only the format folders are walked (`projectRoots`). A file or folder reached
+ * through a symbolic link has the link's path, so it stays where the author put it (format-archcentric.md,
+ * section 1).
  */
 export async function listFiles(folder: string): Promise<ListedFile[]> {
   return (await listProject(folder)).files;
 }
 
 /**
- * I file del progetto (`listFiles`) e la sua cartella delle specifiche: `spec` se la cartella esiste, anche senza
- * documenti (format-archcentric.md, sezione 1). Il nucleo la riceve così com'è, perché dai soli percorsi non si vede.
+ * The project's files (`listFiles`) and its spec folder: `spec` if the folder exists, even without documents
+ * (format-archcentric.md, section 1). The core receives it as is, because the paths alone do not show it.
  */
 export async function listProject(
   folder: string,
@@ -68,9 +67,9 @@ export async function listProject(
   const out: ListedFile[] = [];
   const visited = new Set<string>();
 
-  /** `disk` è il percorso reale della cartella, `logical` il suo percorso nel progetto. */
+  /** `disk` is the real path of the folder, `logical` its path in the project. */
   const walk = async (disk: string, logical: string) => {
-    if (visited.has(disk)) return; // collegamenti che tornano su una cartella già vista
+    if (visited.has(disk)) return; // links that lead back to a folder already seen
     visited.add(disk);
     const entries = await readdir(disk, { withFileTypes: true }).catch(() => []);
     for (const entry of entries) {
@@ -101,8 +100,9 @@ export async function listProject(
 }
 
 /**
- * Testo di un file elencato da `listFiles`, in UTF-8 (ADR-006 D4): il BOM iniziale si toglie, le sequenze non valide
- * si sostituiscono e il file viene segnalato. Un file che non si legge non è un errore: resta con il codice dell'errore, che il client traduce.
+ * Text of a file listed by `listFiles`, in UTF-8 (ADR-006 D4): the leading BOM is removed, invalid sequences are
+ * replaced and the file is reported. A file that cannot be read is not an error: it stays with the error code, which
+ * the client translates.
  */
 export async function readText(file: ListedFile): Promise<ProjectFile> {
   let bytes: Buffer;
@@ -119,35 +119,35 @@ export async function readText(file: ListedFile): Promise<ProjectFile> {
   }
 }
 
-/** Il percorso sul disco di un file del progetto; errore se è fuori dal progetto, anche tramite collegamenti. */
+/** The disk path of a project file; an error if it is outside the project, also through links. */
 export async function safePath(folder: string, path: string): Promise<string> {
   const root = await realpath(folder);
   const target = join(root, ...path.split('/'));
   const real = await realpath(target);
   if (!inside(root, target) || !inside(root, real)) {
-    throw new Error(`Percorso fuori dal progetto: ${path}`);
+    throw new Error(`Path outside the project: ${path}`);
   }
-  // Un file raggiunto tramite un collegamento resta valido: il controllo è sul percorso reale.
-  if ((await lstat(real)).isDirectory()) throw new Error(`Non è un file: ${path}`);
+  // A file reached through a link stays valid: the check is on the real path.
+  if ((await lstat(real)).isDirectory()) throw new Error(`Not a file: ${path}`);
   return real;
 }
 
-/** Dove stanno i file dell'applicazione (ADR-001 D1), e da dove li si guarda. */
+/** Where the application's files are (ADR-001 D1), and where they are seen from. */
 export interface OwnFolder {
-  /** La cartella dei file, percorso reale: quella del repository, o quella che dà il nome al progetto. */
+  /** The folder of the files, real path: the project folder, the one the user opened. */
   home: string;
-  /** `home` vista dalla cartella aperta: vuoto se coincidono, altrimenti `..`, `../..`. */
+  /** `home` as seen from the folder the documents are read from: empty if they coincide, otherwise `..`, `../..`. */
   prefix: string;
-  /** La cartella aperta, percorso reale. */
+  /** The folder the documents are read from, real path. */
   folder: string;
 }
 
 /**
- * Un file dell'applicazione (`OWN_FILE`) nella cartella `home`. Il nome si riconosce senza badare alle maiuscole: su
- * un disco che non le distingue, un `VisualSpec.layout` non trovato verrebbe sostituito dal primo salvataggio; se più
- * file differiscono solo per le maiuscole vale il nome esatto, poi il primo in ordine. Il file si nomina con `prefix`
- * (`../visualspec.layout`). Un collegamento simbolico vale solo se punta dentro la cartella aperta, come per i
- * documenti (ADR-002 D3): l'applicazione scrive attraverso di esso.
+ * An application file (`OWN_FILE`) in folder `home`. The name is recognised case-insensitively: on a disk that does
+ * not distinguish case, a `VisualSpec.layout` not found would be replaced by the first save; if several files differ
+ * only in case the exact name counts, then the first in order. The file is named with `prefix`
+ * (`../visualspec.layout`). A symbolic link counts only if it points inside `folder`, as for the documents
+ * (ADR-002 D3): the application writes through it.
  */
 export async function findOwnFile(place: OwnFolder, name: string): Promise<ListedFile | undefined> {
   const entries = await readdir(place.home, { withFileTypes: true }).catch(() => []);
@@ -165,5 +165,5 @@ export async function findOwnFile(place: OwnFolder, name: string): Promise<Liste
   return { path: ownPath(place.prefix, entry.name), disk: real };
 }
 
-/** Il percorso con cui il progetto nomina un file della cartella del repository: `visualspec.layout`, `../visualspec.layout`. */
+/** The path by which the project names a file of the project folder: `visualspec.layout`, `../visualspec.layout`. */
 export const ownPath = (prefix: string, name: string) => (prefix ? `${prefix}/${name}` : name);

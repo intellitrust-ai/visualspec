@@ -4,13 +4,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Frame, type Page } from '@playwright/test';
 
-// Diagrammi (PLAN-1, tappa 7; Requisiti 13 e 15; ADR-004): disegno nella vista documento, archyne incorporato,
-// scrittura di file e blocchi, conflitti. Ogni prova ha la sua cartella e il suo server.
-const TOKEN = 'token-diagrammi';
+// Diagrams (PLAN-1, stage 7; Requirements 13 and 15; ADR-004): drawing in the document view, embedded archyne,
+// writing files and blocks, conflicts. Every test has its own folder and its own server.
+const TOKEN = 'token-diagrams';
 const PORT = 4794;
 const URL = `http://127.0.0.1:${PORT}`;
 
-/** Un documento con fine riga \r\n e due blocchi: scrivere un blocco non deve toccare il resto. */
+/** A document with \r\n line endings and two blocks: writing a block must not touch the rest. */
 const MODEL =
   '# Modello\r\n\r\nPrima.\r\n\r\n```mermaid\r\nflowchart LR\r\n  a[Inizio] --> b[Fine]\r\n```\r\n\r\nIn mezzo.\r\n\r\n```mermaid\r\nclassDiagram\r\n  class Requisito\r\n```\r\n\r\nDopo.\r\n';
 
@@ -21,7 +21,7 @@ const file = (path: string) => join(folder, 'spec', path);
 test.describe.configure({ mode: 'serial' });
 
 test.beforeEach(async () => {
-  folder = mkdtempSync(join(tmpdir(), 'visualspec-diagrammi-'));
+  folder = mkdtempSync(join(tmpdir(), 'visualspec-diagrams-'));
   mkdirSync(join(folder, 'spec', 'diagrammi'), { recursive: true });
   writeFileSync(file('requirements.md'), '# Requisiti\n\n## Requisito 1 - Accesso\n');
   writeFileSync(file('model.md'), MODEL);
@@ -35,7 +35,7 @@ test.beforeEach(async () => {
     server!.stdout!.on('data', (chunk: Buffer) => {
       if (chunk.toString().includes('VisualSpec')) ok();
     });
-    server!.once('exit', (code) => fail(new Error(`Il server è uscito: ${code}`)));
+    server!.once('exit', (code) => fail(new Error(`The server exited: ${code}`)));
   });
 });
 test.afterEach(async () => {
@@ -53,7 +53,7 @@ async function open(page: Page, query: string) {
   await page.goto(`${URL}/?${query}`);
 }
 
-/** L'iframe di archyne, quando ha caricato il diagramma (`load` → `loaded`). */
+/** archyne's iframe, once it has loaded the diagram (`load` → `loaded`). */
 async function editor(page: Page): Promise<Frame> {
   const handle = await page.locator('app-diagram-editor iframe').elementHandle();
   const frame = (await handle!.contentFrame())!;
@@ -62,8 +62,8 @@ async function editor(page: Page): Promise<Frame> {
 }
 
 /**
- * Una modifica dell'utente in archyne: il testo nuovo entra nell'editor (così `getCode` lo restituisce) e archyne
- * lo manda con `change`, come dopo un cambiamento fatto con il mouse o nel pannello del testo.
+ * A user change in archyne: the new text enters the editor (so `getCode` returns it) and archyne sends it with
+ * `change`, as after a change made with the mouse or in the text panel.
  */
 async function change(page: Page, frame: Frame, code: string) {
   await page.evaluate((c) => {
@@ -76,7 +76,7 @@ async function change(page: Page, frame: Frame, code: string) {
   );
 }
 
-test('la vista documento disegna i diagrammi al posto del testo Mermaid', async ({ page }) => {
+test('the document view draws the diagrams in place of the Mermaid text', async ({ page }) => {
   await open(page, 'doc=spec%2Fmodel.md');
   const blocks = page.locator('.vs-diagram');
   await expect(blocks).toHaveCount(2);
@@ -86,18 +86,18 @@ test('la vista documento disegna i diagrammi al posto del testo Mermaid', async 
   await expect(blocks.nth(0)).toContainText('Inizio');
 });
 
-test('un blocco si modifica in archyne: si scrive solo il blocco, e chiudendo si torna al documento', async ({
+test('a block is edited in archyne: only the block is written, and closing goes back to the document', async ({
   page,
 }) => {
   await open(page, 'doc=spec%2Fmodel.md');
-  await page.locator('.vs-diagram').nth(1).getByRole('button', { name: 'Modifica' }).click();
+  await page.locator('.vs-diagram').nth(1).getByRole('button', { name: 'Edit' }).click();
   await expect(page).toHaveURL(/diagram=1&edit=1/);
   const frame = await editor(page);
-  // archyne riceve il blocco e lo mostra.
+  // archyne receives the block and shows it.
   await expect(frame.getByText('Requisito').first()).toBeVisible({ timeout: 20000 });
 
   await change(page, frame, 'classDiagram\n  class Requisito\n  class Decisione\n');
-  await expect(page.getByTestId('diagram-state')).toHaveText('Salvato');
+  await expect(page.getByTestId('diagram-state')).toHaveText('Saved');
   expect(readFileSync(file('model.md'), 'utf8')).toBe(
     MODEL.replace(
       'classDiagram\r\n  class Requisito\r\n',
@@ -105,34 +105,34 @@ test('un blocco si modifica in archyne: si scrive solo il blocco, e chiudendo si
     ),
   );
 
-  await page.getByRole('button', { name: 'Chiudi l’editor' }).click();
+  await page.getByRole('button', { name: 'Close the editor' }).click();
   await expect(page).not.toHaveURL(/edit=1/);
   await expect(page.locator('.vs-diagram').nth(1)).toContainText('Decisione', { timeout: 15000 });
 });
 
-test('il blocco cambiato sul disco durante la modifica è un conflitto, e si sceglie la versione', async ({
+test('a block changed on disk during editing is a conflict, and the version is chosen', async ({
   page,
 }) => {
   await open(page, 'doc=spec%2Fmodel.md&diagram=0&edit=1');
   const frame = await editor(page);
   await expect(frame.getByText('Inizio').first()).toBeVisible({ timeout: 20000 });
-  // Senza modifiche in sospeso, un cambiamento sul disco si ricarica da solo.
+  // Without pending changes, a change on disk reloads by itself.
   writeFileSync(file('model.md'), MODEL.replace('b[Fine]', 'b[Arrivo]'));
   await expect(frame.getByText('Arrivo').first()).toBeVisible({ timeout: 10000 });
 
-  // Con una scrittura che parte da un testo vecchio, il server rifiuta: lo si dice all'utente. La modifica parte
-  // subito dopo la scrittura sul disco, prima che l'osservatore la segnali.
+  // With a write that starts from an old text, the server refuses: the user is told. The change starts right after
+  // the write on disk, before the watcher reports it.
   writeFileSync(file('model.md'), MODEL.replace('b[Fine]', 'b[Altrove]'));
   await change(page, frame, 'flowchart LR\n  a[Inizio] --> c[Mio]\n');
   await expect(page.getByTestId('diagram-conflict')).toBeVisible();
   expect(readFileSync(file('model.md'), 'utf8')).toContain('b[Altrove]');
 
-  await page.getByRole('button', { name: 'Tieni la mia versione' }).click();
+  await page.getByRole('button', { name: 'Keep my version' }).click();
   await expect(page.getByTestId('diagram-conflict')).toHaveCount(0);
   await expect.poll(() => readFileSync(file('model.md'), 'utf8')).toContain('c[Mio]');
 });
 
-test('un file di diagramma si apre dall’elenco, si modifica, e se ne crea uno nuovo', async ({
+test('a diagram file opens from the list, is edited, and a new one is created', async ({
   page,
 }) => {
   await open(page, 'view=requirements');
@@ -140,25 +140,23 @@ test('un file di diagramma si apre dall’elenco, si modifica, e se ne crea uno 
   const frame = await editor(page);
   await expect(frame.getByText('Utente').first()).toBeVisible({ timeout: 20000 });
   await change(page, frame, 'flowchart TD\n  x[Utente] --> z[Archivio]\n');
-  await expect(page.getByTestId('diagram-state')).toHaveText('Salvato');
+  await expect(page.getByTestId('diagram-state')).toHaveText('Saved');
   expect(readFileSync(file('diagrammi/contesto.mermaid'), 'utf8')).toBe(
     'flowchart TD\n  x[Utente] --> z[Archivio]\n',
   );
 
-  await page.getByRole('button', { name: '+ Nuovo diagramma' }).click();
-  await page.getByRole('textbox', { name: 'Percorso del nuovo diagramma' }).fill('diagrammi/stati');
-  await page.getByRole('button', { name: 'Crea' }).click();
+  await page.getByRole('button', { name: '+ New diagram' }).click();
+  await page.getByRole('textbox', { name: 'Path of the new diagram' }).fill('diagrammi/stati');
+  await page.getByRole('button', { name: 'Create' }).click();
   await expect(page).toHaveURL(/doc=spec%2Fdiagrammi%2Fstati\.mermaid/);
   await expect(page.getByRole('treeitem', { name: /stati\.mermaid/ })).toBeVisible();
   expect(readFileSync(file('diagrammi/stati.mermaid'), 'utf8')).toBe('flowchart TD\n');
 });
 
-test("un diagramma creato mentre l'elenco dei file si sta rileggendo compare lo stesso", async ({
-  page,
-}) => {
+test('a diagram created while the file list is being reread appears anyway', async ({ page }) => {
   await open(page, 'doc=spec%2Fmodel.md');
   await expect(page.getByRole('treeitem', { name: /contesto\.mermaid/ })).toBeVisible();
-  // La rilettura di una modifica sul disco risponde con l'elenco di prima del diagramma.
+  // The reread after a change on disk answers with the list from before the diagram.
   let release = () => {};
   let answered = () => {};
   const released = new Promise<void>((ok) => (release = ok));
@@ -174,9 +172,9 @@ test("un diagramma creato mentre l'elenco dei file si sta rileggendo compare lo 
   });
   writeFileSync(file('requirements.md'), '# Requisiti\n\n## Requisito 1 - Altro titolo\n');
   await read;
-  await page.getByRole('button', { name: '+ Nuovo diagramma' }).click();
-  await page.getByRole('textbox', { name: 'Percorso del nuovo diagramma' }).fill('diagrammi/stati');
-  await page.getByRole('button', { name: 'Crea' }).click();
+  await page.getByRole('button', { name: '+ New diagram' }).click();
+  await page.getByRole('textbox', { name: 'Path of the new diagram' }).fill('diagrammi/stati');
+  await page.getByRole('button', { name: 'Create' }).click();
   await expect(page).toHaveURL(/doc=spec%2Fdiagrammi%2Fstati\.mermaid/);
   release();
   await expect(page.getByRole('treeitem', { name: /stati\.mermaid/ })).toBeVisible();

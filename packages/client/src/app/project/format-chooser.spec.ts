@@ -9,7 +9,7 @@ const available: ProjectFormat['available'] = [
   { id: 'openspec', name: 'OpenSpec' },
 ];
 
-/** Un progetto con OpenSpec e requisiti architecture-centric: il riconoscimento è ambiguo. */
+/** A project with OpenSpec and architecture-centric requirements: detection is ambiguous. */
 const ambiguous: ProjectFormat = {
   available,
   choose: true,
@@ -17,7 +17,7 @@ const ambiguous: ProjectFormat = {
   choices: ['architecture-centric', 'openspec'],
 };
 
-describe('la scelta del formato (Requisito 20.3)', () => {
+describe('choosing the format (Requirement 20.3)', () => {
   beforeEach(() => {
     localStorage.setItem('visualspec.lang', 'it');
     TestBed.configureTestingModule({
@@ -25,7 +25,7 @@ describe('la scelta del formato (Requisito 20.3)', () => {
     });
   });
 
-  it('nomina i formati con i nomi che dà il server', () => {
+  it('names the formats with the names the server gives', () => {
     expect(ambiguous.choices.map((id) => formatName(id, ambiguous))).toEqual([
       'architecture-centric',
       'OpenSpec',
@@ -33,7 +33,7 @@ describe('la scelta del formato (Requisito 20.3)', () => {
     expect(formatName('altro', ambiguous)).toBe('altro');
   });
 
-  it('chiede prima di mostrare il progetto, senza annullare, e salva il formato scelto', async () => {
+  it('asks before showing the project, without cancelling, and saves the chosen format', async () => {
     const fixture = TestBed.createComponent(FormatChooser);
     fixture.componentRef.setInput('format', ambiguous);
     const chosen: ProjectInfo[] = [];
@@ -49,7 +49,7 @@ describe('la scelta del formato (Requisito 20.3)', () => {
     fixture.detectChanges();
     buttons()[0]!.click();
     const req = TestBed.inject(HttpTestingController).expectOne((r) => r.url === '/api/format');
-    // La risposta diventa il progetto mostrato, con la descrizione nella lingua dell'interfaccia.
+    // The answer becomes the shown project, with the description in the interface language.
     expect([req.request.method, req.request.body, req.request.params.get('lang')]).toEqual([
       'PUT',
       { format: 'openspec' },
@@ -59,13 +59,13 @@ describe('la scelta del formato (Requisito 20.3)', () => {
     expect(chosen).toEqual([{ folder: '/p' }]);
   });
 
-  it('dal comando del formato parte da quello in uso, e si può annullare', () => {
+  it('from the format command it starts from the one in use, and can be cancelled', () => {
     const fixture = TestBed.createComponent(FormatChooser);
     fixture.componentRef.setInput('format', {
       ...ambiguous,
       choose: false,
       id: 'openspec',
-      source: 'impostazioni',
+      source: 'settings',
       choices: ['openspec', 'architecture-centric'],
     } satisfies ProjectFormat);
     fixture.detectChanges();
@@ -79,13 +79,13 @@ describe('la scelta del formato (Requisito 20.3)', () => {
     ]);
   });
 
-  it('un formato usato per impostazione predefinita non si propone come quello in uso', () => {
+  it('a format used by default is not offered as the one in use', () => {
     const fixture = TestBed.createComponent(FormatChooser);
     fixture.componentRef.setInput('format', {
       available,
       choose: false,
       id: 'architecture-centric',
-      source: 'predefinito',
+      source: 'default',
       candidates: [],
       choices: [],
     } satisfies ProjectFormat);

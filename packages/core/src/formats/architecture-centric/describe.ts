@@ -1,5 +1,5 @@
-// La descrizione del formato architecture-centric (ADR-012 D3, ADR-013 D2) e il suo dizionario, una voce per lingua.
-// I termini del formato viaggiano come identificatori inglesi; qui si traducono.
+// The description of the architecture-centric format (ADR-012 D3, ADR-013 D2) and its dictionary, one entry per
+// language. The format's terms travel as English identifiers; here they are translated.
 
 import type { FormatDescription, Language, WarningText } from '@visualspec/protocol';
 
@@ -65,27 +65,27 @@ const DICTIONARY: Record<Language, Dictionary> = {
       low: ['bassa', 'priorità bassa'],
     },
     warnings: {
-      'titolo-non-riconosciuto': {
+      'unrecognised-title': {
         by: 'expected',
         texts: {
           requirement: '"{heading}" non è il titolo di un requisito: la sezione è ignorata',
           adr: '"{heading}" non è il titolo di un ADR con il suo numero: la sezione è ignorata',
         },
       },
-      'titolo-mancante': 'Il file di {id} non ha un titolo di livello 1',
-      'numero-diverso': 'Il titolo indica {title}, il nome del file {file}: vale {file}',
-      'titolo-livello-1-in-piu':
+      'missing-title': 'Il file di {id} non ha un titolo di livello 1',
+      'number-mismatch': 'Il titolo indica {title}, il nome del file {file}: vale {file}',
+      'extra-level-1-heading':
         'Titolo di livello 1 in più ("{heading}"): è trattato come titolo di livello 2',
-      'figlio-fuori-dal-file': '{id} non è un discendente di {file}, che dà il nome al file',
-      'valore-non-riconosciuto': {
+      'child-outside-file': '{id} non è un discendente di {file}, che dà il nome al file',
+      'unrecognised-value': {
         by: 'attribute',
         texts: {
           status: 'Stato non riconosciuto: "{value}"',
           priority: 'Priorità non riconosciuta: "{value}"',
         },
       },
-      'requisiti-mancanti': 'Nessun requisito trovato nella cartella delle specifiche',
-      'adr-mancanti': 'Nessun ADR trovato nella cartella delle specifiche',
+      'missing-requirements': 'Nessun requisito trovato nella cartella delle specifiche',
+      'missing-adrs': 'Nessun ADR trovato nella cartella delle specifiche',
     },
   },
   en: {
@@ -121,32 +121,32 @@ const DICTIONARY: Record<Language, Dictionary> = {
       low: ['low', 'low priority'],
     },
     warnings: {
-      'titolo-non-riconosciuto': {
+      'unrecognised-title': {
         by: 'expected',
         texts: {
           requirement: '"{heading}" is not the heading of a requirement: the section is ignored',
           adr: '"{heading}" is not the heading of a numbered ADR: the section is ignored',
         },
       },
-      'titolo-mancante': 'The file of {id} has no level-1 heading',
-      'numero-diverso': 'The heading says {title}, the file name {file}: {file} applies',
-      'titolo-livello-1-in-piu':
+      'missing-title': 'The file of {id} has no level-1 heading',
+      'number-mismatch': 'The heading says {title}, the file name {file}: {file} applies',
+      'extra-level-1-heading':
         'Extra level-1 heading ("{heading}"): it is treated as a level-2 heading',
-      'figlio-fuori-dal-file': '{id} is not a descendant of {file}, which names the file',
-      'valore-non-riconosciuto': {
+      'child-outside-file': '{id} is not a descendant of {file}, which names the file',
+      'unrecognised-value': {
         by: 'attribute',
         texts: {
           status: 'Unrecognized status: "{value}"',
           priority: 'Unrecognized priority: "{value}"',
         },
       },
-      'requisiti-mancanti': 'No requirements found in the specification folder',
-      'adr-mancanti': 'No ADRs found in the specification folder',
+      'missing-requirements': 'No requirements found in the specification folder',
+      'missing-adrs': 'No ADRs found in the specification folder',
     },
   },
 };
 
-/** La descrizione del formato nella lingua chiesta. */
+/** The format description in the requested language. */
 export function describe(language: Language): FormatDescription {
   const d = DICTIONARY[language];
   const type = (id: keyof Dictionary['types']) => ({

@@ -73,18 +73,18 @@ le modifiche continuano a passare da HTTP (ADR-002 D6).
 
 I messaggi sono piccoli e dicono solo cosa è cambiato; i dati si richiedono poi con HTTP. Ognuno contiene un numero di
 revisione che cresce a ogni cambiamento:
-- `benvenuto`: alla connessione, con la revisione attuale;
-- `apertura`: è stato aperto o chiuso un progetto (Requisito 7);
-- `progetto`: sono cambiati documenti, con i percorsi dei file toccati;
+- `welcome`: alla connessione, con la revisione attuale;
+- `opened`: è stato aperto o chiuso un progetto (Requisito 7);
+- `project`: sono cambiati documenti, con i percorsi dei file toccati;
 - `layout`: è cambiato il layout di alcune viste, con i loro identificatori, oppure di tutte (il file cambiato da
   fuori);
-- `diagramma`: è cambiato un file di diagramma o un blocco di diagramma, con percorso e numero del blocco.
+- `diagram`: è cambiato un file di diagramma o un blocco di diagramma, con percorso e numero del blocco.
 
 Ogni scheda manda il proprio identificativo nelle richieste che modificano qualcosa (intestazione
 `x-visualspec-tab`); il messaggio di un cambiamento causato da una scheda lo riporta, e quella scheda lo ignora, perché
 ha già lo stato aggiornato.
 
-Alla riconnessione, il client confronta la revisione del messaggio `benvenuto` con l'ultima che conosce e, se è
+Alla riconnessione, il client confronta la revisione del messaggio `welcome` con l'ultima che conosce e, se è
 diversa, richiede di nuovo ciò che sta mostrando.
 
 ### D4. Il client richiede di nuovo solo ciò che sta mostrando

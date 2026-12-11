@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { ADAPTERS, readProject, resolveProject, statusOf } from '../src';
 import { projectFiles } from './helpers';
 
-// Le descrizioni dei formati (ADR-012 D3; PLAN-3, tappa 3): ogni termine in ogni lingua, e ogni identificatore che
-// un formato produce è spiegato dalla sua descrizione.
+// The format descriptions (ADR-012 D3; PLAN-3, stage 3): every term in every language, and every identifier a format
+// produces is explained by its description.
 
 const LANGUAGES: Language[] = ['it', 'en'];
 const ids = (list: { id: string }[]) => list.map((x) => x.id);
 
-describe.each(ADAPTERS.map((a) => [a.id, a] as const))('la descrizione di %s', (_id, adapter) => {
-  it('ha gli stessi identificatori in ogni lingua, e un testo per ognuno', () => {
+describe.each(ADAPTERS.map((a) => [a.id, a] as const))('the description of %s', (_id, adapter) => {
+  it('has the same identifiers in every language, and a text for each', () => {
     const [it_, en] = LANGUAGES.map((l) => adapter.describe(l));
     for (const key of ['types', 'relationTypes', 'statuses', 'attributes'] as const) {
       expect(ids(en![key])).toEqual(ids(it_![key]));
@@ -27,7 +27,7 @@ describe.each(ADAPTERS.map((a) => [a.id, a] as const))('la descrizione di %s', (
     }
   });
 
-  it('i tipi contenuti sono tipi del formato', () => {
+  it('the contained types are types of the format', () => {
     const d = adapter.describe('en');
     const types = new Set(ids(d.types));
     for (const t of d.types) for (const c of t.contains ?? []) expect(types).toContain(c.type);
@@ -35,15 +35,15 @@ describe.each(ADAPTERS.map((a) => [a.id, a] as const))('la descrizione di %s', (
   });
 });
 
-describe('i progetti di prova usano solo termini della descrizione', () => {
+describe('the test projects use only terms of the description', () => {
   const root = new URL('../../../', import.meta.url).pathname;
   const cases = [
     ['architecture-centric', projectFiles(root).filter((f) => f.path.startsWith('spec/'))],
     ['openspec', projectFiles(new URL('./formats/openspec', import.meta.url).pathname)],
-    // Un progetto con le anomalie del formato (e2e): ogni avviso del formato vi compare.
+    // A project with the format's anomalies (e2e): every format warning appears in it.
     [
       'architecture-centric',
-      projectFiles(new URL('../../../e2e/avvisi', import.meta.url).pathname),
+      projectFiles(new URL('../../../e2e/warnings', import.meta.url).pathname),
     ],
   ] as const;
   it.each(cases)('%s', (id, files) => {
@@ -61,7 +61,7 @@ describe('i progetti di prova usano solo termini della descrizione', () => {
         expect(ids(d.attributes.find((x) => x.id === a)!.values)).toContain(v);
       }
     }
-    // Ogni avviso proprio del formato ha il suo testo nella descrizione, con i parametri che usa.
+    // Every warning of the format itself has its text in the description, with the parameters it uses.
     for (const w of project.warnings) {
       if (!w.format) continue;
       const text = d.warnings[w.kind];
@@ -72,7 +72,7 @@ describe('i progetti di prova usano solo termini della descrizione', () => {
         expect(w.params).toHaveProperty(name!);
     }
     for (const r of project.relations) {
-      // Un tipo che il formato non riconosce porta il nome scritto.
+      // A type the format does not recognise carries the written name.
       if (r.kind === 'typed')
         expect(relations.has(r.type) || r.label !== undefined, r.type).toBe(true);
     }

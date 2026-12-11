@@ -3,10 +3,10 @@ import { watchProject } from '../project/watch';
 import type { AppState } from './api';
 
 /**
- * Cambia il progetto aperto (Requisito 7) e, con l'aggiornamento automatico attivo (`state.live`), smette di osservare
- * la cartella del progetto precedente, osserva quella del nuovo e avvisa le schede (ADR-008). L'osservazione parte in
- * background: la prima scansione di chokidar può durare secondi (progetti grandi, `--poll`, dischi di rete) e aprire il
- * progetto non deve aspettarla; `state.watching` si risolve quando l'osservazione è pronta (o non è riuscita).
+ * Changes the open project (Requirement 7) and, with auto refresh on (`state.live`), stops watching the previous
+ * project's folder, watches the new one's and notifies the tabs (ADR-008). Watching starts in the background:
+ * chokidar's first scan can take seconds (large projects, `--poll`, network disks) and opening the project must not
+ * wait for it; `state.watching` resolves when watching is ready (or failed).
  */
 export async function setProject(
   state: AppState,
@@ -20,7 +20,7 @@ export async function setProject(
   await stop?.();
   const live = state.live;
   if (!live) return;
-  live.events.send({ type: 'apertura', ...(source ? { source } : {}) });
+  live.events.send({ type: 'opened', ...(source ? { source } : {}) });
   if (project) state.watching = watch(state, project, live);
 }
 
@@ -30,8 +30,8 @@ async function watch(
   live: NonNullable<AppState['live']>,
 ): Promise<void> {
   const failed = (reason: string) => {
-    project.watchWarnings = [{ kind: 'osservazione-non-riuscita', params: { reason }, path: '' }];
-    if (state.project === project) live.events.send({ type: 'progetto', paths: [] });
+    project.watchWarnings = [{ kind: 'watch-failed', params: { reason }, path: '' }];
+    if (state.project === project) live.events.send({ type: 'project', paths: [] });
   };
   try {
     const stopWatching = await watchProject(project.folder, {
@@ -41,21 +41,21 @@ async function watch(
       changed: (paths) => {
         project.refresh(paths).then(
           (change) => {
-            // Un aggiornamento finito dopo il cambio di progetto non riguarda più nessuno.
+            // A refresh finished after the project changed no longer concerns anyone.
             if (state.project !== project) return;
-            // Formati nuovi: per le schede è come riaprire il progetto (ADR-012 D4).
-            if (change.formats) live.events.send({ type: 'apertura' });
-            // Le informazioni sui formati sono nel progetto, che le schede rileggono a ogni notifica dei documenti.
+            // New formats: for the tabs it is like reopening the project (ADR-012 D4).
+            if (change.formats) live.events.send({ type: 'opened' });
+            // The format information is in the project, which the tabs reread at every documents notice.
             else if (change.documents.length || change.formatInfo || change.warnings)
-              live.events.send({ type: 'progetto', paths: change.documents });
+              live.events.send({ type: 'project', paths: change.documents });
             if (change.layout) live.events.send({ type: 'layout', views: null });
-            for (const path of change.diagrams) live.events.send({ type: 'diagramma', path });
+            for (const path of change.diagrams) live.events.send({ type: 'diagram', path });
           },
-          (e: unknown) => console.error('visualspec: aggiornamento non riuscito', e),
+          (e: unknown) => console.error('visualspec: refresh failed', e),
         );
       },
     });
-    // Nel frattempo può essere stato aperto un altro progetto.
+    // Another project may have been opened in the meantime.
     if (state.project === project) state.stopWatching = stopWatching;
     else await stopWatching();
   } catch (e) {

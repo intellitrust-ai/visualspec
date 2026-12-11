@@ -31,9 +31,9 @@ import { LayoutStore, errorReason, type SaveFailure } from './layout-store';
 import { canvasMeasure, type FormatNotation, type NotationColors } from './notation';
 
 /**
- * Il componente che ospita la vista grafica. JointJS resta dentro `Diagram` (ADR-003 D3), e questo componente non
- * scrive stato di Angular durante i trascinamenti (ADR-005 D3): riceve selezione, apertura di una vista e modifiche
- * del layout, che salva sul server (Requisito 5).
+ * The component hosting the graph view. JointJS stays inside `Diagram` (ADR-003 D3), and this component does not
+ * write Angular state during drags (ADR-005 D3): it receives selection, opening of a view and layout changes, which it
+ * saves on the server (Requirement 5).
  */
 @Component({
   selector: 'app-graph',
@@ -179,40 +179,39 @@ import { canvasMeasure, type FormatNotation, type NotationColors } from './notat
 export class GraphView {
   readonly view = input.required<View>();
   /**
-   * Il luogo da raggiungere nella vista: elemento da selezionare e centrare, inquadratura da ripristinare. Ogni
-   * oggetto nuovo è una nuova visita, anche se la vista non cambia; il guscio lo cambia solo quando `view` è già la
-   * vista a cui il luogo si riferisce.
+   * The place to reach in the view: element to select and centre, frame to restore. Every new object is a new visit,
+   * even if the view does not change; the shell changes it only when `view` is already the view the place refers to.
    */
   readonly place = input<ShowOptions>({});
-  /** Gli elementi trovati dalla ricerca, evidenziati nella vista (Requisito 11). */
+  /** The elements found by search, highlighted in the view (Requirement 11). */
   readonly matches = input<ReadonlySet<string>>(new Set());
-  /** Numero delle voci orfane del layout, che il comando elimina (Requisito 5.1). */
+  /** Number of orphan layout entries, which the command deletes (Requirement 5.1). */
   readonly orphans = input(0);
   /**
-   * Cresce quando il layout della vista è cambiato altrove (ADR-008): la prossima vista ricevuta porta il layout da
-   * usare, anche se è la stessa vista già disegnata. Il guscio la fa crescere prima di richiedere la vista.
+   * Grows when the view's layout changed elsewhere (ADR-008): the next view received brings the layout to use, even if
+   * it is the same view already drawn. The shell makes it grow before requesting the view.
    */
   readonly layoutRevision = input(0);
   private shownLayoutRevision = 0;
 
   readonly selected = output<string | null>();
-  /** L'utente ha selezionato un nodo con un clic, o ha tolto la selezione: il guscio lo porta nella cronologia. */
+  /** The user selected a node with a click, or removed the selection: the shell puts it in the history. */
   readonly chosen = output<string | null>();
   readonly openNode = output<ViewNode>();
-  /** Il layout è cambiato per un comando (ripristino, voci orfane): l'elenco dei file va riletto. */
+  /** The layout changed through a command (reset, orphan entries): the file list must be reread. */
   readonly layoutChanged = output<void>();
 
   protected readonly layoutError = signal(false);
-  /** Il motivo dell'ultimo salvataggio non riuscito; si toglie al primo che riesce. */
+  /** The reason of the last failed save; removed at the first one that succeeds. */
   protected readonly saveError = signal<string | null>(null);
   /**
-   * Lo stato del salvataggio del layout (Requisito 5): `saving` dalla prima modifica finché il server non l'ha scritta,
-   * `saved` per qualche secondo dopo.
+   * The layout save state (Requirement 5): `saving` from the first change until the server has written it, `saved`
+   * for a few seconds after.
    */
   protected readonly saveState = signal<'idle' | 'saving' | 'saved'>('idle');
   private saving = 0;
   private savedTimer: ReturnType<typeof setTimeout> | undefined;
-  /** Il modo del layout della vista disegnata; `null` finché non è disegnata. */
+  /** The layout mode of the drawn view; `null` until it is drawn. */
   protected readonly mode = signal<LayoutMode | null>(null);
   protected readonly modes: readonly LayoutMode[] = ['manual', 'up', 'right', 'down'];
   protected readonly link = signal<LinkSelection | null>(null);
@@ -221,9 +220,9 @@ export class GraphView {
   protected readonly t = inject(I18n).t;
   private readonly lang = inject(I18n).lang;
   private readonly colors = inject(Theme).colors;
-  /** I testi della notazione. */
+  /** The notation texts. */
   private readonly notation = computed<NotationText>(() => this.t().notation);
-  /** Ciò che la notazione sa del formato, dalla sua descrizione (ADR-012 D3). */
+  /** What the notation knows about the format, from its description (ADR-012 D3). */
   private readonly format = inject(Format).notation;
   private shownFormat: FormatNotation | undefined;
 
@@ -249,17 +248,17 @@ export class GraphView {
         colors === this.shownColors &&
         format === this.shownFormat
       ) {
-        // Stessa vista, altro luogo: senza ricalcolare il layout.
+        // Same view, another place: without recomputing the layout.
         if (place !== this.shownPlace) diagram.apply(place);
         this.shownPlace = place;
         return;
       }
-      // La stessa vista ricevuta di nuovo con altri filtri (Requisito 11), con le etichette in un'altra lingua
-      // (Requisito 18) o con i colori di un altro tema (Requisito 19): il layout si ricalcola con la stessa
-      // inquadratura e la stessa selezione.
+      // The same view received again with other filters (Requirement 11), with the labels in another language
+      // (Requirement 18) or with the colours of another theme (Requirement 19): the layout is recomputed with the
+      // same frame and the same selection.
       const again = view.id === this.shown?.id && place === this.shownPlace;
-      // Il layout del server vale per la prima vista *ricevuta* dopo la notifica, non per un ridisegno della vista già
-      // mostrata (es. cambio di lingua mentre la vista riletta arriva), che porta ancora il layout vecchio.
+      // The server's layout counts for the first view *received* after the notice, not for a redraw of the view
+      // already shown (e.g. a language change while the reread view arrives), which still carries the old layout.
       const revision = untracked(this.layoutRevision);
       const serverLayout = view !== this.shown && revision !== this.shownLayoutRevision;
       if (view !== this.shown) this.shownLayoutRevision = revision;
@@ -274,7 +273,7 @@ export class GraphView {
       this.shownPlace = place;
       this.layoutError.set(false);
       diagram.show(view, options, text, colors, format).catch((e: unknown) => {
-        console.error('Layout della vista non riuscito', e);
+        console.error('View layout failed', e);
         if (this.shown === view) this.layoutError.set(true);
       });
     });
@@ -285,12 +284,12 @@ export class GraphView {
     });
   }
 
-  /** Invia subito le modifiche del layout raccolte e non ancora inviate (es. prima di chiudere il progetto). */
+  /** Sends at once the collected layout changes not yet sent (e.g. before closing the project). */
   flushLayout(): void {
     this.diagram?.flush();
   }
 
-  /** Seleziona un nodo, o nessuno (es. chiudendo il pannello di dettaglio). */
+  /** Selects a node, or none (e.g. closing the detail panel). */
   select(id: string | null): void {
     this.diagram?.select(id);
   }
@@ -317,7 +316,7 @@ export class GraphView {
     ));
   }
 
-  /** L'inquadratura attuale, da salvare prima di lasciare la vista. */
+  /** The current frame, to save before leaving the view. */
   currentViewport(): Viewport | undefined {
     return this.diagram?.viewport();
   }
@@ -338,7 +337,7 @@ export class GraphView {
     );
   }
 
-  /** Una richiesta è finita: se non ne restano altre né modifiche in attesa, si mostra "salvato" per un po'. */
+  /** A request ended: if no others nor pending changes remain, "saved" is shown for a while. */
   private saved(ok: boolean): void {
     this.saving--;
     if (this.saving > 0 || this.diagram?.pending()) return;
@@ -346,7 +345,7 @@ export class GraphView {
     if (ok) this.savedTimer = setTimeout(() => this.saveState.set('idle'), SAVED_VISIBLE);
   }
 
-  /** Il motivo di un salvataggio non riuscito, nella lingua dell'interfaccia. */
+  /** The reason a save failed, in the interface language. */
   protected reasonText(reason: SaveFailure): string {
     const t = this.t();
     return reason in t.graph.saveReasons
@@ -359,8 +358,8 @@ export class GraphView {
   }
 
   /**
-   * Il modo del layout (ADR-007 D2): "manuale" fissa la vista così com'è; un modo automatico toglie dal file le voci
-   * della vista, salva la direzione e la ridispone, con la stessa selezione (Requisito 5.1).
+   * The layout mode (ADR-007 D2): "manual" fixes the view as it is; an automatic mode removes the view's entries from
+   * the file, saves the direction and lays it out again, with the same selection (Requirement 5.1).
    */
   protected chooseMode(mode: LayoutMode): void {
     if (mode === this.mode()) return;
@@ -372,30 +371,30 @@ export class GraphView {
     const diagram = this.diagram;
     const view = this.shown;
     if (!diagram || !view) return;
-    // Le modifiche in attesa partono prima del ripristino: se il server lo rifiuta, il file ha ciò che si vede.
+    // Pending changes leave before the reset: if the server refuses it, the file has what is seen.
     diagram.flush();
     const restore = diagram.unfix(direction);
     if (!this.saving) this.saveState.set('idle');
     try {
-      // La direzione predefinita non si scrive nel file (ADR-001 D2).
+      // The default direction is not written in the file (ADR-001 D2).
       await this.store.reset(
         view.id,
         direction === defaultDirection(view, this.format()) ? undefined : direction,
       );
       this.saveError.set(null);
     } catch (e) {
-      // La vista resta com'era sul server: fissata, o automatica nella direzione di prima; il modo non è cambiato.
+      // The view stays as it was on the server: fixed, or automatic in the previous direction; the mode did not change.
       if (this.diagram === diagram && this.shown === view) restore();
       this.saveError.set(errorReason(e));
       return;
     }
     if (this.shown !== view) return;
-    // La disposizione cambia: si inquadra la vista intera, o l'elemento selezionato.
+    // The arrangement changes: the whole view is framed, or the selected element.
     const focus = diagram.selection();
     diagram
       .show(view, focus ? { focus } : {}, this.notation(), this.colors(), this.format())
       .catch((e: unknown) => {
-        console.error('Layout della vista non riuscito', e);
+        console.error('View layout failed', e);
         if (this.shown === view) this.layoutError.set(true);
       });
     this.layoutChanged.emit();
@@ -420,7 +419,7 @@ export class GraphView {
   }
 }
 
-/** Per quanto resta l'indicazione "salvato". */
+/** How long the "saved" indication stays. */
 const SAVED_VISIBLE = 2000;
 
 const relabel = (viewport: Viewport, focus: string | null): ShowOptions => ({

@@ -6,16 +6,16 @@ import { rootPrefix } from '../files/file-tree';
 import { Format } from '../format/format';
 import { I18n, warningText } from '../i18n';
 
-/** Gli avvisi di un file, o del progetto intero (`path` vuoto). */
+/** The warnings of a file, or of the whole project (empty `path`). */
 export interface WarningGroup {
   path: string;
   warnings: Warning[];
 }
 
-/** Gli avvisi del progetto, prima quelli sul progetto intero, poi per file nell'ordine dell'elenco dei file. */
+/** The project's warnings, first those about the whole project, then by file in the order of the file list. */
 export function warningGroups(files: FilesResponse): WarningGroup[] {
   const groups: WarningGroup[] = [];
-  // Gli avvisi che non riguardano un file dell'elenco: del progetto intero, poi di `visualspec.layout`.
+  // The warnings that do not concern a file of the list: of the whole project, then of `visualspec.layout`.
   for (const w of files.warnings) {
     const group = groups.find((g) => g.path === w.path);
     if (group) group.warnings.push(w);
@@ -28,8 +28,8 @@ export function warningGroups(files: FilesResponse): WarningGroup[] {
 }
 
 /**
- * Il pulsante con il numero degli avvisi e l'elenco che apre (Requisito 14): ogni avviso con il file, la riga e il
- * testo nella lingua dell'interfaccia; scegliendolo si arriva all'elemento coinvolto, o al punto del documento.
+ * The button with the number of warnings and the list it opens (Requirement 14): every warning with the file, the line
+ * and the text in the interface language; choosing it leads to the element involved, or to the point of the document.
  */
 @Component({
   selector: 'app-warning-list',
@@ -131,7 +131,7 @@ export function warningGroups(files: FilesResponse): WarningGroup[] {
 })
 export class WarningList {
   readonly files = input.required<FilesResponse>();
-  /** I nomi dei formati, per gli avvisi che li nominano. */
+  /** The format names, for the warnings that name them. */
   readonly formatNames = input<Record<string, string>>({});
   readonly choose = output<Warning>();
 
@@ -143,7 +143,7 @@ export class WarningList {
     this.groups().reduce((n, g) => n + g.warnings.length, 0),
   );
 
-  /** Il percorso come nell'elenco dei file: relativo alla sua sola radice, se è una. */
+  /** The path as in the file list: relative to its only root, if it is one. */
   protected relative(path: string): string {
     const prefix = rootPrefix(this.files());
     return path.startsWith(prefix) ? path.slice(prefix.length) : path;

@@ -1,8 +1,8 @@
-// Gli identificatori sintetici di OpenSpec (ADR-014 D3): servono al modello e al layout, non si mostrano.
+// OpenSpec's synthetic identifiers (ADR-014 D3): the model and the layout need them, they are not shown.
 
 /**
- * Il nome normalizzato di un requisito: in minuscolo, con ogni sequenza di caratteri diversi da lettere e cifre
- * sostituita da `-`, senza `-` all'inizio e alla fine.
+ * The normalised name of a requirement: in lower case, with every run of characters other than letters and digits
+ * replaced by `-`, without `-` at the start and end.
  */
 export const normalizeName = (name: string) =>
   name
@@ -16,7 +16,7 @@ export const requirementId = (capability: string, name: string) =>
 export const changeId = (name: string) => `change:${name}`;
 export const decisionId = (change: string, n: number) => `change:${change}/D${n}`;
 /**
- * Un identificatore sintetico come si mostra, senza il prefisso (`auth/user-auth#user-login`): per la destinazione di
- * un riferimento non risolto, che non ha un'intestazione (ADR-015 D4).
+ * A synthetic identifier as it is shown, without the prefix (`auth/user-auth#user-login`): for the target of an
+ * unresolved reference, which has no header (ADR-015 D4).
  */
 export const shownId = (id: string) => id.replace(/^(?:cap|change):/, '');

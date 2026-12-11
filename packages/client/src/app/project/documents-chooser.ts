@@ -12,9 +12,9 @@ import { HlmSpinner } from '@spartan-ng/helm/spinner';
 import { I18n } from '../i18n';
 
 /**
- * La scelta della cartella dei documenti (Requisito 8.1; ADR-012 D4): quando nella cartella del progetto non ci sono
- * `spec/` né `openspec/` e nessun formato riconosce i suoi file, prima di mostrare il progetto. Si sceglie una
- * cartella del progetto, o il progetto stesso; la scelta si salva sul server, che riapre il progetto.
+ * Choosing the documents folder (Requirement 8.1; ADR-012 D4): when the project folder has neither `spec/` nor
+ * `openspec/` and no format recognises its files, before showing the project. A project folder is chosen, or the
+ * project itself; the choice is saved on the server, which reopens the project.
  */
 @Component({
   selector: 'app-documents-chooser',
@@ -112,7 +112,7 @@ export class DocumentsChooser {
 
   readonly chosen = output<ProjectInfo>();
 
-  /** La cartella mostrata, relativa al progetto; `''` è il progetto. */
+  /** The shown folder, relative to the project; `''` is the project. */
   protected readonly path = signal('');
   protected readonly folders = httpResource<ProjectFolderListing>(() => ({
     url: '/api/project/folders',
@@ -136,7 +136,7 @@ export class DocumentsChooser {
     this.saving.set(true);
     this.error.set(undefined);
     this.http
-      // La risposta diventa il progetto mostrato: la descrizione del formato deve essere nella lingua dell'interfaccia.
+      // The answer becomes the shown project: the format description must be in the interface language.
       .put<ProjectInfo>(
         '/api/documents',
         { folder: path || '.' } satisfies DocumentsChoiceRequest,

@@ -10,16 +10,16 @@ import { TONE_COLOR } from '../graph/notation';
 import { I18n, warningText } from '../i18n';
 import { Live, onNotice } from '../live/live';
 
-/** Un elemento verso cui andare dal pannello: l'identificatore e la vista del suo documento. */
+/** An element to go to from the panel: the identifier and the view of its document. */
 export interface DetailTarget {
   id: string;
   view?: string;
 }
 
 /**
- * Il pannello di dettaglio dell'elemento selezionato (Requisito 10): testo, attributi, gerarchia, relazioni in uscita
- * e in ingresso con il loro tipo, citazioni comprese (Requisito 11), riferimenti non risolti e avvisi. Ogni
- * elemento nominato porta a quell'elemento.
+ * The detail panel of the selected element (Requirement 10): text, attributes, hierarchy, outgoing and incoming
+ * relations with their type, citations included (Requirement 11), unresolved references and warnings. Every named
+ * element leads to that element.
  */
 @Component({
   selector: 'app-detail-panel',
@@ -300,17 +300,17 @@ export interface DetailTarget {
   `,
 })
 export class DetailPanel {
-  /** L'elemento da mostrare. */
+  /** The element to show. */
   readonly element = input.required<string>();
-  /** La vista grafica aperta: se l'elemento è di un altro documento, il pannello offre di aprirne la vista. */
+  /** The open graph view: if the element belongs to another document, the panel offers to open its view. */
   readonly currentView = input<string | undefined>();
 
-  /** Un elemento nominato nel pannello: relazione, gerarchia o riferimento nel testo. */
+  /** An element named in the panel: relation, hierarchy or reference in the text. */
   readonly go = output<DetailTarget>();
-  /** La vista grafica del documento dell'elemento, anche se l'elemento è un nodo della vista aperta. */
+  /** The graph view of the element's document, even if the element is a node of the open view. */
   readonly openView = output<ElementDetail>();
   readonly openDocument = output<ElementDetail>();
-  /** Un link a un altro file del progetto. */
+  /** A link to another project file. */
   readonly file = output<string>();
   readonly closed = output<void>();
 
@@ -328,7 +328,7 @@ export class DetailPanel {
   );
 
   constructor() {
-    // I documenti sono cambiati sul disco: il dettaglio si rilegge (ADR-008 D4).
+    // The documents changed on disk: the detail is reread (ADR-008 D4).
     onNotice(inject(Live).documents, () => this.resource.reload());
   }
   protected readonly groups = computed(() => {
@@ -340,7 +340,7 @@ export class DetailPanel {
     ];
   });
 
-  /** Il nome di una relazione: citazione, oppure il nome che il formato dà al tipo, o quello scritto. */
+  /** The name of a relation: citation, or the name the format gives the type, or the written one. */
   protected typeLabel(r: DetailRelation): string {
     return r.kind === 'typed'
       ? this.format().relation(r.type, r.label).label
@@ -355,15 +355,15 @@ export class DetailPanel {
       .join('\n');
   }
 
-  /** Il nome di un tipo del formato, come titolo; al plurale per gli elementi contenuti. */
+  /** The name of a format type, as a title; plural for the contained elements. */
   protected typeName(type: string | undefined, plural = false): string {
     const t = type === undefined ? undefined : this.format().type(type);
     return t ? heading(plural ? t.plural : t.label) : (type ?? '');
   }
 
   /**
-   * L'elemento del dettaglio: l'intestazione, preceduta da quella del contenitore per una parte, che da sola non dice
-   * di quale contenitore è (`ADR-004/D2`).
+   * The element of the detail: the header, preceded by the container's for a part, which alone does not say which
+   * container it belongs to (`ADR-004/D2`).
    */
   protected shown(d: ElementDetail): string {
     const parent = d.parent ? d.related?.[d.parent] : undefined;
@@ -371,18 +371,18 @@ export class DetailPanel {
     return part ? `${parent.header}/${d.header}` : d.header;
   }
 
-  /** Come si mostra un elemento nominato nel dettaglio: la sua intestazione (Requisito 3.1). */
+  /** How an element named in the detail is shown: its header (Requirement 3.1). */
   protected header(d: ElementDetail, id: string): string {
     return d.related?.[id]?.header ?? id;
   }
 
-  /** Lo stato, con il nome e il colore del suo tono. */
+  /** The status, with the name and the colour of its tone. */
   protected status(d: ElementDetail): { label: string; color: string } | undefined {
     const s = this.format().status(d.status);
     return s ? { label: s.label, color: TONE_COLOR[s.tone] } : undefined;
   }
 
-  /** I valori degli attributi che il formato riconosce, come si mostrano nel nodo (`priorità alta`). */
+  /** The values of the attributes the format recognises, as shown in the node (`high priority`). */
   protected values(d: ElementDetail): string[] {
     return this.format().attributes.flatMap((a) => {
       const v = a.values.find((x) => x.id === d.values?.[a.id]);

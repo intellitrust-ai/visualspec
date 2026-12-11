@@ -13,24 +13,24 @@ import type { DocumentContent, FileClaim, ProjectContent, Warning } from '../mod
 import { bindAdapter } from './adapters';
 
 export interface ProjectFile {
-  /** Percorso relativo alla cartella del progetto, con `/`. */
+  /** Path relative to the project folder, with `/`. */
   path: string;
-  /** Testo del file; serve solo per i documenti markdown. */
+  /** Text of the file; needed only for markdown documents. */
   text?: string;
-  /** Il file conteneva sequenze UTF-8 non valide, sostituite nel testo (ADR-006 D4). */
+  /** The file held invalid UTF-8 sequences, replaced in the text (ADR-006 D4). */
   invalidEncoding?: boolean;
   /**
-   * Il file non si è potuto leggere: il codice dell'errore del sistema (es. `EACCES`), o il suo messaggio se non ha un
-   * codice (ADR-006 D4). Il documento resta senza elementi.
+   * The file could not be read: the system error code (e.g. `EACCES`), or its message if it has no code (ADR-006 D4).
+   * The document stays without elements.
    */
   unreadable?: string;
 }
 
 /**
- * Riconosce i file del progetto (format-archcentric.md, sezione 1; Requisito 8.1; ADR-012 D4). Riceve tutti i percorsi
- * del progetto, relativi alla sua cartella e separati da `/`, e restituisce quelli della cartella del formato (i
- * documenti che il formato rivendica, gli altri documenti markdown, i diagrammi). Cartelle e file nascosti e le dipendenze restano fuori. Con `null` (il formato è da scegliere)
- * la cartella è quella delle specifiche e nessun file è rivendicato.
+ * Recognises the project's files (format-archcentric.md, section 1; Requirement 8.1; ADR-012 D4). It receives all the
+ * project's paths, relative to its folder and separated by `/`, and returns those of the format folder (the documents
+ * the format claims, the other markdown documents, the diagrams). Hidden folders and files and dependencies stay out.
+ * With `null` (the format is to be chosen) the folder is the spec folder and no file is claimed.
  */
 export function discoverFiles(
   paths: string[],
@@ -52,13 +52,13 @@ export function discoverFiles(
   return { specRoot, files };
 }
 
-/** Il file si legge come documento: un documento del formato o un altro documento markdown. */
+/** The file is read as a document: a document of the format or another markdown document. */
 export const isDocument = (f: FileClaim) => f.kind !== 'diagram';
 
 /**
- * Legge un documento (ADR-006 D3): funzione pura, che non vede gli altri documenti e non lancia eccezioni. Un
- * documento del formato lo legge l'adattatore; un altro documento markdown ha solo il suo titolo. Ogni anomalia
- * diventa un avviso con il percorso e la riga (Requisito 14).
+ * Reads a document (ADR-006 D3): a pure function, which does not see the other documents and does not throw. A
+ * document of the format is read by the adapter; another markdown document has only its title. Every anomaly becomes
+ * a warning with path and line (Requirement 14).
  */
 export function readDocument(
   file: FileClaim,
@@ -79,10 +79,10 @@ export function readDocument(
       warnings,
     };
   } catch (err) {
-    // Non deve succedere: se succede, il documento non blocca il resto del progetto (Requisito 14), e gli avvisi
-    // trovati prima dell'errore restano.
+    // It must not happen: if it does, the document does not block the rest of the project (Requirement 14), and the
+    // warnings found before the error stay.
     warnings.push({
-      kind: 'errore-interno',
+      kind: 'internal-error',
       params: { reason: (err as Error).message },
       path: file.path,
       line: 1,
@@ -92,10 +92,10 @@ export function readDocument(
 }
 
 /**
- * Legge il progetto: riconosce i file, legge ogni documento con il formato del progetto, poi l'adattatore lega i suoi
- * documenti (duplicati, contenitori, avvisi di assenza). Senza adattatore indicato si usa quello riconosciuto (ADR-012
- * D4), senza impostazioni. `specRoot` è la cartella delle specifiche, se chi elenca i file la conosce
- * (format-archcentric.md, sezione 1); senza, si ricava dai percorsi.
+ * Reads the project: recognises the files, reads each document with the project's format, then the adapter links its
+ * documents (duplicates, containers, missing-element warnings). Without a given adapter the detected one is used
+ * (ADR-012 D4), without settings. `specRoot` is the spec folder, if whoever lists the files knows it
+ * (format-archcentric.md, section 1); without it, it is derived from the paths.
  */
 export function readProject(
   input: ProjectFile[],
@@ -107,8 +107,8 @@ export function readProject(
 }
 
 /**
- * Riconosce il formato del progetto (ADR-012 D4) e lo legge; con un riconoscimento ambiguo, senza formato. Il
- * riconoscimento e la lettura analizzano ogni documento una volta sola.
+ * Detects the project's format (ADR-012 D4) and reads it; with an ambiguous detection, without a format. Detection
+ * and reading parse each document only once.
  */
 export function detectAndRead(
   input: ProjectFile[],
@@ -155,20 +155,18 @@ function readWith(
         path: f.path,
         kind: f.kind,
         elements: [],
-        warnings: [
-          { kind: 'file-non-leggibile', params: { reason: file.unreadable }, path: f.path },
-        ],
+        warnings: [{ kind: 'unreadable-file', params: { reason: file.unreadable }, path: f.path }],
       });
       continue;
     }
     const doc = readDocument(f, file?.text ?? '', adapter ?? DEFAULT_ADAPTER, parse);
     if (file?.invalidEncoding) {
-      doc.warnings.unshift({ kind: 'codifica-non-valida', params: {}, path: f.path });
+      doc.warnings.unshift({ kind: 'invalid-encoding', params: {}, path: f.path });
     }
     documents.push(doc);
   }
 
-  // L'adattatore lega i documenti che ha rivendicato.
+  // The adapter links the documents it claimed.
   const linked = adapter
     ? adapter.link(documents.filter((d) => d.kind !== 'markdown'))
     : { elements: new Map(), warnings: [] };
@@ -191,7 +189,7 @@ function readWith(
   return content;
 }
 
-/** Tutti gli avvisi del progetto: quelli dei documenti e quelli della lettura del progetto. */
+/** All the project's warnings: those of the documents and those of reading the project. */
 export const allWarnings = (p: ProjectContent): Warning[] => [
   ...p.documents.flatMap((d) => d.warnings),
   ...p.warnings,

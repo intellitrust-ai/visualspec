@@ -19,8 +19,8 @@ import { CategoryIcon } from './category-icon';
 import { filterNodes, type FileItem, type FileNode } from './file-tree';
 
 /**
- * L'elenco dei file a sinistra (Requisito 4), con il filtro per testo. La struttura, i ruoli ARIA e la tastiera
- * vengono dall'albero del CDK; l'aspetto delle voci riprende il menu del sidebar di Spartan.
+ * The file list on the left (Requirement 4), with the text filter. The structure, the ARIA roles and the keyboard
+ * come from the CDK tree; the look of the entries follows Spartan's sidebar menu.
  */
 @Component({
   selector: 'app-file-list',
@@ -57,7 +57,7 @@ import { filterNodes, type FileItem, type FileNode } from './file-tree';
           [attr.aria-selected]="node.data.place ? node.key === selectedKey() : null"
         >
           @let item = node.data;
-          <!-- La tastiera è sulla voce dell'albero, che ha il focus: Invio e Spazio arrivano da (activation). -->
+          <!-- The keyboard is on the tree entry, which has the focus: Enter and Space arrive from (activation). -->
           <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
           <div
             class="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground ring-sidebar-ring group-focus-visible/node:ring-2 flex h-7 min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-sm select-none"
@@ -65,7 +65,7 @@ import { filterNodes, type FileItem, type FileNode } from './file-tree';
             (click)="activate(node)"
           >
             @if (node.children?.length) {
-              <!-- La freccia apre e chiude la voce senza aprirne il luogo (una cartella con elementi, decisions.md). -->
+              <!-- The arrow opens and closes the entry without opening its place (a folder with elements, decisions.md). -->
               <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
               <span
                 class="toggle -m-1 flex shrink-0 rounded p-1 hover:bg-foreground/5"
@@ -145,7 +145,7 @@ import { filterNodes, type FileItem, type FileNode } from './file-tree';
       height: 100%;
       overflow: auto;
     }
-    /* La vista d'insieme in cima è separata dai file (Requisito 4). */
+    /* The overview at the top is separated from the files (Requirement 4). */
     .vs-last-view {
       margin-bottom: 0.4rem;
       padding-bottom: 0.4rem;
@@ -158,9 +158,9 @@ import { filterNodes, type FileItem, type FileNode } from './file-tree';
 })
 export class FileList {
   readonly nodes = input.required<FileNode[]>();
-  /** La voce del luogo attuale, che il guscio ha già trovato con `nodeForPlace`. */
+  /** The entry of the current place, which the shell already found with `nodeForPlace`. */
   readonly selected = input<FileNode | null>(null);
-  /** I file, e gli elementi elencati sotto i documenti o che sono cartelle, con risultati della ricerca (Requisito 11). */
+  /** The files, and the elements listed under the documents or that are folders, with search results (Requirement 11). */
   readonly matches = input<{ paths: ReadonlySet<string>; elements: ReadonlySet<string> }>({
     paths: new Set(),
     elements: new Set(),
@@ -171,9 +171,9 @@ export class FileList {
   protected readonly query = signal('');
   protected readonly shown = computed(() => filterNodes(this.nodes(), this.query()));
   /**
-   * I dati dell'albero del CDK, dati di nuovo dopo ogni disegno. Aprendo le voci mentre le disegna, il CDK ricalcola le
-   * voci raggiungibili da tastiera e poi le sostituisce con quelle di prima, le sole voci in cima: dandogli di nuovo gli
-   * stessi dati, con le voci già aperte, l'elenco è giusto. Le voci disegnate restano (`trackByKey`).
+   * The CDK tree's data, given again after every drawing. Opening the entries while drawing them, the CDK recomputes
+   * the entries reachable by keyboard and then replaces them with the previous ones, only the top entries: giving it the
+   * same data again, with the entries already open, the list is right. The drawn entries stay (`trackByKey`).
    */
   private readonly drawn = signal(0);
   protected readonly source = computed(() => {
@@ -182,38 +182,39 @@ export class FileList {
   });
   protected readonly selectedKey = computed(() => this.selected()?.key ?? null);
 
-  /** Le voci chiuse dall'utente: all'inizio, e ogni volta che cambia il filtro, tutte le voci con figli sono aperte. */
+  /** The entries closed by the user: at the start, and every time the filter changes, all entries with children are open. */
   private readonly collapsed = signal<ReadonlySet<string>>(new Set());
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  /** La voce che aveva il focus prima di un ridisegno con quelle a cui passarlo, e la posizione dell'elenco. */
+  /** The entry that had the focus before a redraw with those to pass it to, and the list's position. */
   private focusBefore: { keys: string[]; scrollTop: number; scrollLeft: number } | null = null;
 
   constructor() {
-    // Gira prima che si ridisegni l'elenco, che può togliere dalla pagina la voce con il focus.
+    // It runs before the list is redrawn, which may remove the focused entry from the page.
     effect(() => {
       this.shown();
       const keys = this.focusedKeys();
       const { scrollTop, scrollLeft } = this.host;
       this.focusBefore = keys.length ? { keys, scrollTop, scrollLeft } : null;
     });
-    // Prima dell'effetto che cambia `drawn`: così gira dopo il secondo disegno, quando le voci raggiungibili da tastiera
-    // sono quelle giuste.
+    // Before the effect that changes `drawn`: so it runs after the second drawing, when the entries reachable by
+    // keyboard are the right ones.
     afterRenderEffect(() => {
       this.drawn();
       this.restoreFocus();
     });
     afterRenderEffect(() => {
       this.shown();
-      // Anche le voci che si riaprono insieme, con lo stesso elenco, si aprono durante il disegno.
+      // The entries that reopen together, with the same list, also open during the drawing.
       this.collapsed();
       untracked(() => this.drawn.update((n) => n + 1));
     });
   }
 
   /**
-   * Le chiavi della voce con il focus e, per quando non c'è più, di quelle a cui passarlo: le voci che la contengono,
-   * dalla più vicina, poi quelle in cima all'elenco, prima le successive e poi le precedenti. Nessuna se è altrove.
+   * The keys of the focused entry and, for when it is gone, of those to pass it to: the entries containing it, from the
+   * nearest, then those at the top of the list, the following ones first and then the preceding ones. None if the
+   * focus is elsewhere.
    */
   private focusedKeys(): string[] {
     const keys: string[] = [];
@@ -232,8 +233,9 @@ export class FileList {
   }
 
   /**
-   * Ridà il focus alla voce che lo aveva prima di un ridisegno (ADR-008 D4), che il CDK ha ricreato, oppure, se non c'è
-   * più, a quella che la conteneva o alla più vicina, senza far scorrere l'elenco. Non lo toglie a chi nel frattempo lo ha preso.
+   * Gives the focus back to the entry that had it before a redraw (ADR-008 D4), which the CDK recreated, or, if it is
+   * gone, to the one that contained it or the nearest, without scrolling the list. It does not take it from whoever
+   * took it in the meantime.
    */
   private restoreFocus(): void {
     const before = this.focusBefore;
@@ -254,8 +256,8 @@ export class FileList {
     const item = key === undefined ? null : entries.get(key)!.closest<HTMLElement>(ITEM);
     if (!item) return;
     item.focus({ preventScroll: true });
-    // Il CDK deve ripartire da questa voce anche se aveva già il focus, o se la finestra non è attiva (chi salva un
-    // documento è in un editor): in quei casi il browser non manda l'evento.
+    // The CDK must start again from this entry even if it already had the focus, or if the window is not active
+    // (whoever saves a document is in an editor): in those cases the browser does not send the event.
     item.dispatchEvent(new FocusEvent('focus'));
     this.host.scrollTop = before.scrollTop;
     this.host.scrollLeft = before.scrollLeft;
@@ -264,8 +266,8 @@ export class FileList {
   protected readonly childrenOf = (n: FileNode) => n.children ?? [];
   protected readonly keyOf = (n: FileNode) => n.key;
   /**
-   * Una voce si riusa solo se la voce e tutto ciò che contiene sono uguali: una voce con figli riusata dal `CdkTree`
-   * continuerebbe a mostrare i figli di prima, e un file nuovo in una cartella aperta non comparirebbe (ADR-008 D4).
+   * An entry is reused only if the entry and everything it contains are equal: an entry with children reused by the
+   * `CdkTree` would keep showing the previous children, and a new file in an open folder would not appear (ADR-008 D4).
    */
   protected readonly trackByKey = (_: number, n: FileNode) => `${n.key}\u0000${signature(n)}`;
 
@@ -278,7 +280,7 @@ export class FileList {
     return !this.collapsed().has(node.key);
   }
 
-  /** Chiamata anche dall'albero del CDK quando si apre o si chiude una voce con le frecce. */
+  /** Also called by the CDK tree when an entry is opened or closed with the arrows. */
   protected setOpen(node: FileNode, open: boolean): void {
     if (open === this.isOpen(node)) return;
     this.collapsed.update((s) => {
@@ -289,15 +291,15 @@ export class FileList {
     });
   }
 
-  /** Clic sulla freccia: apre o chiude la voce, senza attivarla. */
+  /** Click on the arrow: opens or closes the entry, without activating it. */
   protected toggle(node: FileNode, event: Event): void {
     event.stopPropagation();
     this.setOpen(node, !this.isOpen(node));
   }
 
   /**
-   * Clic, Invio o Spazio su una voce: apre il suo luogo, anche se è già selezionata (si torna alla vista senza elemento
-   * centrato); su una cartella la apre o la chiude.
+   * Click, Enter or Space on an entry: opens its place, even if it is already selected (back to the view without a
+   * centred element); on a folder it opens or closes it.
    */
   protected activate(node: FileNode): void {
     if (node.data.place) this.open.emit(node.data.place);
@@ -306,9 +308,9 @@ export class FileList {
 
   protected isMatch(item: FileItem): boolean {
     const m = this.matches();
-    // La vista di un elemento elencato sotto il suo documento (un ADR di `decisions.md`) è il suo identificatore.
+    // The view of an element listed under its document (an ADR of `decisions.md`) is its identifier.
     if (item.kind === 'entry') return !!item.place?.view && m.elements.has(item.place.view);
-    // Una cartella che è un elemento (una change, una capability) è quell'elemento, anche se nessun documento lo definisce.
+    // A folder that is an element (a change, a capability) is that element, even if no document defines it.
     if (item.kind === 'folder') return !!item.place?.view && m.elements.has(item.place.view);
     return item.kind === 'file' && !!item.place?.path && m.paths.has(item.place.path);
   }
@@ -329,7 +331,7 @@ const ITEM = '[role=treeitem]';
 
 const signatures = new WeakMap<FileNode, string>();
 
-/** Il contenuto di una voce e dei suoi figli, per riconoscere una voce cambiata. */
+/** The content of an entry and its children, to recognise a changed entry. */
 function signature(n: FileNode): string {
   let s = signatures.get(n);
   if (s === undefined) {

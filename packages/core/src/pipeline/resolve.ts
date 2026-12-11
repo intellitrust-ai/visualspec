@@ -14,8 +14,8 @@ import { adapterAt, adapterOf } from './adapters';
 import { allWarnings } from './read';
 
 /**
- * Risolve il progetto letto (model.md, sezione 4; ADR-006 D3): collega ogni riferimento all'elemento che indica e
- * ne ricava le relazioni, con il loro tipo. Riparte ogni volta dall'insieme dei documenti letti.
+ * Resolves the read project (model.md, section 4; ADR-006 D3): links each reference to the element it points to and
+ * derives the relations from them, with their type. It starts again every time from the set of read documents.
  */
 export function resolveProject(content: ProjectContent): ResolvedProject {
   const elements = content.elements;
@@ -25,7 +25,7 @@ export function resolveProject(content: ProjectContent): ResolvedProject {
   const warnings: Warning[] = [];
 
   const add = (from: Element, to: string, kind: RelationKind, source: RelationSource) => {
-    if (to === from.id) return; // un elemento che cita se stesso non crea un riferimento (format-archcentric.md, sezione 6.2)
+    if (to === from.id) return; // an element citing itself does not create a reference (format-archcentric.md, section 6.2)
     const key = `${from.id}>${kind.type}>${to}`;
     let r = relations.get(key);
     if (!r) relations.set(key, (r = { from: from.id, to, ...kind, sources: [] }));
@@ -41,7 +41,7 @@ export function resolveProject(content: ProjectContent): ResolvedProject {
       ...(attribute !== undefined ? { attribute } : {}),
     };
     if (!elements.has(ref.target)) {
-      // La destinazione come si mostra: il nome scritto, se l'identificatore è sintetico (ADR-015 D4).
+      // The target as shown: the written name, if the identifier is synthetic (ADR-015 D4).
       const shown = ref.label ?? ref.target;
       const target = ref.subtree ? `${shown}.*` : shown;
       unresolved.push({
@@ -52,7 +52,7 @@ export function resolveProject(content: ProjectContent): ResolvedProject {
         ...(attribute !== undefined ? { attribute } : {}),
       });
       warnings.push({
-        kind: 'riferimento-non-risolto',
+        kind: 'unresolved-reference',
         params: { target },
         path,
         line: ref.line,
@@ -64,7 +64,7 @@ export function resolveProject(content: ProjectContent): ResolvedProject {
       add(from, ref.target, kind, source);
       return;
     }
-    // Un sottoalbero (`Req-N.*`): una relazione verso l'elemento e una verso ciascuno di quelli che contiene.
+    // A subtree (`Req-N.*`): one relation to the element and one to each of those it contains.
     for (const id of [ref.target, ...descendants(ref.target, children)]) {
       add(from, id, kind, { ...source, subtree: ref.target });
     }
@@ -100,7 +100,7 @@ export function resolveProject(content: ProjectContent): ResolvedProject {
   };
 }
 
-/** Gli elementi contenuti direttamente in ciascun elemento, in ordine di lettura. */
+/** The elements directly contained in each element, in reading order. */
 function childrenOf(elements: Map<string, Element>): Map<string, string[]> {
   const children = new Map<string, string[]>();
   for (const e of elements.values()) {
@@ -112,7 +112,7 @@ function childrenOf(elements: Map<string, Element>): Map<string, string[]> {
   return children;
 }
 
-/** Tutti gli elementi contenuti in un elemento, a qualunque profondità, in ordine di lettura. */
+/** All the elements contained in an element, at any depth, in reading order. */
 export function descendants(id: string, children: Map<string, string[]>): string[] {
   const out: string[] = [];
   for (const c of children.get(id) ?? []) out.push(c, ...descendants(c, children));

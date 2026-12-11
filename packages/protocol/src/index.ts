@@ -1,36 +1,36 @@
-// Contratto tra server e client (ADR-006 D2). Questo modulo contiene solo tipi (ADR-010 D2).
+// Contract between server and client (ADR-006 D2). This module holds types only (ADR-010 D2).
 
-/** Risposta di `GET /api/health`. */
+/** Response of `GET /api/health`. */
 export interface HealthResponse {
   name: 'visualspec';
   version: string;
 }
 
-/** Un blocco di diagramma di un documento, come lo riceve la vista documento (ADR-004 D5). */
+/** A diagram block of a document, as the document view receives it (ADR-004 D5). */
 export interface DiagramBlock {
-  /** Numero d'ordine del blocco nel documento, da 0. */
+  /** Index of the block in the document, from 0. */
   index: number;
-  /** Testo Mermaid del blocco. */
+  /** Mermaid text of the block. */
   code: string;
 }
 
 /**
- * Un diagramma da modificare (ADR-004 D3): un file `.mermaid`, oppure il blocco `block` di un documento markdown.
- * Risposta di `GET /api/diagram?path=...[&block=N]`, e di `PUT /api/diagram` dopo la scrittura.
+ * A diagram to edit (ADR-004 D3): a `.mermaid` file, or the block `block` of a markdown document.
+ * Response of `GET /api/diagram?path=...[&block=N]`, and of `PUT /api/diagram` after the write.
  */
 export interface DiagramSource {
-  /** Percorso del file, relativo alla cartella del progetto. */
+  /** Path of the file, relative to the project folder. */
   path: string;
-  /** Numero d'ordine del blocco nel documento, da 0; assente per un file di diagramma. */
+  /** Index of the block in the document, from 0; absent for a diagram file. */
   block?: number;
-  /** Il testo Mermaid, com'è ora sul disco. */
+  /** The Mermaid text, as it is now on disk. */
   text: string;
 }
 
 /**
- * Corpo di `PUT /api/diagram`: scrive un diagramma. Il server rilegge il file e scrive solo se il diagramma ha ancora il
- * testo `base`, quello che aveva quando è stato aperto o dopo l'ultima scrittura; il resto del documento resta
- * identico byte per byte (ADR-004 D3). Altrimenti risponde 409 con `DiagramConflict`.
+ * Body of `PUT /api/diagram`: writes a diagram. The server rereads the file and writes only if the diagram still has
+ * the text `base`, the one it had when it was opened or after the last write; the rest of the document stays
+ * identical byte for byte (ADR-004 D3). Otherwise it answers 409 with a `DiagramConflict`.
  */
 export interface DiagramWrite {
   path: string;
@@ -40,27 +40,27 @@ export interface DiagramWrite {
 }
 
 /**
- * Perché un diagramma non è stato scritto (risposta 409 di `PUT /api/diagram`, nel campo `error`): il diagramma è
- * cambiato sul disco, il blocco non si ritrova più, o il testo nuovo chiuderebbe il blocco prima della sua fine.
+ * Why a diagram was not written (409 response of `PUT /api/diagram`, in the `error` field): the diagram changed on
+ * disk, the block can no longer be found, or the new text would close the block before its end.
  */
-export type DiagramConflict = 'diagramma-cambiato' | 'diagramma-mancante' | 'diagramma-non-valido';
+export type DiagramConflict = 'diagram-changed' | 'diagram-missing' | 'diagram-invalid';
 
 /**
- * Corpo di `POST /api/diagram`: crea un file di diagramma vuoto (Requisito 15). `path` è relativo alla cartella del
- * progetto, dentro la cartella delle specifiche, con estensione `.mermaid`; il file non deve esistere.
+ * Body of `POST /api/diagram`: creates an empty diagram file (Requirement 15). `path` is relative to the project
+ * folder, inside the spec folder, with the `.mermaid` extension; the file must not exist.
  */
 export interface CreateDiagramRequest {
   path: string;
 }
 
-// ---------- Elementi e viste (model.md, sezioni 3 e 5; ADR-006 D2)
+// ---------- Elements and views (model.md, sections 3 and 5; ADR-006 D2)
 
-/** Le lingue dell'interfaccia (Requisito 18). */
+/** The interface languages (Requirement 18). */
 export type Language = 'it' | 'en';
 
 /**
- * Gli accenti, la tavolozza chiusa da cui la descrizione del formato sceglie il colore di un tipo di elemento, di un tipo
- * di relazione o di un valore di attributo (ADR-012 D3). Il client ha i valori nei due temi (Requisito 19).
+ * The accents, the closed palette from which the format description picks the colour of an element type, a relation
+ * type or an attribute value (ADR-012 D3). The client has the values in both themes (Requirement 19).
  */
 export type Accent =
   | 'blue'
@@ -78,38 +78,39 @@ export type Accent =
   | 'steel';
 
 /**
- * Il tratto di un tipo di relazione, da un insieme chiuso (ADR-012 D3); senza, pieno. Le citazioni e i contenimenti
- * hanno il loro.
+ * The stroke of a relation type, from a closed set (ADR-012 D3); without one, solid. Citations and containment have
+ * their own.
  */
 export type Stroke = 'dashed' | 'short-dashed' | 'dash-dot';
 
 /**
- * Il tono di uno stato (ADR-012 D3): ne decide il colore e se il nodo appare spento (`rejected`, `deprecated`,
- * `superseded`). Il nome dello stato è del formato.
+ * The tone of a status (ADR-012 D3): it decides its colour and whether the node looks faded (`rejected`,
+ * `deprecated`, `superseded`). The status name belongs to the format.
  */
 export type Tone =
   'proposed' | 'accepted' | 'in-progress' | 'done' | 'rejected' | 'deprecated' | 'superseded';
 
-/** Il legame tra un elemento e il suo contenitore (ADR-012 D2). */
+/** The bond between an element and its container (ADR-012 D2). */
 export type Bond = 'autonomous' | 'part';
 
-/** Un tipo di elemento del formato (ADR-012 D3). */
+/** An element type of the format (ADR-012 D3). */
 export interface TypeDescription {
   id: string;
   label: string;
-  /** Il nome al plurale, per il numero delle parti di un contenitore e per i filtri. */
+  /** The plural name, for the number of a container's parts and for the filters. */
   plural: string;
-  /** I tipi che un elemento di questo tipo può contenere, con il loro legame. */
+  /** The types an element of this type can contain, with their bond. */
   contains?: { type: string; bond: Bond }[];
   /**
-   * I tipi degli elementi esterni che, nelle viste in cui un elemento di questo tipo è interno, si mostrano sul loro
-   * contenitore (ADR-012 D5): nelle viste in cui una change è interna, i requisiti che tocca sono sulla capability.
+   * The types of the external elements that, in the views where an element of this type is internal, are shown on
+   * their container (ADR-012 D5): in the views where a change is internal, the requirements it touches are on the
+   * capability.
    */
   gathers?: string[];
   accent: Accent;
 }
 
-/** Un tipo di relazione tipizzata del formato. */
+/** A typed relation type of the format. */
 export interface RelationTypeDescription {
   id: string;
   label: string;
@@ -117,121 +118,121 @@ export interface RelationTypeDescription {
   stroke?: Stroke;
 }
 
-/** Un valore di stato del formato. */
+/** A status value of the format. */
 export interface StatusDescription {
   id: string;
   label: string;
   tone: Tone;
 }
 
-/** Un attributo che il formato riconosce, con i suoi valori (la priorità di un requisito architecture-centric). */
+/** An attribute the format recognises, with its values (the priority of an architecture-centric requirement). */
 export interface AttributeDescription {
   id: string;
   label: string;
-  /** I tipi di elemento che lo hanno. */
+  /** The element types that have it. */
   types: string[];
-  /** Si può filtrare per i suoi valori (Requisito 11). */
+  /** Its values can be filtered on (Requirement 11). */
   filter: boolean;
-  /** Il nodo lo mostra, come etichetta colorata (Requisito 3.1). */
+  /** The node shows it, as a coloured chip (Requirement 3.1). */
   node: boolean;
   values: {
     id: string;
     label: string;
-    /** Come si mostra nel nodo, se diverso da `label` (`priorità alta`). */
+    /** How it is shown in the node, if different from `label` (`high priority`). */
     short?: string;
     accent?: Accent;
   }[];
 }
 
 /**
- * La descrizione del formato (ADR-012 D3), nella lingua chiesta: tutto ciò che il client sa di un formato. Gli elementi,
- * le relazioni e gli avvisi portano identificatori che la descrizione spiega.
+ * The format description (ADR-012 D3), in the requested language: everything the client knows about a format.
+ * Elements, relations and warnings carry identifiers that the description explains.
  */
 export interface FormatDescription {
-  /** Il nome del formato, uguale in ogni lingua. */
+  /** The format name, the same in every language. */
   name: string;
   types: TypeDescription[];
-  /** I tipi di relazione tipizzata che il formato riconosce, nell'ordine in cui si elencano. */
+  /** The typed relation types the format recognises, in the order they are listed. */
   relationTypes: RelationTypeDescription[];
-  /** L'accento di un tipo di relazione che il formato non riconosce, con il nome scritto come etichetta. */
+  /** The accent of a relation type the format does not recognise, with the written name as label. */
   otherRelation: { accent: Accent; stroke?: Stroke };
   statuses: StatusDescription[];
   attributes: AttributeDescription[];
   /**
-   * I testi degli avvisi propri del formato, per tipo di avviso, con i parametri come `{nome}`; un testo può dipendere
-   * dal valore di un parametro (`by`). Gli avvisi generici hanno il testo nel dizionario del client.
+   * The texts of the format's own warnings, by warning kind, with the parameters as `{name}`; a text may depend on the
+   * value of a parameter (`by`). Generic warnings have their text in the client's dictionary.
    */
   warnings: Record<string, WarningText>;
 }
 
-/** Il testo di un avviso del formato: uno solo, oppure uno per valore del parametro `by`. */
+/** The text of a format warning: a single one, or one per value of the `by` parameter. */
 export type WarningText = string | { by: string; texts: Record<string, string> };
 
-/** Avanzamento di un cambiamento: compiti completati su quelli previsti, mostrato come `n/m` (ADR-012 D2). */
+/** Progress of a change: tasks done out of those planned, shown as `n/m` (ADR-012 D2). */
 export interface Progress {
   done: number;
   total: number;
 }
 
-/** La specie di una relazione (ADR-012 D2). */
+/** The kind of a relation (ADR-012 D2). */
 export type RelationKindName = 'containment' | 'citation' | 'typed';
 
 /**
- * Identificatore di una vista: `requirements`, `Req-N` (un file di requisito), `ADR-NNN`, `decisions`, `PLAN-N`,
- * `plans`, `all` (model.md, sezione 5).
+ * Identifier of a view: `requirements`, `Req-N` (a requirement file), `ADR-NNN`, `decisions`, `PLAN-N`, `plans`,
+ * `all` (model.md, section 5).
  */
 export type ViewId = string;
 
 /**
- * Un nodo di una vista: i dati da disegnare (Requisito 3.1). Tipo, stato e valori degli attributi sono identificatori
- * della descrizione del formato.
+ * A node of a view: the data to draw (Requirement 3.1). Type, status and attribute values are identifiers of the
+ * format description.
  */
 export interface ViewNode {
-  /** Identificatore dell'elemento: è anche la chiave del nodo nel layout. */
+  /** Identifier of the element: it is also the node's key in the layout. */
   id: string;
   type: string;
-  /** L'elemento è una parte del suo contenitore (ADR-012 D2): un nodo più piccolo. */
+  /** The element is a part of its container (ADR-012 D2): a smaller node. */
   part?: boolean;
-  /** Ciò che il nodo mostra in testa per riconoscere e citare l'elemento (Requisito 3.1). */
+  /** What the node shows at the top to recognise and cite the element (Requirement 3.1). */
   header: string;
   title: string;
-  /** Inizio del testo, per le parti senza titolo. */
+  /** Start of the text, for parts without a title. */
   summary?: string;
-  /** Lo stato effettivo, con le regole del formato già applicate (un ADR superato è superato). */
+  /** The effective status, with the format's rules already applied (a superseded ADR is superseded). */
   status?: string;
-  /** I valori riconosciuti degli attributi della descrizione, per attributo. */
+  /** The recognised values of the description's attributes, by attribute. */
   values?: Record<string, string>;
-  /** Avanzamento, per un cambiamento il cui formato lo prevede. */
+  /** Progress, for a change whose format has it. */
   progress?: Progress;
-  /** Per un contenitore di parti: il numero delle sue parti, anche zero. */
+  /** For a container of parts: the number of its parts, zero included. */
   parts?: number;
-  /** Elemento di un altro documento (Requisito 4). */
+  /** Element of another document (Requirement 4). */
   external: boolean;
-  /** La vista del documento che contiene l'elemento: si apre selezionando il nodo esterno. */
+  /** The view of the document holding the element: it opens when the external node is selected. */
   view: ViewId;
-  /** Escluso da un filtro sugli elementi (tipo, stato, attributi): il client lo nasconde o lo attenua. */
+  /** Excluded by an element filter (type, status, attributes): the client hides or dims it. */
   filteredOut?: boolean;
 }
 
-/** Un collegamento: una o più relazioni dello stesso tipo tra gli stessi due nodi, oppure un contenimento. */
+/** A link: one or more relations of the same type between the same two nodes, or a containment. */
 export interface ViewLink {
-  /** `origine>tipo>destinazione`, con gli identificatori dei due nodi: la chiave del collegamento nel layout. */
+  /** `source>type>target`, with the identifiers of the two nodes: the link's key in the layout. */
   key: string;
   from: string;
   to: string;
   kind: RelationKindName;
   /**
-   * Tipo normalizzato, senza spazi: un tipo di relazione della descrizione, `citation`, `containment`, oppure il tipo di
-   * un nome che il formato non riconosce (model.md, sezione 5).
+   * Normalised type, without spaces: a relation type of the description, `citation`, `containment`, or the type of a
+   * name the format does not recognise (model.md, section 5).
    */
   type: string;
-  /** Il nome scritto, per un tipo che il formato non riconosce: testo dell'autore (ADR-012 D3). */
+  /** The written name, for a type the format does not recognise: the author's text (ADR-012 D3). */
   label?: string;
-  /** Numero delle relazioni rappresentate. */
+  /** Number of relations represented. */
   count: number;
-  /** Le intestazioni delle parti senza nodo nella vista, rappresentate dal nodo del contenitore (es. `D2`). */
+  /** The headers of the parts without a node in the view, represented by the container's node (e.g. `D2`). */
   parts?: string[];
-  /** Discendenti di `Req-N` raccolti sul suo nodo da un riferimento `Req-N.*` (Requisito 4). */
+  /** Descendants of `Req-N` gathered on its node by a `Req-N.*` reference (Requirement 4). */
   descendants?: number;
 }
 
@@ -240,83 +241,84 @@ export interface View {
   nodes: ViewNode[];
   links: ViewLink[];
   /**
-   * Il layout salvato della vista (ADR-001). Assente se la vista è automatica: il client la dispone con ELK e non
-   * salva nulla finché l'utente non la modifica (ADR-007 D2).
+   * The saved layout of the view (ADR-001). Absent if the view is automatic: the client lays it out with ELK and saves
+   * nothing until the user changes it (ADR-007 D2).
    */
   layout?: ViewLayout;
   /**
-   * La direzione del layout automatico scelta dall'utente (ADR-007 D2). Assente se vale quella predefinita della
-   * vista, che decide il client.
+   * The automatic layout direction chosen by the user (ADR-007 D2). Absent if the view's default applies, which the
+   * client decides.
    */
   direction?: LayoutDirection;
-  /** L'inquadratura con cui l'utente ha lasciato la vista (Requisito 5); assente se non l'ha mai spostata. */
+  /** The frame the user left the view in (Requirement 5); absent if they never moved it. */
   frame?: ViewFrame;
 }
 
-// ---------- Layout (ADR-001; model.md, sezione 6)
+// ---------- Layout (ADR-001; model.md, section 6)
 
-/** Posizione dell'angolo in alto a sinistra di un nodo. */
+/** Position of a node's top-left corner. */
 export interface NodePosition {
   x: number;
   y: number;
 }
 
-/** Percorso di un collegamento: segmenti diritti tra gli snodi, oppure orizzontali e verticali (ADR-001 D2). */
+/** Route of a link: straight segments between the vertices, or horizontal and vertical ones (ADR-001 D2). */
 export type LinkRoute = 'straight' | 'orthogonal';
 
-/** Direzione del layout automatico: dall'alto in basso, da sinistra a destra, dal basso verso l'alto (ADR-007 D1). */
+/** Direction of the automatic layout: top to bottom, left to right, bottom to top (ADR-007 D1). */
 export type LayoutDirection = 'down' | 'right' | 'up';
 
 /**
- * L'inquadratura di una vista (ADR-001 D2): lo zoom e il punto del diagramma nell'angolo in alto a sinistra della tela.
- * Se la tela si restringe, ad esempio aprendo il pannello di dettaglio a destra, la parte in alto a sinistra resta.
+ * The frame of a view (ADR-001 D2): the zoom and the diagram point at the top-left corner of the canvas. If the canvas
+ * shrinks, for example when the detail panel opens on the right, the top-left part stays.
  */
 export interface ViewFrame {
   zoom: number;
   origin: [number, number];
 }
 
-/** Lato di un nodo su cui si ancora un collegamento. */
+/** Side of a node a link is anchored to. */
 export type AnchorSide = 'left' | 'right' | 'top' | 'bottom';
 
-/** La forma salvata di un collegamento (ADR-001 D2). */
+/** The saved shape of a link (ADR-001 D2). */
 export interface LinkShape {
-  /** Senza percorso vale `straight`. */
+  /** Without a route, `straight` applies. */
   route?: LinkRoute;
-  /** Snodi, come coppie `[x, y]`. */
+  /** Vertices, as `[x, y]` pairs. */
   points?: [number, number][];
   /**
-   * Ancoraggi su origine e destinazione: il lato (`right`, il centro del lato) oppure il lato seguito dalla posizione
-   * lungo il lato tra 0 e 1, da sinistra o dall'alto (`right 0.35`). Senza ancoraggio il collegamento parte dal bordo.
+   * Anchors on source and target: the side (`right`, the middle of the side) or the side followed by the position
+   * along it between 0 and 1, from the left or the top (`right 0.35`). Without an anchor the link starts from the
+   * border.
    */
   from?: string;
   to?: string;
 }
 
-/** Il layout di una vista: posizione dei nodi per identificatore, forma dei collegamenti per chiave. */
+/** The layout of a view: node positions by identifier, link shapes by key. */
 export interface ViewLayout {
   nodes: Record<string, NodePosition>;
   links: Record<string, LinkShape>;
 }
 
 /**
- * Corpo di `PUT /api/layout`: salva il layout di una vista. Con `replace` sostituisce tutte le voci della vista, come
- * quando una vista automatica viene fissata (ADR-007 D2); altrimenti aggiunge o aggiorna solo le voci indicate.
+ * Body of `PUT /api/layout`: saves the layout of a view. With `replace` it replaces all the view's entries, as when an
+ * automatic view is fixed (ADR-007 D2); otherwise it adds or updates only the given entries.
  */
 export interface LayoutRequest {
   view: ViewId;
   replace?: boolean;
   nodes?: Record<string, NodePosition>;
   links?: Record<string, LinkShape>;
-  /** L'inquadratura della vista; salvarla non fissa la vista. */
+  /** The frame of the view; saving it does not fix the view. */
   frame?: ViewFrame;
 }
 
 /**
- * Risposta di `PUT /api/layout` e di `DELETE /api/layout?view=...[&direction=...]` (ritorno al layout automatico,
- * nella direzione indicata o in quella predefinita): il layout salvato della vista, `null` se la vista è automatica,
- * la direzione scelta, `null` se vale quella predefinita, e l'inquadratura salvata, `null` se non c'è. Il ritorno al
- * layout automatico toglie anche l'inquadratura.
+ * Response of `PUT /api/layout` and of `DELETE /api/layout?view=...[&direction=...]` (back to the automatic layout, in
+ * the given direction or the default one): the view's saved layout, `null` if the view is automatic, the chosen
+ * direction, `null` if the default applies, and the saved frame, `null` if there is none. Going back to the automatic
+ * layout also removes the frame.
  */
 export interface LayoutResponse {
   view: ViewId;
@@ -325,201 +327,201 @@ export interface LayoutResponse {
   frame: ViewFrame | null;
 }
 
-/** Risposta di `POST /api/layout/orphans`: elimina le voci orfane di tutte le viste (ADR-001 D4). */
+/** Response of `POST /api/layout/orphans`: deletes the orphan entries of all views (ADR-001 D4). */
 export interface OrphansResponse {
   removed: number;
 }
 
-/** Opzioni e filtri di una vista (Requisiti 3 e 11; model.md, sezione 5), con gli identificatori del formato. */
+/** Options and filters of a view (Requirements 3 and 11; model.md, section 5), with the format's identifiers. */
 export interface ViewOptions {
   /**
-   * Vista d'insieme: i tipi di elemento che esclude. Per impostazione predefinita contiene gli elementi di tutti i tipi
-   * che non sono parti; una parte segue il suo contenitore.
+   * Overview: the element types it excludes. By default it holds the elements of every type that is not a part; a
+   * part follows its container.
    */
   without?: string[];
-  /** Mostra le citazioni (predefinito: no). */
+  /** Shows the citations (default: no). */
   citations?: boolean;
-  /** Mostra i nodi esterni (predefinito: sì). */
+  /** Shows the external nodes (default: yes). */
   external?: boolean;
-  /** Mostra le relazioni in ingresso dai nodi esterni (predefinito: sì). */
+  /** Shows the incoming relations from external nodes (default: yes). */
   incoming?: boolean;
-  /** Solo i collegamenti di questi tipi; i contenimenti restano sempre. */
+  /** Only the links of these types; containment always stays. */
   relationTypes?: string[];
-  /** Nasconde i collegamenti di questi tipi (filtro del client: un tipo che non conosce resta visibile). */
+  /** Hides the links of these types (client filter: a type it does not know stays visible). */
   hiddenRelationTypes?: string[];
   /**
-   * Filtri sugli elementi (Requisito 11): i nodi che non li rispettano sono marcati con `filteredOut`. Una parte vale
-   * come il suo contenitore per tipo e per stato.
+   * Element filters (Requirement 11): the nodes that do not match them are marked with `filteredOut`. A part counts as
+   * its container for type and status.
    */
   types?: string[];
-  /** Gli stati ammessi; `none` è "non indicato": elementi senza uno stato riconosciuto. */
+  /** The allowed statuses; `none` is "not given": elements without a recognised status. */
   statuses?: string[];
   /**
-   * I valori ammessi di ciascun attributo filtrabile (`{ priority: ['high', 'none'] }`); `none` è "non indicato". Un
-   * attributo assente non filtra; vale solo per i tipi che lo hanno.
+   * The allowed values of each filterable attribute (`{ priority: ['high', 'none'] }`); `none` is "not given". An
+   * absent attribute does not filter; it applies only to the types that have it.
    */
   attributes?: Record<string, string[]>;
 }
 
-/** Un risultato della ricerca testuale (Requisito 11). */
+/** A result of the text search (Requirement 11). */
 export interface SearchResult {
   id: string;
   type: string;
-  /** Il contenitore, per una parte (una decisione e il suo ADR): l'elenco dei file segna anche lui. */
+  /** The container, for a part (a decision and its ADR): the file list marks it too. */
   part?: string;
-  /** Come si mostra: l'intestazione, preceduta da quella del contenitore per una decisione (`ADR-004/D2`). */
+  /** How it is shown: the header, preceded by the container's for a decision (`ADR-004/D2`). */
   header: string;
   title: string;
-  /** Il documento che definisce l'elemento, se c'è. */
+  /** The document that defines the element, if any. */
   path?: string;
   view: ViewId;
-  /** Dove è stato trovato il testo cercato. */
+  /** Where the searched text was found. */
   field: 'id' | 'title' | 'text';
-  /** Il testo intorno a ciò che è stato trovato, per i risultati nel testo. */
+  /** The text around what was found, for results in the text. */
   excerpt?: string;
 }
 
-// ---------- Avvisi e file (Requisiti 4 e 14)
+// ---------- Warnings and files (Requirements 4 and 14)
 
-// ---------- Formati di documentazione (Requisito 20; ADR-012)
+// ---------- Documentation formats (Requirement 20; ADR-012)
 
-/** Quanto un formato è certo che il progetto sia nel suo formato (ADR-012 D4). */
-export type Certainty = 'certo' | 'possibile';
+/** How certain a format is that the project is in its format (ADR-012 D4). */
+export type Certainty = 'certain' | 'possible';
 
-/** Identificatore di un formato (`architecture-centric`, `openspec`), quello di `visualspec.settings`. */
+/** Identifier of a format (`architecture-centric`, `openspec`), the one in `visualspec.settings`. */
 export type FormatId = string;
 
-/** Un formato che l'applicazione sa leggere. */
+/** A format the application can read. */
 export interface FormatInfo {
   id: FormatId;
-  /** Il nome da mostrare, uguale nelle due lingue. */
+  /** The name to show, the same in both languages. */
   name: string;
 }
 
-/** Il formato del progetto aperto (Requisito 20.3; ADR-012 D4). */
+/** The format of the open project (Requirement 20.3; ADR-012 D4). */
 export interface ProjectFormat {
-  /** Il formato del progetto; assente se il progetto aspetta la scelta dell'utente (`choose`). */
+  /** The project's format; absent if the project awaits the user's choice (`choose`). */
   id?: FormatId;
   /**
-   * Da dove viene: `impostazioni` (scelto dall'utente, in `visualspec.settings`), `riconoscimento` (l'unica
-   * candidata, o il formato già in uso durante un aggiornamento), `predefinito` (nessuna candidata: il primo formato).
+   * Where it comes from: `settings` (chosen by the user, in `visualspec.settings`), `detection` (the only candidate,
+   * or the format already in use during a refresh), `default` (no candidate: the first format).
    */
-  source?: 'impostazioni' | 'riconoscimento' | 'predefinito';
-  /** Le candidate del riconoscimento: i formati certi, oppure, se non ce ne sono, quelli possibili. */
+  source?: 'settings' | 'detection' | 'default';
+  /** The detection candidates: the certain formats, or, if there are none, the possible ones. */
   candidates: FormatId[];
-  /** I formati che l'applicazione sa leggere, nell'ordine in cui si propongono. */
+  /** The formats the application can read, in the order they are offered. */
   available: FormatInfo[];
   /**
-   * Il riconoscimento è ambiguo e non c'è una scelta salvata: il progetto non è stato letto, e il client chiede
-   * all'utente quale formato usare prima di mostrarlo.
+   * Detection is ambiguous and there is no saved choice: the project was not read, and the client asks the user which
+   * format to use before showing it.
    */
   choose: boolean;
   /**
-   * I formati da proporre: con `choose`, le candidate; altrimenti, per il comando che cambia il formato, quello in uso
-   * e ogni formato che riconosce qualcosa del progetto. Il primo è quello in uso, se c'è.
+   * The formats to offer: with `choose`, the candidates; otherwise, for the command that changes the format, the one in
+   * use and every format that recognises something in the project. The first is the one in use, if any.
    */
   choices: FormatId[];
 }
 
 /**
- * Corpo di `PUT /api/format`: il formato scelto dall'utente, che il server salva in `visualspec.settings` e con cui
- * rilegge il progetto. Risponde con `ProjectInfo`.
+ * Body of `PUT /api/format`: the format chosen by the user, which the server saves in `visualspec.settings` and
+ * rereads the project with. Answers with `ProjectInfo`.
  */
 export interface FormatChoiceRequest {
   format: FormatId;
 }
 
 /**
- * Come un file compare nell'elenco (Requisito 4): un documento del formato, che contiene elementi o li riguarda, un
- * altro documento markdown, un diagramma.
+ * How a file appears in the list (Requirement 4): a document of the format, which contains elements or concerns them,
+ * another markdown document, a diagram.
  */
 export type FileEntryKind = 'document' | 'markdown' | 'diagram';
 
-/** Il primo elemento con lo stesso identificatore: è quello che vale. */
+/** The first element with the same identifier: it is the one that counts. */
 export interface FirstDefinition {
   path: string;
   line: number;
 }
 
 /**
- * I parametri di ciascun tipo di avviso (Requisito 14). Il server descrive l'avviso con il tipo e i parametri, e il
- * client ne compone il testo nella lingua dell'interfaccia (Requisito 18).
+ * The parameters of each warning kind (Requirement 14). The server describes the warning with its kind and parameters,
+ * and the client composes the text in the interface language (Requirement 18).
  */
 export interface WarningParams {
   /**
-   * Un elemento definito due volte; senza `first`, due volte nello stesso file, e vale il primo. `id` è
-   * l'intestazione dell'elemento, se il formato non ha identificatori da mostrare (il nome di un requisito di OpenSpec).
+   * An element defined twice; without `first`, twice in the same file, and the first counts. `id` is the element's
+   * header, if the format has no identifiers to show (the name of an OpenSpec requirement).
    */
-  'requisito-duplicato': { id: string; first?: FirstDefinition };
-  'adr-duplicato': { id: string; first?: FirstDefinition };
-  'piano-duplicato': { id: string; first?: FirstDefinition };
-  'decisione-duplicata': { id: string };
-  /** Un elenco numerato che non riprende la numerazione delle decisioni dopo `D{after}`. */
-  'elenco-non-continuo': { after: number };
+  'duplicate-requirement': { id: string; first?: FirstDefinition };
+  'duplicate-adr': { id: string; first?: FirstDefinition };
+  'duplicate-plan': { id: string; first?: FirstDefinition };
+  'duplicate-decision': { id: string };
+  /** A numbered list that does not continue the numbering of the decisions after `D{after}`. */
+  'discontinuous-list': { after: number };
   /**
-   * Un riferimento a un elemento che non esiste (Requisito 9.3): `target` è la destinazione come si mostra,
-   * l'identificatore oppure, in un formato senza identificatori, il nome scritto.
+   * A reference to an element that does not exist (Requirement 9.3): `target` is the target as it is shown, the
+   * identifier or, in a format without identifiers, the written name.
    */
-  'riferimento-non-risolto': { target: string };
-  'codifica-non-valida': Record<string, never>;
-  /** Il file non si può leggere: `reason` è il codice dell'errore del sistema (es. `EACCES`) o il suo messaggio. */
-  'file-non-leggibile': { reason: string };
-  'errore-interno': { reason: string };
-  /** Una riga di `visualspec.layout` che non si interpreta: resta nel file (ADR-001 D4). */
-  'layout-riga-non-valida': Record<string, never>;
-  /** Una seconda riga per lo stesso nodo o collegamento di una vista: vale la prima (ADR-001 D2). */
-  'layout-voce-duplicata': { view: ViewId; key: string };
+  'unresolved-reference': { target: string };
+  'invalid-encoding': Record<string, never>;
+  /** The file cannot be read: `reason` is the system error code (e.g. `EACCES`) or its message. */
+  'unreadable-file': { reason: string };
+  'internal-error': { reason: string };
+  /** A line of `visualspec.layout` that cannot be interpreted: it stays in the file (ADR-001 D4). */
+  'invalid-layout-line': Record<string, never>;
+  /** A second line for the same node or link of a view: the first counts (ADR-001 D2). */
+  'duplicate-layout-entry': { view: ViewId; key: string };
   /**
-   * La cartella non si può osservare: l'applicazione continua senza aggiornamento automatico (ADR-008 D1). `reason` è
-   * il codice dell'errore del sistema (es. `EMFILE`) o il suo messaggio.
+   * The folder cannot be watched: the application goes on without auto refresh (ADR-008 D1). `reason` is the system
+   * error code (e.g. `EMFILE`) or its message.
    */
-  'osservazione-non-riuscita': { reason: string };
+  'watch-failed': { reason: string };
   /**
-   * Un file `visualspec.layout` o `visualspec.settings` in una cartella in cui non si cerca: non si legge, perché il
-   * progetto usa quello nella sua cartella, `expected` come lo si vede dalla cartella aperta (ADR-001 D1).
+   * A `visualspec.layout` or `visualspec.settings` file in a folder where it is not looked for: it is not read,
+   * because the project uses the one in its folder, `expected` as seen from the opened folder (ADR-001 D1).
    */
-  'file-ignorato': { expected: string };
+  'ignored-file': { expected: string };
   /**
-   * La cartella dei documenti che `visualspec.settings` indica (`folder`) non esiste o è fuori dal progetto: si è
-   * aperta la cartella del progetto (ADR-012 D4).
+   * The documents folder named by `visualspec.settings` (`folder`) does not exist or is outside the project: the
+   * project folder was opened (ADR-012 D4).
    */
-  'cartella-documenti-mancante': { folder: string };
+  'missing-documents-folder': { folder: string };
   /**
-   * La cartella aperta è quella dei documenti di un formato (`folder`, es. `spec`): layout e impostazioni stanno nella
-   * cartella aperta, quindi conviene aprire la cartella del progetto che la contiene (ADR-001 D1).
+   * The opened folder is a format's documents folder (`folder`, e.g. `spec`): layout and settings live in the opened
+   * folder, so it is better to open the project folder that contains it (ADR-001 D1).
    */
-  'cartella-documenti-aperta': { folder: string };
+  'documents-folder-opened': { folder: string };
   /**
-   * `visualspec.settings` non vale: non è JSON nella forma attesa, oppure indica un formato (`format`) sconosciuto; il
-   * formato si riconosce come se il file non lo indicasse (ADR-012 D4).
+   * `visualspec.settings` is not valid: it is not JSON in the expected form, or it names an unknown format (`format`);
+   * the format is detected as if the file did not name one (ADR-012 D4).
    */
-  'impostazioni-non-valide': { format?: string };
+  'invalid-settings': { format?: string };
   /**
-   * Il riconoscimento trova formati (`candidates`) diversi da quello in uso (`format`), che resta: salvato nelle
-   * impostazioni (`saved`) o in uso da prima. L'utente può scegliere di nuovo (Requisito 20.3).
+   * Detection finds formats (`candidates`) other than the one in use (`format`), which stays: saved in the settings
+   * (`saved`) or in use from before. The user can choose again (Requirement 20.3).
    */
-  'formato-diverso': { format: FormatId; saved: boolean; candidates: FormatId[] };
+  'format-mismatch': { format: FormatId; saved: boolean; candidates: FormatId[] };
 }
 
 export type WarningKind = keyof WarningParams;
 
 interface WarningBase {
-  /** Percorso del file, relativo alla cartella del progetto; vuoto per gli avvisi sul progetto intero. */
+  /** Path of the file, relative to the project folder; empty for warnings about the whole project. */
   path: string;
-  /** Riga, da 1. */
+  /** Line, from 1. */
   line?: number;
-  /** Identificatore dell'elemento coinvolto, se c'è. */
+  /** Identifier of the element involved, if any. */
   element?: string;
 }
 
-/** Un avviso generico, comune a tutti i formati: il suo testo è nel dizionario del client (Requisito 18). */
+/** A generic warning, common to all formats: its text is in the client's dictionary (Requirement 18). */
 export type GenericWarning = {
   [K in WarningKind]: WarningBase & { kind: K; params: WarningParams[K]; format?: undefined };
 }[WarningKind];
 
 /**
- * Un avviso proprio del formato (ADR-012 D3): il suo testo è nella descrizione del formato, per tipo, con i parametri
- * come `{nome}`.
+ * A warning of the format itself (ADR-012 D3): its text is in the format description, by kind, with the parameters as
+ * `{name}`.
  */
 export interface FormatWarning extends WarningBase {
   format: true;
@@ -527,163 +529,166 @@ export interface FormatWarning extends WarningBase {
   params: Record<string, string | number>;
 }
 
-/** Un avviso della lettura o della risoluzione (Requisito 14): il tipo, i suoi parametri e dove si trova. */
+/** A reading or resolution warning (Requirement 14): the kind, its parameters and where it is. */
 export type Warning = GenericWarning | FormatWarning;
 
-/** Un elemento come voce dell'elenco dei file: numero (nell'identificatore), titolo e stato (Requisito 4). */
+/** An element as an entry of the file list: number (in the identifier), title and status (Requirement 4). */
 export interface FileElement {
   id: string;
   type: string;
   header: string;
   title: string;
   status?: string;
-  /** Vista grafica che si apre selezionando la voce. */
+  /** Graph view that opens when the entry is selected. */
   view: ViewId;
-  /** Riga da 1 in cui inizia l'elemento nel file: la vista documento parte da lì. */
+  /** Line, from 1, where the element starts in the file: the document view starts from there. */
   line: number;
 }
 
 /**
- * Una cartella dell'elenco (Requisito 4; ADR-012 D5) che ha una vista: la sua, se ha elementi, o quella dell'elemento
- * che è (una capability, una change).
+ * A folder of the list (Requirement 4; ADR-012 D5) that has a view: its own, if it has elements, or that of the
+ * element it is (a capability, a change).
  */
 export interface FileFolder {
-  /** Percorso relativo alla cartella del progetto, con `/`. */
+  /** Path relative to the project folder, with `/`. */
   path: string;
-  /** La vista che si apre selezionando la cartella. */
+  /** The view that opens when the folder is selected. */
   view: ViewId;
-  /** L'elemento che la cartella è, con intestazione, titolo e stato. */
+  /** The element the folder is, with header, title and status. */
   element?: FileElement;
-  /** Il documento da aprire per quell'elemento: quello che lo definisce, o il primo della cartella se non c'è. */
+  /** The document to open for that element: the one that defines it, or the folder's first if there is none. */
   document?: string;
 }
 
-/** Un file dell'elenco a sinistra (Requisito 4). */
+/** A file of the list on the left (Requirement 4). */
 export interface FileEntry {
-  /** Percorso relativo alla cartella del progetto, con `/`. */
+  /** Path relative to the project folder, with `/`. */
   path: string;
   kind: FileEntryKind;
-  /** Il tipo dell'elemento principale del file, se è un documento di elementi: ne decide l'icona. */
+  /** The type of the file's main element, if it is a document of elements: it decides its icon. */
   type?: string;
-  /** Titolo del documento: quello dell'elemento principale, oppure il titolo di livello 1. */
+  /** Title of the document: that of the main element, or the level-1 heading. */
   title?: string;
-  /** L'elemento del file (file di requisito, di ADR, di piano), se è stato letto. */
+  /** The file's element (requirement, ADR or plan file), if it was read. */
   element?: FileElement;
   /**
-   * Gli elementi principali di un documento che ne definisce più di uno (gli ADR di `decisions.md`, i requisiti di
-   * `requirements.md`), ciascuno selezionabile come un file.
+   * The main elements of a document that defines more than one (the ADRs of `decisions.md`, the requirements of
+   * `requirements.md`), each selectable like a file.
    */
   entries?: FileElement[];
   /**
-   * Vista grafica del file, se ne ha una; altrimenti il file ha solo la vista documento o l'editor dei diagrammi. Con
-   * `document` è la vista del selettore Grafo / Documento.
+   * Graph view of the file, if it has one; otherwise the file has only the document view or the diagram editor. With
+   * `document` it is the view of the Graph / Document switch.
    */
   view?: ViewId;
   /**
-   * Il file si apre nella vista documento: non definisce elementi, oppure solo quello della cartella in cui sta (la
-   * proposta di una change), il cui grafo si apre dalla cartella (ADR-012 D5).
+   * The file opens in the document view: it defines no elements, or only that of the folder it is in (a change's
+   * proposal), whose graph opens from the folder (ADR-012 D5).
    */
   document?: true;
   warnings: Warning[];
 }
 
-/** Risposta di `GET /api/files`. */
+/** Response of `GET /api/files`. */
 export interface FilesResponse {
-  /** La cartella del formato, relativa al progetto (`''` è il progetto stesso): la radice dell'elenco (ADR-012 D4). */
+  /** The format folder, relative to the project (`''` is the project itself): the root of the list (ADR-012 D4). */
   root: string;
-  /** Le cartelle con una vista, nell'ordine dei percorsi (ADR-012 D5); la cartella del formato è la vista `all`. */
+  /** The folders with a view, in path order (ADR-012 D5); the format folder is the `all` view. */
   folders: FileFolder[];
   files: FileEntry[];
-  /** Avvisi che riguardano il progetto intero, non un file. */
+  /** Warnings about the whole project, not a file. */
   warnings: Warning[];
   /**
-   * I tipi di relazione presenti nel progetto, citazioni escluse, per il filtro per tipo di relazione (Requisito 11):
-   * prima i tipi noti nell'ordine di format-archcentric.md, sezione 6.3, poi gli altri. `type` e `label` come in `ViewLink`.
+   * The relation types present in the project, citations excluded, for the relation type filter (Requirement 11):
+   * first the known types in the order of format-archcentric.md, section 6.3, then the others. `type` and `label` as
+   * in `ViewLink`.
    */
   relationTypes: { type: string; label?: string }[];
-  /** Numero delle voci orfane di `visualspec.layout`, che il comando dedicato elimina (ADR-001 D4). */
+  /** Number of orphan entries of `visualspec.layout`, which the dedicated command deletes (ADR-001 D4). */
   layoutOrphans: number;
 }
 
-// ---------- Progetto e selettore delle cartelle (ADR-002 D2)
+// ---------- Project and folder picker (ADR-002 D2)
 
-/** Risposta di `GET /api/project`, `POST /api/project` e `DELETE /api/project`. */
+/** Response of `GET /api/project`, `POST /api/project` and `DELETE /api/project`. */
 export interface ProjectInfo {
-  /** Percorso assoluto della cartella del progetto aperto; `null` se nessun progetto è aperto. */
+  /** Absolute path of the open project's folder; `null` if no project is open. */
   folder: string | null;
-  /** Nome del progetto, da mostrare: il nome della cartella aperta. */
+  /** Name of the project, to show: the name of the opened folder. */
   name?: string;
   /**
-   * La cartella dei documenti relativa alla cartella del progetto, con `/`, quando le impostazioni ne indicano una
-   * (es. `docs/specifiche`); assente altrimenti.
+   * The documents folder relative to the project folder, with `/`, when the settings name one (e.g. `docs/specs`);
+   * absent otherwise.
    */
   subfolder?: string;
-  /** Cartella delle specifiche, relativa al progetto: `spec` oppure `''` (format-archcentric.md, sezione 1). */
+  /** Spec folder, relative to the project: `spec` or `''` (format-archcentric.md, section 1). */
   specRoot?: string;
-  /** Il formato del progetto (Requisito 20.3). */
+  /** The project's format (Requirement 20.3). */
   format?: ProjectFormat;
   /**
-   * La descrizione del formato del progetto, nella lingua chiesta con `?lang=` (ADR-012 D3); assente se il progetto
-   * aspetta la scelta del formato.
+   * The description of the project's format, in the language asked with `?lang=` (ADR-012 D3); absent if the project
+   * awaits the choice of the format.
    */
   description?: FormatDescription;
   /**
-   * Non si sa dove sono i documenti: la cartella del progetto non ha `spec/` né `openspec/` e nessun formato riconosce
-   * i suoi file. Il client chiede la cartella (`PUT /api/documents`) prima di mostrare il progetto (ADR-012 D4).
+   * It is not known where the documents are: the project folder has neither `spec/` nor `openspec/` and no format
+   * recognises its files. The client asks for the folder (`PUT /api/documents`) before showing the project
+   * (ADR-012 D4).
    */
   chooseDocuments?: boolean;
 }
 
-/** Corpo di `PUT /api/documents`: la cartella dei documenti, relativa al progetto; `.` è il progetto stesso. */
+/** Body of `PUT /api/documents`: the documents folder, relative to the project; `.` is the project itself. */
 export interface DocumentsChoiceRequest {
   folder: string;
 }
 
-/** Risposta di `GET /api/project/folders?path=...`: le sottocartelle di una cartella del progetto, solo i nomi. */
+/** Response of `GET /api/project/folders?path=...`: the subfolders of a project folder, names only. */
 export interface ProjectFolderListing {
-  /** La cartella elencata, relativa al progetto, con `/`; `''` è il progetto. */
+  /** The listed folder, relative to the project, with `/`; `''` is the project. */
   path: string;
-  /** Nomi delle sottocartelle non nascoste, senza le dipendenze, in ordine alfabetico. */
+  /** Names of the non-hidden subfolders, without dependencies, in alphabetical order. */
   folders: string[];
 }
 
-/** Corpo di `POST /api/project`: apre il progetto nella cartella indicata (Requisito 7). */
+/** Body of `POST /api/project`: opens the project in the given folder (Requirement 7). */
 export interface OpenProjectRequest {
   folder: string;
 }
 
-/** Risposta di `GET /api/folders?path=...`: le sottocartelle di una cartella, solo i nomi (ADR-002 D3). */
+/** Response of `GET /api/folders?path=...`: the subfolders of a folder, names only (ADR-002 D3). */
 export interface FolderListing {
-  /** Percorso assoluto della cartella elencata. */
+  /** Absolute path of the listed folder. */
   path: string;
-  /** Cartella che la contiene; `null` per la radice. */
+  /** The folder that contains it; `null` for the root. */
   parent: string | null;
-  /** Nomi delle sottocartelle non nascoste, in ordine alfabetico. */
+  /** Names of the non-hidden subfolders, in alphabetical order. */
   folders: string[];
-  /** La cartella ha una sottocartella `spec/`: probabilmente è un progetto. */
+  /** The folder has a `spec/` subfolder: it is probably a project. */
   hasSpec: boolean;
 }
 
-/** Risposta di un errore delle API: lo stato HTTP indica il tipo, il messaggio è da mostrare. */
+/** Error response of the API: the HTTP status gives the kind, the message is for display. */
 export interface ErrorResponse {
   error: string;
 }
 
-// ---------- Documenti e dettaglio (ADR-006 D2; Requisiti 4.3 e 10)
+// ---------- Documents and detail (ADR-006 D2; Requirements 4.3 and 10)
 
 /**
- * Risposta di `GET /api/document?path=...`: il documento in HTML per la vista documento (Requisito 4.3).
+ * Response of `GET /api/document?path=...`: the document in HTML for the document view (Requirement 4.3).
  *
- * Nell'HTML:
- * - un riferimento (link o identificatore nel testo) è `<a class="vs-ref" data-ref="ID">`, con la classe
- *   `vs-unresolved` se l'elemento non esiste;
- * - un link a un altro file del progetto è `<a data-path="spec/...">`, e un link esterno si apre in un'altra scheda;
- * - il titolo o la voce che apre un elemento ha `data-element="ID"`: la vista documento ci passa dalla vista grafica;
- * - ogni blocco di diagramma è `<div class="vs-diagram" data-diagram="N">`, con dentro il testo Mermaid in un
- *   `<pre>` finché il diagramma non viene disegnato al suo posto;
- * - i blocchi di primo livello hanno `data-line` (la riga, da 1); un blocco HTML scritto nel documento (ADR-006 D6),
- *   che non può ricevere attributi, è preceduto da un segnaposto vuoto `<span class="vs-line" data-line="N">`;
- * - un paragrafo che contiene un tag HTML di blocco (`<details>`, `<table>`, ...) è un `<div class="vs-paragraph">`.
+ * In the HTML:
+ * - a reference (link or identifier in the text) is `<a class="vs-ref" data-ref="ID">`, with the class
+ *   `vs-unresolved` if the element does not exist;
+ * - a link to another project file is `<a data-path="spec/...">`, and an external link opens in another tab;
+ * - the heading or item that opens an element has `data-element="ID"`: the document view gets there from the graph
+ *   view;
+ * - every diagram block is `<div class="vs-diagram" data-diagram="N">`, holding the Mermaid text in a `<pre>` until
+ *   the diagram is drawn in its place;
+ * - top-level blocks have `data-line` (the line, from 1); an HTML block written in the document (ADR-006 D6), which
+ *   cannot take attributes, is preceded by an empty placeholder `<span class="vs-line" data-line="N">`;
+ * - a paragraph that holds a block HTML tag (`<details>`, `<table>`, ...) is a `<div class="vs-paragraph">`.
  */
 export interface DocumentResponse {
   path: string;
@@ -691,15 +696,15 @@ export interface DocumentResponse {
   diagrams: DiagramBlock[];
 }
 
-/** Una relazione nel pannello di dettaglio: l'altro elemento, il tipo e dove è scritta (Requisito 10). */
+/** A relation in the detail panel: the other element, the type and where it is written (Requirement 10). */
 export interface DetailRelation {
-  /** Specie, tipo e nome scritto, come in `ViewLink`. */
+  /** Kind, type and written name, as in `ViewLink`. */
   kind: RelationKindName;
   type: string;
   label?: string;
   /**
-   * L'altro elemento della relazione: la destinazione per quelle in uscita, l'origine per quelle in ingresso. `header`
-   * è come in `SearchResult`.
+   * The other element of the relation: the target for outgoing ones, the source for incoming ones. `header` is as in
+   * `SearchResult`.
    */
   element: {
     id: string;
@@ -708,22 +713,22 @@ export interface DetailRelation {
     title: string;
     view: ViewId;
   };
-  /** I punti dei documenti in cui la relazione è scritta. */
+  /** The places in the documents where the relation is written. */
   sources: { path: string; line: number; attribute?: string }[];
-  /** La relazione nasce da `Req-N.*`: l'identificatore di `Req-N` (format-archcentric.md, sezione 6.3). */
+  /** The relation comes from `Req-N.*`: the identifier of `Req-N` (format-archcentric.md, section 6.3). */
   subtree?: string;
 }
 
-/** Un attributo nel pannello di dettaglio. */
+/** An attribute in the detail panel. */
 export interface DetailAttribute {
   name: string;
-  /** Valore così come è scritto. */
+  /** Value as written. */
   value: string;
-  /** Valore in HTML, con i riferimenti marcati come nei documenti. */
+  /** Value in HTML, with the references marked as in the documents. */
   html: string;
 }
 
-/** Risposta di `GET /api/element?id=...`: il dettaglio di un elemento (Requisito 10). */
+/** Response of `GET /api/element?id=...`: the detail of an element (Requirement 10). */
 export interface ElementDetail {
   id: string;
   type: string;
@@ -735,92 +740,91 @@ export interface ElementDetail {
   progress?: Progress;
   date?: string;
   path: string;
-  /** Riga da 1 in cui inizia l'elemento. */
+  /** Line, from 1, where the element starts. */
   line: number;
-  /** La vista grafica del documento che contiene l'elemento. */
+  /** The graph view of the document holding the element. */
   view: ViewId;
   /**
-   * Il contenitore e gli elementi contenuti (ADR-012 D2): il contenitore, gli elementi autonomi che contiene
-   * direttamente (`children`) e le sue parti (`parts`).
+   * The container and the contained elements (ADR-012 D2): the container, the autonomous elements it contains directly
+   * (`children`) and its parts (`parts`).
    */
   parent?: string;
   children?: string[];
   parts?: string[];
-  /** Gli elementi nominati in `parent`, `children` e `parts`: come si mostrano e di che tipo sono. */
+  /** The elements named in `parent`, `children` and `parts`: how they are shown and of which type they are. */
   related?: Record<string, { header: string; type: string }>;
-  /** Sezioni dell'elemento, se il formato le prevede, nell'ordine del documento. */
+  /** Sections of the element, if the format has them, in document order. */
   sections?: { type: string; title: string; line: number }[];
   attributes: DetailAttribute[];
-  /** Testo dell'elemento in HTML, senza il titolo e senza gli attributi; come `DocumentResponse.html`. */
+  /** Text of the element in HTML, without the heading and the attributes; like `DocumentResponse.html`. */
   html: string;
   diagrams: DiagramBlock[];
-  /** Relazioni in uscita e in ingresso, citazioni comprese (Requisito 11). */
+  /** Outgoing and incoming relations, citations included (Requirement 11). */
   outgoing: DetailRelation[];
   incoming: DetailRelation[];
   /**
-   * Riferimenti scritti nell'elemento verso elementi che non esistono (Requisito 9.3): `target` è la destinazione da
-   * mostrare, come è scritta.
+   * References written in the element to elements that do not exist (Requirement 9.3): `target` is the target to
+   * show, as written.
    */
   unresolved: { target: string; path: string; line: number; attribute?: string }[];
   /**
-   * I testi che i cambiamenti in corso propongono per l'elemento (Requisito 22.2: un `MODIFIED` di OpenSpec), da
-   * mostrare accanto al testo corrente.
+   * The texts that changes in progress propose for the element (Requirement 22.2: an OpenSpec `MODIFIED`), to show
+   * beside the current text.
    */
   proposed?: ProposedText[];
   warnings: Warning[];
 }
 
-/** Il testo che un cambiamento propone per un elemento, in HTML come `ElementDetail.html`, e dove è scritto. */
+/** The text a change proposes for an element, in HTML like `ElementDetail.html`, and where it is written. */
 export interface ProposedText {
   change: { id: string; header: string; title: string; view: ViewId };
   path: string;
-  /** Riga da 1 in cui inizia il testo proposto. */
+  /** Line, from 1, where the proposed text starts. */
   line: number;
   html: string;
   diagrams: DiagramBlock[];
 }
 
-/** Risposta di `GET /api/search?q=...` (Requisito 11). */
+/** Response of `GET /api/search?q=...` (Requirement 11). */
 export interface SearchResponse {
   query: string;
   results: SearchResult[];
 }
 
 /**
- * `GET /api/view?id=...` restituisce una `View`. Le opzioni (`ViewOptions`) sono parametri dell'indirizzo:
- * - booleani `citations`, `external`, `incoming` con valore `1` o `0`;
- * - elenchi `without`, `relationTypes`, `hiddenRelationTypes`, `types`, `statuses` con i valori separati da virgole;
- *   un elenco vuoto (`types=`) non sceglie niente, un parametro assente non filtra;
- * - un elenco `attribute.<attributo>` per ogni attributo filtrato (`attribute.priority=high,none`).
+ * `GET /api/view?id=...` returns a `View`. The options (`ViewOptions`) are query parameters:
+ * - booleans `citations`, `external`, `incoming` with value `1` or `0`;
+ * - lists `without`, `relationTypes`, `hiddenRelationTypes`, `types`, `statuses` with comma-separated values; an empty
+ *   list (`types=`) chooses nothing, an absent parameter does not filter;
+ * - a list `attribute.<attribute>` for each filtered attribute (`attribute.priority=high,none`).
  */
 export type ViewResponse = View;
 
-// ---------- Aggiornamento automatico (ADR-008)
+// ---------- Auto refresh (ADR-008)
 
 /**
- * L'intestazione `x-visualspec-tab` con cui una scheda indica le richieste che fa: le notifiche dei cambiamenti che ha
- * causato portano il suo identificativo, e lei le ignora (ADR-008 D3).
+ * The `x-visualspec-tab` header with which a tab marks the requests it makes: the notices of the changes it caused
+ * carry its identifier, and it ignores them (ADR-008 D3).
  */
 export type TabHeader = 'x-visualspec-tab';
 
-/** Indirizzo del WebSocket delle notifiche (ADR-008 D3), con gli stessi controlli di Host, Origin e token delle API. */
+/** Address of the notifications WebSocket (ADR-008 D3), with the same Host, Origin and token checks as the API. */
 export type EventsPath = '/api/events';
 
 /**
- * Una notifica del server sul WebSocket (ADR-008 D3). Dice solo cosa è cambiato: i dati si richiedono poi con HTTP.
- * `revision` cresce a ogni cambiamento; `source` è la scheda che l'ha causato, se è stata una scheda.
+ * A server notice on the WebSocket (ADR-008 D3). It only says what changed: the data are then requested over HTTP.
+ * `revision` grows at every change; `source` is the tab that caused it, if a tab did.
  */
 export type ServerEvent =
-  /** Alla connessione: la revisione attuale, da confrontare con l'ultima nota dopo una riconnessione. */
-  | { type: 'benvenuto'; revision: number }
-  /** È stato aperto o chiuso un progetto. */
-  | { type: 'apertura'; revision: number; source?: string }
-  /** Sono cambiati documenti del progetto aperto: i percorsi dei file toccati, relativi al progetto. */
-  | { type: 'progetto'; revision: number; paths: string[]; source?: string }
-  /** È cambiato il layout di alcune viste; `views` è `null` se può essere cambiata ogni vista (es. il file da fuori). */
+  /** On connection: the current revision, to compare with the last one known after a reconnection. */
+  | { type: 'welcome'; revision: number }
+  /** A project was opened or closed. */
+  | { type: 'opened'; revision: number; source?: string }
+  /** Documents of the open project changed: the paths of the touched files, relative to the project. */
+  | { type: 'project'; revision: number; paths: string[]; source?: string }
+  /** The layout of some views changed; `views` is `null` if any view may have changed (e.g. the file from outside). */
   | { type: 'layout'; revision: number; views: ViewId[] | null; source?: string }
   /**
-   * È cambiato un file di diagramma (`.mermaid`). Un blocco di diagramma cambia con il suo documento: lo dice il
-   * messaggio `progetto`.
+   * A diagram file (`.mermaid`) changed. A diagram block changes with its document: the `project` message says so.
    */
-  | { type: 'diagramma'; revision: number; path: string; source?: string };
+  | { type: 'diagram'; revision: number; path: string; source?: string };

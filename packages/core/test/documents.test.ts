@@ -11,7 +11,7 @@ const doc = (kind: FileClaim['kind'], text: string, number?: number[], path = `s
 const ids = (els: Element[]) => els.map((e) => e.id);
 const kinds = (d: ReturnType<typeof doc>) => d.warnings.map((w) => w.kind);
 
-describe('blocco di attributi (format-archcentric.md, sezione 2.2)', () => {
+describe('attribute block (format-archcentric.md, section 2.2)', () => {
   const text = `# Requisiti
 
 ## Requisito 1 - Accesso
@@ -27,7 +27,7 @@ Altro testo con Req-4.
   const d = doc('requirements', text);
   const r = d.elements[0] as RequirementElement;
 
-  it('legge nomi, valori e righe di continuazione', () => {
+  it('reads names, values and continuation lines', () => {
     expect(r.attributes.map((a) => [a.name, a.value])).toEqual([
       ['Priorità', '🔴 **Alta**'],
       ['Stato', '✅ **Accettato** dal PO il 2026-10-27'],
@@ -36,11 +36,11 @@ Altro testo con Req-4.
     ]);
   });
 
-  it('riconosce stato e priorità ignorando emoji e formattazione (format-archcentric.md, sezione 2.4)', () => {
+  it('recognises status and priority ignoring emoji and formatting (format-archcentric.md, section 2.4)', () => {
     expect([r.status, r.values]).toEqual(['accepted', { priority: 'high' }]);
   });
 
-  it('trova le citazioni nelle celle delle tabelle, con la loro riga', () => {
+  it('finds the citations in table cells, with their line', () => {
     const r2 = doc(
       'requirements',
       '# R\n\n## Requisito 1 - A\n\n| a | b |\n|---|---|\n| Req-2 | ADR-3 |\n',
@@ -51,7 +51,7 @@ Altro testo con Req-4.
     ]);
   });
 
-  it('un attributo può continuare con un elenco annidato', () => {
+  it('an attribute can continue with a nested list', () => {
     const r2 = doc(
       'requirements',
       '# R\n\n## Requisito 1 - A\n- **Correlato:**\n  - Req-2\n  - [ADR-3](./adr/ADR-003-c.md)\n\nTesto.\n',
@@ -62,26 +62,26 @@ Altro testo con Req-4.
     expect(r2.references).toEqual([]);
   });
 
-  it('i riferimenti degli attributi non sono citazioni; il codice non conta', () => {
+  it('attribute references are not citations; code does not count', () => {
     expect(r.attributes[2]!.references.map((x) => x.target)).toEqual(['ADR-001', 'ADR-002']);
     expect(r.attributes[3]!.references).toEqual([]);
     expect(r.references.map((x) => x.target)).toEqual(['Req-3', 'Req-4']);
   });
 
-  it('segnala un valore non riconosciuto (Requisito 1.2)', () => {
+  it('warns about an unrecognised value (Requirement 1.2)', () => {
     const w = doc(
       'requirements',
       '## Requisito 1 - A\n- **Stato:** forse\n- **Priorità:** urgente\n',
     );
     expect(w.warnings.map((x) => [x.kind, x.line])).toEqual([
-      ['valore-non-riconosciuto', 2],
-      ['valore-non-riconosciuto', 3],
+      ['unrecognised-value', 2],
+      ['unrecognised-value', 3],
     ]);
   });
 });
 
-describe('requirements.md (format-archcentric.md, sezioni 3.1-3.5)', () => {
-  it('legge titolo del documento, requisiti e titoli con separatori ed emoji', () => {
+describe('requirements.md (format-archcentric.md, sections 3.1-3.5)', () => {
+  it('reads the document title, requirements and headings with separators and emoji', () => {
     const d = doc(
       'requirements',
       '# Requisiti\n\nPreambolo Req-9.\n\n## Requisito 1 - Primo\n\n## Requirement 1.2. Secondo.\n\n## Requisito 3 🆕 — 🔴 Terzo\n\n### Dettaglio\nReq-1\n',
@@ -97,14 +97,14 @@ describe('requirements.md (format-archcentric.md, sezioni 3.1-3.5)', () => {
     ]);
   });
 
-  it('ignora con un avviso i titoli di livello 2 che non sono requisiti, e i duplicati (Requisiti 1.1 e 1.3)', () => {
+  it('ignores with a warning the level-2 headings that are not requirements, and duplicates (Requirements 1.1 and 1.3)', () => {
     const d = doc('requirements', '## Introduzione\n\n## Requisito 1 - A\n\n## Requisito 1 - B\n');
     expect(ids(d.elements)).toEqual(['Req-1']);
-    expect(kinds(d)).toEqual(['titolo-non-riconosciuto', 'requisito-duplicato']);
+    expect(kinds(d)).toEqual(['unrecognised-title', 'duplicate-requirement']);
   });
 });
 
-describe('file di requisito con i suoi figli (format-archcentric.md, sezione 3.6)', () => {
+describe('requirement file with its children (format-archcentric.md, section 3.6)', () => {
   const text = `# Requisito 1 - Accesso
 - **Stato:** proposto
 
@@ -117,7 +117,7 @@ Testo del figlio.
 
 ## Requisito 2.1 - Fuori posto
 `;
-  it('legge il requisito principale e i figli a qualunque profondità', () => {
+  it('reads the main requirement and the children at any depth', () => {
     const d = doc('requirement-file', text, [1]);
     expect(d.elements.map((e) => [e.id, e.title, e.lineStart, e.lineEnd])).toEqual([
       ['Req-1', 'Accesso', 0, 5],
@@ -126,11 +126,11 @@ Testo del figlio.
       ['Req-2.1', 'Fuori posto', 10, 12],
     ]);
     expect(d.elements[0]!.references.map((r) => r.target)).toEqual(['Req-2']);
-    expect(kinds(d)).toEqual(['figlio-fuori-dal-file']);
+    expect(kinds(d)).toEqual(['child-outside-file']);
   });
 
-  it('il numero del nome del file vale sul titolo; il titolo può non avere il numero', () => {
-    expect(kinds(doc('requirement-file', '# Requisito 4 - X\n', [1]))).toEqual(['numero-diverso']);
+  it('the number in the file name wins over the heading; the heading may lack the number', () => {
+    expect(kinds(doc('requirement-file', '# Requisito 4 - X\n', [1]))).toEqual(['number-mismatch']);
     const d = doc('requirement-file', '# Accesso con credenziali\n', [1]);
     expect([d.elements[0]!.id, d.elements[0]!.title, d.warnings]).toEqual([
       'Req-1',
@@ -139,24 +139,21 @@ Testo del figlio.
     ]);
   });
 
-  it('segnala il titolo mancante e i titoli di livello 1 in più', () => {
-    expect(kinds(doc('requirement-file', 'Solo testo\n', [1]))).toEqual(['titolo-mancante']);
+  it('warns about the missing title and the extra level-1 headings', () => {
+    expect(kinds(doc('requirement-file', 'Solo testo\n', [1]))).toEqual(['missing-title']);
     const d = doc('requirement-file', '# A\n\n# Requisito 1.1 - B\n', [1]);
-    expect([ids(d.elements), kinds(d)]).toEqual([
-      ['Req-1', 'Req-1.1'],
-      ['titolo-livello-1-in-piu'],
-    ]);
+    expect([ids(d.elements), kinds(d)]).toEqual([['Req-1', 'Req-1.1'], ['extra-level-1-heading']]);
   });
 });
 
-describe('file di ADR (format-archcentric.md, sezioni 4.1-4.4)', () => {
+describe('ADR file (format-archcentric.md, sections 4.1-4.4)', () => {
   const adr = (text: string, n = 5) => doc('adr-file', text, [n], `spec/adr/ADR-00${n}-x.md`);
   const decisions = (d: ReturnType<typeof adr>) =>
     d.elements
       .filter((e): e is DecisionElement => (e as DecisionElement).kind === 'decision')
       .map((e) => [e.id, e.title || e.summary]);
 
-  it('testo libero: la sezione intera è D1', () => {
+  it('free text: the whole section is D1', () => {
     const d = adr(
       '# ADR 005 - Token\n- **Stato:** accettato\n\n## Contesto\nPerché.\n\n## Decisione\nSi usano i token.\n',
     );
@@ -165,12 +162,12 @@ describe('file di ADR (format-archcentric.md, sezioni 4.1-4.4)', () => {
       'ADR-005',
       'Token',
       'accepted',
-      ['contesto', 'decisioni'],
+      ['context', 'decisions'],
     ]);
     expect(decisions(d)).toEqual([['ADR-005/D1', 'Si usano i token.']]);
   });
 
-  it('elenco numerato interrotto: continua solo se riprende la numerazione (format-archcentric.md, sezione 4.4)', () => {
+  it('interrupted numbered list: it continues only if it resumes the numbering (format-archcentric.md, section 4.4)', () => {
     const d = adr(
       '# T\n\n## Decisioni\n1. Primo.\n\n```ts\ncodice\n```\n\n2. Secondo.\n3. Terzo.\n\n```ts\nx\n```\n\n1. Altro elenco.\n',
     );
@@ -179,10 +176,10 @@ describe('file di ADR (format-archcentric.md, sezioni 4.1-4.4)', () => {
       ['ADR-005/D2', 'Secondo.'],
       ['ADR-005/D3', 'Terzo.'],
     ]);
-    expect(d.warnings.map((w) => [w.kind, w.line])).toEqual([['elenco-non-continuo', 17]]);
+    expect(d.warnings.map((w) => [w.kind, w.line])).toEqual([['discontinuous-list', 17]]);
   });
 
-  it('le decisioni scritte come titolo possono avere attributi (format-archcentric.md, sezioni 2.2 e 4.4)', () => {
+  it('decisions written as headings can have attributes (format-archcentric.md, sections 2.2 and 4.4)', () => {
     const d = adr(
       '# T\n\n## Decisioni\n\n### D1 - Uno\n- **Soddisfa:** [Req-1](../requirements.md#req-1)\n\nVedi Req-2.\n\n### D2 - Due\n- **Etichetta**: non è un attributo, cita Req-3\n',
     );
@@ -197,14 +194,14 @@ describe('file di ADR (format-archcentric.md, sezioni 4.1-4.4)', () => {
     expect(d2!.references.map((r) => r.target)).toEqual(['Req-3']);
   });
 
-  it('elenco numerato: ogni voce è una decisione', () => {
+  it('numbered list: every item is a decision', () => {
     expect(decisions(adr('# T\n\n## Decisioni\n1. Primo.\n2. Secondo.\n'))).toEqual([
       ['ADR-005/D1', 'Primo.'],
       ['ADR-005/D2', 'Secondo.'],
     ]);
   });
 
-  it('sottosezioni ### Dn e sezioni ## Dn', () => {
+  it('### Dn subsections and ## Dn sections', () => {
     expect(decisions(adr('# T\n\n## Decisioni\n\n### D1. Uno\n\n### D2 - Due\n'))).toEqual([
       ['ADR-005/D1', 'Uno'],
       ['ADR-005/D2', 'Due'],
@@ -217,7 +214,7 @@ describe('file di ADR (format-archcentric.md, sezioni 4.1-4.4)', () => {
     ]);
   });
 
-  it('le decisioni di un addendum continuano la numerazione, anche dopo un elenco', () => {
+  it('the decisions of an addendum continue the numbering, also after a list', () => {
     const d = adr(
       '# T\n\n## Decisioni\n1. Uno.\n2. Due.\n\n## Addendum 2026-11\n\n### D3 - Tre\nVedi D1.\n',
     );
@@ -231,16 +228,16 @@ describe('file di ADR (format-archcentric.md, sezioni 4.1-4.4)', () => {
     ]);
   });
 
-  it('un link a `./NNNN-...md` scritto in un ADR di `adr/` indica un ADR (format-archcentric.md, sezione 6.1)', () => {
+  it('a link to `./NNNN-...md` written in an ADR of `adr/` points to an ADR (format-archcentric.md, section 6.1)', () => {
     const d = adr(
       '# T\n- **Correlato:** [ADR-0018](./0018-ciclo-vita.md), [nota](../docs/0019-x.md)\n',
     );
-    // L'altro link è un link a un documento, non un riferimento.
+    // The other link is a link to a document, not a reference.
     const refs = d.elements[0]!.attributes[0]!.references;
     expect(refs.map((r) => r.target)).toEqual(['ADR-018']);
   });
 
-  it("i riferimenti fuori dalle decisioni appartengono all'ADR", () => {
+  it('references outside the decisions belong to the ADR', () => {
     const d = adr('# T\n\n## Contesto\nReq-1.\n\n## Decisioni\n\n### D1 - Uno\nReq-2.\n');
     expect(d.elements.map((e) => [e.id, e.references.map((r) => r.target)])).toEqual([
       ['ADR-005', ['Req-1']],
@@ -248,21 +245,21 @@ describe('file di ADR (format-archcentric.md, sezioni 4.1-4.4)', () => {
     ]);
   });
 
-  it('un ADR senza decisioni non produce avvisi', () => {
+  it('an ADR without decisions produces no warnings', () => {
     const d = adr('# T\n\n## Contesto\nNiente.\n');
     expect([(d.elements[0] as AdrElement).decisions, d.warnings]).toEqual([[], []]);
   });
 
-  it('segnala numero diverso, titolo mancante, titolo di livello 1 in più e decisioni duplicate (Requisiti 2.1 e 2.2)', () => {
-    expect(kinds(adr('# ADR 007 - X\n'))).toEqual(['numero-diverso']);
-    expect(kinds(adr('Testo\n'))).toEqual(['titolo-mancante']);
-    expect(kinds(adr('# A\n\n# B\n'))).toEqual(['titolo-livello-1-in-piu']);
+  it('warns about a number mismatch, a missing title, an extra level-1 heading and duplicate decisions (Requirements 2.1 and 2.2)', () => {
+    expect(kinds(adr('# ADR 007 - X\n'))).toEqual(['number-mismatch']);
+    expect(kinds(adr('Testo\n'))).toEqual(['missing-title']);
+    expect(kinds(adr('# A\n\n# B\n'))).toEqual(['extra-level-1-heading']);
     const d = adr('# T\n\n## Decisioni\n\n### D1 - A\n\n### D1 - B\n');
-    expect([decisions(d), kinds(d)]).toEqual([[['ADR-005/D1', 'A']], ['decisione-duplicata']]);
+    expect([decisions(d), kinds(d)]).toEqual([[['ADR-005/D1', 'A']], ['duplicate-decision']]);
   });
 });
 
-describe('decisions.md (format-archcentric.md, sezione 4.5)', () => {
+describe('decisions.md (format-archcentric.md, section 4.5)', () => {
   const text = `# Decisioni architetturali
 
 Preambolo.
@@ -290,7 +287,7 @@ Si aggiunge un secondo fattore (ADR-001 D1, D1).
 `;
   const d = doc('decisions', text);
 
-  it('legge un ADR per titolo di livello 2, con i titoli interni abbassati di un livello', () => {
+  it('reads one ADR per level-2 heading, with the inner headings one level lower', () => {
     expect(d.title).toBe('Decisioni architetturali');
     expect(d.elements.map((e) => [e.id, e.title || (e as DecisionElement).summary])).toEqual([
       ['ADR-001', 'Token'],
@@ -300,18 +297,18 @@ Si aggiunge un secondo fattore (ADR-001 D1, D1).
     ]);
   });
 
-  it("risolve ancore e `Dn` rispetto all'ADR in cui sono scritti", () => {
+  it('resolves anchors and `Dn` against the ADR they are written in', () => {
     expect(d.elements[2]!.attributes[0]!.references.map((r) => r.target)).toEqual(['ADR-001']);
     expect(d.elements[3]!.references.map((r) => r.target)).toEqual(['ADR-001/D1', 'ADR-002/D1']);
   });
 
-  it('ignora con un avviso i titoli di livello 2 che non sono ADR', () => {
-    expect(kinds(d)).toEqual(['titolo-non-riconosciuto']);
+  it('ignores with a warning the level-2 headings that are not ADRs', () => {
+    expect(kinds(d)).toEqual(['unrecognised-title']);
   });
 });
 
-describe('piani (format-archcentric.md, sezione 7)', () => {
-  it('legge titolo, stato, data e Realizza con i sottoalberi', () => {
+describe('plans (format-archcentric.md, section 7)', () => {
+  it('reads title, status, date and Realizza with the subtrees', () => {
     const d = doc(
       'plan-file',
       '# PLAN 2 - Ricerca\n- **Stato:** 🔵 in corso\n- **Data:** 2026-12-01\n- **Branch:** feature/x\n- **Realizza:** Req-11.*, [ADR-6 D2](../adr/ADR-006-x.md#d2)\n\n## Tappa 1\nVedi Req-3.\n',
@@ -334,7 +331,7 @@ describe('piani (format-archcentric.md, sezione 7)', () => {
     expect(p.references.map((r) => r.target)).toEqual(['Req-3']);
   });
 
-  it('riconosce più sottoalberi di seguito, che markdown-it leggerebbe come enfasi', () => {
+  it('recognises several subtrees in a row, which markdown-it would read as emphasis', () => {
     const d = doc(
       'plan-file',
       '# PLAN 1 - X\n- **Realizza:** Req-1.*, Req-2.*, Req-3.*, Req-4\n',
@@ -345,7 +342,7 @@ describe('piani (format-archcentric.md, sezione 7)', () => {
     ).toEqual(['Req-1.*', 'Req-2.*', 'Req-3.*', 'Req-4']);
   });
 
-  it("riconosce il sottoalbero con l'asterisco scritto come `\\*` (format-archcentric.md, sezione 6.3)", () => {
+  it('recognises the subtree with the asterisk written as `\\*` (format-archcentric.md, section 6.3)', () => {
     const d = doc('plan-file', '# PLAN 1 - X\n- **Realizza:** Req-1.\\*, Req-2.\\*\n', [1]);
     expect(
       d.elements[0]!.attributes[0]!.references.map((r) => r.target + (r.subtree ? '.*' : '')),
@@ -353,8 +350,8 @@ describe('piani (format-archcentric.md, sezione 7)', () => {
   });
 });
 
-describe('tolleranza (Requisito 14)', () => {
-  it('nessun documento fa fallire la lettura', () => {
+describe('tolerance (Requirement 14)', () => {
+  it('no document makes reading fail', () => {
     for (const kind of [
       'requirements',
       'requirement-file',

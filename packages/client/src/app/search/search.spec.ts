@@ -1,7 +1,7 @@
 import { matchedPlaces } from './search';
 
-describe('ricerca (Requisito 11)', () => {
-  it("nell'elenco dei file si segnano i file e gli elementi che contengono risultati", () => {
+describe('search (Requirement 11)', () => {
+  it('in the file list the files and elements that contain results are marked', () => {
     const m = matchedPlaces([
       {
         id: 'Req-1.2',
@@ -33,7 +33,7 @@ describe('ricerca (Requisito 11)', () => {
       },
     ]);
     expect([...m.paths]).toEqual(['requirements.md', 'decisions.md']);
-    // Le voci segnate sono le viste dei risultati: l'elemento più esterno, per un figlio o una parte.
+    // The marked entries are the views of the results: the outermost element, for a child or a part.
     expect([...m.elements]).toEqual(['Req-1', 'ADR-004', 'ADR-007']);
   });
 });

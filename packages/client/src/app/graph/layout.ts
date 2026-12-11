@@ -3,8 +3,8 @@ import type { FormatNotation } from './notation';
 import type { ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk-api';
 
 /**
- * Il layout automatico di una vista (ADR-007 D1): il grafo da passare a ELK e la lettura del risultato. Funzioni
- * pure: ELK gira in un web worker (`layout-engine.ts`).
+ * The automatic layout of a view (ADR-007 D1): the graph to pass to ELK and the reading of the result. Pure functions:
+ * ELK runs in a web worker (`layout-engine.ts`).
  */
 
 export interface Point {
@@ -12,20 +12,20 @@ export interface Point {
   y: number;
 }
 
-/** Il risultato del layout: posizione di ogni nodo e percorso di ogni collegamento che ha contato per il layout. */
+/** The layout result: position of every node and route of every link that counted for the layout. */
 export interface Layout {
   nodes: Map<string, Point>;
-  /** Punti di partenza e di arrivo sul bordo dei nodi e snodi intermedi del percorso ortogonale di ELK. */
+  /** Start and end points on the nodes' border and intermediate vertices of ELK's orthogonal route. */
   links: Map<string, { start: Point; end: Point; bends: Point[] }>;
 }
 
 export type Direction = LayoutDirection;
 
 /**
- * La direzione predefinita (ADR-007 D1), dalla struttura dei nodi interni, non dal formato: la vista d'insieme
- * dall'alto in basso; da sinistra a destra una vista con un contenitore di parti (un ADR e le sue decisioni, una change),
- * così le parti stanno in colonna; dall'alto in basso una vista con un elemento il cui tipo contiene elementi autonomi
- * (i requisiti, una capability), così la gerarchia scende; da sinistra a destra le altre (i piani).
+ * The default direction (ADR-007 D1), from the structure of the internal nodes, not from the format: the overview top
+ * to bottom; left to right a view with a container of parts (an ADR and its decisions, a change), so the parts stand in
+ * a column; top to bottom a view with an element whose type contains autonomous elements (the requirements, a
+ * capability), so the hierarchy goes down; left to right the others (the plans).
  */
 export function defaultDirection(
   view: Pick<View, 'id' | 'nodes'>,
@@ -37,7 +37,7 @@ export function defaultDirection(
   return internal.some((n) => format.hasAutonomous(n.type)) ? 'down' : 'right';
 }
 
-/** La direzione in cui si dispone una vista: quella scelta dall'utente, o la predefinita. */
+/** The direction a view is laid out in: the one chosen by the user, or the default. */
 export const directionOf = (
   view: Pick<View, 'id' | 'nodes' | 'direction'>,
   format: FormatNotation,
@@ -45,18 +45,18 @@ export const directionOf = (
 
 const ELK_DIRECTION: Record<Direction, string> = { down: 'DOWN', right: 'RIGHT', up: 'UP' };
 
-/** Ordine deterministico degli identificatori, con i numeri confrontati come numeri (`Req-2` prima di `Req-10`). */
+/** Deterministic order of identifiers, with numbers compared as numbers (`Req-2` before `Req-10`). */
 export const byId = (a: string, b: string) =>
   a.localeCompare(b, 'en', { numeric: true }) || (a < b ? -1 : a > b ? 1 : 0);
 
-/** I collegamenti che contano per il layout: relazioni tipizzate e contenimenti, non le citazioni (ADR-007 D1). */
+/** The links that count for the layout: typed relations and containments, not citations (ADR-007 D1). */
 export const shapesLayout = (kind: RelationKindName) => kind !== 'citation';
 
 /**
- * Il grafo per ELK. Nodi e collegamenti sono ordinati per identificatore e per chiave, così gli stessi dati danno
- * lo stesso layout (ADR-007 D1). Dall'alto in basso e da sinistra a destra, i collegamenti sono orientati dagli
- * elementi del documento verso i nodi esterni, che così stanno dopo. Dal basso verso l'alto le relazioni seguono il
- * loro verso, così le frecce salgono, e il contenimento va dal figlio al padre, così i figli stanno sotto.
+ * The graph for ELK. Nodes and links are sorted by identifier and by key, so the same data give the same layout
+ * (ADR-007 D1). Top to bottom and left to right, links are oriented from the document's elements towards the external
+ * nodes, which so come after. Bottom to top relations follow their direction, so arrows go up, and containment goes
+ * from child to parent, so children stay below.
  */
 export function elkGraph(
   view: View,
@@ -94,7 +94,7 @@ export function elkGraph(
   };
 }
 
-/** Legge il risultato di ELK. Un collegamento invertito per il layout (`elkGraph`) torna nel suo verso. */
+/** Reads ELK's result. A link reversed for the layout (`elkGraph`) goes back to its direction. */
 export function readLayout(result: ElkNode, view: View): Layout {
   const nodes = new Map<string, Point>();
   for (const c of result.children ?? [])

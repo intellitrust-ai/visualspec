@@ -2,8 +2,8 @@ import { parseNumber } from './ids';
 import type { AcClaim } from './types';
 
 /**
- * Nomi delle cartelle dei requisiti, degli ADR e dei piani, in minuscolo (format-archcentric.md, sezione 1). Il primo è il nome
- * principale; l'ordine è anche quello in cui si cercano gli elementi tra due duplicati.
+ * Names of the requirement, ADR and plan folders, in lower case (format-archcentric.md, section 1). The first is the
+ * main name; the order is also the one in which elements are looked for between two duplicates.
  */
 export const REQUIREMENT_FOLDERS = ['requirements', 'analysis', 'intents'] as const;
 export const ADR_FOLDERS = ['decisions', 'design', 'adr'] as const;
@@ -14,14 +14,14 @@ const ADR_FILE = /^(?:adr-)?(\d+)(?=-|$)/i;
 const PLAN_FILE = /^plan-(\d+)(?=-|$)/i;
 
 /**
- * I file del formato (format-archcentric.md, sezione 1; Requisito 8.1), dal percorso relativo alla cartella delle specifiche:
- * `requirements.md` e `decisions.md` in cima, i file di requisito, di ADR e di piano nelle loro cartelle. Gli altri
- * documenti markdown non sono suoi (ADR-013 D3).
+ * The format's files (format-archcentric.md, section 1; Requirement 8.1), from the path relative to the spec folder:
+ * `requirements.md` and `decisions.md` at the top, the requirement, ADR and plan files in their folders. Other
+ * markdown documents are not its own (ADR-013 D3).
  */
 export function claim(relative: string): Omit<AcClaim, 'path' | 'format'> | undefined {
   const parts = relative.split('/');
   const name = parts[parts.length - 1]!;
-  // La cartella in cima: i file di elementi possono stare anche in sue sottocartelle, a qualunque profondità (ADR-013 D3).
+  // The top folder: element files can also be in its subfolders, at any depth (ADR-013 D3).
   const dir = parts.length === 1 ? '' : parts[0]!.toLowerCase();
   const top = parts.length === 1;
   const lower = name.toLowerCase();
@@ -47,7 +47,7 @@ export function isIn(folders: readonly string[], dir: string | undefined): boole
   return dir !== undefined && folders.includes(dir);
 }
 
-/** Ordine in cui si cercano gli elementi, per decidere quale vale tra due duplicati (Requisiti 21.3, 21.4, 21.7). */
+/** Order in which elements are looked for, to decide which of two duplicates counts (Requirements 21.3, 21.4, 21.7). */
 export function readingOrder(f: { kind: AcClaim['kind']; area?: string }): number {
   const dir = f.area ?? '';
   switch (f.kind) {

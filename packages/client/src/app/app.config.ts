@@ -2,7 +2,7 @@ import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/
 import { type ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { liveInterceptor } from './live/live';
 
-// Applicazione senza zone.js (ADR-005 D3): l'interfaccia si aggiorna solo tramite signals.
+// Application without zone.js (ADR-005 D3): the interface updates only through signals.
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),

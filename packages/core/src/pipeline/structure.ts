@@ -3,17 +3,17 @@ import type { Element, ProjectContent, ResolvedProject } from '../model/types';
 import { adapterOf } from './adapters';
 
 /**
- * La struttura del formato (ADR-012 D2), dalla sua descrizione: quali elementi sono parti del loro contenitore e quali
- * tipi contengono parti. La struttura non dipende dalla lingua.
+ * The format's structure (ADR-012 D2), from its description: which elements are parts of their container and which
+ * types contain parts. The structure does not depend on the language.
  */
 export interface Structure {
-  /** L'elemento è una parte del suo contenitore. */
+  /** The element is a part of its container. */
   isPart(e: Element): e is Element & { parent: string };
-  /** Gli elementi di questo tipo contengono parti. */
+  /** Elements of this type contain parts. */
   hasParts(type: string): boolean;
-  /** I tipi che possono essere parti, in qualunque contenitore. */
+  /** The types that can be parts, in any container. */
   partTypes: ReadonlySet<string>;
-  /** I tipi degli elementi esterni che, quando un elemento di questo tipo è interno, si mostrano sul contenitore. */
+  /** The types of the external elements that, when an element of this type is internal, are shown on the container. */
   gathers(type: string): ReadonlySet<string>;
   description: FormatDescription | undefined;
 }

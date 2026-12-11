@@ -1,5 +1,5 @@
-// La descrizione del formato OpenSpec (ADR-012 D3, ADR-014 D2, D5, D6) e il suo dizionario, una voce per lingua. I
-// termini del formato viaggiano come identificatori inglesi; qui si traducono.
+// The description of the OpenSpec format (ADR-012 D3, ADR-014 D2, D5, D6) and its dictionary, one entry per language.
+// The format's terms travel as English identifiers; here they are translated.
 
 import type { FormatDescription, Language, WarningText } from '@visualspec/protocol';
 
@@ -19,7 +19,7 @@ const DICTIONARY: Record<Language, Dictionary> = {
       capability: ['capability', 'capability'],
       requirement: ['requisito', 'requisiti'],
       change: ['change', 'change'],
-      // Il numero delle parti di una change si legge come quello di un ADR: "3 decisioni".
+      // The number of a change's parts reads like that of an ADR: "3 decisioni".
       'design-decision': ['decisione di design', 'decisioni'],
     },
     relations: { adds: 'Aggiunge', modifies: 'Modifica', removes: 'Rimuove', renames: 'Rinomina' },
@@ -30,18 +30,18 @@ const DICTIONARY: Record<Language, Dictionary> = {
       archived: 'archiviata',
     },
     warnings: {
-      'cambiamento-duplicato': "La change {name} c'è già in {first}: vale quella",
-      'proposta-mancante': 'La change {name} non ha proposal.md',
-      'rinomina-incompleta': {
+      'duplicate-change': "La change {name} c'è già in {first}: vale quella",
+      'missing-proposal': 'La change {name} non ha proposal.md',
+      'incomplete-rename': {
         by: 'missing',
         texts: {
           to: 'La rinomina di "{name}" non ha il TO con il nome nuovo: è ignorata',
           from: 'La rinomina verso "{name}" non ha il FROM con il nome di prima: è ignorata',
         },
       },
-      'requisito-fuori-da-operazione':
+      'requirement-outside-operation':
         'Il requisito "{name}" non è in una sezione ADDED, MODIFIED, REMOVED o RENAMED: è ignorato',
-      'scenario-livello-errato':
+      'wrong-scenario-level':
         'Lo scenario "{name}" ha un titolo di livello {level}: OpenSpec riconosce solo #### Scenario:',
     },
   },
@@ -60,24 +60,24 @@ const DICTIONARY: Record<Language, Dictionary> = {
       archived: 'archived',
     },
     warnings: {
-      'cambiamento-duplicato': 'The change {name} already exists in {first}: that one applies',
-      'proposta-mancante': 'The change {name} has no proposal.md',
-      'rinomina-incompleta': {
+      'duplicate-change': 'The change {name} already exists in {first}: that one applies',
+      'missing-proposal': 'The change {name} has no proposal.md',
+      'incomplete-rename': {
         by: 'missing',
         texts: {
           to: 'The rename of "{name}" has no TO with the new name: it is ignored',
           from: 'The rename to "{name}" has no FROM with the previous name: it is ignored',
         },
       },
-      'requisito-fuori-da-operazione':
+      'requirement-outside-operation':
         'The requirement "{name}" is not in an ADDED, MODIFIED, REMOVED or RENAMED section: it is ignored',
-      'scenario-livello-errato':
+      'wrong-scenario-level':
         'The scenario "{name}" has a level-{level} heading: OpenSpec only recognises #### Scenario:',
     },
   },
 };
 
-/** La descrizione del formato nella lingua chiesta. */
+/** The format description in the requested language. */
 export function describe(language: Language): FormatDescription {
   const d = DICTIONARY[language];
   const type = (id: keyof Dictionary['types']) => ({
@@ -97,7 +97,7 @@ export function describe(language: Language): FormatDescription {
       {
         ...type('change'),
         contains: [{ type: 'design-decision', bond: 'part' }],
-        // Una change tocca spesso decine di requisiti in poche capability (ADR-014 D7).
+        // A change often touches dozens of requirements in a few capabilities (ADR-014 D7).
         gathers: ['requirement'],
         accent: 'green',
       },

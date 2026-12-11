@@ -8,8 +8,8 @@ import {
   type Place,
 } from './navigation';
 
-describe("luoghi nell'indirizzo", () => {
-  it("codifica e decodifica vista, documento, modo, elemento e opzioni della vista d'insieme", () => {
+describe('places in the address', () => {
+  it('encodes and decodes view, document, mode, element and overview options', () => {
     const places: Place[] = [
       { mode: 'graph', view: 'ADR-004', path: 'adr/ADR-004.md', focus: 'ADR-004/D2' },
       { mode: 'document', view: 'requirements', path: 'requirements.md' },
@@ -22,13 +22,13 @@ describe("luoghi nell'indirizzo", () => {
   });
 });
 
-describe("opzioni della vista d'insieme", () => {
-  it('diventano un parametro solo con tipi esclusi, identificatori del formato', () => {
+describe('overview options', () => {
+  it('become a parameter only with excluded types, format identifiers', () => {
     expect(overviewParams(ALL_OVERVIEW)).toEqual({});
     expect(overviewParams({ without: ['requirement', 'plan'] })).toEqual({
       without: 'requirement,plan',
     });
-    // Il client non conosce i tipi: un tipo che il formato non ha non esclude niente nel server.
+    // The client does not know the types: a type the format does not have excludes nothing in the server.
     expect(decodePlace('view=all&without=adr,altro,adr,')!.overview).toEqual({
       without: ['adr', 'altro'],
     });
@@ -38,7 +38,7 @@ describe("opzioni della vista d'insieme", () => {
 describe('Navigation', () => {
   beforeEach(() => history.replaceState(null, '', '/'));
 
-  it("va avanti e indietro sulla cronologia del browser, con l'inquadratura della vista lasciata", async () => {
+  it('goes back and forth in the browser history, with the frame of the view left', async () => {
     const nav = TestBed.inject(Navigation);
     nav.snapshot = () => ({ viewport: { scale: 0.5, tx: 10, ty: 20 } });
     expect(nav.place()).toBeUndefined();
@@ -58,7 +58,7 @@ describe('Navigation', () => {
     expect(nav.canGoBack()).toBe(false);
   });
 
-  it('tornando a un documento si ritrova il punto in cui lo si leggeva', async () => {
+  it('going back to a document finds the point where it was being read', async () => {
     const nav = TestBed.inject(Navigation);
     let reading = { line: 40, offset: 12 };
     nav.snapshot = () => ({ reading });
@@ -67,7 +67,7 @@ describe('Navigation', () => {
     nav.go({ mode: 'document', path: 'spec/a.md', diagram: 2, edit: true });
     expect(nav.reading()).toBeUndefined();
 
-    reading = { line: 7, offset: 0 }; // l'editor non ha un punto di lettura, ma lo si finge diverso
+    reading = { line: 7, offset: 0 }; // the editor has no reading point, but it is pretended different
     let popped = pop();
     nav.back();
     await popped;
@@ -80,7 +80,7 @@ describe('Navigation', () => {
     expect(nav.reading()).toEqual({ line: 7, offset: 0 });
   });
 
-  it("una voce nuova può partire da un'inquadratura, e `replace` può cambiarla", async () => {
+  it('a new entry can start from a frame, and `replace` can change it', async () => {
     const nav = TestBed.inject(Navigation);
     const here = { scale: 1, tx: 5, ty: 6 };
     nav.snapshot = () => ({ viewport: here });
@@ -104,7 +104,7 @@ describe('Navigation', () => {
     expect(nav.viewport()).toEqual(here);
   });
 
-  it("Indietro e Avanti ricordano l'inquadratura della voce che lasciano", async () => {
+  it('Back and Forward remember the frame of the entry they leave', async () => {
     const nav = TestBed.inject(Navigation);
     let shown = { scale: 1, tx: 0, ty: 0 };
     nav.snapshot = () => ({ viewport: shown });
@@ -112,7 +112,7 @@ describe('Navigation', () => {
     nav.replace({ mode: 'graph', view: 'ADR-004' });
     nav.go({ mode: 'graph', view: 'ADR-004', focus: 'ADR-004/D1' }, { viewport: shown });
 
-    shown = { scale: 2, tx: 3, ty: 4 }; // l'utente sposta la vista su D1
+    shown = { scale: 2, tx: 3, ty: 4 }; // the user moves the view on D1
     let popped = pop();
     nav.back();
     await popped;
@@ -127,7 +127,7 @@ describe('Navigation', () => {
     expect((history.state as { viewport: unknown }).viewport).toEqual({ scale: 2, tx: 3, ty: 4 });
   });
 
-  it('togliendo la selezione si torna alla voce da cui si era partiti, con l’inquadratura attuale', async () => {
+  it('removing the selection goes back to the entry it started from, with the current frame', async () => {
     const nav = TestBed.inject(Navigation);
     const view: Place = { mode: 'graph', view: 'ADR-004' };
     nav.replace(view);
@@ -142,11 +142,11 @@ describe('Navigation', () => {
     expect(nav.viewport()).toEqual({ scale: 3, tx: 1, ty: 1 });
   });
 
-  it('un modo di guardare vuoto non cancella quello che la voce ricorda', async () => {
+  it('an empty way of looking does not erase the one the entry remembers', async () => {
     const nav = TestBed.inject(Navigation);
     const pop = () => new Promise((r) => addEventListener('popstate', r, { once: true }));
     const reading = { line: 40, offset: 12 };
-    // Il documento sta ancora caricando: `snapshot` non sa dove si legge.
+    // The document is still loading: `snapshot` does not know where it is being read.
     nav.snapshot = () => ({});
     nav.replace({ mode: 'document', path: 'spec/a.md' }, { reading });
     nav.go({ mode: 'document', path: 'spec/b.md' });
@@ -155,7 +155,7 @@ describe('Navigation', () => {
     await popped;
     expect(nav.reading()).toEqual(reading);
 
-    // `replace` e `retreat` con un modo vuoto lasciano quello ricordato.
+    // `replace` and `retreat` with an empty way leave the remembered one.
     const viewport = { scale: 1, tx: 2, ty: 3 };
     const view: Place = { mode: 'graph', view: 'ADR-004' };
     nav.replace(view, { viewport });
@@ -169,7 +169,7 @@ describe('Navigation', () => {
     expect(nav.viewport()).toEqual(viewport);
   });
 
-  it('`replace` con `null` dimentica come si guardava il luogo', () => {
+  it('`replace` with `null` forgets how the place was being looked at', () => {
     const nav = TestBed.inject(Navigation);
     const place: Place = { mode: 'document', path: 'spec/a.md', diagram: 2 };
     nav.replace({ ...place, edit: true }, { reading: { line: 4, offset: 0 } });
@@ -178,7 +178,7 @@ describe('Navigation', () => {
     expect(history.state).toEqual({ depth: 0 });
   });
 
-  it('non aggiunge una voce se il luogo non cambia', () => {
+  it('does not add an entry if the place does not change', () => {
     const nav = TestBed.inject(Navigation);
     nav.go({ mode: 'graph', view: 'requirements' });
     const length = history.length;

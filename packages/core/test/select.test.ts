@@ -16,7 +16,7 @@ import { openspec } from '../src/formats/openspec';
 import { parseDocument } from '../src/kit/parse';
 import { projectFiles } from './helpers';
 
-// La scelta del formato del progetto (ADR-012 D4; PLAN-3, tappa 2).
+// The choice of the project's format (ADR-012 D4; PLAN-3, stage 2).
 
 const detect = (files: ProjectFile[], options: Parameters<typeof detectFormat>[1] = {}) => {
   const texts = new Map(files.map((f) => [f.path, f.text]));
@@ -39,8 +39,8 @@ const AMBIGUOUS = [
   md('spec/decisions/ADR-001-x.md', ADR),
 ];
 
-describe('il riconoscimento del formato (ADR-012 D4)', () => {
-  it('riconosce spec/ come architecture-centric, senza domande', () => {
+describe('format detection (ADR-012 D4)', () => {
+  it('recognises spec/ as architecture-centric, without questions', () => {
     const d = detect(
       projectFiles(new URL('../../../', import.meta.url).pathname).filter((f) =>
         f.path.startsWith('spec/'),
@@ -48,7 +48,7 @@ describe('il riconoscimento del formato (ADR-012 D4)', () => {
     );
     expect(d.format).toEqual({
       id: 'architecture-centric',
-      source: 'riconoscimento',
+      source: 'detection',
       candidates: ['architecture-centric'],
       choose: false,
       choices: ['architecture-centric'],
@@ -56,7 +56,7 @@ describe('il riconoscimento del formato (ADR-012 D4)', () => {
     expect([d.adapter, d.warnings]).toEqual([architectureCentric, []]);
   });
 
-  it('con più candidate certe il progetto aspetta la scelta, senza essere letto', () => {
+  it('with several certain candidates the project waits for the choice, without being read', () => {
     const { detection: d, content } = detectAndRead(AMBIGUOUS);
     expect(d.format).toEqual({
       candidates: ['architecture-centric', 'openspec'],
@@ -64,87 +64,87 @@ describe('il riconoscimento del formato (ADR-012 D4)', () => {
       choices: ['architecture-centric', 'openspec'],
     });
     expect([d.adapter, content.format, content.elements.size]).toEqual([undefined, undefined, 0]);
-    // Nessun formato rivendica i file mentre si aspetta la scelta.
+    // No format claims the files while the choice is awaited.
     expect(content.files.filter((f) => f.kind !== 'markdown')).toEqual([]);
-    // La scelta salvata risolve l'ambiguità, senza avvisi.
+    // The saved choice resolves the ambiguity, without warnings.
     const saved = detect(AMBIGUOUS, { settings: 'openspec' });
     expect([saved.format.choose, saved.format.id, saved.format.source, saved.warnings]).toEqual([
       false,
       'openspec',
-      'impostazioni',
+      'settings',
       [],
     ]);
   });
 
-  it('un file NNNN-*.md senza blocco di attributi è solo possibile (ADR-013 D4)', () => {
+  it('an NNNN-*.md file without an attribute block is only possible (ADR-013 D4)', () => {
     const possible = detect([md('decisions/0001-x.md', '# Usare X\n\n## Status\nAccepted\n')]);
     expect(possible.format).toMatchObject({
       id: 'architecture-centric',
-      source: 'riconoscimento',
+      source: 'detection',
       candidates: ['architecture-centric'],
     });
-    // Un possibile non fa chiedere se c'è un certo.
+    // A possible one does not make the client ask if there is a certain one.
     const both = detect([md('decisions/0001-x.md', '# X\n'), md('openspec/specs/a/spec.md')]);
     expect(both.format).toMatchObject({ id: 'openspec', candidates: ['openspec'], choose: false });
-    // Un requirements.md senza titoli di requisito non basta.
+    // A requirements.md without requirement headings is not enough.
     expect(detect([md('requirements.md', '# R\n\n## Altro\n')]).format).toMatchObject({
       id: 'architecture-centric',
-      source: 'predefinito',
+      source: 'default',
       candidates: [],
     });
   });
 
-  it('senza candidate vale il primo formato, con i suoi avvisi di assenza', () => {
+  it('without candidates the first format applies, with its missing-element warnings', () => {
     expect(detect([md('note.md')]).format).toMatchObject({
       id: 'architecture-centric',
-      source: 'predefinito',
+      source: 'default',
       choices: [],
     });
     expect(readProject([md('note.md')]).warnings.map((w) => w.kind)).toEqual([
-      'requisiti-mancanti',
-      'adr-mancanti',
+      'missing-requirements',
+      'missing-adrs',
     ]);
-    // Solo ADR: il formato è certo, e manca un requisito.
+    // Only ADRs: the format is certain, and a requirement is missing.
     const adrs = [md('decisions/ADR-001-x.md', ADR)];
-    expect(detect(adrs).format.source).toBe('riconoscimento');
-    expect(readProject(adrs).warnings.map((w) => w.kind)).toEqual(['requisiti-mancanti']);
+    expect(detect(adrs).format.source).toBe('detection');
+    expect(readProject(adrs).warnings.map((w) => w.kind)).toEqual(['missing-requirements']);
   });
 
-  it('le impostazioni non valide producono un avviso e il formato si riconosce', () => {
+  it('invalid settings produce a warning and the format is detected', () => {
     const files = [md('spec/decisions/ADR-001-x.md', ADR)];
     const d = detect(files, { settings: 'sconosciuto' });
     expect(d.warnings).toEqual([
       {
-        kind: 'impostazioni-non-valide',
+        kind: 'invalid-settings',
         params: { format: 'sconosciuto' },
         path: 'visualspec.settings',
       },
     ]);
-    // Il percorso del file come lo vede il progetto, se chi legge lo conosce (ADR-001 D1).
+    // The path of the file as the project sees it, if the reader knows it (ADR-001 D1).
     expect(
       detect(files, { settings: 'sconosciuto', settingsFile: '../visualspec.settings' }).warnings[0]
         ?.path,
     ).toBe('../visualspec.settings');
     expect(d.format.id).toBe('architecture-centric');
-    // Un formato salvato diverso da quello che i documenti mostrano resta, con un avviso.
+    // A saved format different from the one the documents show stays, with a warning.
     const other = detect(files, { settings: 'openspec' });
     expect([other.format.id, other.adapter]).toEqual(['openspec', openspec]);
     expect(other.warnings).toEqual([
       {
-        kind: 'formato-diverso',
+        kind: 'format-mismatch',
         params: { format: 'openspec', saved: true, candidates: ['architecture-centric'] },
         path: '',
       },
     ]);
   });
 
-  it('durante un aggiornamento una candidata nuova non sostituisce il formato in uso, ma lo segnala', () => {
+  it('during a refresh a new candidate does not replace the format in use, but reports it', () => {
     const before = detect([md('spec/requirements/REQ-1-x.md', REQ)]);
     const after = detect(AMBIGUOUS, { current: before.format });
     expect([after.format.choose, after.format.id]).toEqual([false, 'architecture-centric']);
     expect(after.warnings).toEqual([
       {
-        kind: 'formato-diverso',
+        kind: 'format-mismatch',
         params: {
           format: 'architecture-centric',
           saved: false,
@@ -153,37 +153,37 @@ describe('il riconoscimento del formato (ADR-012 D4)', () => {
         path: '',
       },
     ]);
-    // Un progetto senza documenti riconosciuti prende la prima candidata che compare.
+    // A project without recognised documents takes the first candidate that appears.
     const empty = detect([md('spec/note.md')]);
     const grown = detect([md('spec/note.md'), md('openspec/changes/x/proposal.md')], {
       current: empty.format,
     });
     expect([grown.format.id, grown.format.source, grown.warnings]).toEqual([
       'openspec',
-      'riconoscimento',
+      'detection',
       [],
     ]);
   });
 
-  it('il comando per cambiare il formato propone quelli che riconoscono qualcosa, prima quello in uso', () => {
+  it('the command to change the format offers those that recognise something, the one in use first', () => {
     const d = detect([md('openspec/specs/a/spec.md'), md('decisions/0001-x.md', '# X\n')]);
     expect(d.format.choices).toEqual(['openspec', 'architecture-centric']);
   });
 });
 
-describe('le cartelle e il file delle impostazioni', () => {
-  it('elenca la cartella delle specifiche e quelle degli adattatori', () => {
+describe('the folders and the settings file', () => {
+  it('lists the spec folder and those of the adapters', () => {
     expect(listingRoots(['spec', 'openspec', 'src'])).toEqual({
       specRoot: 'spec',
       roots: ['spec', 'openspec'],
     });
     expect(listingRoots(['openspec', 'src'])).toEqual({ specRoot: '', roots: [''] });
     expect(listingRoots(['spec'])).toEqual({ specRoot: 'spec', roots: ['spec'] });
-    // Aperto dalla cartella `openspec/`: i documenti stanno nel progetto stesso.
+    // Opened from the `openspec/` folder: the documents are in the project itself.
     expect(listingRoots(['specs', 'changes'])).toEqual({ specRoot: '', roots: [''] });
   });
 
-  it('legge e scrive visualspec.settings in modo deterministico', () => {
+  it('reads and writes visualspec.settings deterministically', () => {
     const text = serializeSettings({ format: 'openspec' });
     expect(text).toBe('{\n  "format": "openspec"\n}\n');
     const both = serializeSettings({ folder: 'docs/specifiche', format: 'openspec' });
@@ -193,11 +193,11 @@ describe('le cartelle e il file delle impostazioni', () => {
       folder: 'docs/specifiche',
       warnings: [],
     });
-    // Una cartella fuori dal progetto non vale; il formato sì.
+    // A folder outside the project is invalid; the format is not.
     for (const folder of ['/etc', '../altro', 'a//b', './a', 'a\\b', 3]) {
       expect(parseSettings(JSON.stringify({ format: 'openspec', folder }), 'x')).toEqual({
         format: 'openspec',
-        warnings: [{ kind: 'impostazioni-non-valide', params: {}, path: 'x' }],
+        warnings: [{ kind: 'invalid-settings', params: {}, path: 'x' }],
       });
     }
     expect(parseSettings(text, 'visualspec.settings')).toEqual({
@@ -209,14 +209,14 @@ describe('le cartelle e il file delle impostazioni', () => {
       expect(
         parseSettings(bad, 'x').warnings.map((w) => w.kind),
         bad,
-      ).toEqual(['impostazioni-non-valide']);
+      ).toEqual(['invalid-settings']);
     }
     expect(parseSettings('{}', 'x')).toEqual({ warnings: [] });
   });
 });
 
-describe('un progetto letto con un formato (ADR-012 D4)', () => {
-  it('elenca solo la cartella del formato', () => {
+describe('a project read with a format (ADR-012 D4)', () => {
+  it('lists only the format folder', () => {
     const files = [...AMBIGUOUS, md('spec/note.md')];
     const os = readProject(files, openspec);
     expect(os.files.map((f) => [f.path, f.kind])).toEqual([
@@ -233,7 +233,7 @@ describe('un progetto letto con un formato (ADR-012 D4)', () => {
     expect(viewIds(resolveProject(ac))).toContain('ADR-001');
   });
 
-  it('un link a un file che il formato non riconosce resta un link a un documento', () => {
+  it('a link to a file the format does not recognise stays a link to a document', () => {
     const files = [
       md(
         'openspec/specs/auth/spec.md',
@@ -246,13 +246,13 @@ describe('un progetto letto con un formato (ADR-012 D4)', () => {
   });
 });
 
-describe('un progetto OpenSpec aperto dalla sua cartella openspec/ (ADR-014 D1)', () => {
+describe('an OpenSpec project opened from its openspec/ folder (ADR-014 D1)', () => {
   const full = projectFiles(new URL('./formats/openspec', import.meta.url).pathname);
   const inner = full
     .filter((f) => f.path.startsWith('openspec/'))
     .map((f) => ({ ...f, path: f.path.slice('openspec/'.length) }));
 
-  it('si riconosce senza la cartella, e si legge come dal progetto', () => {
+  it('is recognised without the folder, and read as from the project', () => {
     expect(detect(inner).format.id).toBe('openspec');
     const outer = resolveProject(readProject(full));
     const p = resolveProject(readProject(inner));
@@ -265,13 +265,13 @@ describe('un progetto OpenSpec aperto dalla sua cartella openspec/ (ADR-014 D1)'
     expect(viewIds(p)).toEqual(viewIds(outer));
   });
 
-  it('dal progetto stesso, serve un documento del formato, non basta una cartella changes/ o specs/', () => {
+  it('from the project itself, a document of the format is needed, a changes/ or specs/ folder is not enough', () => {
     expect(detect([md('changes/2026.md'), md('specs/notes.md')]).format).toMatchObject({
       id: 'architecture-centric',
-      source: 'predefinito',
+      source: 'default',
     });
     expect(detect([md('changes/x/proposal.md')]).format.id).toBe('openspec');
-    // Con una cartella delle specifiche i documenti di OpenSpec stanno in `openspec/`.
+    // With a spec folder the OpenSpec documents are in `openspec/`.
     expect(detect([md('spec/changes/x/proposal.md')]).format.id).toBe('architecture-centric');
   });
 });

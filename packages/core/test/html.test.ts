@@ -10,7 +10,7 @@ import {
 } from '../src';
 import { allowedHtml } from '../src/html';
 
-/** Il progetto di un solo requisito con `body` come testo, letto e reso in HTML. */
+/** The project of a single requirement with `body` as text, read and rendered in HTML. */
 function render(body: string) {
   const files: ProjectFile[] = [
     { path: 'spec/requirements/REQ-1-a.md', text: `# Requisito 1 - A\n\n${body}\n` },
@@ -28,8 +28,8 @@ function render(body: string) {
   };
 }
 
-describe('HTML nei documenti (ADR-006 D6; format-archcentric.md, sezione 2.1)', () => {
-  it('i tag ammessi passano, riscritti; gli altri restano testo', () => {
+describe('HTML in documents (ADR-006 D6; format-archcentric.md, section 2.1)', () => {
+  it('allowed tags pass, rewritten; the others stay text', () => {
     const { html } = render(
       'Uno<br>due<BR/>tre, H<sub>2</sub>O, <B>forte</B>, <ins>sotto</ins>, <span>no</span>, <kbd>Ctrl</kbd>.',
     );
@@ -38,13 +38,13 @@ describe('HTML nei documenti (ADR-006 D6; format-archcentric.md, sezione 2.1)', 
     );
   });
 
-  it('un <br> in una cella di tabella va a capo, e i riferimenti intorno restano riferimenti', () => {
+  it('a <br> in a table cell breaks the line, and the references around it stay references', () => {
     const { html, references } = render('| A | B |\n|---|---|\n| Req-2<br>Req-1 | x |');
     expect(html).toContain('<td><a href="#" class="vs-ref" data-ref="Req-2">Req-2</a><br><a');
     expect(references).toEqual(['Req-2', 'Req-1']);
   });
 
-  it('degli attributi restano solo quelli ammessi, con valori controllati', () => {
+  it('only the allowed attributes stay, with checked values', () => {
     const { html } = render(
       [
         '<table class="vs-ref" data-ref="Req-2" style="color:red">',
@@ -68,7 +68,7 @@ describe('HTML nei documenti (ADR-006 D6; format-archcentric.md, sezione 2.1)', 
     expect(html).not.toMatch(/class="x"|style=|onclick|title="t"|type="a"/);
   });
 
-  it('script, eventi e indirizzi pericolosi non diventano mai HTML', () => {
+  it('scripts, events and dangerous addresses never become HTML', () => {
     const { html } = render(
       [
         '<script>alert(1)</script>',
@@ -90,7 +90,7 @@ describe('HTML nei documenti (ADR-006 D6; format-archcentric.md, sezione 2.1)', 
     expect(html).toContain('<b>b</b> &lt;SCRIPT&gt;');
   });
 
-  it('nessun attributo di marcatura scritto nel documento arriva al client', () => {
+  it('no markup attribute written in the document reaches the client', () => {
     const { html } = render(
       '<div class="vs-diagram" data-diagram="0">x</div>\n\nTesto <b data-element="Req-2" class="vs-ref">b</b>.',
     );
@@ -98,7 +98,7 @@ describe('HTML nei documenti (ADR-006 D6; format-archcentric.md, sezione 2.1)', 
     expect(html).toContain('<b>b</b>');
   });
 
-  it('i tag lasciati aperti si chiudono, le chiusure senza apertura restano testo', () => {
+  it('tags left open are closed, closes without an opening stay text', () => {
     const inline = render('Testo <b>aperto e Req-2.\n\nAltro </i> testo.').html;
     expect(inline).toContain(
       '<b>aperto e <a href="#" class="vs-ref" data-ref="Req-2">Req-2</a>.</b></p>',
@@ -112,7 +112,7 @@ describe('HTML nei documenti (ADR-006 D6; format-archcentric.md, sezione 2.1)', 
     );
   });
 
-  it('i commenti non si vedono', () => {
+  it('comments are not visible', () => {
     const { html, references } = render('Prima <!-- nota Req-2 --> dopo.\n\n<!--\nblocco\n-->');
     expect(html).toContain('Prima  dopo.');
     expect(html).not.toContain('nota');
@@ -120,7 +120,7 @@ describe('HTML nei documenti (ADR-006 D6; format-archcentric.md, sezione 2.1)', 
     expect(references).toEqual([]);
   });
 
-  it('dentro un blocco HTML il testo non è markdown; con le righe vuote lo torna', () => {
+  it('inside an HTML block the text is not markdown; with blank lines it is again', () => {
     const chiuso = render('<details>\n<summary>S</summary>\nVedi **Req-2**.\n</details>');
     expect(chiuso.references).toEqual([]);
     expect(chiuso.html).toContain('Vedi **Req-2**.');
@@ -132,13 +132,13 @@ describe('HTML nei documenti (ADR-006 D6; format-archcentric.md, sezione 2.1)', 
     );
   });
 
-  it('una riga che inizia con un tag non ammesso resta markdown, come senza HTML', () => {
+  it('a line starting with a tag that is not allowed stays markdown, as without HTML', () => {
     const { html, references } = render('<nome>\nVedi **Req-2**.');
     expect(references).toEqual(['Req-2']);
     expect(html).toContain('<p data-line="3">&lt;nome&gt;\nVedi <strong>');
   });
 
-  it('il testo resta codificato, le entità valide restano entità', () => {
+  it('text stays encoded, valid entities stay entities', () => {
     const { html } = render(
       '<table><caption>a &amp; b & c &nbsp; "d" &#x41; &bogus</caption></table>',
     );
@@ -147,7 +147,7 @@ describe('HTML nei documenti (ADR-006 D6; format-archcentric.md, sezione 2.1)', 
     );
   });
 
-  it('un attributo non ammesso con il nome di una proprietà degli oggetti viene tolto, senza errori', () => {
+  it('a disallowed attribute named like an object property is removed, without errors', () => {
     const { html } = render(
       'x <b constructor="x" __proto__="y" toString="z">a</b>\n\n<table><tr><td __proto__="x" hasOwnProperty=1>b</td></tr></table>',
     );
@@ -155,7 +155,7 @@ describe('HTML nei documenti (ADR-006 D6; format-archcentric.md, sezione 2.1)', 
     expect(html).toContain('<td>b</td>');
   });
 
-  it('una chiusura in un paragrafo chiude il tag aperto dal blocco HTML, e il resto del documento ne resta fuori', () => {
+  it('a close in a paragraph closes the tag opened by the HTML block, and the rest of the document stays outside it', () => {
     const { html } = render(
       '<details>\n<summary>S</summary>\n\ncorpo</details>\n\n## Requisito 1.1 - Dopo\n\nfuori',
     );
@@ -164,12 +164,12 @@ describe('HTML nei documenti (ADR-006 D6; format-archcentric.md, sezione 2.1)', 
     expect(html.trimEnd().endsWith('</details>')).toBe(false);
   });
 
-  it('un tag aperto da un blocco HTML in una voce di elenco si chiude con la voce', () => {
+  it('a tag opened by an HTML block in a list item closes with the item', () => {
     const { html } = render('- <details>\n  <summary>S</summary>\n- dopo');
     expect(html).toContain('<li>\n<details>\n<summary>S</summary>\n</details></li>\n<li>dopo</li>');
   });
 
-  it('un tag di blocco in un paragrafo lo trasforma in un div; un <li> fuori da un elenco HTML resta testo', () => {
+  it('a block tag in a paragraph turns it into a div; an <li> outside an HTML list stays text', () => {
     const { html } = render(
       'Vedi <details><summary>x</summary>y</details> dopo\n\n- a <li>b\n\n<ul><li>uno<li>due</ul>',
     );
@@ -180,25 +180,25 @@ describe('HTML nei documenti (ADR-006 D6; format-archcentric.md, sezione 2.1)', 
     expect(html).toContain('<ul><li>uno<li>due</li></li></ul>');
   });
 
-  it('i blocchi HTML hanno la loro riga, su un segnaposto', () => {
+  it('HTML blocks have their line, on a placeholder', () => {
     const { html } = render('Prima.\n\n<table>\n<tr><td>a</td></tr>\n</table>');
     expect(html).toContain('<span class="vs-line" data-line="5"></span><table>');
   });
 
-  it('un commento che finisce con --> in un blocco HTML non si vede, comunque sia scritto', () => {
+  it('a comment ending with --> in an HTML block is not visible, however it is written', () => {
     const { html } = render('<!--\nnota privata Req-2\n---->\n\n<!-- a -- b -->\n\nfine');
     expect(html).not.toContain('nota');
     expect(html).not.toContain('a -- b');
     expect(html).toContain('fine');
   });
 
-  it('i riferimenti dopo un commento o un tag su più righe hanno la loro riga', () => {
+  it('references after a multi-line comment or tag have their line', () => {
     expect(render('Testo <!-- nota\naltro --> Req-2').lines).toEqual(['Req-2@4']);
     expect(render('Testo <b\nopen>b</b> Req-2').lines).toEqual(['Req-2@4']);
     expect(render('[link <!-- a\nb -->](x.md) e\nReq-2').lines).toEqual(['Req-2@5']);
   });
 
-  it('i commenti e i tag non fanno parte del valore di un attributo', () => {
+  it('comments and tags are not part of an attribute value', () => {
     const files: ProjectFile[] = [
       {
         path: 'spec/requirements.md',
@@ -226,12 +226,10 @@ describe('HTML nei documenti (ADR-006 D6; format-archcentric.md, sezione 2.1)', 
     expect(a.values).toEqual({ priority: 'high' });
     expect(b.attributes[0]!.value).toBe('Bozza');
     expect(b.status).toBe('proposed');
-    expect(
-      allWarnings(project.content).filter((w) => w.kind === 'valore-non-riconosciuto'),
-    ).toEqual([]);
+    expect(allWarnings(project.content).filter((w) => w.kind === 'unrecognised-value')).toEqual([]);
   });
 
-  it("l'estratto di un elemento dentro un <details> aperto prima non mostra la chiusura come testo", () => {
+  it('the excerpt of an element inside a <details> opened earlier does not show the close as text', () => {
     const text = [
       '# ADR 001 - Token',
       '',
@@ -256,7 +254,7 @@ describe('HTML nei documenti (ADR-006 D6; format-archcentric.md, sezione 2.1)', 
     const project = resolveProject(readProject(files));
     const d = elementDetail(project, 'ADR-001/D2', text)!;
     expect(d.html).not.toContain('details');
-    // Una chiusura che non chiude niente, nemmeno prima dell'estratto, resta testo come nel documento.
+    // A close that closes nothing, not even before the excerpt, stays text as in the document.
     expect(d.html).toContain('qui');
     expect(d.html).toContain('&lt;/b&gt;');
     const full = renderDocument(project, files[0]!.path, text)!.html;
@@ -264,7 +262,7 @@ describe('HTML nei documenti (ADR-006 D6; format-archcentric.md, sezione 2.1)', 
     expect(full).toContain('qui.</p>\n<span class="vs-line" data-line="14"></span></details>');
   });
 
-  it('senza le regole HTML di markdown-it, il testo resta testo invece di fallire', () => {
+  it("without markdown-it's HTML rules, text stays text instead of failing", () => {
     const md = markdownIt('commonmark', { html: true });
     md.block.ruler.__rules__ = md.block.ruler.__rules__.filter((r) => r.name !== 'html_block');
     expect(allowedHtml(md)).toBe(false);

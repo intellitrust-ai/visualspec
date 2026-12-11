@@ -16,9 +16,9 @@ import { attributeBlock, citations } from '../src/kit/attributes';
 import type { LineScanner } from '../src/kit/inline';
 import { CITATION_KIND } from '../src/model/types';
 
-// I passi generici della pipeline con un adattatore finto e minimo (ADR-015 D6). Il formato "note": ogni file
-// `note/<group>.md` è un gruppo (il titolo di livello 1) con le sue note (i titoli di livello 2); una nota si cita
-// come `n:<nome>`, e l'attributo `Segue` lega due note.
+// The generic pipeline steps with a minimal fake adapter (ADR-015 D6). The "note" format: every file
+// `note/<group>.md` is a group (the level-1 heading) with its notes (the level-2 headings); a note is cited as
+// `n:<name>`, and the `Segue` attribute links two notes.
 
 const NOTE = /\bn:([a-z]+)\b/g;
 
@@ -55,7 +55,7 @@ const notes: FormatAdapter = {
     attributes: [],
     warnings: {},
   }),
-  detect: (input) => (input.paths.some((p) => p.startsWith('note/')) ? 'certo' : undefined),
+  detect: (input) => (input.paths.some((p) => p.startsWith('note/')) ? 'certain' : undefined),
   claim: (relative) =>
     /^note\/[a-z]+\.md$/.test(relative) ? { kind: 'requirement-file' } : undefined,
   read(file, p) {
@@ -125,8 +125,8 @@ const files = [
 ];
 const project = resolveProject(readProject(files, notes));
 
-describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
-  it('legge i file rivendicati con l’adattatore e gli altri come documenti markdown', () => {
+describe('the pipeline with a fake adapter (ADR-015 D6)', () => {
+  it('reads the claimed files with the adapter and the others as markdown documents', () => {
     expect(project.content.files.map((f) => [f.path, f.kind])).toEqual([
       ['spec/leggimi.md', 'markdown'],
       ['spec/note/acquisti.md', 'requirement-file'],
@@ -143,8 +143,8 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
     expect(project.children.get('g:viaggio')).toEqual(['n:partenza', 'n:arrivo']);
   });
 
-  it('risolve le relazioni con il tipo che dà l’adattatore', () => {
-    // Il link di Biglietto a se stesso non crea una relazione (format-archcentric.md, sezione 6.2).
+  it('resolves relations with the type the adapter gives', () => {
+    // Biglietto's link to itself does not create a relation (format-archcentric.md, section 6.2).
     expect(project.relations.map((r) => `${r.from}>${r.type}>${r.to} ${r.kind}`)).toEqual([
       'n:partenza>segue>n:biglietto typed',
       'n:partenza>citation>n:arrivo citation',
@@ -152,8 +152,8 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
     expect(project.warnings).toEqual([]);
   });
 
-  it('proietta le viste dei contenitori, senza viste dichiarate dall’adattatore (ADR-012 D5)', () => {
-    // La cartella con gli elementi, e ogni documento con un solo elemento principale apre la vista del suo elemento.
+  it('projects the container views, without views declared by the adapter (ADR-012 D5)', () => {
+    // The folder with the elements, and every document with a single main element opens its element's view.
     expect(viewIds(project)).toEqual(['all', 'dir:note', 'g:acquisti', 'g:viaggio']);
     expect(projectView(project, 'dir:note')!.nodes.map((n) => n.id)).toEqual([
       'g:acquisti',
@@ -179,8 +179,8 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
     expect(projectView(project, 'nessuna')).toBeUndefined();
   });
 
-  it('mostra un elemento esterno sul suo contenitore quando la descrizione lo chiede, unendo i collegamenti (ADR-012 D5)', () => {
-    // Un formato in cui, nelle viste con un gruppo interno, ogni nota esterna si mostra sul suo gruppo.
+  it('shows an external element on its container when the description asks for it, merging the links (ADR-012 D5)', () => {
+    // A format where, in the views with an internal group, every external note is shown on its group.
     const grouped: FormatAdapter = {
       ...notes,
       describe: (language) => {
@@ -203,7 +203,7 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
     expect(v.nodes.map((n) => [n.id, n.external, n.view])).toEqual([
       ['g:zaino', false, 'g:zaino'],
       ['n:borraccia', false, 'g:zaino'],
-      // Le relazioni sono scritte nel documento della vista stessa: il gruppo apre la sua.
+      // The relations are written in the view's own document: the group opens its own.
       ['g:viaggio', true, 'g:viaggio'],
     ]);
     expect(v.links.map((l) => [l.key, l.count])).toEqual([
@@ -212,7 +212,7 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
     ]);
   });
 
-  it('elenca le cartelle con una vista e i file, con l’elemento principale, il tipo e la vista', () => {
+  it('lists the folders with a view and the files, with the main element, the type and the view', () => {
     const list = fileList(project);
     expect(list.folders).toEqual([{ path: 'spec/note', view: 'dir:note' }]);
     expect(list.relationTypes).toEqual([{ type: 'segue' }]);
@@ -224,7 +224,7 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
     ]);
   });
 
-  it('cerca con gli identificatori dell’adattatore e dà il dettaglio con il contenitore', () => {
+  it("searches with the adapter's identifiers and gives the detail with the container", () => {
     expect(search(project, 'n:arrivo').map((r) => [r.id, r.field])).toEqual([['n:arrivo', 'id']]);
     const d = elementDetail(project, 'n:partenza', files[0]!.text)!;
     expect([d.parent, d.type, d.outgoing.map((r) => r.element.id)]).toEqual([
@@ -238,7 +238,7 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
     ]);
   });
 
-  it('marca nell’HTML i riferimenti che l’adattatore riconosce, anche nei documenti markdown', () => {
+  it('marks in the HTML the references the adapter recognises, in markdown documents too', () => {
     const html = renderDocument(project, 'spec/leggimi.md', files[2]!.text)!.html;
     expect(html).toContain('data-ref="n:partenza"');
     const link = renderDocument(project, 'spec/note/acquisti.md', files[1]!.text)!.html;
@@ -246,12 +246,12 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
     expect(renderDocument(project, 'spec/schema.mermaid', '')).toBeUndefined();
   });
 
-  it('tiene gli avvisi trovati prima di un errore imprevisto dell’adattatore', () => {
+  it('keeps the warnings found before an unexpected adapter error', () => {
     const broken: FormatAdapter = {
       ...notes,
       read(file, _p, warnings) {
         warnings.push({
-          kind: 'titolo-non-riconosciuto',
+          kind: 'unrecognised-title',
           format: true,
           params: { heading: 'Nota', expected: 'requirement' },
           path: file.path,
@@ -262,13 +262,13 @@ describe('la pipeline con un adattatore finto (ADR-015 D6)', () => {
     };
     const read = readProject([{ path: 'spec/note/viaggio.md', text: '# Viaggio\n' }], broken);
     expect(allWarnings(read).map((w) => [w.kind, w.line])).toEqual([
-      ['titolo-non-riconosciuto', 2],
-      ['errore-interno', 1],
+      ['unrecognised-title', 2],
+      ['internal-error', 1],
     ]);
   });
 
-  it('non ripiega sul formato predefinito per un contenuto che non viene da readProject', () => {
+  it('does not fall back to the default format for content that does not come from readProject', () => {
     const read = readProject(files, notes);
-    expect(() => resolveProject({ ...read })).toThrow(/adattatore/);
+    expect(() => resolveProject({ ...read })).toThrow(/adapter/);
   });
 });

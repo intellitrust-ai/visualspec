@@ -12,8 +12,8 @@ import { HlmSpinner } from '@spartan-ng/helm/spinner';
 import { I18n } from '../i18n';
 
 /**
- * Il selettore della cartella del progetto, quando il comando è avviato senza cartella o dopo aver chiuso un progetto
- * (ADR-002 D2; Requisito 7).
+ * The project folder picker, when the command is started without a folder or after closing a project (ADR-002 D2;
+ * Requirement 7).
  */
 @Component({
   selector: 'app-folder-picker',
@@ -117,7 +117,7 @@ export class FolderPicker {
   readonly opened = output<ProjectInfo>();
   protected readonly t = inject(I18n).t;
 
-  /** La cartella da cui partire; senza, quella in cui è stato avviato il comando. */
+  /** The folder to start from; without it, the one the command was started in. */
   readonly start = input<string | undefined>(undefined);
   protected readonly path = linkedSignal(() => this.start());
   protected readonly listing = httpResource<FolderListing>(() => {

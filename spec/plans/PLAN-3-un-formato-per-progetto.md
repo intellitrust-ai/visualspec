@@ -55,7 +55,7 @@ cambia.
   con una sola radice; l'osservazione delle cartelle di tutti gli adattatori resta, per il riconoscimento.
 - Client: la scelta propone formati, non combinazioni; l'intestazione mostra il formato del progetto; tolte le
   differenze per più formati attivi (tipo del formato sui nodi, formato nel dettaglio, più radici nell'elenco).
-- Prove: tolti il progetto misto (`core/test/formats/mixed/`) e le prove sulle categorie; `e2e/formati.spec.ts`
+- Prove: tolti il progetto misto (`core/test/formats/mixed/`) e le prove sulle categorie; `e2e/formats.spec.ts`
   prova il progetto ambiguo (`openspec/` e `spec/requirements/` insieme), la scelta salvata, la riapertura, le
   impostazioni scritte a mano, anche non valide o nella vecchia forma, e l'avviso di un formato nuovo.
 

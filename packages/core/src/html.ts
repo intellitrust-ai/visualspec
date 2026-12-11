@@ -1,12 +1,12 @@
 import type { MarkdownIt, StateCore, Token } from 'markdown-it';
 
 /**
- * L'HTML ammesso nei documenti (ADR-006 D6; format-archcentric.md, sezione 2.1): pochi tag tra quelli che ammette GitHub, con
- * pochi attributi dai valori controllati. Gli altri tag restano testo. Il riconoscimento usa la grammatica dei tag di
- * CommonMark, la stessa di markdown-it.
+ * The HTML allowed in documents (ADR-006 D6; format-archcentric.md, section 2.1): a few of the tags GitHub allows,
+ * with a few attributes with checked values. Other tags stay text. Recognition uses CommonMark's tag grammar, the
+ * same as markdown-it's.
  */
 
-/** Un attributo ammesso: presente o assente (`flag`), oppure con un valore che rispetta l'espressione. */
+/** An allowed attribute: present or absent (`flag`), or with a value matching the expression. */
 type AttributeRule = 'flag' | RegExp;
 
 const NUMBER = /^\d{1,4}$/;
@@ -39,10 +39,10 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, AttributeRule>>>>
   li: {},
 };
 
-/** Tag senza chiusura. */
+/** Tags without a close. */
 const VOID = new Set(['br']);
 
-/** Tag di blocco: dentro un paragrafo, il paragrafo diventa un `div` (un `<p>` non li può contenere). */
+/** Block tags: inside a paragraph, the paragraph becomes a `div` (a `<p>` cannot contain them). */
 const BLOCK_TAGS = new Set([
   'details',
   'summary',
@@ -59,14 +59,14 @@ const BLOCK_TAGS = new Set([
   'li',
 ]);
 
-// La grammatica di CommonMark (sezione 6.6), come in markdown-it.
+// CommonMark's grammar (section 6.6), as in markdown-it.
 const NAME = '[A-Za-z][A-Za-z0-9-]*';
 const ATTRIBUTE = String.raw`([a-zA-Z_:][a-zA-Z0-9:._-]*)(?:\s*=\s*([^"'=<>\`\x00-\x20]+|'[^']*'|"[^"]*"))?`;
 const OPEN = String.raw`<(${NAME})((?:\s+[a-zA-Z_:][a-zA-Z0-9:._-]*(?:\s*=\s*(?:[^"'=<>\`\x00-\x20]+|'[^']*'|"[^"]*"))?)*)\s*\/?>`;
 const CLOSE = String.raw`<\/(${NAME})\s*>`;
-/** Un commento in linea, come lo riconosce markdown-it. */
+/** An inline comment, as markdown-it recognises it. */
 const COMMENT = String.raw`<!---?>|<!--(?:[^-]|-[^-]|--[^>])*-->`;
-/** Un commento in un blocco HTML: come il blocco di tipo 2 di CommonMark, finisce al primo `-->`. */
+/** A comment in an HTML block: like CommonMark's type 2 block, it ends at the first `-->`. */
 const BLOCK_COMMENT = String.raw`<!---?>|<!--[\s\S]*?-->`;
 
 const TAG = new RegExp(`^(?:(${COMMENT})|${OPEN}|${CLOSE})$`);
@@ -82,7 +82,7 @@ const escapeText = (s: string) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
-/** Un tag letto: apertura, chiusura o commento. */
+/** A tag read: opening, close or comment. */
 export type HtmlTag =
   | { kind: 'open'; name: string; attributes: string }
   | { kind: 'close'; name: string }
@@ -94,35 +94,35 @@ function tagOf(m: RegExpExecArray | RegExpMatchArray): HtmlTag {
   return { kind: 'close', name: m[4]!.toLowerCase() };
 }
 
-/** Il tag che occupa tutto `source`; `undefined` se non è un tag valido. */
+/** The tag that takes all of `source`; `undefined` if it is not a valid tag. */
 export function readTag(source: string): HtmlTag | undefined {
   const m = TAG.exec(source);
   return m ? tagOf(m) : undefined;
 }
 
-/** Il nome di un tag è ammesso. */
+/** A tag name is allowed. */
 const allowed = (name: string) => Object.hasOwn(ALLOWED, name);
 
-/** Il testo che inizia a `source` è un commento o un tag ammesso: solo allora markdown-it lo legge come HTML. */
+/** The text starting at `source` is a comment or an allowed tag: only then does markdown-it read it as HTML. */
 export function startsAllowedHtml(source: string): boolean {
   if (source.startsWith('<!--')) return true;
   const m = START.exec(source);
   return !!m && allowed(m[1]!.toLowerCase());
 }
 
-/** Il tag `br`, che nel testo vale come uno spazio. */
+/** The `br` tag, which counts as a space in the text. */
 export function isLineBreakTag(source: string): boolean {
   const tag = readTag(source);
   return tag?.kind === 'open' && tag.name === 'br';
 }
 
-/** Un tag di apertura ammesso, riscritto: nome in minuscolo e solo gli attributi ammessi, con valori controllati. */
+/** An allowed opening tag, rewritten: name in lower case and only the allowed attributes, with checked values. */
 function openTag(name: string, attributes: string): string {
   const rules = ALLOWED[name]!;
   const kept = new Map<string, string | true>();
   for (const m of attributes.matchAll(ATTRIBUTES)) {
     const attr = m[1]!.toLowerCase();
-    // Solo gli attributi propri della regola: `constructor` o `__proto__` non sono attributi ammessi.
+    // Only the rule's own attributes: `constructor` or `__proto__` are not allowed attributes.
     if (!Object.hasOwn(rules, attr) || kept.has(attr)) continue;
     const rule = rules[attr]!;
     if (rule === 'flag') {
@@ -141,29 +141,29 @@ function openTag(name: string, attributes: string): string {
 const closeTags = (names: string[]) => names.map((n) => `</${n}>`).join('');
 
 /**
- * Dove è stato aperto un tag: in un testo in linea (si chiude alla fine di quel testo), in un blocco HTML (si chiude
- * alla fine del contenitore markdown che lo contiene, o del documento), oppure prima dell'estratto che si sta leggendo
- * (la sua chiusura non si scrive: l'apertura non c'è).
+ * Where a tag was opened: in an inline text (it closes at the end of that text), in an HTML block (it closes at the
+ * end of the markdown container holding it, or of the document), or before the excerpt being read (its close is not
+ * written: the opening is not there).
  */
 type Scope = 'inline' | 'block' | 'outside';
 
 interface OpenTag {
   name: string;
   scope: Scope;
-  /** Livello del blocco HTML che l'ha aperto, nei token di markdown-it. */
+  /** Level of the HTML block that opened it, in markdown-it's tokens. */
   level: number;
 }
 
-/** Una chiusura accettata: i tag aperti dopo quello che si chiude, da chiudere prima, e se scriverla. */
+/** An accepted close: the tags opened after the one being closed, to close first, and whether to write it. */
 interface Closing {
   before: string[];
   write: boolean;
 }
 
 /**
- * I tag ammessi ancora aperti nel documento, in un'unica pila per i blocchi HTML e i testi in linea, così una
- * chiusura scritta in un paragrafo chiude un tag aperto da un blocco HTML. Una chiusura senza apertura diventa testo;
- * una chiusura che salta altri tag aperti li chiude.
+ * The allowed tags still open in the document, in a single stack for HTML blocks and inline texts, so a close written
+ * in a paragraph closes a tag opened by an HTML block. A close without an opening becomes text; a close that skips
+ * other open tags closes them.
  */
 class OpenTags {
   private readonly stack: OpenTag[];
@@ -172,14 +172,14 @@ class OpenTags {
     this.stack = outside.map((name) => ({ name, scope: 'outside', level: -1 }));
   }
 
-  /** Apre un tag; `false` se resta testo: un `<li>` fuori da un elenco HTML romperebbe l'elenco che lo contiene. */
+  /** Opens a tag; `false` if it stays text: an `<li>` outside an HTML list would break the list that holds it. */
   open(name: string, scope: Scope, level: number): boolean {
     if (name === 'li' && !this.stack.some((t) => t.name === 'ul' || t.name === 'ol')) return false;
     if (!VOID.has(name)) this.stack.push({ name, scope, level });
     return true;
   }
 
-  /** Chiude un tag; `undefined` se non è aperto. */
+  /** Closes a tag; `undefined` if it is not open. */
   close(name: string): Closing | undefined {
     if (VOID.has(name)) return { before: [], write: false };
     const at = this.stack.map((t) => t.name).lastIndexOf(name);
@@ -189,29 +189,29 @@ class OpenTags {
     return { before: write ? closed.slice(0, -1) : closed, write };
   }
 
-  /** Chiude i tag aperti nel testo in linea appena finito. */
+  /** Closes the tags opened in the inline text just ended. */
   closeInline(): string[] {
     const at = this.stack.findIndex((t) => t.scope === 'inline');
     return at < 0 ? [] : this.closeFrom(at);
   }
 
-  /** Chiude i tag aperti dai blocchi HTML dentro un contenitore che si chiude al livello `level`. */
+  /** Closes the tags opened by HTML blocks inside a container that closes at level `level`. */
   closeDeeper(level: number): string[] {
     const at = this.stack.findIndex((t) => t.scope === 'block' && t.level > level);
     return at < 0 ? [] : this.closeFrom(at);
   }
 
-  /** I nomi dei tag aperti nel documento e non ancora chiusi. */
+  /** The names of the tags opened in the document and not yet closed. */
   names(): string[] {
     return this.stack.filter((t) => t.scope !== 'outside').map((t) => t.name);
   }
 
-  /** Chiude tutti i tag aperti nel documento. */
+  /** Closes all the tags open in the document. */
   closeAll(): string[] {
     return this.closeFrom(0);
   }
 
-  /** Toglie dalla pila i tag da `at` in su: i nomi da chiudere, dall'ultimo aperto; non quelli fuori dall'estratto. */
+  /** Removes from the stack the tags from `at` up: the names to close, from the last opened; not those outside the excerpt. */
   private closeFrom(at: number): string[] {
     return this.stack
       .splice(at)
@@ -221,7 +221,7 @@ class OpenTags {
   }
 }
 
-/** L'HTML di un blocco HTML del documento: tag ammessi riscritti, il resto come testo, commenti tolti. */
+/** The HTML of an HTML block of the document: allowed tags rewritten, the rest as text, comments removed. */
 function blockHtml(content: string, open: OpenTags, level: number): string {
   let out = '';
   let at = 0;
@@ -244,23 +244,23 @@ function blockHtml(content: string, open: OpenTags, level: number): string {
   return out + escapeText(content.slice(at));
 }
 
-/** Nell'ambiente di markdown-it: i tag aperti prima del testo (per un estratto) e, dopo la lettura, quelli rimasti. */
+/** In markdown-it's environment: the tags open before the text (for an excerpt) and, after reading, those left. */
 export const HTML_ENV = 'visualspecHtml';
 
 export interface HtmlEnv {
-  /** I tag di blocco aperti prima del testo: le loro chiusure si tolgono senza diventare testo. */
+  /** The block tags open before the text: their closes are removed without becoming text. */
   outside?: readonly string[];
-  /** Dopo la lettura: i tag aperti dal testo e rimasti aperti alla fine. */
+  /** After reading: the tags opened by the text and left open at the end. */
   open?: string[];
 }
 
 /**
- * Riconosce come HTML solo i tag ammessi e i commenti (ADR-006 D6): per gli altri le regole `html_block` e
- * `html_inline` di markdown-it non scattano, e la riga resta markdown, con il tag come testo. Poi bilancia i tag di
- * tutto il documento (`balance`), così modello e HTML vedono lo stesso testo e l'HTML resta ben formato.
+ * Recognises as HTML only the allowed tags and comments (ADR-006 D6): for the others markdown-it's `html_block` and
+ * `html_inline` rules do not fire, and the line stays markdown, with the tag as text. Then it balances the tags of the
+ * whole document (`balance`), so model and HTML see the same text and the HTML stays well formed.
  *
- * Le regole originali di markdown-it si trovano tra le sue regole (`__rules__`, non documentato): se una versione di
- * markdown-it le cambiasse, l'HTML dei documenti torna testo, come con `html: false`, invece di fallire.
+ * markdown-it's original rules are found among its rules (`__rules__`, undocumented): if a markdown-it version changed
+ * them, the documents' HTML falls back to text, as with `html: false`, instead of failing.
  */
 export function allowedHtml(md: MarkdownIt): boolean {
   const block = md.block.ruler.__rules__?.find((r) => r.name === 'html_block');
@@ -295,13 +295,12 @@ export function allowedHtml(md: MarkdownIt): boolean {
 }
 
 /**
- * Bilancia i tag di tutto il documento, nell'ordine dei token:
- * - nei blocchi HTML riscrive i tag ammessi, codifica il resto e toglie i commenti (`meta.html`);
- * - nei testi in linea le chiusure senza apertura diventano testo, e i tag aperti si chiudono alla fine del testo
- *   (paragrafo, cella, titolo); una chiusura può chiudere un tag aperto da un blocco HTML;
- * - un tag aperto da un blocco HTML si chiude alla fine del contenitore markdown (voce di elenco, citazione) o del
- *   documento.
- * I commenti in linea restano come token, senza HTML: la lettura dei riferimenti ne conta le righe.
+ * Balances the tags of the whole document, in token order:
+ * - in HTML blocks it rewrites the allowed tags, encodes the rest and removes comments (`meta.html`);
+ * - in inline texts closes without an opening become text, and open tags close at the end of the text (paragraph,
+ *   cell, heading); a close can close a tag opened by an HTML block;
+ * - a tag opened by an HTML block closes at the end of the markdown container (list item, quote) or of the document.
+ * Inline comments stay as tokens, without HTML: reference reading counts their lines.
  */
 function balance(state: StateCore): void {
   const env = state.env?.[HTML_ENV] as HtmlEnv | undefined;
@@ -316,7 +315,7 @@ function balance(state: StateCore): void {
     if (t.type === 'html_block') {
       t.meta = { ...t.meta, html: blockHtml(t.content, open, t.level) };
     } else if (t.type === 'inline' && t.children && balanceInline(t, open, state)) {
-      // Un tag di blocco in un paragrafo: il paragrafo diventa un `div`, che lo può contenere.
+      // A block tag in a paragraph: the paragraph becomes a `div`, which can contain it.
       const before = tokens[i - 1];
       const after = tokens[i + 1];
       if (
@@ -336,7 +335,7 @@ function balance(state: StateCore): void {
   state.tokens = out;
 }
 
-/** Bilancia i tag di un testo in linea; `true` se contiene un tag di blocco. */
+/** Balances the tags of an inline text; `true` if it holds a block tag. */
 function balanceInline(inline: Token, open: OpenTags, state: StateCore): boolean {
   const out: Token[] = [];
   let blockTag = false;
@@ -379,7 +378,7 @@ function balanceInline(inline: Token, open: OpenTags, state: StateCore): boolean
     }
     blockTag ||= BLOCK_TAGS.has(tag.name);
     for (const name of closing.before) out.push(closeToken(state, name));
-    // Il token resta anche quando non si scrive: la lettura dei riferimenti ne conta le righe.
+    // The token stays even when it is not written: reference reading counts its lines.
     if (!closing.write) c.meta = { ...c.meta, hidden: true };
     out.push(c);
   }
@@ -394,19 +393,19 @@ function closeToken(state: StateCore, name: string): Token {
   return t;
 }
 
-/** Un blocco HTML aggiunto, già pronto: le chiusure dei tag lasciati aperti. */
+/** An added HTML block, ready-made: the closes of the tags left open. */
 function htmlToken(state: StateCore, html: string): Token {
   const t = new state.Token('html_block', '', 0);
   t.meta = { html };
   return t;
 }
 
-/** L'HTML di un blocco HTML, già ricostruito da `allowedHtml`. */
+/** The HTML of an HTML block, already rebuilt by `allowedHtml`. */
 export function blockTokenHtml(t: Token): string {
   return typeof t.meta?.html === 'string' ? t.meta.html : escapeText(t.content);
 }
 
-/** L'HTML di un tag in linea, già bilanciato da `allowedHtml`. */
+/** The HTML of an inline tag, already balanced by `allowedHtml`. */
 export function inlineHtml(t: Token): string {
   if (t.meta?.hidden) return '';
   const tag = readTag(t.content);
@@ -415,7 +414,7 @@ export function inlineHtml(t: Token): string {
   return tag.kind === 'close' ? `</${tag.name}>` : openTag(tag.name, tag.attributes);
 }
 
-/** Il testo di un valore senza i tag HTML ammessi e i commenti, che non ne fanno parte. */
+/** The text of a value without the allowed HTML tags and comments, which are not part of it. */
 export function withoutTags(text: string): string {
   return text.replace(TAGS_IN_BLOCK, (s) => {
     const tag = tagOf(BLOCK_TAG.exec(s)!);

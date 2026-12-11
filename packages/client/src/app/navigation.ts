@@ -4,43 +4,43 @@ import type { ViewId } from '@visualspec/protocol';
 import type { Viewport } from './graph/diagram';
 
 /**
- * Le opzioni della vista d'insieme (Requisito 3; ADR-015 D4): i ruoli che esclude. Il client le propone con le viste
- * di raccolta dei formati attivi.
+ * The overview options (Requirement 3): the element types it excludes, as format identifiers. The client offers one per
+ * type that is not a part.
  */
 export interface OverviewOptions {
   without: string[];
 }
 
-/** Dove si trova l'utente: una vista grafica, oppure un documento (Requisito 4). */
+/** Where the user is: a graph view, or a document (Requirement 4). */
 export interface Place {
   mode: 'graph' | 'document';
-  /** La vista grafica; per un documento con una vista grafica, quella del selettore Grafo / Documento. */
+  /** The graph view; for a document with a graph view, the one of the Graph / Document switch. */
   view?: ViewId;
-  /** Il file aperto, se si conosce. */
+  /** The open file, if known. */
   path?: string;
-  /** Elemento da selezionare e centrare (Requisiti 4 e 10). */
+  /** Element to select and centre (Requirements 4 and 10). */
   focus?: string;
-  /** Riga del documento da mostrare, da 1, quando non c'è un elemento (es. arrivando da un avviso, Requisito 14). */
+  /** Line of the document to show, from 1, when there is no element (e.g. coming from a warning, Requirement 14). */
   line?: number;
-  /** Solo per la vista d'insieme. */
+  /** Only for the overview. */
   overview?: OverviewOptions;
-  /** Un blocco di diagramma del documento, da 0: la vista documento lo mostra (ADR-004 D1). */
+  /** A diagram block of the document, from 0: the document view shows it (ADR-004 D1). */
   diagram?: number;
-  /** Il blocco `diagram` è aperto nell'editor dei diagrammi (ADR-004 D1). */
+  /** The `diagram` block is open in the diagram editor (ADR-004 D1). */
   edit?: boolean;
 }
 
 export const ALL_OVERVIEW: OverviewOptions = { without: [] };
 
 /**
- * Le opzioni della vista d'insieme come parametri: i tipi esclusi in `without`, separati da virgole, se ce ne sono. È
- * la stessa forma per l'indirizzo della pagina e per `/api/view` (vedi `ViewResponse` in protocol).
+ * The overview options as parameters: the excluded types in `without`, comma separated, if there are any. It is the
+ * same form for the page address and for `/api/view` (see `ViewResponse` in protocol).
  */
 export function overviewParams(o: OverviewOptions): Record<string, string> {
   return o.without.length ? { without: o.without.join(',') } : {};
 }
 
-/** Il luogo nell'indirizzo: così si può ricaricare la pagina e usare i pulsanti del browser. */
+/** The place in the address: so the page can be reloaded and the browser buttons used. */
 export function encodePlace(p: Place): string {
   const q = new URLSearchParams();
   if (p.view) q.set('view', p.view);
@@ -75,7 +75,7 @@ export function decodePlace(search: string): Place | undefined {
     if (q.get('edit') === '1') place.edit = true;
   }
   if (view === 'all') {
-    // I tipi esclusi sono identificatori del formato: uno che il formato non ha non esclude niente.
+    // The excluded types are format identifiers: one the format does not have excludes nothing.
     const without = (q.get('without') ?? '').split(',').filter(Boolean);
     place.overview = { without: [...new Set(without)] };
   }
@@ -83,31 +83,31 @@ export function decodePlace(search: string): Place | undefined {
 }
 
 /**
- * Il punto di un documento in cima alla vista: la riga da cui inizia un blocco (`data-line`) e di quanti pixel lo si è
- * superato. Un punto del testo, non una distanza dall'inizio, perché i diagrammi si disegnano dopo e cambiano
- * l'altezza di ciò che li precede.
+ * The point of a document at the top of the view: the line a block starts at (`data-line`) and by how many pixels it
+ * was passed. A point of the text, not a distance from the start, because diagrams are drawn later and change the
+ * height of what precedes them.
  */
 export interface Reading {
   line: number;
   offset: number;
 }
 
-/** Come si stava guardando il luogo di una voce: l'inquadratura di una vista grafica, il punto di un documento. */
+/** How the place of an entry was being looked at: the frame of a graph view, the point of a document. */
 export interface Kept {
   viewport?: Viewport;
   reading?: Reading;
 }
 
 interface HistoryState extends Kept {
-  /** Quante viste ci sono prima di questa nella sessione: se è 0, non c'è una vista precedente. */
+  /** How many views come before this one in the session: if 0, there is no previous view. */
   depth: number;
-  /** Il luogo della voce precedente, codificato, se questa voce è nata da `go`. */
+  /** The place of the previous entry, encoded, if this entry was born from `go`. */
   from?: string;
 }
 
 /**
- * La navigazione tra le viste, sulla cronologia del browser: si torna sempre alla vista precedente (Requisito 4),
- * come la si era lasciata.
+ * Navigation between views, on the browser history: one always goes back to the previous view (Requirement 4), as it
+ * was left.
  */
 @Injectable({ providedIn: 'root' })
 export class Navigation {
@@ -115,35 +115,35 @@ export class Navigation {
   private readonly history = this.window.history;
 
   readonly place = signal<Place | undefined>(decodePlace(this.window.location.search));
-  /** Come si stava guardando il luogo attuale, quando ci si torna. */
+  /** How the current place was being looked at, when going back to it. */
   private readonly kept = signal<Kept>(keptOf(this.state()));
-  /** Inquadratura salvata del luogo attuale, se è una vista grafica. */
+  /** Saved frame of the current place, if it is a graph view. */
   readonly viewport = computed(() => this.kept().viewport);
-  /** Punto di lettura salvato del luogo attuale, se è un documento. */
+  /** Saved reading point of the current place, if it is a document. */
   readonly reading = computed(() => this.kept().reading);
   readonly canGoBack = signal(this.state().depth > 0);
 
   /**
-   * Chi deve finire prima che Indietro / Avanti lascino il luogo (l'editor dei diagrammi salva il testo che mostra,
-   * ADR-004 D2). Se risponde `false` si torna alla voce della cronologia lasciata: il luogo non cambia.
+   * Whoever must finish before Back / Forward leave the place (the diagram editor saves the text it shows, ADR-004 D2).
+   * If it answers `false` the history goes back to the entry left: the place does not change.
    */
   leaveGuard: (() => Promise<boolean>) | undefined;
   /**
-   * Come si sta guardando il luogo mostrato (l'inquadratura della vista grafica, il punto del documento): lasciandolo,
-   * lo si ricorda nella sua voce, così ci si torna come lo si è lasciato.
+   * How the shown place is being looked at (the graph view's frame, the document's point): leaving it, it is
+   * remembered in its entry, so one comes back to it as it was left.
    */
   snapshot: (() => Kept) | undefined;
-  /** La profondità della voce della cronologia del luogo mostrato. */
+  /** The depth of the history entry of the shown place. */
   private shownDepth = this.state().depth;
-  /** Il prossimo `popstate` è il ritorno alla voce lasciata, chiesto da `leaveGuard`. */
+  /** The next `popstate` is the return to the entry left, asked by `leaveGuard`. */
   private restoring = false;
   /**
-   * Come si guardavano le voci lasciate con Indietro / Avanti, per profondità: lo stato di una voce si scrive solo
-   * mentre è la voce attuale, perciò lo si scrive arrivandoci. La cronologia è una pila: una voce nuova a una
-   * profondità sostituisce quelle da lì in avanti.
+   * How the entries left with Back / Forward were being looked at, by depth: an entry's state is written only while it
+   * is the current entry, so it is written on arriving there. The history is a stack: a new entry at a depth replaces
+   * those from there onwards.
    */
   private readonly left = new Map<number, Kept>();
-  /** Come guardare la voce a cui porta `retreat`. */
+  /** How to look at the entry `retreat` leads to. */
   private arriving: Kept | undefined;
 
   constructor() {
@@ -164,7 +164,7 @@ export class Navigation {
         this.restoring = false;
         return;
       }
-      // Il luogo lasciato è ancora quello mostrato: come lo si guardava si legge adesso.
+      // The place left is still the one shown: how it was being looked at is read now.
       const leaving = this.snapshot?.() ?? {};
       const guard = this.leaveGuard;
       if (!guard) return apply(leaving);
@@ -182,9 +182,9 @@ export class Navigation {
   }
 
   /**
-   * Va in un altro luogo, ricordando come si guardava quello che si lascia (`snapshot`; se non lo sa, ad esempio
-   * mentre il luogo carica, resta quanto la voce ricordava già). Con `arriving` il luogo nuovo parte da lì (es.
-   * selezionando un nodo della stessa vista, che non deve muoversi).
+   * Goes to another place, remembering how the one being left was looked at (`snapshot`; if it does not know, for
+   * example while the place loads, what the entry already remembered stays). With `arriving` the new place starts from
+   * there (e.g. selecting a node of the same view, which must not move).
    */
   go(place: Place, arriving: Kept = {}): void {
     const current = this.place();
@@ -207,10 +207,10 @@ export class Navigation {
   }
 
   /**
-   * Cambia il luogo attuale senza una nuova voce nella cronologia (es. le opzioni della vista d'insieme). Con `kept`
-   * cambia anche come lo si guarda, così il luogo cambiato non riporta la vista a com'era prima; un `kept` vuoto non
-   * cambia niente. Con `null` lo si dimentica: il luogo nuovo si raggiunge come se ci si arrivasse (es. chiudendo
-   * l'editor dei diagrammi si va al blocco appena modificato).
+   * Changes the current place without a new history entry (e.g. the overview options). With `kept` it also changes how
+   * it is looked at, so the changed place does not take the view back to how it was before; an empty `kept` changes
+   * nothing. With `null` it is forgotten: the new place is reached as if arriving there (e.g. closing the diagram
+   * editor goes to the block just edited).
    */
   replace(place: Place, kept?: Kept | null): void {
     const state = this.state();
@@ -220,14 +220,14 @@ export class Navigation {
     this.place.set(place);
   }
 
-  /** La voce attuale è nata da `go` partendo da `place`: tornando indietro si ritrova `place`. */
+  /** The current entry was born from `go` starting from `place`: going back finds `place` again. */
   cameFrom(place: Place): boolean {
     return this.state().from === encodePlace(place);
   }
 
   /**
-   * Torna alla voce precedente guardandola come `kept`, invece di lasciare due voci uguali una dopo l'altra (es.
-   * togliendo la selezione, si torna alla voce senza selezione da cui si era partiti, con l'inquadratura attuale).
+   * Goes back to the previous entry looking at it as `kept`, instead of leaving two equal entries one after the other
+   * (e.g. removing the selection goes back to the entry without selection it started from, with the current frame).
    */
   retreat(kept: Kept): void {
     if (!this.canGoBack()) return;
@@ -235,7 +235,7 @@ export class Navigation {
     this.history.back();
   }
 
-  /** Dimentica il luogo attuale, ad esempio chiudendo il progetto: il prossimo progetto parte dalla sua vista iniziale. */
+  /** Forgets the current place, for example closing the project: the next project starts from its initial view. */
   clear(): void {
     this.history.replaceState(
       { depth: 0 } satisfies HistoryState,
@@ -269,7 +269,7 @@ export class Navigation {
   }
 }
 
-/** Nessun modo di guardare il luogo: non cancella quello che una voce ricorda. */
+/** No way of looking at the place: it does not erase the one an entry remembers. */
 const empty = (k: Kept) => !k.viewport && !k.reading;
 
 const keptOf = (s: HistoryState): Kept => ({
@@ -277,7 +277,7 @@ const keptOf = (s: HistoryState): Kept => ({
   ...(s.reading ? { reading: s.reading } : {}),
 });
 
-/** Lo stato di una voce con un altro modo di guardarla: quello di prima non resta. */
+/** The state of an entry with another way of looking at it: the previous one does not stay. */
 const withKept = ({ depth, from }: HistoryState, kept: Kept): HistoryState => ({
   ...kept,
   depth,

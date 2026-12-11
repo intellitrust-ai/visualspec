@@ -46,35 +46,35 @@ import {
 } from './shapes';
 
 /**
- * La vista grafica disegnata con JointJS (ADR-003). È il confine della libreria (ADR-003 D3): il resto del client
- * passa una `View` e riceve gli eventi qui sotto, senza vedere i tipi di JointJS; le modifiche del layout escono nel
- * formato di ADR-001.
+ * The graph view drawn with JointJS (ADR-003). It is the library's boundary (ADR-003 D3): the rest of the client
+ * passes a `View` and receives the events below, without seeing JointJS's types; the layout changes come out in the
+ * format of ADR-001.
  *
- * Regola per le prestazioni (ADR-005 D3): durante un trascinamento non si chiama nessun evento verso Angular. Gli
- * eventi arrivano solo per azioni che cambiano lo stato del guscio: selezione, apertura di un'altra vista, e le
- * modifiche del layout, raccolte e inviate poco dopo la fine di un'azione dell'utente.
+ * Performance rule (ADR-005 D3): during a drag no event is fired towards Angular. Events arrive only for actions that
+ * change the shell's state: selection, opening another view, and the layout changes, collected and sent shortly after
+ * the end of a user action.
  */
 export interface DiagramEvents {
   /**
-   * Un nodo del documento è stato selezionato, oppure la selezione è stata tolta (`null`). `user` dice che l'ha fatto
-   * l'utente con un clic, non il programma (es. aprendo la vista su un elemento).
+   * A node of the document was selected, or the selection was removed (`null`). `user` says the user did it with a
+   * click, not the program (e.g. opening the view on an element).
    */
   select(id: string | null, user?: boolean): void;
-  /** È stato scelto un nodo esterno: si apre la vista del suo documento (Requisito 4). */
+  /** An external node was chosen: its document's view opens (Requirement 4). */
   open(node: ViewNode): void;
-  /** Modifiche del layout da salvare (Requisito 5; ADR-007 D2 e D3). */
+  /** Layout changes to save (Requirement 5; ADR-007 D2 and D3). */
   layout(change: LayoutChange): void;
-  /** Il modo del layout della vista disegnata: fissata (`manual`) oppure automatica, nella sua direzione. */
+  /** The layout mode of the drawn view: fixed (`manual`) or automatic, in its direction. */
   mode(mode: LayoutMode): void;
-  /** Il collegamento selezionato per modificarne la forma, o nessuno (Requisito 5). */
+  /** The link selected to change its shape, or none (Requirement 5). */
   link(selection: LinkSelection | null): void;
-  /** C'è una modifica del layout in attesa di essere inviata: una sola volta, finché non parte (`layout`). */
+  /** There is a layout change waiting to be sent: only once, until it leaves (`layout`). */
   unsaved(): void;
 }
 
 /**
- * Voci del layout di una vista da salvare: con `replace` la vista viene fissata per intero (ADR-007 D2). L'inquadratura
- * da sola non la fissa.
+ * Layout entries of a view to save: with `replace` the whole view is fixed (ADR-007 D2). The frame alone does not fix
+ * it.
  */
 export interface LayoutChange {
   view: ViewId;
@@ -84,7 +84,7 @@ export interface LayoutChange {
   frame?: ViewFrame;
 }
 
-/** Il modo del layout di una vista (ADR-007 D2): manuale, cioè fissata, oppure automatico in una direzione. */
+/** The layout mode of a view (ADR-007 D2): manual, that is fixed, or automatic in a direction. */
 export type LayoutMode = 'manual' | Direction;
 
 export interface LinkSelection {
@@ -92,7 +92,7 @@ export interface LinkSelection {
   route: LinkRoute;
 }
 
-/** Zoom e spostamento della vista, per tornare alla stessa inquadratura. */
+/** Zoom and pan of the view, to go back to the same frame. */
 export interface Viewport {
   scale: number;
   tx: number;
@@ -100,36 +100,36 @@ export interface Viewport {
 }
 
 export interface ShowOptions {
-  /** Elemento da selezionare (Requisiti 4 e 10). */
+  /** Element to select (Requirements 4 and 10). */
   focus?: string;
-  /** Inquadratura da ripristinare, ad esempio tornando alla vista precedente. */
+  /** Frame to restore, for example going back to the previous view. */
   viewport?: Viewport;
   /**
-   * Il layout della vista è cambiato altrove (un'altra scheda, il file modificato da fuori; ADR-008): vale quello
-   * ricevuto, anche ridisegnando la stessa vista.
+   * The view's layout changed elsewhere (another tab, the file changed from outside; ADR-008): the one received counts,
+   * also when redrawing the same view.
    */
   serverLayout?: boolean;
 }
 
 const MIN_SCALE = 0.05;
-/** Sotto questa scala il testo dei nodi non si legge più: una vista aperta su un elemento si centra su di esso. */
+/** Below this scale the nodes' text can no longer be read: a view opened on an element is centred on it. */
 const READABLE_SCALE = 0.5;
 /**
- * Sotto questa scala una vista intera non serve neanche come panoramica, perché i nodi si vedono appena: senza un
- * elemento da mostrare si adatta a un suo lato (Requisito 4).
+ * Below this scale a whole view is not useful even as an overview, because the nodes are barely visible: without an
+ * element to show it is fitted to one of its sides (Requirement 4).
  */
 const OVERVIEW_SCALE = 0.25;
 const MAX_SCALE = 3;
 const ARROW = 'M 9 -4.5 0 0 9 4.5 z';
-/** Attesa dopo l'ultima modifica prima di inviarla: le modifiche ravvicinate vanno insieme (ADR-001 D3). */
+/** Wait after the last change before sending it: close changes go together (ADR-001 D3). */
 const SAVE_DELAY = 300;
 /**
- * Attesa per l'inquadratura, più lunga: chi sposta e ingrandisce la vista fa molti gesti di fila, e ognuno cambierebbe
- * il file (ADR-001 D3).
+ * Longer wait for the frame: whoever pans and zooms the view makes many gestures in a row, and each would change the
+ * file (ADR-001 D3).
  */
 const FRAME_SAVE_DELAY = 1500;
 const MANHATTAN = { name: 'manhattan', args: { padding: 12, maxAllowedDirectionChange: 90 } };
-/** Il percorso ad angoli retti del trascinamento: una piega a metà strada tra i due nodi. */
+/** The right-angle route while dragging: one bend halfway between the two nodes. */
 const RIGHT_ANGLE = { name: 'rightAngle', args: { margin: 12 } };
 
 export class Diagram {
@@ -138,26 +138,26 @@ export class Diagram {
   private nodes = new Map<string, ViewNode>();
   private selected: string | null = null;
   /**
-   * Gli altri nodi selezionati, con Shift, ⌘ o Ctrl e un clic o con il riquadro (Requisito 5): si spostano insieme al
-   * nodo selezionato. Non fanno parte del luogo e non aprono il pannello di dettaglio, che resta di `selected`.
+   * The other selected nodes, with Shift, ⌘ or Ctrl and a click or with the lasso (Requirement 5): they move together
+   * with the selected node. They are not part of the place and do not open the detail panel, which stays on `selected`.
    */
   private group = new Set<string>();
   private matched: ReadonlySet<string> = new Set();
   private request = 0;
   private pan: { x: number; y: number; tx: number; ty: number } | undefined;
   private drag: Drag | undefined;
-  /** Il riquadro di selezione, tracciato con Shift sullo sfondo: il punto di partenza e il suo disegno. */
+  /** The selection lasso, drawn with Shift on the background: the starting point and its drawing. */
   private lasso: { x: number; y: number; el: HTMLElement } | undefined;
   private readonly onKey = (e: KeyboardEvent) => this.key(e);
-  /** Chi aspetta la fine di un trascinamento o di uno spostamento della vista per ridisegnare (ADR-008 D4). */
+  /** Whoever waits for the end of a drag or of a view pan to redraw (ADR-008 D4). */
   private gestureWaiters: (() => void)[] = [];
-  /** La vista disegnata, e se è fissata: allora `saved` è il suo layout come è stato salvato. */
+  /** The drawn view, and whether it is fixed: then `saved` is its layout as it was saved. */
   private viewId: ViewId | undefined;
   private fixedView = false;
   private saved: ViewLayout | undefined;
-  /** La direzione del layout automatico della vista disegnata (ADR-007 D1). */
+  /** The automatic layout direction of the drawn view (ADR-007 D1). */
   private direction: Direction = 'down';
-  /** Nodi e collegamenti modificati dall'utente e non ancora inviati. */
+  /** Nodes and links changed by the user and not yet sent. */
   private readonly dirtyNodes = new Set<string>();
   private readonly dirtyLinks = new Set<string>();
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -165,13 +165,13 @@ export class Diagram {
   private readonly onWheel = (e: WheelEvent) => this.wheel(e);
   private readonly resizes: ResizeObserver | undefined;
   private size = { width: 0, height: 0 };
-  /** L'inquadratura salvata della vista disegnata (Requisito 5), e se quella attuale è ancora da inviare. */
+  /** The saved frame of the drawn view (Requirement 5), and whether the current one is still to be sent. */
   private savedFrame: ViewFrame | undefined;
   private dirtyFrame = false;
   /**
-   * La vista appena aperta è stata inquadrata e l'utente non l'ha ancora toccata: se la tela cambia dimensione (il
-   * pannello di dettaglio che si apre o si chiude dopo il disegno) l'inquadratura si rifà. Vale l'elemento da
-   * selezionare, o `null`; `undefined` quando non c'è nulla da rifare.
+   * The view just opened was framed and the user has not touched it yet: if the canvas changes size (the detail panel
+   * opening or closing after the drawing) the framing is redone. It holds the element to select, or `null`;
+   * `undefined` when there is nothing to redo.
    */
   private framing: string | null | undefined;
 
@@ -191,7 +191,7 @@ export class Diagram {
       async: false,
       frozen: true,
       background: { color: LIGHT_COLORS.background },
-      // Si spostano i nodi; i collegamenti si modificano con gli strumenti del collegamento selezionato.
+      // Nodes are moved; links are changed with the tools of the selected link.
       interactive: (view: dia.CellView) => (view.model.isElement() ? { elementMove: true } : false),
       defaultConnectionPoint: { name: 'boundary', args: { stroke: false } },
       defaultConnector: { name: 'rounded', args: { radius: 6 } },
@@ -202,7 +202,7 @@ export class Diagram {
       this.click(String(v.model.id), adds(e));
     });
     this.paper.on('blank:pointerclick', (e: dia.Event) => {
-      // Con Shift un clic sullo sfondo è un riquadro vuoto: la selezione resta.
+      // With Shift a click on the background is an empty lasso: the selection stays.
       if (adds(e)) return;
       this.chooseLink(null);
       const grouped = this.group.size > 0;
@@ -212,14 +212,14 @@ export class Diagram {
       } else this.choose(null, true);
     });
     this.paper.on('link:pointerclick', (v: dia.LinkView) => this.chooseLink(String(v.model.id)));
-    // Gli strumenti del collegamento cambiano snodi ed estremi con `ui`: le modifiche del codice non hanno `ui`.
+    // The link tools change vertices and ends with `ui`: the code's changes have no `ui`.
     this.graph.on(
       'change:vertices change:source change:target',
       (cell: dia.Cell, _value: unknown, opt: { ui?: boolean }) => {
         if (opt.ui && cell.isLink()) this.touchLink(String(cell.id));
       },
     );
-    // Dopo un gesto dell'utente l'inquadratura è la sua: non la si rifà più.
+    // After a user gesture the frame is theirs: it is no longer redone.
     this.paper.on('cell:pointerdown blank:pointerdown', () => (this.framing = undefined));
     this.paper.on('element:pointerdown', (v: dia.ElementView) => this.dragStart(v.model));
     this.paper.on('element:pointermove', () => this.dragMove());
@@ -259,11 +259,11 @@ export class Diagram {
   }
 
   /**
-   * Disegna una vista: misura i nodi, calcola il layout automatico nel web worker e crea le celle (ADR-007 D1), poi
-   * porta la vista nel luogo chiesto (`apply`). Restituisce `false` se nel frattempo è stata chiesta un'altra vista.
-   * Se il layout non si può calcolare la promessa è rifiutata, la tela resta vuota e `data-ready` vale `error`.
-   * `text` sono le etichette nella lingua dell'interfaccia (Requisito 18), `colors` i colori del tema (Requisito 19),
-   * `format` ciò che la descrizione del formato dice di tipi, stati e relazioni (ADR-012 D3).
+   * Draws a view: measures the nodes, computes the automatic layout in the web worker and creates the cells
+   * (ADR-007 D1), then takes the view to the requested place (`apply`). Returns `false` if another view was requested
+   * in the meantime. If the layout cannot be computed the promise is rejected, the canvas stays empty and `data-ready`
+   * is `error`. `text` are the labels in the interface language (Requirement 18), `colors` the theme's colours
+   * (Requirement 19), `format` what the format description says about types, statuses and relations (ADR-012 D3).
    */
   async show(
     view: View,
@@ -273,12 +273,12 @@ export class Diagram {
     format: FormatNotation = formatNotation(undefined),
   ): Promise<boolean> {
     const request = ++this.request;
-    // Un aggiornamento non interrompe un trascinamento: la vista si ridisegna alla sua fine (ADR-008 D4; ADR-005 D3).
+    // A refresh does not interrupt a drag: the view is redrawn at its end (ADR-008 D4; ADR-005 D3).
     if (this.drag || this.pan || this.lasso) {
       await new Promise<void>((ok) => this.gestureWaiters.push(ok));
       if (request !== this.request) return false;
     }
-    // Le modifiche della vista precedente partono prima che la si sostituisca.
+    // The changes of the previous view leave before it is replaced.
     this.flush();
     this.host.dataset['ready'] = 'false';
     const shapesById = new Map(
@@ -287,10 +287,10 @@ export class Diagram {
     const sizes = new Map(
       [...shapesById].map(([id, s]) => [id, { width: s.width, height: s.height }]),
     );
-    // Ridisegnando la stessa vista (altri filtri, altra lingua, ripristino del layout automatico) vale lo stato del
-    // layout di questo disegno, che comprende le modifiche appena fatte; una vista nuova porta il suo layout salvato.
+    // Redrawing the same view (other filters, another language, automatic layout restored) the layout state of this
+    // drawing counts, which includes the changes just made; a new view brings its saved layout.
     const same = view.id === this.viewId && !options.serverLayout;
-    // Ridisegnando la stessa vista restano selezionati anche gli altri nodi del gruppo, se ci sono ancora.
+    // Redrawing the same view the other nodes of the group stay selected too, if they are still there.
     const group = view.id === this.viewId ? [...this.group] : [];
     const saved = same ? (this.fixedView ? this.saved : undefined) : view.layout;
     const direction = same ? this.direction : directionOf(view, format);
@@ -298,7 +298,7 @@ export class Diagram {
 
     const positions = new Map<string, Point>();
     const shapesOf = new Map<string, LinkShape>();
-    /** Nodi e collegamenti che la vista fissata non conosceva: si posizionano qui e si salvano subito (ADR-007 D3). */
+    /** Nodes and links the fixed view did not know: they are placed here and saved at once (ADR-007 D3). */
     let fresh: string[] = [];
     if (saved) {
       for (const n of view.nodes) {
@@ -368,7 +368,7 @@ export class Diagram {
     const cells: dia.Cell[] = view.nodes.map((n) =>
       nodeCell(n, shapesById.get(n.id)!, positions.get(n.id) ?? { x: 0, y: 0 }),
     );
-    /** In una vista fissata, i collegamenti senza forma salvata si instradano una volta (ADR-007 D3). */
+    /** In a fixed view, links without a saved shape are routed once (ADR-007 D3). */
     const unrouted: string[] = [];
     for (const l of view.links) {
       if (!this.nodes.has(l.from) || !this.nodes.has(l.to) || l.from === l.to) continue;
@@ -402,9 +402,9 @@ export class Diagram {
   }
 
   /**
-   * La vista torna automatica nella direzione indicata (Requisito 5.1; ADR-007 D2): si dimenticano il layout salvato
-   * e le modifiche non ancora inviate. Il chiamante la ridisegna con `show`, senza layout; se il server rifiuta, chiama
-   * la funzione restituita, che rimette il layout salvato.
+   * The view goes back to automatic in the given direction (Requirement 5.1; ADR-007 D2): the saved layout and the
+   * changes not yet sent are forgotten. The caller redraws it with `show`, without layout; if the server refuses, it
+   * calls the returned function, which puts the saved layout back.
    */
   unfix(direction: Direction): () => void {
     clearTimeout(this.saveTimer);
@@ -422,7 +422,7 @@ export class Diagram {
     this.savedFrame = undefined;
     this.dirtyFrame = false;
     this.direction = direction;
-    // Se il server non riporta la vista automatica, si torna allo stato salvato: client e server restano d'accordo.
+    // If the server does not make the view automatic, the saved state comes back: client and server stay in agreement.
     return () => {
       ({
         fixedView: this.fixedView,
@@ -433,15 +433,15 @@ export class Diagram {
     };
   }
 
-  /** Il layout manuale (ADR-007 D2): una vista automatica viene fissata così come è disegnata, come alla prima modifica. */
+  /** The manual layout (ADR-007 D2): an automatic view is fixed as it is drawn, as at the first change. */
   fix(): void {
     if (!this.viewId || this.fixedView || this.host.dataset['ready'] !== 'true') return;
     this.flush(true);
   }
 
   /**
-   * Il percorso del collegamento selezionato diventa diretto od ortogonale (Requisito 5), con la forma ricalcolata
-   * subito (ADR-007 D4): diretto senza snodi, ortogonale instradato di nuovo (`reroute`).
+   * The route of the selected link becomes straight or orthogonal (Requirement 5), with the shape recomputed at once
+   * (ADR-007 D4): straight without vertices, orthogonal routed again (`reroute`).
    */
   setRoute(route: LinkRoute): void {
     const link = this.selectedLink ? this.graph.getCell(this.selectedLink) : undefined;
@@ -453,8 +453,8 @@ export class Diagram {
   }
 
   /**
-   * Invia subito le modifiche raccolte (ADR-001 D3). Alla prima modifica di una vista automatica la vista viene
-   * fissata: si inviano tutti i nodi e tutti i collegamenti disegnati, con la forma calcolata (ADR-007 D2).
+   * Sends the collected changes at once (ADR-001 D3). At the first change of an automatic view the view is fixed: all
+   * the drawn nodes and links are sent, with the computed shape (ADR-007 D2).
    */
   flush(force = false): void {
     clearTimeout(this.saveTimer);
@@ -464,7 +464,7 @@ export class Diagram {
     this.dirtyFrame = false;
     if (frame) this.savedFrame = frame;
     if (!force && !this.dirtyNodes.size && !this.dirtyLinks.size) {
-      // Solo l'inquadratura: la vista resta com'è, automatica o fissata.
+      // Only the frame: the view stays as it is, automatic or fixed.
       if (frame)
         this.events.layout({ view: this.viewId, replace: false, nodes: {}, links: {}, frame });
       return;
@@ -519,8 +519,8 @@ export class Diagram {
   }
 
   /**
-   * Porta la vista già disegnata in un altro luogo (ad esempio tornando indietro sulla stessa vista): l'inquadratura
-   * salvata se c'è, altrimenti l'elemento da centrare; la selezione diventa quell'elemento, o nessuna.
+   * Takes the already drawn view to another place (for example going back on the same view): the saved frame if there
+   * is one, otherwise the element to centre; the selection becomes that element, or none.
    */
   apply(options: ShowOptions): void {
     this.place(options, false);
@@ -531,21 +531,21 @@ export class Diagram {
     this.framing = undefined;
     if (options.viewport) {
       this.setViewport(options.viewport);
-      // L'inquadratura ricordata può essere di prima che il pannello di dettaglio si aprisse: il nodo resta visibile.
+      // The remembered frame may be from before the detail panel opened: the node stays visible.
       if (focus) this.reveal(focus);
     } else if (drawn) this.present(focus);
     else if (focus) this.center(focus);
     this.highlight(focus);
-    // Il guscio deve sapere che cosa è selezionato, anche quando la selezione non viene da un clic.
+    // The shell must know what is selected, even when the selection does not come from a click.
     this.events.select(this.selected);
   }
 
   /**
-   * Una vista appena aperta, dall'elenco dei file o da un nodo esterno, si mostra come l'utente l'ha lasciata
-   * (Requisito 5); se l'elemento selezionato resta fuori, la vista scorre quanto basta a mostrarlo. Se l'utente non
-   * l'ha mai spostata si mostra intera, e si centra sull'elemento solo se intera non si leggerebbe (Requisito 4);
-   * senza un elemento, una vista così grande che intera i nodi si vedrebbero appena si adatta alla larghezza o
-   * all'altezza, se così si legge, dall'angolo in alto a sinistra.
+   * A view just opened, from the file list or from an external node, is shown as the user left it (Requirement 5); if
+   * the selected element stays outside, the view scrolls just enough to show it. If the user never moved it, it is
+   * shown whole, and centred on the element only if whole it would not be readable (Requirement 4); without an element,
+   * a view so large that whole the nodes would be barely visible is fitted to its width or height, if that is
+   * readable, from the top-left corner.
    */
   private present(focus: string | null): void {
     if (this.savedFrame) {
@@ -561,8 +561,8 @@ export class Diagram {
   }
 
   /**
-   * Adatta la vista al suo lato che la lascia più grande, la larghezza o l'altezza, se così si legge, e la mostra
-   * dall'angolo in alto a sinistra; altrimenti la lascia intera.
+   * Fits the view to the side that leaves it largest, width or height, if that is readable, and shows it from the
+   * top-left corner; otherwise it leaves it whole.
    */
   private fitSide(): void {
     const box = this.graph.getBBox();
@@ -576,7 +576,7 @@ export class Diagram {
     this.paper.translate(pad.left - box.x * s, pad.top - box.y * s);
   }
 
-  /** L'inquadratura attuale: lo zoom e il punto del diagramma nell'angolo in alto a sinistra della tela. */
+  /** The current frame: the zoom and the diagram point at the top-left corner of the canvas. */
   private currentFrame(): ViewFrame {
     const s = this.paper.scale().sx;
     const { tx, ty } = this.paper.translate();
@@ -590,7 +590,7 @@ export class Diagram {
     this.paper.translate(-x * s, -y * s);
   }
 
-  /** L'utente ha spostato o ingrandito la vista: l'inquadratura è sua, e si salva (Requisito 5). */
+  /** The user panned or zoomed the view: the frame is theirs, and it is saved (Requirement 5). */
   private frameChanged(): void {
     this.framing = undefined;
     if (!this.viewId) return;
@@ -599,8 +599,8 @@ export class Diagram {
   }
 
   /**
-   * Seleziona un nodo ed evidenzia quelli collegati direttamente (Requisito 10), senza avvisare il guscio. Gli altri
-   * nodi selezionati restano tali.
+   * Selects a node and highlights those directly linked (Requirement 10), without telling the shell. The other selected
+   * nodes stay selected.
    */
   highlight(id: string | null): void {
     this.selected = id && this.graph.getCell(id) ? id : null;
@@ -608,7 +608,7 @@ export class Diagram {
     this.paint();
   }
 
-  /** Disegna la selezione: il nodo selezionato, quelli collegati a lui, gli altri nodi selezionati. */
+  /** Draws the selection: the selected node, those linked to it, the other selected nodes. */
   private paint(): void {
     const cell = this.selected ? (this.graph.getCell(this.selected) as dia.Element) : undefined;
     const related = new Set<string>();
@@ -633,7 +633,7 @@ export class Diagram {
     }
   }
 
-  /** Evidenzia i nodi trovati dalla ricerca (Requisito 11), anche nelle viste disegnate dopo. */
+  /** Highlights the nodes found by search (Requirement 11), also in the views drawn later. */
   mark(ids: ReadonlySet<string>): void {
     this.matched = ids;
     for (const c of this.graph.getElements()) {
@@ -641,12 +641,12 @@ export class Diagram {
     }
   }
 
-  /** Seleziona un nodo, o nessuno, come con un clic: il guscio riceve la selezione. */
+  /** Selects a node, or none, as with a click: the shell receives the selection. */
   select(id: string | null): void {
     this.choose(id);
   }
 
-  /** Porta un nodo al centro della vista. */
+  /** Brings a node to the centre of the view. */
   center(id: string, scale?: number): void {
     const cell = this.graph.getCell(id);
     if (!cell?.isElement()) return;
@@ -656,17 +656,17 @@ export class Diagram {
     this.paper.translate(this.host.clientWidth / 2 - c.x * s, this.host.clientHeight / 2 - c.y * s);
   }
 
-  /** Inquadra tutta la vista, su richiesta dell'utente: l'inquadratura si salva. */
+  /** Frames the whole view, at the user's request: the frame is saved. */
   fit(): void {
     this.fitContent();
     this.frameChanged();
   }
 
-  /** Inquadra tutta la vista, senza ingrandire oltre la dimensione reale. */
+  /** Frames the whole view, without zooming beyond the actual size. */
   private fitContent(): void {
     if (!this.graph.getElements().length) return;
     this.paper.transformToFitContent({
-      // Sopra resta spazio per la barra degli strumenti, che sta sulla vista.
+      // Space stays above for the toolbar, which sits on the view.
       padding: { top: 56, right: 30, bottom: 30, left: 30 },
       maxScale: 1,
       minScale: MIN_SCALE,
@@ -686,7 +686,7 @@ export class Diagram {
     this.frameChanged();
   }
 
-  /** Il nodo selezionato, o `null`. */
+  /** The selected node, or `null`. */
   selection(): string | null {
     return this.selected;
   }
@@ -711,25 +711,25 @@ export class Diagram {
     this.paper.remove();
   }
 
-  // ---------- interazioni
+  // ---------- interactions
 
   /**
-   * La tela cambia dimensione, ad esempio quando si apre il pannello di dettaglio: la vista non si sposta, così resta
-   * l'inquadratura scelta dall'utente (Requisito 10). Solo se il nodo selezionato resta fuori, la vista scorre quanto
-   * basta a mostrarlo.
+   * The canvas changes size, for example when the detail panel opens: the view does not move, so the frame chosen by
+   * the user stays (Requirement 10). Only if the selected node ends up outside does the view scroll just enough to
+   * show it.
    */
   private resized(): void {
     const width = this.host.clientWidth;
     const height = this.host.clientHeight;
     const before = this.size;
     this.size = { width, height };
-    // La prima misura, o una tela nascosta: non c'è nulla da mostrare.
+    // The first measure, or a hidden canvas: there is nothing to show.
     if (!before.width || !before.height || !width || !height) return;
     if (this.framing !== undefined) return this.present(this.framing);
     if (this.selected) this.reveal(this.selected);
   }
 
-  /** Se il nodo esce dalla tela, la vista scorre quanto basta a mostrarlo. */
+  /** If the node leaves the canvas, the view scrolls just enough to show it. */
   private reveal(id: string): void {
     const cell = this.graph.getCell(id);
     if (!cell?.isElement()) return;
@@ -743,8 +743,8 @@ export class Diagram {
   }
 
   /**
-   * Un clic su un nodo. Con Shift, ⌘ o Ctrl (`add`) il nodo entra nella selezione o ne esce, anche se esterno
-   * (Requisito 5); senza, un nodo esterno apre la sua vista e un nodo del documento diventa l'unico selezionato.
+   * A click on a node. With Shift, ⌘ or Ctrl (`add`) the node enters or leaves the selection, even if external
+   * (Requirement 5); without, an external node opens its view and a node of the document becomes the only selected one.
    */
   private click(id: string, add: boolean): void {
     const node = this.nodes.get(id);
@@ -757,14 +757,14 @@ export class Diagram {
     else if (grouped) this.paint();
   }
 
-  /** Aggiunge un nodo alla selezione o lo toglie. Il nodo selezionato tolto chiude il pannello di dettaglio. */
+  /** Adds a node to the selection or removes it. Removing the selected node closes the detail panel. */
   private toggle(id: string): void {
     if (id === this.selected) return this.choose(null, true);
     if (!this.group.delete(id)) this.group.add(id);
     this.paint();
   }
 
-  /** Esc toglie la selezione degli altri nodi; il nodo del pannello di dettaglio resta. */
+  /** Esc removes the selection of the other nodes; the detail panel's node stays. */
   private key(e: KeyboardEvent): void {
     if (e.key !== 'Escape' || !this.group.size || e.defaultPrevented) return;
     const target = e.target as HTMLElement | null;
@@ -773,7 +773,7 @@ export class Diagram {
     this.paint();
   }
 
-  /** I nodi selezionati, che si spostano insieme: quello del pannello di dettaglio e gli altri. */
+  /** The selected nodes, which move together: the detail panel's one and the others. */
   private movingSet(): Set<string> {
     const ids = new Set(this.group);
     if (this.selected) ids.add(this.selected);
@@ -798,7 +798,7 @@ export class Diagram {
     el.style.height = `${Math.abs(y - this.lasso.y)}px`;
   }
 
-  /** I nodi interamente dentro il riquadro si aggiungono alla selezione. */
+  /** The nodes entirely inside the lasso are added to the selection. */
   private lassoEnd(x: number, y: number): void {
     const lasso = this.lasso;
     this.lasso = undefined;
@@ -828,8 +828,8 @@ export class Diagram {
   }
 
   /**
-   * Seleziona un collegamento per modificarne la forma (Requisito 5): snodi da trascinare, aggiungere con un clic
-   * sulla linea e togliere con un doppio clic, estremità da spostare sul bordo dei nodi.
+   * Selects a link to change its shape (Requirement 5): vertices to drag, to add with a click on the line and to remove
+   * with a double click, ends to move along the nodes' border.
    */
   private chooseLink(key: string | null): void {
     if (key === this.selectedLink) return;
@@ -843,8 +843,8 @@ export class Diagram {
     this.selectedLink = link?.isLink() ? key : null;
     if (link?.isLink()) {
       const v = this.paper.findViewByModel(link) as dia.LinkView;
-      // L'estremità spostata si aggancia al lato più vicino, in proporzione: resta lì se il nodo cambia dimensione.
-      // Arrotondato come nel file, così ciò che si vede è ciò che si salva.
+      // The moved end snaps to the nearest side, proportionally: it stays there if the node changes size.
+      // Rounded as in the file, so what is seen is what is saved.
       const anchor: linkTools.AnchorCallback<anchors.AnchorJSON> = (coords, view) =>
         anchorJsonOf(parseAnchor(formatAnchor(anchorAt(coords, view.model.getBBox())))!);
       v.addTools(
@@ -863,7 +863,7 @@ export class Diagram {
     );
   }
 
-  /** Un collegamento modificato dall'utente: si salva poco dopo l'ultima modifica. */
+  /** A link changed by the user: it is saved shortly after the last change. */
   private touchLink(key: string): void {
     this.dirtyLinks.add(key);
     this.scheduleSave();
@@ -876,12 +876,12 @@ export class Diagram {
     this.saveTimer = setTimeout(() => this.flush(), delay);
   }
 
-  /** Se ci sono modifiche raccolte e non ancora inviate. */
+  /** Whether there are collected changes not yet sent. */
   pending(): boolean {
     return this.saveTimer !== undefined;
   }
 
-  /** La forma di un collegamento disegnato, nel formato di ADR-001 D2. */
+  /** The shape of a drawn link, in the format of ADR-001 D2. */
   private shapeOf(link: dia.Link): LinkShape {
     const shape: LinkShape = { route: (link.get('vsRoute') as LinkRoute) ?? 'straight' };
     const points = link
@@ -904,10 +904,9 @@ export class Diagram {
   }
 
   /**
-   * Instrada un collegamento, una volta, e ne fissa il percorso come snodi ortogonali: i disegni successivi non lo
-   * ricalcolano (ADR-003 D2). Vale il percorso che si vede durante il trascinamento, con la piega a metà strada tra
-   * i due nodi, dove le etichette stanno nello spazio libero; se attraversa un altro nodo, quello di `manhattan`, che
-   * lo aggira (ADR-007 D4).
+   * Routes a link, once, and fixes its route as orthogonal vertices: later drawings do not recompute it (ADR-003 D2).
+   * The route seen while dragging counts, with the bend halfway between the two nodes, where labels sit in free space;
+   * if it crosses another node, `manhattan`'s, which goes around it (ADR-007 D4).
    */
   private reroute(link: dia.Link): void {
     const source = link.source().id;
@@ -919,7 +918,7 @@ export class Diagram {
     const others = elements
       .filter((e) => e.id !== source && e.id !== target)
       .map((e) => e.getBBox());
-    // Il percorso non ripassa nemmeno dentro i suoi due nodi: fuori dal primo e dall'ultimo tratto, che li toccano.
+    // The route does not even pass back through its own two nodes: outside the first and last segments, which touch them.
     const ends = elements.filter((e) => e.id === source || e.id === target).map((e) => e.getBBox());
     if (!view || crossesBoxes(points, others) || crossesBoxes(points.slice(1, -1), ends))
       link.set({ router: MANHATTAN });
@@ -932,8 +931,7 @@ export class Diagram {
   }
 
   /**
-   * Comincia un trascinamento: se il nodo è tra quelli selezionati si spostano tutti, altrimenti solo lui (Requisito
-   * 5).
+   * Starts a drag: if the node is among the selected ones they all move, otherwise only it (Requirement 5).
    */
   private dragStart(cell: dia.Cell): void {
     const id = String(cell.id);
@@ -949,11 +947,10 @@ export class Diagram {
   }
 
   /**
-   * Durante il trascinamento gli altri nodi selezionati seguono il nodo trascinato, e i collegamenti tra due nodi
-   * spostati si spostano interi, con i loro snodi. Al primo movimento i collegamenti verso i nodi fermi lasciano il
-   * percorso calcolato da ELK e seguono un percorso ad angoli retti economico; `manhattan` si calcola una volta sola,
-   * alla fine (ADR-003 D2). I collegamenti diretti restano diretti: seguono il nodo con i loro snodi e ancoraggi
-   * (ADR-007 D4).
+   * During the drag the other selected nodes follow the dragged node, and the links between two moved nodes move
+   * whole, with their vertices. At the first move the links to the still nodes leave the route computed by ELK and
+   * follow a cheap right-angle route; `manhattan` is computed only once, at the end (ADR-003 D2). Straight links stay
+   * straight: they follow the node with their vertices and anchors (ADR-007 D4).
    */
   private dragMove(): void {
     const drag = this.drag;
@@ -968,7 +965,7 @@ export class Diagram {
     const p = cell.position();
     const dx = p.x - drag.origin.x;
     const dy = p.y - drag.origin.y;
-    // Un solo aggiornamento della tela per tutti i nodi e i collegamenti spostati.
+    // A single canvas update for all the moved nodes and links.
     this.paper.freeze();
     for (const [id, start] of drag.others)
       this.graph.getCell(id)?.set('position', { x: start.x + dx, y: start.y + dy });
@@ -979,7 +976,7 @@ export class Diagram {
     this.paper.unfreeze();
   }
 
-  /** Divide i collegamenti dei nodi spostati: interni, che si spostano interi, ed esterni, da instradare di nuovo. */
+  /** Splits the links of the moved nodes: internal, which move whole, and external, to route again. */
   private dragLinks(drag: Drag): void {
     const seen = new Set<string>();
     for (const id of drag.members) {
@@ -1009,7 +1006,7 @@ export class Diagram {
     }
   }
 
-  /** Un trascinamento o uno spostamento della vista è finito: i ridisegni in attesa possono partire. */
+  /** A drag or a view pan ended: the pending redraws can start. */
   private gestureEnded(): void {
     const waiters = this.gestureWaiters;
     this.gestureWaiters = [];
@@ -1017,9 +1014,9 @@ export class Diagram {
   }
 
   /**
-   * Alla fine del trascinamento i collegamenti verso i nodi fermi si instradano di nuovo, una volta (`reroute`,
-   * ADR-007 D4), e nodi e collegamenti si salvano. I collegamenti diretti verso i nodi fermi non cambiano forma:
-   * ancoraggi proporzionali e snodi restano; quelli tra due nodi spostati si sono spostati interi.
+   * At the end of the drag the links to the still nodes are routed again, once (`reroute`, ADR-007 D4), and nodes and
+   * links are saved. Straight links to the still nodes do not change shape: proportional anchors and vertices stay;
+   * those between two moved nodes moved whole.
    */
   private dragEnd(): void {
     const drag = this.drag;
@@ -1042,8 +1039,8 @@ export class Diagram {
   }
 
   /**
-   * La rotella ingrandisce e riduce attorno al puntatore; con Shift sposta la vista, che si sposta anche trascinando
-   * lo sfondo. Il pizzico sul trackpad arriva come rotella con Ctrl e ingrandisce anch'esso.
+   * The wheel zooms in and out around the pointer; with Shift it pans the view, which also pans by dragging the
+   * background. The trackpad pinch arrives as a wheel with Ctrl and zooms too.
    */
   private wheel(e: WheelEvent): void {
     e.preventDefault();
@@ -1059,10 +1056,10 @@ export class Diagram {
   }
 }
 
-/** Altezza di una riga per le rotelle che scorrono per righe (`deltaMode` 1, ad esempio Firefox). */
+/** Height of a line for wheels that scroll by lines (`deltaMode` 1, for example Firefox). */
 const LINE_HEIGHT = 16;
 
-/** Lo spostamento della rotella in pixel, qualunque sia l'unità con cui il browser lo indica. */
+/** The wheel movement in pixels, whatever the unit the browser gives it in. */
 export function wheelPixels(
   e: Pick<WheelEvent, 'deltaX' | 'deltaY' | 'deltaMode'>,
   pageHeight: number,
@@ -1077,38 +1074,38 @@ export function wheelPixels(
 }
 
 /**
- * Il fattore di zoom di un evento della rotella. Uno scatto di una rotella vale circa 100 pixel e ingrandisce di
- * circa 1,25, come i pulsanti; gli spostamenti più grandi sono limitati a uno scatto. Il pizzico sul trackpad
- * (`pinch`, Ctrl) manda molti spostamenti piccoli e ha un passo più ampio, perché segua le dita.
+ * The zoom factor of a wheel event. A wheel notch is worth about 100 pixels and zooms by about 1.25, like the buttons;
+ * larger movements are limited to one notch. The trackpad pinch (`pinch`, Ctrl) sends many small movements and has a
+ * wider step, so that it follows the fingers.
  */
 export function wheelZoom(dy: number, pinch: boolean): number {
   if (pinch) return Math.exp(-dy * 0.01);
   return Math.exp(-Math.max(-100, Math.min(100, dy)) * 0.0022);
 }
 
-/** Shift, ⌘ o Ctrl: il clic aggiunge alla selezione, il trascinamento sullo sfondo traccia un riquadro. */
+/** Shift, ⌘ or Ctrl: the click adds to the selection, dragging on the background draws a lasso. */
 const adds = (e: dia.Event): boolean => !!(e.shiftKey || e.metaKey || e.ctrlKey);
 
-/** Un trascinamento di nodi in corso (Requisito 5; ADR-007 D4). */
+/** A node drag in progress (Requirement 5; ADR-007 D4). */
 interface Drag {
-  /** Il nodo sotto il puntatore, che JointJS sposta. */
+  /** The node under the pointer, which JointJS moves. */
   id: string;
   moved: boolean;
-  /** I nodi spostati: quello trascinato e, se è selezionato, gli altri selezionati. */
+  /** The moved nodes: the dragged one and, if it is selected, the other selected ones. */
   members: ReadonlySet<string>;
-  /** Gli altri nodi spostati, con la posizione di partenza. */
+  /** The other moved nodes, with their starting position. */
   others: Map<string, Point>;
-  /** La posizione di partenza del nodo trascinato. */
+  /** The starting position of the dragged node. */
   origin: Point;
-  /** I collegamenti tra due nodi spostati, con gli snodi di partenza: si spostano interi. */
+  /** The links between two moved nodes, with their starting vertices: they move whole. */
   inner: Map<string, Point[]>;
-  /** I collegamenti ortogonali verso nodi fermi: si instradano di nuovo alla fine. */
+  /** The orthogonal links to still nodes: they are routed again at the end. */
   outer: string[];
 }
 
 const clamp = (s: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
 
-// ---------- celle
+// ---------- cells
 
 function nodeCell(n: ViewNode, shape: NodeShape, position: Point): dia.Element {
   const markup: dia.MarkupJSON = [{ tagName: 'rect', selector: 'body' }];
@@ -1186,7 +1183,7 @@ function linkCell(
   const style = linkStyle(l, format, text, colors);
   const source: dia.Link.EndJSON = { id: l.from };
   const target: dia.Link.EndJSON = { id: l.to };
-  // La forma salvata o calcolata da ELK: snodi, percorso e ancoraggi proporzionali (ADR-007 D4).
+  // The shape saved or computed by ELK: vertices, route and proportional anchors (ADR-007 D4).
   const from = anchorJson(shape?.from);
   const to = anchorJson(shape?.to);
   if (from) Object.assign(source, { anchor: from, connectionPoint: { name: 'anchor' } });
@@ -1211,7 +1208,7 @@ function linkCell(
           ? { type: 'path', d: ARROW, fill: style.color, stroke: style.color }
           : { type: 'path', d: '' },
       },
-      // Una fascia trasparente più larga della linea: il collegamento si seleziona senza mirare al pixel.
+      // A transparent band wider than the line: the link can be selected without aiming at the pixel.
       wrapper: { strokeWidth: 10, cursor: 'pointer' },
     },
     labels: style.label
@@ -1228,19 +1225,19 @@ function linkCell(
 }
 
 /**
- * Il router per un percorso. `orthogonal` passa per gli snodi ad angoli retti senza aggirare i nodi (`orthogonalRoute`):
- * costa poco anche durante il trascinamento di uno snodo, e lascia identico un percorso già ortogonale. Il router
- * `orthogonal` di JointJS invece aggira i riquadri dei nodi e aggiunge giri ai percorsi di ELK.
+ * The router for a route. `orthogonal` passes through the vertices at right angles without going around the nodes
+ * (`orthogonalRoute`): it is cheap even while dragging a vertex, and leaves an already orthogonal route identical.
+ * JointJS's `orthogonal` router instead goes around the node boxes and adds detours to ELK's routes.
  */
-// PROVA: true usa il router `orthogonal` di JointJS al posto del nostro.
+// TRIAL: true uses JointJS's `orthogonal` router instead of ours.
 const JOINT_ORTHOGONAL = false;
 
-/** Margine tra un nodo riportato in vista e il bordo della tela. */
+/** Margin between a node brought back into view and the canvas border. */
 const VISIBLE_MARGIN = 20;
 
 /**
- * Lo spostamento minimo che porta un intervallo `[start, start + size]` dentro `[0, limit]`, con un margine; zero se
- * è già dentro. Se non ci sta, si mostra l'inizio.
+ * The smallest shift that brings an interval `[start, start + size]` inside `[0, limit]`, with a margin; zero if it is
+ * already inside. If it does not fit, the start is shown.
  */
 function shift(start: number, size: number, limit: number): number {
   if (start < 0) return -start + VISIBLE_MARGIN;
@@ -1264,7 +1261,7 @@ function orthogonalRouter(vertices: Point[], _args: unknown, view: dia.LinkView)
   return orthogonalRoute(start, vertices, end, side === 'left' || side === 'right');
 }
 
-/** L'ancoraggio di JointJS per un ancoraggio del file (`right 0.35`), in percentuale del riquadro del nodo. */
+/** The JointJS anchor for an anchor of the file (`right 0.35`), as a percentage of the node box. */
 function anchorJson(text: string | undefined): anchors.AnchorJSON | undefined {
   const a = parseAnchor(text);
   return a && anchorJsonOf(a);
@@ -1275,7 +1272,7 @@ const anchorJsonOf = (a: Anchor): anchors.AnchorJSON => ({
   args: { ...anchorOffset(a), rotate: false },
 });
 
-/** Assegna una voce anche se la chiave è un nome come `__proto__`. */
+/** Assigns an entry even if the key is a name like `__proto__`. */
 function setEntry<T>(record: Record<string, T>, key: string, value: T): void {
   Object.defineProperty(record, key, {
     value,

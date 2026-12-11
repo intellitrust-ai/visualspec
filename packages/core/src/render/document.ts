@@ -10,8 +10,8 @@ import { structureOf } from '../pipeline/structure';
 import { renderInline, renderMarkdown, type RenderOptions } from './html';
 
 /**
- * Il documento in HTML per la vista documento (Requisito 4.3; ADR-006 D2). `undefined` se il percorso non è un
- * documento markdown del progetto.
+ * The document in HTML for the document view (Requirement 4.3; ADR-006 D2). `undefined` if the path is not a markdown
+ * document of the project.
  */
 export function renderDocument(
   project: ResolvedProject,
@@ -28,8 +28,8 @@ export function renderDocument(
 }
 
 /**
- * Il testo di un elemento in HTML, senza il titolo e senza il blocco di attributi, per il pannello di dettaglio
- * (Requisito 10). `text` è il testo del documento che contiene l'elemento.
+ * The text of an element in HTML, without the heading and the attribute block, for the detail panel
+ * (Requirement 10). `text` is the text of the document holding the element.
  */
 export function renderElement(
   project: ResolvedProject,
@@ -46,8 +46,8 @@ export function renderElement(
     start = Math.max(heading.line, ...block.lines) + 1;
   }
   const lines = p.lines.slice(start, e.lineEnd);
-  // Una decisione scritta come voce di un elenco numerato (format-archcentric.md, sezione 4.4): il suo testo è il contenuto della
-  // voce, senza il numero, che il titolo dell'elemento già indica.
+  // A decision written as an item of a numbered list (format-archcentric.md, section 4.4): its text is the item's
+  // content, without the number, which the element's title already gives.
   if (!heading && structureOf(project).isPart(e)) unwrapListItem(lines);
   const diagramOffset = p.tokens.filter((t) => isDiagramFence(t) && t.map![0] < start).length;
   const body = renderMarkdown(lines.join('\n'), {
@@ -65,8 +65,8 @@ export function renderElement(
 }
 
 /**
- * I tag HTML di blocco ancora aperti alla fine di `text` (ADR-006 D6): l'elemento che segue è scritto dentro di essi,
- * e il suo estratto ne contiene le chiusure ma non le aperture.
+ * The block HTML tags still open at the end of `text` (ADR-006 D6): the following element is written inside them,
+ * and its excerpt holds their closes but not their openings.
  */
 function openHtmlTags(text: string): string[] {
   const env: HtmlEnv = {};
@@ -74,14 +74,14 @@ function openHtmlTags(text: string): string[] {
   return env.open ?? [];
 }
 
-/** Il numero e il rientro di una voce di elenco numerato: `1. `, `  2) `. */
+/** The number and indentation of a numbered list item: `1. `, `  2) `. */
 const LIST_MARKER = /^(\s{0,3}\d{1,9}[.)])(\s+|$)/;
 
-/** Toglie il numero dalla prima riga di una voce di elenco e il rientro corrispondente dalle righe che la continuano. */
+/** Removes the number from a list item's first line and the matching indentation from the lines continuing it. */
 function unwrapListItem(lines: string[]) {
   const m = LIST_MARKER.exec(lines[0] ?? '');
   if (!m) return;
-  // Con più di quattro spazi dopo il numero il contenuto è rientrato di uno solo (CommonMark, voci di elenco).
+  // With more than four spaces after the number the content is indented by one only (CommonMark, list items).
   const width = m[1]!.length + (m[2]!.length > 4 || m[2]!.length === 0 ? 1 : m[2]!.length);
   lines[0] = lines[0]!.slice(m[0].length);
   for (let i = 1; i < lines.length; i++) {
@@ -90,7 +90,7 @@ function unwrapListItem(lines: string[]) {
   }
 }
 
-/** Indici di un progetto risolto per il rendering, calcolati una volta per progetto. */
+/** Indexes of a resolved project for rendering, computed once per project. */
 interface RenderIndex {
   paths: ReadonlySet<string>;
   documents: Map<string, DocumentContent>;
@@ -110,12 +110,12 @@ function indexOf(project: ResolvedProject): RenderIndex {
   return index;
 }
 
-/** Nessun riferimento: un documento fuori dalla cartella del formato. */
+/** No references: a document outside the format folder. */
 const NO_REFERENCES: LineScanner = { identifiers: () => [], link: () => undefined };
 
 /**
- * Le opzioni di rendering di un documento del progetto; `undefined` se non è un documento markdown. I riferimenti si
- * riconoscono come nella lettura, con il formato del progetto.
+ * The rendering options of a project document; `undefined` if it is not a markdown document. References are
+ * recognised as in reading, with the project's format.
  */
 function renderOptions(project: ResolvedProject, path: string): RenderOptions | undefined {
   const index = indexOf(project);

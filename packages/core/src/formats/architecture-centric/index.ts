@@ -1,4 +1,4 @@
-// Il formato architecture-centric (ADR-013; format-archcentric.md): requisiti, ADR e piani con identificatori numerati.
+// The architecture-centric format (ADR-013; format-archcentric.md): requirements, ADRs and plans with numbered identifiers.
 
 import type { FormatAdapter } from '../adapter';
 import { describe } from './describe';
@@ -13,7 +13,7 @@ import type { AcClaim } from './types';
 export const architectureCentric: FormatAdapter = {
   id: 'architecture-centric',
   name: 'architecture-centric',
-  // La cartella delle specifiche (format-archcentric.md, sezione 1; ADR-013 D3).
+  // The spec folder (format-archcentric.md, section 1; ADR-013 D3).
   root: (specRoot) => specRoot,
   describe,
   detect,

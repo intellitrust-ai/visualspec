@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import type { ProjectFile } from '../src';
 
-/** Tutti i file di una cartella, con i percorsi relativi a `root` come li fornirà il server. */
+/** All the files of a folder, with paths relative to `root` as the server will provide them. */
 export function projectFiles(root: string, dir = root): ProjectFile[] {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
@@ -12,5 +12,5 @@ export function projectFiles(root: string, dir = root): ProjectFile[] {
   });
 }
 
-/** Radice del repository VisualSpec. */
+/** Root of the VisualSpec repository. */
 export const repoRoot = new URL('../../../', import.meta.url).pathname;

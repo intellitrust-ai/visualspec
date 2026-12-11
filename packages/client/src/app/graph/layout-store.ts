@@ -12,8 +12,8 @@ import { firstValueFrom } from 'rxjs';
 import type { LayoutChange } from './diagram';
 
 /**
- * Il salvataggio del layout sul server (ADR-001). Le richieste partono una alla volta, nell'ordine in cui arrivano:
- * il ripristino di una vista non può superare un salvataggio della stessa vista ancora in corso.
+ * Saving the layout on the server (ADR-001). Requests leave one at a time, in the order they arrive: the reset of a
+ * view cannot overtake a save of the same view still in progress.
  */
 @Injectable({ providedIn: 'root' })
 export class LayoutStore {
@@ -26,20 +26,20 @@ export class LayoutStore {
   }
 
   /**
-   * Riporta la vista al layout automatico (Requisito 5.1), nella direzione indicata; senza direzione, in quella
-   * predefinita (ADR-007 D2).
+   * Takes the view back to the automatic layout (Requirement 5.1), in the given direction; without a direction, in the
+   * default one (ADR-007 D2).
    */
   reset(view: ViewId, direction?: LayoutDirection): Promise<LayoutResponse> {
     const params: Record<string, string> = direction ? { view, direction } : { view };
     return this.enqueue(() => this.http.delete<LayoutResponse>('/api/layout', { params }));
   }
 
-  /** Elimina le voci orfane di tutte le viste (Requisito 5.1; ADR-001 D4). */
+  /** Deletes the orphan entries of all views (Requirement 5.1; ADR-001 D4). */
   removeOrphans(): Promise<OrphansResponse> {
     return this.enqueue(() => this.http.post<OrphansResponse>('/api/layout/orphans', null));
   }
 
-  /** Si risolve quando le richieste già partite sono finite, riuscite o no. */
+  /** Resolves when the requests already sent have ended, successfully or not. */
   idle(): Promise<void> {
     return this.queue.then(
       () => {},
@@ -55,8 +55,8 @@ export class LayoutStore {
 }
 
 /**
- * Il motivo di un salvataggio non riuscito: il codice di un errore del sistema (es. `EACCES`), che il client traduce
- * come negli avvisi, oppure una categoria. I messaggi del server sono in italiano e non si mostrano (Requisito 18).
+ * The reason a save failed: the code of a system error (e.g. `EACCES`), which the client translates as in the
+ * warnings, or a category. The server's messages are in English only and are not shown (Requirement 18).
  */
 export type SaveFailure = 'offline' | 'stale' | 'rejected' | 'server' | (string & {});
 
@@ -65,7 +65,7 @@ export function errorReason(e: unknown): SaveFailure {
   const code = (e.error as Partial<ErrorResponse> | null)?.error;
   if (typeof code === 'string' && /^E[A-Z]+$/.test(code)) return code;
   if (e.status === 0) return 'offline';
-  // La vista o il progetto non ci sono più sul server.
+  // The view or the project is no longer on the server.
   if (e.status === 404 || e.status === 409) return 'stale';
   if (e.status >= 400 && e.status < 500) return 'rejected';
   return 'server';

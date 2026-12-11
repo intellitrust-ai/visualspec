@@ -55,7 +55,7 @@ export const HLM_CHECKBOX_VALUE_ACCESSOR = {
       (touched)="_onTouched?.()"
     >
       @if (checked() || indeterminate()) {
-        <!-- L'icona check di Lucide (licenza ISC), scritta qui senza la libreria di icone. -->
+        <!-- Lucide's check icon (ISC licence), written here without the icon library. -->
         <svg
           class="size-3.5 text-current"
           viewBox="0 0 24 24"

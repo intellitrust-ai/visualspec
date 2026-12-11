@@ -16,17 +16,17 @@ import {
 import { ac, type AcKind, type AdrElement } from '../src/formats/architecture-centric/types';
 import { projectFiles, repoRoot } from './helpers';
 
-// I documenti di spec/ seguono il formato che definiscono e sono il primo insieme di casi di prova (ADR-006 D5).
+// The documents of spec/ follow the format they define and are the first set of test cases (ADR-006 D5).
 const spec = readProject(projectFiles(repoRoot).filter((f) => f.path.startsWith('spec/')));
 const els = [...spec.elements.values()];
 const of = (kind: AcKind) => els.filter((e) => ac(e).kind === kind);
 
-describe('i documenti di spec/', () => {
-  it('si leggono senza avvisi', () => {
+describe('the documents of spec/', () => {
+  it('read without warnings', () => {
     expect(allWarnings(spec)).toEqual([]);
   });
 
-  it('contengono gli elementi attesi', () => {
+  it('contain the expected elements', () => {
     const requirements = spec.files
       .filter((f) => f.kind === 'requirement-file')
       .map(
@@ -40,7 +40,7 @@ describe('i documenti di spec/', () => {
       ),
     );
     expect(of('plan').map((p) => p.id)).toEqual(['PLAN-1', 'PLAN-2', 'PLAN-3']);
-    // Ogni ADR di spec/ usa le sottosezioni ### Dn: tante decisioni quante sottosezioni.
+    // Every ADR of spec/ uses ### Dn subsections: as many decisions as subsections.
     for (const f of spec.files.filter((x) => x.kind === 'adr-file')) {
       const text = readFileSync(join(repoRoot, f.path), 'utf8');
       const adr = els.find((e) => e.path === f.path && ac(e).kind === 'adr')!;
@@ -51,8 +51,8 @@ describe('i documenti di spec/', () => {
     }
   });
 
-  it('il risultato della lettura non cambia senza che lo si voglia (test di non regressione)', () => {
-    // Se i documenti di spec/ cambiano, aggiornare con: npx vitest run -u
+  it('the reading result does not change unintentionally (regression test)', () => {
+    // If the documents of spec/ change, update with: npx vitest run -u
     const summary = els.map((e) => ({
       id: e.id,
       title: e.title,
@@ -69,15 +69,15 @@ describe('i documenti di spec/', () => {
   });
 });
 
-describe('le viste di spec/', () => {
+describe('the views of spec/', () => {
   const resolved = resolveProject(spec);
 
-  it('si risolvono senza avvisi: ogni riferimento indica un elemento esistente', () => {
+  it('resolve without warnings: every reference points to an existing element', () => {
     expect(resolved.warnings).toEqual([]);
   });
 
-  it('non cambiano senza che lo si voglia (test di non regressione)', () => {
-    // Le viste di ADR-004 e di PLAN-1, con le citazioni. Se i documenti cambiano: npx vitest run -u
+  it('do not change unintentionally (regression test)', () => {
+    // The views of ADR-004 and PLAN-1, with the citations. If the documents change: npx vitest run -u
     const summary = (id: string) => {
       const v = projectView(resolved, id, { citations: true })!;
       return {
@@ -95,23 +95,23 @@ describe('le viste di spec/', () => {
   });
 });
 
-// Rete di sicurezza di PLAN-2 (tappa 0): le risposte che il server costruisce dal nucleo, sui documenti di spec/. Le
-// tappe 1 e 2 spostano il codice dietro gli adattatori senza cambiare comportamento: questi risultati attesi possono
-// cambiare solo per i campi nuovi. Se cambiano i documenti di spec/: npx vitest run -u
-describe('le risposte su spec/ (rete di sicurezza di PLAN-2)', () => {
+// PLAN-2 safety net (stage 0): the responses the server builds from the core, on the documents of spec/. Stages 1 and
+// 2 moved the code behind the adapters without changing behaviour: these expected results may change only for new
+// fields. If the documents of spec/ change: npx vitest run -u
+describe('the responses on spec/ (PLAN-2 safety net)', () => {
   const resolved = resolveProject(spec);
   const text = (path: string) => readFileSync(join(repoRoot, path), 'utf8');
 
-  it("l'elenco delle viste non cambia", () => {
+  it('the list of views does not change', () => {
     expect(viewIds(resolved)).toMatchSnapshot();
   });
 
-  it('la vista che contiene ogni elemento non cambia', () => {
+  it('the view holding each element does not change', () => {
     expect(Object.fromEntries(els.map((e) => [e.id, viewOf(resolved, e)]))).toMatchSnapshot();
   });
 
-  it('ogni vista non cambia', () => {
-    // Tutte le viste con le opzioni predefinite, più la vista d'insieme con le citazioni.
+  it('every view does not change', () => {
+    // All the views with the default options, plus the overview with the citations.
     const summary = (id: string, options = {}) => {
       const v = projectView(resolved, id, options)!;
       return {
@@ -127,17 +127,16 @@ describe('le risposte su spec/ (rete di sicurezza di PLAN-2)', () => {
     };
     expect({
       ...Object.fromEntries(viewIds(resolved).map((id) => [id, summary(id)])),
-      'all, con le citazioni': summary('all', { citations: true }),
+      'all, with citations': summary('all', { citations: true }),
     }).toMatchSnapshot();
   });
 
-  it("l'elenco dei file non cambia", () => {
+  it('the file list does not change', () => {
     expect(fileList(resolved)).toMatchSnapshot();
   });
 
-  it('il dettaglio di un elemento di ogni tipo non cambia', () => {
-    // Elementi di documenti accettati o implementati, che cambiano di rado; ognuno con relazioni in entrambe le
-    // direzioni.
+  it('the detail of an element of every type does not change', () => {
+    // Elements of accepted or implemented documents, which rarely change; each with relations in both directions.
     const ids = ['Req-4', 'Req-4.3', 'ADR-004', 'ADR-004/D3', 'PLAN-1'];
     expect(ids.map((id) => [id, kindOf(id)])).toEqual([
       ['Req-4', 'requirement'],
@@ -153,8 +152,8 @@ describe('le risposte su spec/ (rete di sicurezza di PLAN-2)', () => {
     ).toMatchSnapshot();
   });
 
-  it('la ricerca non cambia', () => {
-    // Per identificatore, per titolo e nel testo.
+  it('the search does not change', () => {
+    // By identifier, by title and in the text.
     const queries = [
       'adr 4',
       'requisito 4.3',
@@ -172,7 +171,7 @@ describe('le risposte su spec/ (rete di sicurezza di PLAN-2)', () => {
   }
 });
 
-/** Gli esempi di documento della proposal: un paragrafo "File `percorso`:" seguito da un blocco di codice. */
+/** The document examples of the proposal: a paragraph "File `path`:" followed by a code block. */
 function proposalExamples(): { path: string; text: string }[] {
   const tokens = createMarkdown().parse(
     readFileSync(join(repoRoot, 'spec/proposal.md'), 'utf8'),
@@ -187,11 +186,11 @@ function proposalExamples(): { path: string; text: string }[] {
   return out;
 }
 
-describe('gli esempi della proposal', () => {
+describe('the examples of the proposal', () => {
   const examples = proposalExamples();
   const project = readProject(examples);
 
-  it('sono stati trovati', () => {
+  it('were found', () => {
     expect(examples.map((e) => e.path)).toEqual([
       'spec/requirements.md',
       'spec/adr/ADR-001-autenticazione.md',
@@ -199,7 +198,7 @@ describe('gli esempi della proposal', () => {
     ]);
   });
 
-  it('sono conformi al formato e si leggono senza avvisi', () => {
+  it('conform to the format and read without warnings', () => {
     expect(allWarnings(project)).toEqual([]);
     expect([...project.elements.keys()]).toEqual([
       'Req-1',

@@ -1,5 +1,5 @@
-// L'interfaccia di un adattatore di formato (ADR-015 D2, D4): ciò che la pipeline generica chiede a un formato. Ogni
-// metodo è una funzione pura; un adattatore è un oggetto che la implementa, senza ereditarietà.
+// The interface of a format adapter (ADR-015 D2, D4): what the generic pipeline asks of a format. Every method is a
+// pure function; an adapter is an object that implements it, without inheritance.
 
 import type { Certainty, FormatDescription, FormatId, Language } from '@visualspec/protocol';
 import type { LineScanner } from '../kit/inline';
@@ -17,78 +17,78 @@ import type {
 export type { Certainty, FormatId };
 
 /**
- * Ciò che un adattatore guarda per riconoscere il suo formato (ADR-012 D4): i percorsi dei file della sua cartella,
- * relativi a essa, e la struttura dei pochi file che deve leggere.
+ * What an adapter looks at to detect its format (ADR-012 D4): the paths of the files in its folder, relative to it,
+ * and the structure of the few files it needs to read.
  */
 export interface DetectInput {
-  /** La cartella del formato (`root`), relativa al progetto: `''` se i documenti stanno nel progetto stesso. */
+  /** The format folder (`root`), relative to the project: `''` if the documents are in the project itself. */
   root: string;
-  /** I percorsi dei file della cartella del formato, relativi a essa. */
+  /** The paths of the files in the format folder, relative to it. */
   paths: readonly string[];
-  /** La struttura di un file della sua cartella (percorso relativo a essa); `undefined` se non è un testo letto. */
+  /** The structure of a file in its folder (path relative to it); `undefined` if it is not a text that was read. */
   parse(relative: string): Parsed | undefined;
 }
 
-/** Il risultato di `link`: gli elementi del formato senza duplicati, con i legami tra documenti, e gli avvisi. */
+/** The result of `link`: the format's elements without duplicates, with the bonds between documents, and the warnings. */
 export interface FormatContent {
   elements: Map<string, Element>;
   warnings: Warning[];
 }
 
-/** Il riconoscimento dei riferimenti in un documento, riga per riga (da 0). */
+/** Reference recognition in a document, line by line (from 0). */
 export interface ReferenceScanner {
   at(line: number): LineScanner;
 }
 
-/** La relazione scritta in un attributo, e se i riferimenti a un sottoalbero (`Req-N.*`) vi si espandono. */
+/** The relation written in an attribute, and whether references to a subtree (`Req-N.*`) expand there. */
 export interface AttributeRelation {
   kind: RelationKind;
   subtrees: boolean;
 }
 
-/** Le regole di risoluzione proprie del formato, applicate alle relazioni già risolte. */
+/** The format's own resolution rules, applied to the relations already resolved. */
 export interface FormatResolution {
-  /** Gli stati effettivi che le regole del formato danno ad alcuni elementi (un ADR superato: model.md, sezione 3). */
+  /** The effective statuses the format's rules give some elements (a superseded ADR: model.md, section 3). */
   statuses: Map<string, string>;
 }
 
 export interface FormatAdapter {
   id: FormatId;
-  /** Il nome da mostrare, uguale nelle due lingue. */
+  /** The name to show, the same in both languages. */
   name: string;
   /**
-   * La cartella dei suoi documenti, relativa al progetto (`''` è il progetto), data la cartella delle specifiche e le
-   * cartelle che il progetto ha in cima (`has`).
+   * The folder of its documents, relative to the project (`''` is the project), given the spec folder and the folders
+   * the project has at its top (`has`).
    */
   root(specRoot: string, has: (folder: string) => boolean): string;
   /**
-   * La descrizione del formato nella lingua chiesta (ADR-012 D3): tipi con il loro contenuto e il loro aspetto, tipi di
-   * relazione, stati, attributi, testi degli avvisi del formato. Non dipende dal progetto.
+   * The format description in the requested language (ADR-012 D3): types with their content and look, relation types,
+   * statuses, attributes, texts of the format's warnings. It does not depend on the project.
    */
   describe(language: Language): FormatDescription;
-  /** Quanto è certo che il progetto sia nel suo formato (ADR-012 D4); `undefined` se non lo è. */
+  /** How certain it is that the project is in its format (ADR-012 D4); `undefined` if it is not. */
   detect(input: DetectInput): Certainty | undefined;
   /**
-   * Il file è suo? `relative` è il percorso relativo alla sua cartella. Restituisce il tipo di documento e i dati che
-   * servono a leggerlo; `undefined` se il file è un documento markdown qualsiasi.
+   * Is the file its own? `relative` is the path relative to its folder. Returns the document kind and the data needed
+   * to read it; `undefined` if the file is just any markdown document.
    */
   claim(relative: string): Omit<FileClaim, 'path' | 'format'> | undefined;
   /**
-   * Legge un documento: pura, produce elementi e riferimenti grezzi (ADR-006 D3). Gli avvisi li aggiunge a `warnings`,
-   * che è della pipeline: se la lettura si interrompe per un errore imprevisto, quelli già trovati restano.
+   * Reads a document: pure, it produces elements and raw references (ADR-006 D3). It adds warnings to `warnings`,
+   * which belongs to the pipeline: if reading stops on an unexpected error, those already found stay.
    */
   read(file: FileClaim, parsed: Parsed, warnings: Warning[]): Omit<DocumentContent, 'warnings'>;
   /**
-   * Controlli e legami tra i documenti che ha rivendicato: duplicati, contenitori, la cartella che è un elemento
-   * (`folder`), avvisi di assenza.
+   * Checks and bonds between the documents it claimed: duplicates, containers, the folder that is an element
+   * (`folder`), missing-element warnings.
    */
   link(documents: readonly DocumentContent[]): FormatContent;
-  /** Come si riconoscono i riferimenti in un documento letto del progetto (ADR-006 D1). */
+  /** How references are recognised in a read document of the project (ADR-006 D1). */
   references(document: DocumentContent, project: ProjectContent): ReferenceScanner;
-  /** Gli identificatori di elementi in un testo cercato, anche scritti in forma libera (`adr 4`). */
+  /** The element identifiers in a searched text, also written in free form (`adr 4`). */
   identifiers(text: string): string[];
-  /** La relazione scritta nell'attributo `attribute` dell'elemento `element`. */
+  /** The relation written in attribute `attribute` of element `element`. */
   relation(attribute: string, element: Element): AttributeRelation;
-  /** Le regole di risoluzione proprie del formato. */
+  /** The format's own resolution rules. */
   resolve(content: ProjectContent, relations: readonly Relation[]): FormatResolution;
 }

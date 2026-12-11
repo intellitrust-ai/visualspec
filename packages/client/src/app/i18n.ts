@@ -10,30 +10,30 @@ import type {
 } from '@visualspec/protocol';
 
 /**
- * Le lingue dell'interfaccia (Requisito 18). I testi sono in un dizionario letto tramite un signal, così si cambia
- * lingua senza ricaricare la pagina: l'i18n di Angular (`$localize`) produrrebbe invece un'applicazione per lingua.
+ * The interface languages (Requirement 18). The texts are in a dictionary read through a signal, so the language
+ * changes without reloading the page: Angular's i18n (`$localize`) would produce one application per language instead.
  */
 export type Lang = Language;
 
 export const LANGS: readonly Lang[] = ['it', 'en'];
 
 /**
- * I testi dell'applicazione nelle etichette dei nodi e dei collegamenti, usati da `notation.ts`. I nomi dei tipi, degli
- * stati e delle relazioni sono del formato: vengono dalla sua descrizione (ADR-012 D3).
+ * The application's texts in the node and link labels, used by `notation.ts`. The names of types, statuses and
+ * relations belong to the format: they come from its description (ADR-012 D3).
  */
 export interface NotationText {
   lang: Lang;
-  /** I discendenti raccolti sul nodo di un elemento da un riferimento a un sottoalbero (`+ 4 figli`). */
+  /** The descendants gathered on an element's node by a reference to a subtree (`+ 4 children`). */
   children(n: number): string;
-  /** L'avanzamento di un elemento che lo prevede, come i compiti di una change (Requisito 3.1). */
+  /** The progress of an element that has one, like a change's tasks (Requirement 3.1). */
   progress(done: number, total: number): string;
 }
 
 export interface Messages {
   langName: string;
-  /** Il selettore del tema (Requisito 19). */
+  /** The theme switch (Requirement 19). */
   theme: { label: string; system: string; light: string; dark: string };
-  /** Chiude il progetto e torna al selettore della cartella (Requisito 7). */
+  /** Closes the project and goes back to the folder picker (Requirement 7). */
   changeProject: string;
   changeProjectHint: string;
   serverUnreachable: string;
@@ -41,17 +41,17 @@ export interface Messages {
   back: string;
   overviewContent: string;
   modes: { graph: string; document: string };
-  /** I nomi delle viste dell'applicazione; quelli delle viste di raccolta li dà il loro formato (ADR-012 D3). */
+  /** The names of the application's own views; the others take their names from the format (ADR-012 D3). */
   views: Record<string, string>;
-  /** Il formato dei documenti (Requisito 20.3): quello in uso, la domanda all'apertura e il comando per cambiarlo. */
+  /** The documents' format (Requirement 20.3): the one in use, the question at opening and the command to change it. */
   formats: {
-    /** Il pulsante con il formato in uso, che apre la scelta. */
+    /** The button with the format in use, which opens the choice. */
     button: string;
     hint: string;
     title: string;
-    /** Il riconoscimento è ambiguo: si chiede prima di mostrare il progetto. */
+    /** Detection is ambiguous: the user is asked before the project is shown. */
     question: string;
-    /** Il comando per cambiare i formati. */
+    /** The command to change the formats. */
     change: string;
     current: string;
     choose: string;
@@ -62,38 +62,38 @@ export interface Messages {
   loading: string;
   loadingView: string;
   viewNotFound: string;
-  /** Il documento o la vista mostrati sono stati eliminati sul disco (ADR-008 D4). */
+  /** The shown document or view was deleted on disk (ADR-008 D4). */
   removedDocument(path: string): string;
   removedView(view: string): string;
   dismiss: string;
   document: {
     notFound: string;
     showInGraph: string;
-    /** Il segnaposto di un diagramma, finché non si disegna al suo posto (PLAN-1, tappa 7). */
+    /** The placeholder of a diagram, until it is drawn in its place (PLAN-1, stage 7). */
     diagram: string;
-    /** Il comando che apre un blocco di diagramma nell'editor (ADR-004 D1). */
+    /** The command that opens a diagram block in the editor (ADR-004 D1). */
     editDiagram: string;
   };
   detail: {
     label: string;
     close: string;
-    /** La maniglia che allarga o restringe il pannello (Requisito 10). */
+    /** The handle that widens or narrows the panel (Requirement 10). */
     resize: string;
     resizeHint: string;
     openDocument: string;
     openView: string;
     notFound: string;
     date: string;
-    /** Il tipo di una relazione che è una citazione (Requisito 9.2). */
+    /** The type of a relation that is a citation (Requirement 9.2). */
     citation: string;
     attributes: string;
     outgoing: string;
     incoming: string;
     none: string;
-    /** Una relazione nata da un riferimento `Req-N.*` (format-archcentric.md, sezione 6.3). */
+    /** A relation born from a `Req-N.*` reference (format-archcentric.md, section 6.3). */
     subtree(id: string): string;
     unresolved: string;
-    /** Il testo che un cambiamento propone per l'elemento (Requisito 22.2), seguito dal cambiamento. */
+    /** The text a change proposes for the element (Requirement 22.2), followed by the change. */
     proposed: string;
     warnings: string;
   };
@@ -102,7 +102,7 @@ export interface Messages {
     placeholder: string;
     none: string;
     results(n: number): string;
-    /** Il contrassegno, nell'elenco dei file, dei documenti che contengono risultati. */
+    /** The mark, in the file list, of the documents that contain results. */
     inFile: string;
     clear: string;
   };
@@ -111,7 +111,7 @@ export interface Messages {
     label: string;
     kinds: string;
     status: string;
-    /** Il valore "non indicato" dei filtri per stato e per attributo (Requisito 11). */
+    /** The "not given" value of the status and attribute filters (Requirement 11). */
     unset: string;
     relations: string;
     citations: string;
@@ -126,9 +126,9 @@ export interface Messages {
     none: string;
     project: string;
     line(n: number): string;
-    /** Il testo di ogni tipo di avviso (Requisito 14), dai suoi parametri. */
+    /** The text of every warning kind (Requirement 14), from its parameters. */
     kinds: { [K in WarningKind]: (p: WarningParams[K]) => string };
-    /** I motivi per cui un file non si legge, dal codice dell'errore del sistema. */
+    /** The reasons a file cannot be read, from the system error code. */
     reasons: Record<string, string>;
   };
   files: {
@@ -136,16 +136,16 @@ export interface Messages {
     empty: string;
     label: string;
     warnings(n: number): string;
-    /** Il comando che crea un file di diagramma (Requisito 15). */
+    /** The command that creates a diagram file (Requirement 15). */
     newDiagram: string;
     newDiagramPath: string;
-    /** Il nome proposto per un diagramma nuovo. */
+    /** The name proposed for a new diagram. */
     newDiagramName: string;
     create: string;
     cancel: string;
     createFailed(reason: string): string;
     invalidPath: string;
-    /** La maniglia che allarga o restringe l'elenco dei file. */
+    /** The handle that widens or narrows the file list. */
     resize: string;
     resizeHint: string;
   };
@@ -155,29 +155,29 @@ export interface Messages {
     fit: string;
     layoutFailed: string;
     /**
-     * Il modo del layout della vista (Requisito 5.1; ADR-007 D2): manuale, oppure automatico in una direzione. `short`
-     * è il testo del pulsante, `name` il nome per le tecnologie assistive, `hint` la spiegazione.
+     * The view's layout mode (Requirement 5.1; ADR-007 D2): manual, or automatic in a direction. `short` is the button
+     * text, `name` the name for assistive technologies, `hint` the explanation.
      */
     layout: string;
     layoutModes: Record<
       'manual' | 'up' | 'right' | 'down',
       { short: string; name: string; hint: string }
     >;
-    /** Elimina le voci di layout di elementi che non esistono più (Requisito 5.1). */
+    /** Deletes the layout entries of elements that no longer exist (Requirement 5.1). */
     removeOrphans(n: number): string;
     removeOrphansHint: string;
-    /** Il percorso del collegamento selezionato (Requisito 5). */
+    /** The route of the selected link (Requirement 5). */
     route: string;
     straight: string;
     orthogonal: string;
     linkHint: string;
     saveFailed(reason: string): string;
-    /** Il motivo di un salvataggio non riuscito che non è un errore del sistema (`SaveFailure` in `layout-store.ts`). */
+    /** The reason of a failed save that is not a system error (`SaveFailure` in `layout-store.ts`). */
     saveReasons: { offline: string; stale: string; rejected: string; server: string };
     saving: string;
     saved: string;
   };
-  /** L'editor dei diagrammi (ADR-004; Requisiti 13 e 15). */
+  /** The diagram editor (ADR-004; Requirements 13 and 15). */
   diagramEditor: {
     title: string;
     loading: string;
@@ -185,19 +185,19 @@ export interface Messages {
     saved: string;
     close: string;
     conflicts: Record<
-      'diagramma-cambiato' | 'diagramma-mancante' | 'diagramma-non-valido' | 'diagramma-esterno',
+      'diagram-changed' | 'diagram-missing' | 'diagram-invalid' | 'diagram-external',
       string
     >;
     useDisk: string;
     keepMine: string;
     saveFailed(reason: string): string;
-    /** Il diagramma non si è potuto leggere dal server. */
+    /** The diagram could not be read from the server. */
     readFailed(reason: string): string;
     retry: string;
-    /** Si è chiesto di lasciare l'editor con modifiche non salvate. */
+    /** Leaving the editor was asked with unsaved changes. */
     unsavedLeave: string;
   };
-  /** La scelta della cartella dei documenti, quando nel progetto non se ne riconosce nessuna (ADR-012 D4). */
+  /** Choosing the documents folder, when none is recognised in the project (ADR-012 D4). */
   documents: {
     title: string;
     question: string;
@@ -300,34 +300,33 @@ const IT: Messages = {
     project: 'Progetto',
     line: (n) => `riga ${n}`,
     kinds: {
-      'requisito-duplicato': (p) => duplicateIt(p.id, p.first, 'il primo'),
-      'adr-duplicato': (p) => duplicateIt(p.id, p.first, 'il primo'),
-      'piano-duplicato': (p) => duplicateIt(p.id, p.first, 'il primo'),
-      'decisione-duplicata': (p) => duplicateIt(p.id, undefined, 'la prima'),
-      'elenco-non-continuo': (p) =>
+      'duplicate-requirement': (p) => duplicateIt(p.id, p.first, 'il primo'),
+      'duplicate-adr': (p) => duplicateIt(p.id, p.first, 'il primo'),
+      'duplicate-plan': (p) => duplicateIt(p.id, p.first, 'il primo'),
+      'duplicate-decision': (p) => duplicateIt(p.id, undefined, 'la prima'),
+      'discontinuous-list': (p) =>
         `L'elenco numerato non riprende la numerazione delle decisioni (dopo D${p.after}): le sue voci non sono decisioni`,
-      'riferimento-non-risolto': (p) => `${p.target} non esiste: il riferimento non è risolto`,
-      'codifica-non-valida': () =>
+      'unresolved-reference': (p) => `${p.target} non esiste: il riferimento non è risolto`,
+      'invalid-encoding': () =>
         'Il file contiene sequenze UTF-8 non valide: i caratteri sono stati sostituiti',
-      'file-non-leggibile': (p) => `Il file non si può leggere: ${p.reason}`,
-      'errore-interno': (p) => `Errore interno nella lettura del documento: ${p.reason}`,
-      'layout-riga-non-valida': () =>
-        'Riga del layout non valida: resta nel file, ma non viene usata',
-      'layout-voce-duplicata': (p) =>
+      'unreadable-file': (p) => `Il file non si può leggere: ${p.reason}`,
+      'internal-error': (p) => `Errore interno nella lettura del documento: ${p.reason}`,
+      'invalid-layout-line': () => 'Riga del layout non valida: resta nel file, ma non viene usata',
+      'duplicate-layout-entry': (p) =>
         `${p.key} ha già una voce nel layout della vista ${p.view}: vale la prima`,
-      'osservazione-non-riuscita': (p) =>
+      'watch-failed': (p) =>
         `Impossibile osservare la cartella (${p.reason}): le viste non si aggiornano da sole`,
-      'cartella-documenti-aperta': (p) =>
+      'documents-folder-opened': (p) =>
         `Hai aperto la cartella dei documenti (${p.folder}/): apri la cartella del progetto che la contiene, dove stanno layout e impostazioni`,
-      'cartella-documenti-mancante': (p) =>
+      'missing-documents-folder': (p) =>
         `La cartella dei documenti indicata nelle impostazioni (${p.folder}) non esiste: si è aperta la cartella del progetto`,
-      'file-ignorato': (p) =>
+      'ignored-file': (p) =>
         `Questo file non si usa più: layout e impostazioni del progetto stanno in ${p.expected}. Spostalo lì, o eliminalo`,
-      'impostazioni-non-valide': (p) =>
+      'invalid-settings': (p) =>
         p.format
           ? `visualspec.settings indica un formato che non si può usare qui (${p.format}): i documenti sono riconosciuti da soli`
           : 'visualspec.settings non è valido: i documenti sono riconosciuti da soli',
-      'formato-diverso': (p) =>
+      'format-mismatch': (p) =>
         `I documenti sono riconosciuti da ${p.candidates.join(', ')}, ma resta in uso ${p.format}${p.saved ? ', salvato nelle impostazioni' : ''}: scegli per cambiare`,
     },
     reasons: {
@@ -409,13 +408,13 @@ const IT: Messages = {
     saved: 'Salvato',
     close: 'Chiudi l’editor',
     conflicts: {
-      'diagramma-cambiato':
+      'diagram-changed':
         'Il diagramma è cambiato sul disco mentre lo modificavi: le tue ultime modifiche non sono state salvate.',
-      'diagramma-esterno':
+      'diagram-external':
         'Il diagramma è cambiato sul disco e hai modifiche non ancora salvate: scegli quale versione tenere.',
-      'diagramma-mancante':
+      'diagram-missing':
         'Il blocco non si ritrova più nel documento: le modifiche non sono state salvate.',
-      'diagramma-non-valido':
+      'diagram-invalid':
         'Il testo contiene la riga che chiude il blocco nel documento: non è stato salvato.',
     },
     useDisk: 'Usa la versione sul disco',
@@ -449,13 +448,13 @@ const IT: Messages = {
   },
 };
 
-function duplicateIt(id: string, first: WarningParams['adr-duplicato']['first'], wins: string) {
+function duplicateIt(id: string, first: WarningParams['duplicate-adr']['first'], wins: string) {
   return first
     ? `${id} è già definito in ${first.path} (riga ${first.line}): vale quello`
     : `${id} compare più volte nel file: vale ${wins}`;
 }
 
-function duplicateEn(id: string, first: WarningParams['adr-duplicato']['first']) {
+function duplicateEn(id: string, first: WarningParams['duplicate-adr']['first']) {
   return first
     ? `${id} is already defined in ${first.path} (line ${first.line}): that one applies`
     : `${id} appears more than once in the file: the first one applies`;
@@ -545,33 +544,33 @@ const EN: Messages = {
     project: 'Project',
     line: (n) => `line ${n}`,
     kinds: {
-      'requisito-duplicato': (p) => duplicateEn(p.id, p.first),
-      'adr-duplicato': (p) => duplicateEn(p.id, p.first),
-      'piano-duplicato': (p) => duplicateEn(p.id, p.first),
-      'decisione-duplicata': (p) => duplicateEn(p.id, undefined),
-      'elenco-non-continuo': (p) =>
+      'duplicate-requirement': (p) => duplicateEn(p.id, p.first),
+      'duplicate-adr': (p) => duplicateEn(p.id, p.first),
+      'duplicate-plan': (p) => duplicateEn(p.id, p.first),
+      'duplicate-decision': (p) => duplicateEn(p.id, undefined),
+      'discontinuous-list': (p) =>
         `The numbered list does not continue the decision numbering (after D${p.after}): its items are not decisions`,
-      'riferimento-non-risolto': (p) => `${p.target} does not exist: the reference is unresolved`,
-      'codifica-non-valida': () =>
+      'unresolved-reference': (p) => `${p.target} does not exist: the reference is unresolved`,
+      'invalid-encoding': () =>
         'The file contains invalid UTF-8 sequences: the characters were replaced',
-      'file-non-leggibile': (p) => `The file cannot be read: ${p.reason}`,
-      'errore-interno': (p) => `Internal error while reading the document: ${p.reason}`,
-      'layout-riga-non-valida': () => 'Invalid layout line: it stays in the file but is not used',
-      'layout-voce-duplicata': (p) =>
+      'unreadable-file': (p) => `The file cannot be read: ${p.reason}`,
+      'internal-error': (p) => `Internal error while reading the document: ${p.reason}`,
+      'invalid-layout-line': () => 'Invalid layout line: it stays in the file but is not used',
+      'duplicate-layout-entry': (p) =>
         `${p.key} already has an entry in the layout of view ${p.view}: the first one applies`,
-      'osservazione-non-riuscita': (p) =>
+      'watch-failed': (p) =>
         `Unable to watch the folder (${p.reason}): the views do not update by themselves`,
-      'cartella-documenti-aperta': (p) =>
+      'documents-folder-opened': (p) =>
         `You opened the documents folder (${p.folder}/): open the project folder that contains it, where the layout and settings are kept`,
-      'cartella-documenti-mancante': (p) =>
+      'missing-documents-folder': (p) =>
         `The documents folder named in the settings (${p.folder}) does not exist: the project folder was opened`,
-      'file-ignorato': (p) =>
+      'ignored-file': (p) =>
         `This file is no longer used: the project's layout and settings are in ${p.expected}. Move it there, or delete it`,
-      'impostazioni-non-valide': (p) =>
+      'invalid-settings': (p) =>
         p.format
           ? `visualspec.settings names a format that cannot be used here (${p.format}): the documents are recognised automatically`
           : 'visualspec.settings is not valid: the documents are recognised automatically',
-      'formato-diverso': (p) =>
+      'format-mismatch': (p) =>
         `The documents are recognised by ${p.candidates.join(', ')}, but ${p.format} stays in use${p.saved ? ', as saved in the settings' : ''}: choose to change`,
     },
     reasons: {
@@ -652,13 +651,13 @@ const EN: Messages = {
     saved: 'Saved',
     close: 'Close the editor',
     conflicts: {
-      'diagramma-cambiato':
+      'diagram-changed':
         'The diagram changed on disk while you were editing it: your latest changes were not saved.',
-      'diagramma-esterno':
+      'diagram-external':
         'The diagram changed on disk and you have unsaved changes: choose which version to keep.',
-      'diagramma-mancante':
+      'diagram-missing':
         'The block can no longer be found in the document: the changes were not saved.',
-      'diagramma-non-valido':
+      'diagram-invalid':
         'The text contains the line that closes the block in the document: it was not saved.',
     },
     useDisk: 'Use the version on disk',
@@ -694,22 +693,22 @@ const EN: Messages = {
 
 export const MESSAGES: Record<Lang, Messages> = { it: IT, en: EN };
 
-/** Il testo di un avviso nella lingua dei testi `t` (Requisiti 14 e 18). */
+/** The text of a warning in the language of the texts `t` (Requirements 14 and 18). */
 export function warningText(
   w: Warning,
   t: Messages,
   formatNames: Record<string, string> = {},
   description?: FormatDescription,
 ): string {
-  // Un avviso proprio del formato ha il testo nella sua descrizione, nella lingua dell'interfaccia (ADR-012 D3).
+  // A format's own warning has its text in its description, in the interface language (ADR-012 D3).
   if (w.format) return formatWarningText(w, description);
-  if (w.kind === 'file-non-leggibile' || w.kind === 'osservazione-non-riuscita') {
+  if (w.kind === 'unreadable-file' || w.kind === 'watch-failed') {
     const text = t.warnings.kinds[w.kind] as (p: { reason: string }) => string;
     return text({ reason: t.warnings.reasons[w.params.reason] ?? w.params.reason });
   }
-  // I formati si nominano con il loro nome, non con l'identificatore.
+  // Formats are named by their name, not by their identifier.
   const name = (id: string) => formatNames[id] ?? id;
-  if (w.kind === 'formato-diverso') {
+  if (w.kind === 'format-mismatch') {
     const { format, candidates } = w.params;
     return t.warnings.kinds[w.kind]({
       ...w.params,
@@ -722,8 +721,8 @@ export function warningText(
 }
 
 /**
- * Il testo di un avviso del formato, dalla sua descrizione: `{nome}` diventa il valore del parametro. Senza testo
- * (una descrizione che non si è ancora letta) resta il tipo dell'avviso, con i parametri.
+ * The text of a format warning, from its description: `{name}` becomes the parameter's value. Without a text (a
+ * description not read yet) the warning's kind stays, with the parameters.
  */
 export function formatWarningText(w: FormatWarning, description?: FormatDescription): string {
   const written = description?.warnings[w.kind];
@@ -742,7 +741,7 @@ const STORAGE_KEY = 'visualspec.lang';
 
 const isLang = (v: unknown): v is Lang => v === 'it' || v === 'en';
 
-/** La lingua iniziale: quella scelta in precedenza, altrimenti la prima del browser che conosciamo, altrimenti l'inglese. */
+/** The initial language: the one chosen before, otherwise the browser's first one we know, otherwise English. */
 export function initialLang(stored: string | null, preferred: readonly string[]): Lang {
   if (isLang(stored)) return stored;
   for (const p of preferred) {
@@ -752,7 +751,7 @@ export function initialLang(stored: string | null, preferred: readonly string[])
   return 'en';
 }
 
-/** La lingua dell'interfaccia: un signal, ricordato nel browser e riportato su `<html lang>`. */
+/** The interface language: a signal, remembered in the browser and reflected on `<html lang>`. */
 @Injectable({ providedIn: 'root' })
 export class I18n {
   private readonly document = inject(DOCUMENT);
@@ -771,7 +770,7 @@ export class I18n {
       try {
         this.storage?.setItem(STORAGE_KEY, lang);
       } catch {
-        // Archivio del browser non disponibile: la scelta vale solo per questa pagina.
+        // Browser storage not available: the choice holds only for this page.
       }
     });
   }

@@ -9,12 +9,12 @@ import type {
 } from '@visualspec/protocol';
 import { TOKEN } from '../playwright.config';
 
-// Il server avviato su spec/ (playwright.config.ts) risponde alle API di ADR-006 D2 con il cookie del token.
+// The server started on spec/ (playwright.config.ts) answers the APIs of ADR-006 D2 with the token cookie.
 test.beforeEach(async ({ page }) => {
   await page.goto(`/?token=${TOKEN}`);
 });
 
-test('con spec/ come progetto le API rispondono in sola lettura', async ({ page }) => {
+test('with spec/ as the project the APIs answer read-only', async ({ page }) => {
   const api = async <T>(path: string) => {
     const res = await page.request.get(path);
     expect(res.status(), path).toBe(200);
@@ -22,7 +22,7 @@ test('con spec/ come progetto le API rispondono in sola lettura', async ({ page 
   };
 
   const project = await api<ProjectInfo>('/api/project');
-  // Si apre la cartella del progetto (ADR-001 D1): qui una copia temporanea di spec/, con i documenti al suo interno.
+  // The project folder is opened (ADR-001 D1): here a temporary copy of spec/, with the documents inside it.
   expect(project).toMatchObject({
     name: 'visualspec-e2e',
     specRoot: '',

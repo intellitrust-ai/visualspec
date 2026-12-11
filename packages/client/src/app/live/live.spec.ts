@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { reloader } from './live';
 
-/** Una risorsa finta: `reload()` non fa niente mentre una richiesta è in corso, come `httpResource`. */
+/** A fake resource: `reload()` does nothing while a request is in flight, like `httpResource`. */
 function fakeResource() {
   const isLoading = signal(false);
   let reloads = 0;
@@ -17,8 +17,8 @@ function fakeResource() {
   };
 }
 
-describe('rileggere una risorsa dopo una notifica (ADR-008 D4)', () => {
-  it('senza richieste in corso la rilegge subito', () => {
+describe('rereading a resource after a notice (ADR-008 D4)', () => {
+  it('without requests in flight it rereads it at once', () => {
     const resource = fakeResource();
     const r = TestBed.runInInjectionContext(() => reloader(resource));
     r.reload();
@@ -27,7 +27,7 @@ describe('rileggere una risorsa dopo una notifica (ADR-008 D4)', () => {
     expect(r.stale()).toBe(false);
   });
 
-  it('con una richiesta in corso la rilegge quando risponde, ed è vecchia finché non risponde la nuova', () => {
+  it('with a request in flight it rereads it when it answers, and it is stale until the new one answers', () => {
     const resource = fakeResource();
     const r = TestBed.runInInjectionContext(() => reloader(resource));
     resource.isLoading.set(true);
@@ -36,7 +36,7 @@ describe('rileggere una risorsa dopo una notifica (ADR-008 D4)', () => {
     expect(resource.reloads()).toBe(0);
     expect(r.stale()).toBe(true);
 
-    // Arriva la risposta di prima: si rilegge, e la risposta resta vecchia finché la nuova non è partita e arrivata.
+    // The earlier answer arrives: it is reread, and the answer stays stale until the new one has left and arrived.
     resource.isLoading.set(false);
     TestBed.tick();
     expect(resource.reloads()).toBe(1);
