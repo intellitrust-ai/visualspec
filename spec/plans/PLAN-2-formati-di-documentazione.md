@@ -236,8 +236,8 @@ proposti da un cambiamento (`proposals`), che il pannello di dettaglio mostra ac
 file della delta. Le forme delle decisioni (titoli `Dn`, elenco numerato, testo libero) sono nel kit
 (`kit/decisions.ts`), usate dagli ADR e dal design di una change; i titoli senza numero restano la forma propria di
 OpenSpec. Gli avvisi del Requisito 22.6 riusano quelli del formato architecture-centric dove esistono (requisito e
-decisione duplicati, elenco non continuo, riferimento non risolto) e ne aggiungono quattro (`cambiamento-duplicato`,
-`rinomina-incompleta`, `requisito-fuori-da-operazione`, `scenario-livello-errato`), con l'intestazione al posto
+decisione duplicati, elenco non continuo, riferimento non risolto) e ne aggiungono quattro (`duplicate-change`,
+`incomplete-rename`, `requirement-outside-operation`, `wrong-scenario-level`), con l'intestazione al posto
 dell'identificatore sintetico. Precisazioni scritte prima del codice: in Req-22 e ADR-014 D2 i titoli dei modelli di
 OpenSpec, lo scopo di una capability nuova e l'intestazione `Dn` delle decisioni numerate dall'autore; in ADR-007 D1
 la direzione predefinita del layout per ruolo dei nodi interni, non per identificatore della vista (le change da

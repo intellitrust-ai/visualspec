@@ -865,7 +865,7 @@ lingua chiesta con `lang` (ADR-012 D3): il client la chiede di nuovo quando la l
 {
   "folder": "/percorso/del/progetto/spec", "name": "spec", "specRoot": "",
   "format": {
-    "id": "architecture-centric", "source": "riconoscimento", "candidates": ["architecture-centric"],
+    "id": "architecture-centric", "source": "detection", "candidates": ["architecture-centric"],
     "available": [{"id": "architecture-centric", "name": "architecture-centric"},
                   {"id": "openspec", "name": "OpenSpec"}],
     "choose": false

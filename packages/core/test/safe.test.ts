@@ -16,8 +16,8 @@ describe.skipIf(!dir)('real project (SAFE_DOCS)', () => {
     for (const w of warnings) byKind.set(w.kind, (byKind.get(w.kind) ?? 0) + 1);
     const els = [...project.elements.values()].map(ac);
     console.log(
-      `ADR ${els.filter((e) => e.kind === 'adr').length}, decisioni ${els.filter((e) => e.kind === 'decision').length},`,
-      `avvisi`,
+      `ADR ${els.filter((e) => e.kind === 'adr').length}, decisions ${els.filter((e) => e.kind === 'decision').length},`,
+      `warnings`,
       Object.fromEntries(byKind),
     );
     for (const w of warnings)
