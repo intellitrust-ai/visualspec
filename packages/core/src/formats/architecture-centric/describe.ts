@@ -1,9 +1,11 @@
-// The description of the architecture-centric format (ADR-012 D3, ADR-013 D2) and its dictionary, one entry per
-// language. The format's terms travel as English identifiers; here they are translated.
+// The description of the architecture-centric format (ADR-012 D3, ADR-013 D2). The format's terms travel as English
+// identifiers; their texts in each language are in describe-<language>.ts, one `Dictionary` per supported language.
 
 import type { FormatDescription, Language, WarningText } from '@visualspec/protocol';
+import { EN } from './describe-en';
+import { IT } from './describe-it';
 
-interface Dictionary {
+export interface Dictionary {
   types: Record<'requirement' | 'adr' | 'decision' | 'plan', [label: string, plural: string]>;
   relations: Record<
     | 'related'
@@ -31,120 +33,7 @@ interface Dictionary {
   warnings: Record<string, WarningText>;
 }
 
-const DICTIONARY: Record<Language, Dictionary> = {
-  it: {
-    types: {
-      requirement: ['requisito', 'requisiti'],
-      adr: ['ADR', 'ADR'],
-      decision: ['decisione', 'decisioni'],
-      plan: ['piano', 'piani'],
-    },
-    relations: {
-      related: 'Correlato',
-      'depends-on': 'Presuppone',
-      satisfies: 'Soddisfa',
-      implements: 'Realizza',
-      'derives-from': 'Deriva da',
-      refines: 'Raffina',
-      supersedes: 'Sostituisce',
-      'superseded-by': 'Sostituito da',
-    },
-    statuses: {
-      proposed: 'proposto',
-      accepted: 'accettato',
-      'in-progress': 'in corso',
-      implemented: 'implementato',
-      rejected: 'rifiutato',
-      deprecated: 'deprecato',
-      superseded: 'superato',
-    },
-    priority: 'Priorità',
-    priorities: {
-      high: ['alta', 'priorità alta'],
-      medium: ['media', 'priorità media'],
-      low: ['bassa', 'priorità bassa'],
-    },
-    warnings: {
-      'unrecognised-title': {
-        by: 'expected',
-        texts: {
-          requirement: '"{heading}" non è il titolo di un requisito: la sezione è ignorata',
-          adr: '"{heading}" non è il titolo di un ADR con il suo numero: la sezione è ignorata',
-        },
-      },
-      'missing-title': 'Il file di {id} non ha un titolo di livello 1',
-      'number-mismatch': 'Il titolo indica {title}, il nome del file {file}: vale {file}',
-      'extra-level-1-heading':
-        'Titolo di livello 1 in più ("{heading}"): è trattato come titolo di livello 2',
-      'child-outside-file': '{id} non è un discendente di {file}, che dà il nome al file',
-      'unrecognised-value': {
-        by: 'attribute',
-        texts: {
-          status: 'Stato non riconosciuto: "{value}"',
-          priority: 'Priorità non riconosciuta: "{value}"',
-        },
-      },
-      'missing-requirements': 'Nessun requisito trovato nella cartella delle specifiche',
-      'missing-adrs': 'Nessun ADR trovato nella cartella delle specifiche',
-    },
-  },
-  en: {
-    types: {
-      requirement: ['requirement', 'requirements'],
-      adr: ['ADR', 'ADRs'],
-      decision: ['decision', 'decisions'],
-      plan: ['plan', 'plans'],
-    },
-    relations: {
-      related: 'Related',
-      'depends-on': 'Depends on',
-      satisfies: 'Satisfies',
-      implements: 'Implements',
-      'derives-from': 'Derives from',
-      refines: 'Refines',
-      supersedes: 'Supersedes',
-      'superseded-by': 'Superseded by',
-    },
-    statuses: {
-      proposed: 'proposed',
-      accepted: 'accepted',
-      'in-progress': 'in progress',
-      implemented: 'implemented',
-      rejected: 'rejected',
-      deprecated: 'deprecated',
-      superseded: 'superseded',
-    },
-    priority: 'Priority',
-    priorities: {
-      high: ['high', 'high priority'],
-      medium: ['medium', 'medium priority'],
-      low: ['low', 'low priority'],
-    },
-    warnings: {
-      'unrecognised-title': {
-        by: 'expected',
-        texts: {
-          requirement: '"{heading}" is not the heading of a requirement: the section is ignored',
-          adr: '"{heading}" is not the heading of a numbered ADR: the section is ignored',
-        },
-      },
-      'missing-title': 'The file of {id} has no level-1 heading',
-      'number-mismatch': 'The heading says {title}, the file name {file}: {file} applies',
-      'extra-level-1-heading':
-        'Extra level-1 heading ("{heading}"): it is treated as a level-2 heading',
-      'child-outside-file': '{id} is not a descendant of {file}, which names the file',
-      'unrecognised-value': {
-        by: 'attribute',
-        texts: {
-          status: 'Unrecognized status: "{value}"',
-          priority: 'Unrecognized priority: "{value}"',
-        },
-      },
-      'missing-requirements': 'No requirements found in the specification folder',
-      'missing-adrs': 'No ADRs found in the specification folder',
-    },
-  },
-};
+const DICTIONARY: Record<Language, Dictionary> = { it: IT, en: EN };
 
 /** The format description in the requested language. */
 export function describe(language: Language): FormatDescription {
