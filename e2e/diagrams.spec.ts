@@ -153,6 +153,34 @@ test('a diagram file opens from the list, is edited, and a new one is created', 
   expect(readFileSync(file('diagrammi/stati.mermaid'), 'utf8')).toBe('flowchart TD\n');
 });
 
+test.describe('the editor and the theme', () => {
+  // Inside the iframe `prefers-color-scheme` is VisualSpec's `color-scheme`, set for each theme in `styles.css`.
+  // Emulating `colorScheme` would force the preference in every frame, archyne's too: so no emulation here.
+  test.use({ colorScheme: null });
+
+  test('archyne starts in VisualSpec theme and follows it when it changes (Requirement 19)', async ({
+    page,
+  }) => {
+    const theme = (frame: Frame) => frame.evaluate(() => document.documentElement.dataset.theme);
+    await open(page, 'view=requirements');
+    await page.evaluate(() => localStorage.setItem('visualspec.theme', 'dark'));
+    await page.reload();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await page.getByRole('treeitem', { name: /contesto\.mermaid/ }).click();
+    const frame = await editor(page);
+    await expect(frame.getByText('Utente').first()).toBeVisible({ timeout: 20000 });
+    await expect.poll(() => theme(frame)).toBe('dark');
+    // archyne saved no choice of its own: it is following VisualSpec, not remembering a theme.
+    expect(await frame.evaluate(() => localStorage.getItem('graph:theme'))).toBeNull();
+
+    await page.getByTitle('Light theme', { exact: true }).click();
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
+    await expect.poll(() => theme(frame)).toBe('light');
+    await page.getByTitle('Dark theme', { exact: true }).click();
+    await expect.poll(() => theme(frame)).toBe('dark');
+  });
+});
+
 test('a diagram created while the file list is being reread appears anyway', async ({ page }) => {
   await open(page, 'doc=spec%2Fmodel.md');
   await expect(page.getByRole('treeitem', { name: /contesto\.mermaid/ })).toBeVisible();

@@ -496,7 +496,7 @@ exports[`the documents of spec/ > the reading result does not change unintention
     ],
     "id": "Req-19",
     "line": 1,
-    "status": "accepted",
+    "status": "implemented",
     "title": "L'interfaccia ha un tema chiaro e uno scuro",
   },
   {
@@ -1074,7 +1074,7 @@ exports[`the documents of spec/ > the reading result does not change unintention
       "ADR-002/D3",
     ],
     "id": "ADR-004/D3",
-    "line": 71,
+    "line": 72,
     "parent": "ADR-004",
     "title": "Il server legge e scrive i diagrammi",
   },
@@ -1084,7 +1084,7 @@ exports[`the documents of spec/ > the reading result does not change unintention
       "ADR-004/D2",
     ],
     "id": "ADR-004/D4",
-    "line": 94,
+    "line": 95,
     "parent": "ADR-004",
     "title": "Il contratto con archyne è solo il protocollo e il testo del diagramma",
   },
@@ -1095,7 +1095,7 @@ exports[`the documents of spec/ > the reading result does not change unintention
       "ADR-004/D6",
     ],
     "id": "ADR-004/D5",
-    "line": 100,
+    "line": 101,
     "parent": "ADR-004",
     "title": "La vista documento disegna i diagrammi con archyne-render",
   },
@@ -1105,9 +1105,9 @@ exports[`the documents of spec/ > the reading result does not change unintention
       "ADR-004/D2",
     ],
     "id": "ADR-004/D6",
-    "line": 108,
+    "line": 109,
     "parent": "ADR-004",
-    "title": "Archyne viene dal fork del PO, dai pacchetti della sua release",
+    "title": "Archyne viene dai pacchetti del progetto originale pubblicati su npm",
   },
   {
     "attributes": [
@@ -1537,7 +1537,7 @@ exports[`the documents of spec/ > the reading result does not change unintention
       "ADR-010/D4",
     ],
     "id": "ADR-010/D6",
-    "line": 89,
+    "line": 88,
     "parent": "ADR-010",
     "title": "Integrazione continua e pubblicazione",
   },
@@ -2093,7 +2093,6 @@ exports[`the documents of spec/ > the reading result does not change unintention
       "PLAN-2",
       "Req-19",
       "ADR-004/D6",
-      "Req-19",
       "ADR-009/D2",
       "ADR-011",
       "Req-16",
@@ -5233,7 +5232,8 @@ Archyne mostra un diagramma per volta: le sue schede e il suo elenco dei documen
 di sessione (<a href="#" class="vs-ref" data-ref="ADR-002/D3">ADR-002 D3</a>).</li>
 <li>Il client la carica in un iframe con <code>?embed=1</code> e indica come unica origine ammessa la propria.</li>
 <li>Il client chiede con <code>pan=drag</code> che il trascinamento sullo sfondo sposti la vista, come nelle viste grafiche dei
-requisiti e degli ADR; il rettangolo di selezione diventa Maiusc + trascinamento. L'opzione è del fork del PO (<a href="#" class="vs-ref" data-ref="ADR-004/D6">D6</a>).</li>
+requisiti e degli ADR; il rettangolo di selezione diventa Maiusc + trascinamento. L'opzione è di archyne, per
+l'uso incorporato (<a href="#" class="vs-ref" data-ref="ADR-004/D6">D6</a>).</li>
 <li>Il client invia il contenuto del diagramma selezionato con <code>load</code> e riceve le modifiche dell'utente con
 <code>change</code>. Prima di passare a un altro file, il client chiede il testo corrente con <code>getCode</code> e salva le modifiche
 non ancora inviate.</li>
@@ -5272,26 +5272,25 @@ di archyne (MIT), presa dalla stessa versione dell'editor (<a href="#" class="vs
 salvati da archyne nei commenti <code>%% graph:...</code>, quindi il diagramma appare come nell'editor. Per i tipi di diagramma
 che non sa disegnare (<code>canRender</code> restituisce falso) o in caso di errore, il diagramma si disegna con Mermaid, senza
 le posizioni salvate.</p>
-<h3>D6. Archyne viene dal fork del PO, dai pacchetti della sua release</h3>
-<p>L'editor e <code>archyne-render</code> sono i pacchetti <code>archyne</code> e <code>archyne-render</code> del fork del PO
-(<a href="https://github.com/intellitrust-ai/archyne" target="_blank" rel="noopener noreferrer"><code>intellitrust-ai/archyne</code></a>), allegati alle sue release su GitHub e non
-pubblicati su npm.</p>
+<h3>D6. Archyne viene dai pacchetti del progetto originale pubblicati su npm</h3>
+<p>L'editor e <code>archyne-render</code> sono i pacchetti <code>archyne</code> e <code>archyne-render</code> del progetto originale, pubblicati su npm.</p>
 <ul>
-<li>npm li installa dall'indirizzo del file della release, con i nomi originali dei pacchetti. VisualSpec usa la stessa
-versione per i due pacchetti, e il <code>package-lock.json</code> ne fissa il contenuto con l'impronta del file. Si aggiornano
-insieme, cambiando i due indirizzi.</li>
+<li>VisualSpec usa una versione esatta, la stessa per i due pacchetti, e il <code>package-lock.json</code> ne fissa il contenuto.
+Si aggiornano insieme, cambiando la versione.</li>
 <li>Il progetto originale modifica e disegna anche i diagrammi SysML, come i diagrammi dei requisiti
-(<code>requirementDiagram</code>). Il fork è il progetto originale con in più due modifiche che servono a incorporarlo in
-VisualSpec:
+(<code>requirementDiagram</code>), e ha ciò che serve a incorporarlo in VisualSpec:
 <ul>
 <li>il caricamento corretto nel modo incorporato: archyne non apre un diagramma suo, ma aspetta quello inviato con
 <code>load</code>; prima del primo <code>load</code> risponde a <code>getCode</code> senza testo, e invia <code>change</code> solo per le modifiche
 dell'utente fatte dopo di esso;</li>
+<li>il tema della pagina che lo ospita: senza una scelta salvata, nell'iframe archyne parte dal tema di sistema, che
+lì è il <code>color-scheme</code> di VisualSpec, e lo segue quando cambia;</li>
 <li>l'opzione <code>pan=drag</code> (<a href="#" class="vs-ref" data-ref="ADR-004/D2">D2</a>).</li>
 </ul>
 </li>
-<li>Quando queste modifiche entreranno nel progetto originale, si potrà tornare ai suoi pacchetti su npm cambiando solo
-le dipendenze.</li>
+<li>Una modifica che serve a VisualSpec e che il progetto originale non ha ancora si propone al progetto originale; nel
+frattempo si usa il fork del PO (<a href="https://github.com/intellitrust-ai/archyne" target="_blank" rel="noopener noreferrer"><code>intellitrust-ai/archyne</code></a>),
+installato dai file allegati alle sue release, cambiando solo le dipendenze.</li>
 </ul>
 <h2>Conseguenze</h2>
 <ul>
@@ -5309,8 +5308,8 @@ dei documenti markdown. Mermaid ignora i commenti: GitHub e le anteprime degli e
 diagramma.</li>
 <li>L'editor e <code>archyne-render</code> cambiano sempre insieme: aggiornare archyne è un cambio di versione delle dipendenze,
 da provare con i diagrammi del progetto.</li>
-<li>Il fork va tenuto allineato al progetto originale: ogni aggiornamento è una nuova release del fork, con i due
-pacchetti allegati (<a href="#" class="vs-ref" data-ref="ADR-004/D6">D6</a>).</li>
+<li>Una modifica di archyne che serve a VisualSpec si propone al progetto originale; finché non vi entra, si usa il
+fork del PO (<a href="#" class="vs-ref" data-ref="ADR-004/D6">D6</a>).</li>
 <li>Il numero d'ordine di un blocco cambia se l'utente aggiunge o toglie un blocco sopra di esso mentre lo modifica:
 il controllo sul testo di partenza (<a href="#" class="vs-ref" data-ref="ADR-004/D3">D3</a>) trasforma questo caso in un conflitto, non in una scrittura nel posto
 sbagliato.</li>
@@ -5707,7 +5706,7 @@ sbagliato.</li>
         "element": {
           "header": "ADR-004/D6",
           "id": "ADR-004/D6",
-          "title": "Archyne viene dal fork del PO, dai pacchetti della sua release",
+          "title": "Archyne viene dai pacchetti del progetto originale pubblicati su npm",
           "type": "decision",
           "view": "ADR-004",
         },
@@ -5984,7 +5983,7 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
         "type": "citation",
       },
     ],
-    "line": 71,
+    "line": 72,
     "outgoing": [
       {
         "element": {
@@ -5997,11 +5996,11 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
         "kind": "citation",
         "sources": [
           {
-            "line": 85,
+            "line": 86,
             "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
           },
           {
-            "line": 88,
+            "line": 89,
             "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
           },
         ],
@@ -6018,7 +6017,7 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
         "kind": "citation",
         "sources": [
           {
-            "line": 86,
+            "line": 87,
             "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
           },
         ],
@@ -6035,7 +6034,7 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
         "kind": "citation",
         "sources": [
           {
-            "line": 90,
+            "line": 91,
             "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
           },
         ],
@@ -6052,7 +6051,7 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
         "kind": "citation",
         "sources": [
           {
-            "line": 92,
+            "line": 93,
             "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
           },
         ],
@@ -6279,7 +6278,7 @@ viste dense); end-to-end che sposta un nodo, riavvia il server e ritrova la posi
 progetto (circa 25 ms sul grafo sintetico, misura del 2026-11-17), il WebSocket in <code>packages/server/src/http/events.ts</code>
 e, nel client, <code>live/live.ts</code>. I diagrammi: la sostituzione di un blocco in <code>packages/core/src/diagrams.ts</code>
 (<code>replaceDiagramBlock</code>), lettura, scrittura e creazione in <code>Project</code> e in <code>/api/diagram</code>, archyne servito su
-<code>/archyne/</code> dal pacchetto <code>archyne</code> del fork (<a href="#" class="vs-ref" data-ref="ADR-004/D6">ADR-004 D6</a>), l'editor in <code>packages/client/src/app/diagram/diagram-editor.ts</code> e
+<code>/archyne/</code> dal pacchetto <code>archyne</code> di npm (<a href="#" class="vs-ref" data-ref="ADR-004/D6">ADR-004 D6</a>), l'editor in <code>packages/client/src/app/diagram/diagram-editor.ts</code> e
 il disegno nella vista documento in <code>diagram/draw.ts</code>, con <code>archyne-render</code> e Mermaid se non riesce a disegnare. Gli
 end-to-end sono in <code>e2e/refresh.spec.ts</code> e <code>e2e/diagrams.spec.ts</code>.</p>
 <p>Aggiornamento automatico (<a href="#" class="vs-ref" data-ref="ADR-008">ADR-008</a>):</p>
@@ -6289,7 +6288,7 @@ end-to-end sono in <code>e2e/refresh.spec.ts</code> e <code>e2e/diagrams.spec.ts
 <li>WebSocket con token e controllo di Origin, messaggi <code>project</code>, <code>layout</code>, <code>diagram</code>;</li>
 <li>il client richiede di nuovo solo ciò che mostra e mantiene vista e selezione (<a href="#" class="vs-ref" data-ref="Req-13">Requisito 13</a>).</li>
 </ul>
-<p>Diagrammi (<a href="#" class="vs-ref" data-ref="ADR-004">ADR-004</a>; <a href="#" class="vs-ref" data-ref="Req-15">Requisito 15</a>), con i pacchetti di archyne del fork:</p>
+<p>Diagrammi (<a href="#" class="vs-ref" data-ref="ADR-004">ADR-004</a>; <a href="#" class="vs-ref" data-ref="Req-15">Requisito 15</a>), con i pacchetti <code>archyne</code> e <code>archyne-render</code> di npm:</p>
 <ul>
 <li>archyne servito dal server e incorporato in un iframe con il suo protocollo di messaggi;</li>
 <li>file <code>.mermaid</code>: apertura, salvataggio, creazione;</li>
@@ -6315,10 +6314,9 @@ azioni del PO. La <code>0.1.0</code> non è stata pubblicata: la prima versione 
 con il selettore accanto a quello della lingua; i colori dei nostri componenti sono variabili <code>--vs-*</code> di
 <code>styles.css</code>, quelli della vista grafica le due tavolozze di <code>graph/notation.ts</code> (JointJS scrive i colori come
 attributi SVG, dove le variabili CSS non valgono), e i diagrammi della vista documento si disegnano nel tema attuale.
-L'editor dei diagrammi segue il tema di VisualSpec quando il tema di archyne è quello del sistema: dentro l'iframe la
-preferenza del sistema è il <code>color-scheme</code> della pagina che lo contiene, che <code>styles.css</code> imposta per ogni tema. Senza
-una scelta salvata, però, archyne parte scuro; finché non partirà dal tema del sistema anche incorporato (<a href="#" class="vs-ref" data-ref="ADR-004/D6">ADR-004 D6</a>),
-il <a href="#" class="vs-ref" data-ref="Req-19">Requisito 19</a> non è implementato per intero.</p>
+L'editor dei diagrammi segue il tema di VisualSpec: senza una scelta salvata, archyne incorporato parte dal tema del
+sistema (dalla versione 1.7.0-alpha.1, <a href="#" class="vs-ref" data-ref="ADR-004/D6">ADR-004 D6</a>), e dentro l'iframe la preferenza del sistema è il <code>color-scheme</code>
+della pagina che lo contiene, che <code>styles.css</code> imposta per ogni tema. Lo verifica <code>e2e/diagrams.spec.ts</code>.</p>
 <ul>
 <li>File delle licenze di terze parti nel pacchetto (<a href="#" class="vs-ref" data-ref="ADR-009/D2">ADR-009 D2</a>), README per npm. Per i componenti del client
 (<a href="../decisions/ADR-011-componenti-del-client.md" class="vs-ref" data-ref="ADR-011">ADR-11</a>) il file comprende Spartan UI (<code>@spartan-ng/brain</code> e i
@@ -6356,7 +6354,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
 <tr>
 <td>Comportamenti di archyne incorporato non previsti (rete, gestione dei file)</td>
 <td>Tappa 7</td>
-<td>Prova rapida dell'iframe con il pacchetto, prima del resto della tappa; i difetti trovati si correggono nel fork (<a href="#" class="vs-ref" data-ref="ADR-004/D6">ADR-004 D6</a>)</td>
+<td>Prova rapida dell'iframe con il pacchetto, prima del resto della tappa; i difetti trovati si propongono al progetto originale, e nel frattempo si correggono nel fork del PO (<a href="#" class="vs-ref" data-ref="ADR-004/D6">ADR-004 D6</a>)</td>
 </tr>
 <tr>
 <td>Documenti reali che il formato non prevede</td>
@@ -7538,7 +7536,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "element": {
           "header": "ADR-004/D6",
           "id": "ADR-004/D6",
-          "title": "Archyne viene dal fork del PO, dai pacchetti della sua release",
+          "title": "Archyne viene dai pacchetti del progetto originale pubblicati su npm",
           "type": "decision",
           "view": "ADR-004",
         },
@@ -7553,11 +7551,11 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 235,
+            "line": 234,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 257,
+            "line": 256,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -7726,7 +7724,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 242,
+            "line": 241,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -7840,7 +7838,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 239,
+            "line": 238,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -7950,7 +7948,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 255,
+            "line": 254,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -7975,7 +7973,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 255,
+            "line": 254,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -7996,7 +7994,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 259,
+            "line": 258,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -8221,7 +8219,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
-            "line": 243,
+            "line": 242,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -8241,10 +8239,6 @@ prova costruite con i tipi di <code>protocol</code>.</li>
             "line": 228,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
-          {
-            "line": 236,
-            "path": "spec/plans/PLAN-1-prima-versione.md",
-          },
         ],
         "type": "citation",
       },
@@ -8259,7 +8253,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "kind": "citation",
         "sources": [
           {
-            "line": 238,
+            "line": 237,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -8276,7 +8270,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "kind": "citation",
         "sources": [
           {
-            "line": 243,
+            "line": 242,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -9090,7 +9084,7 @@ vista grafica, e viceversa.</li>
         "kind": "citation",
         "sources": [
           {
-            "line": 102,
+            "line": 103,
             "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
           },
         ],
@@ -9943,7 +9937,7 @@ exports[`the responses on spec/ (PLAN-2 safety net) > the file list does not cha
         "header": "Req-19",
         "id": "Req-19",
         "line": 1,
-        "status": "accepted",
+        "status": "implemented",
         "title": "L'interfaccia ha un tema chiaro e uno scuro",
         "type": "requirement",
         "view": "Req-19",
@@ -10198,7 +10192,7 @@ exports[`the responses on spec/ (PLAN-2 safety net) > the search does not change
       "id": "ADR-004/D6",
       "part": "ADR-004",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
-      "title": "Archyne viene dal fork del PO, dai pacchetti della sua release",
+      "title": "Archyne viene dai pacchetti del progetto originale pubblicati su npm",
       "type": "decision",
       "view": "ADR-004",
     },
@@ -10370,7 +10364,7 @@ exports[`the responses on spec/ (PLAN-2 safety net) > the search does not change
       "id": "ADR-004/D6",
       "part": "ADR-004",
       "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
-      "title": "Archyne viene dal fork del PO, dai pacchetti della sua release",
+      "title": "Archyne viene dai pacchetti del progetto originale pubblicati su npm",
       "type": "decision",
       "view": "ADR-004",
     },

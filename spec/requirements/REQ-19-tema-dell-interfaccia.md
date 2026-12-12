@@ -1,6 +1,6 @@
 # Requisito 19 - L'interfaccia ha un tema chiaro e uno scuro
 - **Priorità:** media
-- **Stato:** ✅ accettato
+- **Stato:** 🟢 implementato
 - **Correlato:** [Req-18](./REQ-18-lingua-dell-interfaccia.md)
 
 Chi consulta i documenti a lungo, o lavora con il sistema e l'editor in tema scuro, deve poter usare l'applicazione

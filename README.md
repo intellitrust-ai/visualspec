@@ -201,8 +201,8 @@ VisualSpec uses it in two places:
   <img src="docs/screenshots/editor.png" width="420" alt="The same diagram open in the archyne editor inside VisualSpec, with the canvas and the Mermaid text side by side">
 </p>
 
-VisualSpec uses a fork, [intellitrust-ai/archyne](https://github.com/intellitrust-ai/archyne), only for a few
-adjustments needed to embed the editor.
+The few changes needed to embed the editor (loading in embedded mode, following VisualSpec's theme, drag to pan)
+are part of archyne since 1.8.0-alpha.1.
 
 <ins>Many thanks to the archyne authors for building it and making it freely available to everyone under the MIT license.</ins>
 

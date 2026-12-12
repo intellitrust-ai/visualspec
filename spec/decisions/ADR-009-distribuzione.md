@@ -50,7 +50,7 @@ Le opzioni sono quelle già decise (`--port`, `--no-open`: ADR-002 D4; `--poll`:
 Al momento della build:
 - il server e le sue librerie (markdown-it, chokidar, `ws`) sono riuniti in un unico file JavaScript;
 - il client Angular, con JointJS, ELK e `archyne-render`, è compilato in file statici;
-- l'applicazione compilata di archyne, presa dal pacchetto `archyne` della release del fork (ADR-004 D6), è copiata nel pacchetto.
+- l'applicazione compilata di archyne, presa dal pacchetto `archyne` pubblicato su npm (ADR-004 D6), è copiata nel pacchetto.
 
 Il pacchetto pubblicato non ha dipendenze: l'installazione non scarica nient'altro. Le licenze e le note sulle terze
 parti di tutte le parti incluse (archyne, JointJS, ELK, Angular, Angular CDK, Spartan UI e le altre) sono raccolte nel

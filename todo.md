@@ -23,11 +23,10 @@ almost all archyne) is accepted as it is (ADR-009).
 
 ## 1b. Theme of the diagram editor (Requirement 19)
 
-archyne already follows VisualSpec's theme when its own theme is "system": inside the iframe `prefers-color-scheme`
+Done. archyne follows VisualSpec's theme when its own theme is "system": inside the iframe `prefers-color-scheme`
 reflects VisualSpec's `color-scheme` (set for each theme in `styles.css`), not the system's, and changes with it even
-with the editor open. But archyne's choice is the `graph:theme` key of `localStorage` (shared with VisualSpec, same
-origin), and without a saved choice archyne starts **dark**: a new user with VisualSpec in the light theme sees a dark
-editor.
+with the editor open. Its choice is the `graph:theme` key of `localStorage` (shared with VisualSpec, same origin);
+without a saved choice, embedded archyne starts from "system", so a new user sees the editor in VisualSpec's theme.
 
 - [x] In the fork (`../archyne`, branch `custom/embed-follow-host-theme`, commit c8b6d5f, PR
   https://github.com/intellitrust-ai/archyne/pull/7): embedded in an iframe, archyne starts from "system" when there
@@ -35,13 +34,14 @@ editor.
   VisualSpec by putting the fork's build in place of `dist/archyne`: the editor starts light or dark like VisualSpec
   and follows it when the theme changes.
 - [x] The fork's PR #7 merged into `main-intellitrust`.
-- [ ] The fork's release, together with the next changes (not right away).
-- [ ] After the release: update the `archyne` and `archyne-render` URLs in the two `package.json` files (same version)
-  and ADR-004 D6, which lists what the fork adds.
-- [ ] An end-to-end test in `e2e/diagrams.spec.ts` that opens the editor with VisualSpec in the light and the dark
-  theme and checks `data-theme` on archyne's page. The test context must be created **without** `colorScheme`
-  emulation (`colorScheme: null`), which would force the preference inside the iframe too.
-- [ ] Bring Requirement 19 to 🟢 implemented and remove the note in stage 8 of the plan.
+- [x] No fork release was needed: the change went into the original project (archyne/archyne#163, in 1.7.0-alpha.1),
+  and from 1.8.0-alpha.1 the original project has everything the fork added.
+- [x] The two `package.json` files use the original `archyne` and `archyne-render` 1.8.0-alpha.1 from npm; ADR-004
+  D6, ADR-009, ADR-010, README and CLAUDE.md say so.
+- [x] An end-to-end test in `e2e/diagrams.spec.ts` ("the editor and the theme") that opens the editor with
+  VisualSpec in the dark theme, switches to light and back, and checks `data-theme` on archyne's page. It runs
+  **without** `colorScheme` emulation (`colorScheme: null`), which would force the preference inside the iframe too.
+- [x] Requirement 19 is 🟢 implemented; the note in stage 8 of the plan now says how the editor follows the theme.
 
 ## 2. Publishing 0.2.0
 
