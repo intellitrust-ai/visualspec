@@ -71,9 +71,9 @@ leggere è un cambiamento incompatibile, e richiede una nuova versione principal
 Il codice di VisualSpec è distribuito con licenza MIT, e il pacchetto si pubblica sul registro pubblico di npm con il
 nome `@intellitrust-ai/visualspec`, nello scope dell'organizzazione npm `intellitrust-ai`: npm rifiuta il nome senza
 scope `visualspec` perché troppo simile al pacchetto esistente `visual-spec`. Il comando installato resta `visualspec`
-(D1); senza installazione si avvia con `npx @intellitrust-ai/visualspec`. L'installazione non richiede credenziali. La pubblicazione da
-GitHub Actions (D3) usa la provenienza di npm (`--provenance`), che lega ogni versione pubblicata alla build da cui
-viene.
+(D1); senza installazione si avvia con `npx @intellitrust-ai/visualspec`. L'installazione non richiede credenziali.
+La pubblicazione da GitHub Actions (D3) usa la provenienza di npm (`--provenance`), che lega ogni versione pubblicata
+alla build da cui viene.
 
 ## Conseguenze
 
