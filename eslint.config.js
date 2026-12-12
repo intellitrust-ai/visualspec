@@ -18,7 +18,7 @@ function coreImports(...folderPatterns) {
       })),
       patterns: [
         {
-          group: ['visualspec', '@visualspec/server', '@visualspec/client'],
+          group: ['@intellitrust-ai/visualspec', '@visualspec/server', '@visualspec/client'],
           message: 'The core depends only on @visualspec/protocol (ADR-010 D2).',
         },
         ...folderPatterns,
@@ -157,7 +157,7 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['@visualspec/core', 'visualspec'],
+              group: ['@visualspec/core', '@intellitrust-ai/visualspec'],
               message:
                 'The client reads no markdown and does not use the core (ADR-006 D1, ADR-010 D2).',
             },

@@ -66,18 +66,20 @@ Le versioni seguono il versionamento semantico. Un tag `vX.Y.Z` avvia la build, 
 pacchetto. Un cambiamento del formato del file di layout (ADR-001) o dei documenti che una versione precedente non sa
 leggere è un cambiamento incompatibile, e richiede una nuova versione principale.
 
-### D4. Il pacchetto si pubblica sul registro pubblico di npm come `visualspec`, con licenza MIT
+### D4. Il pacchetto si pubblica sul registro pubblico di npm come `@intellitrust-ai/visualspec`, con licenza MIT
 
 Il codice di VisualSpec è distribuito con licenza MIT, e il pacchetto si pubblica sul registro pubblico di npm con il
-nome `visualspec` (libero alla data di questo ADR). L'installazione non richiede credenziali. La pubblicazione da
-GitHub Actions (D3) usa la provenienza di npm (`--provenance`), che lega ogni versione pubblicata alla build da cui
-viene.
+nome `@intellitrust-ai/visualspec`, nello scope dell'organizzazione npm `intellitrust-ai`: npm rifiuta il nome senza
+scope `visualspec` perché troppo simile al pacchetto esistente `visual-spec`. Il comando installato resta `visualspec`
+(D1); senza installazione si avvia con `npx @intellitrust-ai/visualspec`. L'installazione non richiede credenziali.
+La pubblicazione da GitHub Actions (D3) usa la provenienza di npm (`--provenance`), che lega ogni versione pubblicata
+alla build da cui viene.
 
 ## Conseguenze
 
 - Per usare VisualSpec serve Node 22 o successivo.
 - Prima della prima pubblicazione il repository va reso pubblico e deve contenere il file `LICENSE` con la licenza
-  MIT, e il nome `visualspec` va riservato su npm.
+  MIT; lo scope `@intellitrust-ai` appartiene all'organizzazione npm, quindi il nome non va riservato.
 - Le licenze delle parti incluse sono compatibili con la distribuzione MIT. JointJS (MPL-2.0) ed ELK (EPL-2.0) sono
   copyleft a livello di file: si possono includere senza vincoli sul nostro codice, purché se ne indichi la licenza e
   dove trovarne il codice sorgente, e purché eventuali modifiche ai loro file siano pubblicate. Non si prevede di

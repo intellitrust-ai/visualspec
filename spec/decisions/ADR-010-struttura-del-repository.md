@@ -10,8 +10,8 @@ Gli ADR precedenti fissano le parti del codice e i loro confini:
 - un nucleo in TypeScript puro, senza API di Node né DOM, che gira solo nel server (ADR-005 D1, ADR-006 D1);
 - un contratto tra server e client fatto di soli tipi (ADR-006 D2);
 - un server Node e un client Angular (ADR-005), con i componenti di ADR-011;
-- un unico pacchetto pubblicato, `visualspec`, che contiene server, client compilato e applicazione di archyne
-  (ADR-009);
+- un unico pacchetto pubblicato, `@intellitrust-ai/visualspec` (comando `visualspec`), che contiene server, client
+  compilato e applicazione di archyne (ADR-009);
 - le parti di archyne prese dai suoi pacchetti pubblicati su npm (ADR-004 D6).
 
 Da decidere: come si organizzano queste parti nel repository, come si costruiscono e si provano, e come si fanno
@@ -41,14 +41,14 @@ visualspec/
 ├── packages/
 │   ├── protocol/          # @visualspec/protocol, privato: tipi delle risposte HTTP e dei messaggi WebSocket
 │   ├── core/              # @visualspec/core, privato: lettura, risoluzione, proiezione, HTML dei documenti
-│   ├── server/            # visualspec, pubblicato: comando, HTTP, WebSocket, osservazione dei file, scritture
+│   ├── server/            # @intellitrust-ai/visualspec, pubblicato: comando, HTTP, WebSocket, osservazione dei file, scritture
 │   └── client/            # @visualspec/client, privato: applicazione Angular
 ├── e2e/                   # prove end-to-end con Playwright
 └── .github/workflows/     # integrazione continua e pubblicazione
 ```
 
-Il pacchetto `server` è quello pubblicato come `visualspec` (ADR-009): la sua build copia al proprio interno il client
-compilato e l'applicazione di archyne. Gli altri tre non si pubblicano.
+Il pacchetto `server` è quello pubblicato come `@intellitrust-ai/visualspec` (ADR-009): la sua build copia al proprio
+interno il client compilato e l'applicazione di archyne. Gli altri tre non si pubblicano.
 
 ### D2. I confini tra i pacchetti sono controllati in automatico
 

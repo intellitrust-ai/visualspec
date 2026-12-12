@@ -10,11 +10,13 @@ almost all archyne) is accepted as it is (ADR-009).
   - Needed for npm provenance (`--provenance`, ADR-009 D4): npm refuses provenance from a private repository.
   - Before doing so, check that the history holds no files that must not be published (secrets, other projects'
     documents). The SAFE documents were never copied into the repository: the tests read them only from `SAFE_DOCS`.
-- [ ] **Reserve the name `visualspec` on npm** with the account or organisation that will publish.
-  - The name was free at the date of ADR-009; check it with `npm view visualspec` (it must answer 404).
+- [x] **Create the npm organisation** `intellitrust-ai`: the package is `@intellitrust-ai/visualspec` (ADR-009 D4),
+  because npm refuses the unscoped `visualspec` as too similar to the existing `visual-spec`. The scope belongs to the
+  organisation, so the name needs no placeholder.
+  - [ ] Add a second owner to the organisation, so the package does not depend on one person.
 - [ ] **Choose how the pipeline authenticates to npm**, then configure it:
   - *with a token* (as ADR-009 and `.github/workflows/release.yml` expect today): create on npm a granular token with
-    publish permission on the `visualspec` package only and save it in the repository secret `NPM_TOKEN`. Granular
+    publish permission on the `@intellitrust-ai/visualspec` package only and save it in the repository secret `NPM_TOKEN`. Granular
     tokens expire: note the expiry date;
   - *without a token* (npm "trusted publishing"): on npmjs.com, in the package settings, name the repository and the
     workflow file; the pipeline authenticates with OIDC, provenance is automatic and the secret is not needed. The
@@ -53,15 +55,15 @@ After point 1. `0.1.0` was never published: the first version is `0.2.0`, with P
 - [ ] Create and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
   - The pipeline checks that the tag matches the version in `packages/server/package.json` (`0.2.0`), then runs lint,
     format, typecheck, tests, build and end-to-end tests, and publishes with
-    `npm publish -w visualspec --provenance --access public`.
+    `npm publish -w @intellitrust-ai/visualspec --provenance --access public`.
 - [ ] If the pipeline fails before `npm publish`, fix it, delete the tag (`git tag -d v0.2.0`,
   `git push origin :refs/tags/v0.2.0`) and create it again. If it fails after, the version is already on npm and
   cannot be republished: move to `0.2.1`.
 
 ## 3. After publication
 
-- [ ] Try the package from the registry, in an empty folder and outside the workspace: `npx visualspec@0.2.0 --version`,
-  then `npx visualspec@0.2.0 <folder with spec/>`. Check in the browser the overview, the document view with a drawn
+- [ ] Try the package from the registry, in an empty folder and outside the workspace: `npx @intellitrust-ai/visualspec@0.2.0 --version`,
+  then `npx @intellitrust-ai/visualspec@0.2.0 <folder with spec/>`. Check in the browser the overview, the document view with a drawn
   diagram and the opening of the diagram editor.
 - [ ] Check the npm page: readable README, working links, provenance shown, `THIRD-PARTY-NOTICES.md` among the files.
 - [ ] Check that the npm badge of the repository README shows the version.

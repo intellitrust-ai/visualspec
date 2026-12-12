@@ -1448,12 +1448,13 @@ exports[`the documents of spec/ > the reading result does not change unintention
   {
     "attributes": [],
     "citations": [
+      "ADR-009/D1",
       "ADR-009/D3",
     ],
     "id": "ADR-009/D4",
     "line": 69,
     "parent": "ADR-009",
-    "title": "Il pacchetto si pubblica sul registro pubblico di npm come visualspec, con licenza MIT",
+    "title": "Il pacchetto si pubblica sul registro pubblico di npm come @intellitrust-ai/visualspec, con licenza MIT",
   },
   {
     "attributes": [
@@ -2044,6 +2045,7 @@ exports[`the documents of spec/ > the reading result does not change unintention
       "Req-20",
       "ADR-001",
       "ADR-004/D6",
+      "ADR-009/D4",
       "ADR-010",
       "Req-8.1",
       "Req-17",
@@ -6126,7 +6128,7 @@ supporto di più formati non fa parte di questo piano.</p>
 <td>7</td>
 </tr>
 <tr>
-<td>Rendere pubblico il repository, riservare il nome <code>visualspec</code> su npm, configurare il segreto <code>NPM_TOKEN</code></td>
+<td>Rendere pubblico il repository, creare l'organizzazione npm <code>intellitrust-ai</code> (il pacchetto è <code>@intellitrust-ai/visualspec</code>, <a href="#" class="vs-ref" data-ref="ADR-009/D4">ADR-009 D4</a>), configurare il segreto <code>NPM_TOKEN</code></td>
 <td>Pubblicazione</td>
 <td>8</td>
 </tr>
@@ -7556,6 +7558,23 @@ prova costruite con i tipi di <code>protocol</code>.</li>
           },
           {
             "line": 256,
+            "path": "spec/plans/PLAN-1-prima-versione.md",
+          },
+        ],
+        "type": "citation",
+      },
+      {
+        "element": {
+          "header": "ADR-009/D4",
+          "id": "ADR-009/D4",
+          "title": "Il pacchetto si pubblica sul registro pubblico di npm come @intellitrust-ai/visualspec, con licenza MIT",
+          "type": "decision",
+          "view": "ADR-009",
+        },
+        "kind": "citation",
+        "sources": [
+          {
+            "line": 28,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -10232,7 +10251,7 @@ exports[`the responses on spec/ (PLAN-2 safety net) > the search does not change
       "id": "ADR-009/D4",
       "part": "ADR-009",
       "path": "spec/decisions/ADR-009-distribuzione.md",
-      "title": "Il pacchetto si pubblica sul registro pubblico di npm come visualspec, con licenza MIT",
+      "title": "Il pacchetto si pubblica sul registro pubblico di npm come @intellitrust-ai/visualspec, con licenza MIT",
       "type": "decision",
       "view": "ADR-009",
     },
