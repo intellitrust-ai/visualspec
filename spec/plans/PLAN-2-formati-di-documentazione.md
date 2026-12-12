@@ -277,7 +277,7 @@ differenze di un `MODIFIED`) sono rimandate a una versione successiva; in model.
 c'era più dalla tappa 5. CLAUDE.md e i due README descrivono i formati supportati, il riconoscimento e
 `visualspec.settings`. La versione del pacchetto è `0.2.0`: la `0.1.0` di PLAN-1 non è mai stata pubblicata, e la
 prima versione pubblicata sarà questa. Resta la pubblicazione, che segue la tappa 8 di PLAN-1: dopo l'unione del ramo
-in `main` e le azioni del PO, il tag `v0.2.0` avvia la pipeline (`todo.md`).
+in `main` e le azioni del PO, il tag `v0.2.0` avvia la pipeline.
 
 ## Cosa si può fare in parallelo
 
