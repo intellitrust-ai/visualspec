@@ -5232,8 +5232,8 @@ Archyne mostra un diagramma per volta: le sue schede e il suo elenco dei documen
 di sessione (<a href="#" class="vs-ref" data-ref="ADR-002/D3">ADR-002 D3</a>).</li>
 <li>Il client la carica in un iframe con <code>?embed=1</code> e indica come unica origine ammessa la propria.</li>
 <li>Il client chiede con <code>pan=drag</code> che il trascinamento sullo sfondo sposti la vista, come nelle viste grafiche dei
-requisiti e degli ADR; il rettangolo di selezione diventa Maiusc + trascinamento. L'opzione c'è dalla versione
-1.8.0-alpha.1 (<a href="#" class="vs-ref" data-ref="ADR-004/D6">D6</a>).</li>
+requisiti e degli ADR; il rettangolo di selezione diventa Maiusc + trascinamento. L'opzione è di archyne, per
+l'uso incorporato (<a href="#" class="vs-ref" data-ref="ADR-004/D6">D6</a>).</li>
 <li>Il client invia il contenuto del diagramma selezionato con <code>load</code> e riceve le modifiche dell'utente con
 <code>change</code>. Prima di passare a un altro file, il client chiede il testo corrente con <code>getCode</code> e salva le modifiche
 non ancora inviate.</li>
@@ -5278,21 +5278,19 @@ le posizioni salvate.</p>
 <li>VisualSpec usa una versione esatta, la stessa per i due pacchetti, e il <code>package-lock.json</code> ne fissa il contenuto.
 Si aggiornano insieme, cambiando la versione.</li>
 <li>Il progetto originale modifica e disegna anche i diagrammi SysML, come i diagrammi dei requisiti
-(<code>requirementDiagram</code>). Dalla versione 1.8.0-alpha.1 ha anche le modifiche che servono a incorporarlo in
-VisualSpec, proposte dal PO:
+(<code>requirementDiagram</code>), e ha ciò che serve a incorporarlo in VisualSpec:
 <ul>
-<li>il caricamento corretto nel modo incorporato (1.6.0-alpha.1): archyne non apre un diagramma suo, ma aspetta
-quello inviato con <code>load</code>; prima del primo <code>load</code> risponde a <code>getCode</code> senza testo, e invia <code>change</code> solo per le
-modifiche dell'utente fatte dopo di esso;</li>
-<li>il tema della pagina che lo ospita (1.7.0-alpha.1): senza una scelta salvata, nell'iframe archyne parte dal tema
-di sistema, che lì è il <code>color-scheme</code> di VisualSpec, e lo segue quando cambia;</li>
-<li>l'opzione <code>pan=drag</code> (1.8.0-alpha.1; <a href="#" class="vs-ref" data-ref="ADR-004/D2">D2</a>).</li>
+<li>il caricamento corretto nel modo incorporato: archyne non apre un diagramma suo, ma aspetta quello inviato con
+<code>load</code>; prima del primo <code>load</code> risponde a <code>getCode</code> senza testo, e invia <code>change</code> solo per le modifiche
+dell'utente fatte dopo di esso;</li>
+<li>il tema della pagina che lo ospita: senza una scelta salvata, nell'iframe archyne parte dal tema di sistema, che
+lì è il <code>color-scheme</code> di VisualSpec, e lo segue quando cambia;</li>
+<li>l'opzione <code>pan=drag</code> (<a href="#" class="vs-ref" data-ref="ADR-004/D2">D2</a>).</li>
 </ul>
 </li>
-<li>Fino alla versione 1.8.0-alpha.1 queste modifiche venivano dal fork del PO
-(<a href="https://github.com/intellitrust-ai/archyne" target="_blank" rel="noopener noreferrer"><code>intellitrust-ai/archyne</code></a>), installato dai file allegati alle sue
-release. Se servirà di nuovo una modifica che il progetto originale non ha ancora, si potrà tornare a quel fork
-cambiando solo le dipendenze.</li>
+<li>Una modifica che serve a VisualSpec e che il progetto originale non ha ancora si propone al progetto originale; nel
+frattempo si usa il fork del PO (<a href="https://github.com/intellitrust-ai/archyne" target="_blank" rel="noopener noreferrer"><code>intellitrust-ai/archyne</code></a>),
+installato dai file allegati alle sue release, cambiando solo le dipendenze.</li>
 </ul>
 <h2>Conseguenze</h2>
 <ul>
@@ -5698,7 +5696,7 @@ sbagliato.</li>
         "kind": "citation",
         "sources": [
           {
-            "line": 133,
+            "line": 131,
             "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
           },
         ],
@@ -5715,7 +5713,7 @@ sbagliato.</li>
         "kind": "citation",
         "sources": [
           {
-            "line": 145,
+            "line": 143,
             "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
           },
         ],
@@ -5732,7 +5730,7 @@ sbagliato.</li>
         "kind": "citation",
         "sources": [
           {
-            "line": 147,
+            "line": 145,
             "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
           },
         ],
@@ -5791,7 +5789,7 @@ sbagliato.</li>
         "type": "decisions",
       },
       {
-        "line": 128,
+        "line": 126,
         "title": "Conseguenze",
         "type": "consequences",
       },
@@ -5859,7 +5857,7 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
         "kind": "citation",
         "sources": [
           {
-            "line": 147,
+            "line": 145,
             "path": "spec/decisions/ADR-004-diagrammi-con-archyne-incorporato.md",
           },
         ],
@@ -6280,7 +6278,7 @@ viste dense); end-to-end che sposta un nodo, riavvia il server e ritrova la posi
 progetto (circa 25 ms sul grafo sintetico, misura del 2026-11-17), il WebSocket in <code>packages/server/src/http/events.ts</code>
 e, nel client, <code>live/live.ts</code>. I diagrammi: la sostituzione di un blocco in <code>packages/core/src/diagrams.ts</code>
 (<code>replaceDiagramBlock</code>), lettura, scrittura e creazione in <code>Project</code> e in <code>/api/diagram</code>, archyne servito su
-<code>/archyne/</code> dal pacchetto <code>archyne</code> del fork (<a href="#" class="vs-ref" data-ref="ADR-004/D6">ADR-004 D6</a>), l'editor in <code>packages/client/src/app/diagram/diagram-editor.ts</code> e
+<code>/archyne/</code> dal pacchetto <code>archyne</code> di npm (<a href="#" class="vs-ref" data-ref="ADR-004/D6">ADR-004 D6</a>), l'editor in <code>packages/client/src/app/diagram/diagram-editor.ts</code> e
 il disegno nella vista documento in <code>diagram/draw.ts</code>, con <code>archyne-render</code> e Mermaid se non riesce a disegnare. Gli
 end-to-end sono in <code>e2e/refresh.spec.ts</code> e <code>e2e/diagrams.spec.ts</code>.</p>
 <p>Aggiornamento automatico (<a href="#" class="vs-ref" data-ref="ADR-008">ADR-008</a>):</p>
@@ -6290,7 +6288,7 @@ end-to-end sono in <code>e2e/refresh.spec.ts</code> e <code>e2e/diagrams.spec.ts
 <li>WebSocket con token e controllo di Origin, messaggi <code>project</code>, <code>layout</code>, <code>diagram</code>;</li>
 <li>il client richiede di nuovo solo ciò che mostra e mantiene vista e selezione (<a href="#" class="vs-ref" data-ref="Req-13">Requisito 13</a>).</li>
 </ul>
-<p>Diagrammi (<a href="#" class="vs-ref" data-ref="ADR-004">ADR-004</a>; <a href="#" class="vs-ref" data-ref="Req-15">Requisito 15</a>), con i pacchetti di archyne del fork:</p>
+<p>Diagrammi (<a href="#" class="vs-ref" data-ref="ADR-004">ADR-004</a>; <a href="#" class="vs-ref" data-ref="Req-15">Requisito 15</a>), con i pacchetti <code>archyne</code> e <code>archyne-render</code> di npm:</p>
 <ul>
 <li>archyne servito dal server e incorporato in un iframe con il suo protocollo di messaggi;</li>
 <li>file <code>.mermaid</code>: apertura, salvataggio, creazione;</li>
@@ -6356,7 +6354,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
 <tr>
 <td>Comportamenti di archyne incorporato non previsti (rete, gestione dei file)</td>
 <td>Tappa 7</td>
-<td>Prova rapida dell'iframe con il pacchetto, prima del resto della tappa; i difetti trovati si correggono nel fork (<a href="#" class="vs-ref" data-ref="ADR-004/D6">ADR-004 D6</a>)</td>
+<td>Prova rapida dell'iframe con il pacchetto, prima del resto della tappa; i difetti trovati si propongono al progetto originale, e nel frattempo si correggono nel fork del PO (<a href="#" class="vs-ref" data-ref="ADR-004/D6">ADR-004 D6</a>)</td>
 </tr>
 <tr>
 <td>Documenti reali che il formato non prevede</td>

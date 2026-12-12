@@ -192,7 +192,7 @@ Fatta. L'aggiornamento automatico: l'osservazione in `packages/server/src/projec
 progetto (circa 25 ms sul grafo sintetico, misura del 2026-11-17), il WebSocket in `packages/server/src/http/events.ts`
 e, nel client, `live/live.ts`. I diagrammi: la sostituzione di un blocco in `packages/core/src/diagrams.ts`
 (`replaceDiagramBlock`), lettura, scrittura e creazione in `Project` e in `/api/diagram`, archyne servito su
-`/archyne/` dal pacchetto `archyne` del fork (ADR-004 D6), l'editor in `packages/client/src/app/diagram/diagram-editor.ts` e
+`/archyne/` dal pacchetto `archyne` di npm (ADR-004 D6), l'editor in `packages/client/src/app/diagram/diagram-editor.ts` e
 il disegno nella vista documento in `diagram/draw.ts`, con `archyne-render` e Mermaid se non riesce a disegnare. Gli
 end-to-end sono in `e2e/refresh.spec.ts` e `e2e/diagrams.spec.ts`.
 
@@ -202,7 +202,7 @@ Aggiornamento automatico (ADR-008):
 - WebSocket con token e controllo di Origin, messaggi `project`, `layout`, `diagram`;
 - il client richiede di nuovo solo ciò che mostra e mantiene vista e selezione (Requisito 13).
 
-Diagrammi (ADR-004; Requisito 15), con i pacchetti di archyne del fork:
+Diagrammi (ADR-004; Requisito 15), con i pacchetti `archyne` e `archyne-render` di npm:
 - archyne servito dal server e incorporato in un iframe con il suo protocollo di messaggi;
 - file `.mermaid`: apertura, salvataggio, creazione;
 - blocchi nei documenti: scrittura per blocco con il controllo sul testo di partenza, fine riga preservati, conflitti
@@ -253,7 +253,7 @@ della pagina che lo contiene, che `styles.css` imposta per ogni tema. Lo verific
 |---|---|---|
 | Trascinamento lento sul grafo grande | Tappa 4 | Misura appena possibile; regole di ADR-003 D2 e ADR-005 D3; se non bastano, si rivedono gli ADR |
 | Il posizionamento incrementale produce viste disordinate | Tappa 6 | Casi di prova dedicati; ripristino del layout automatico sempre disponibile |
-| Comportamenti di archyne incorporato non previsti (rete, gestione dei file) | Tappa 7 | Prova rapida dell'iframe con il pacchetto, prima del resto della tappa; i difetti trovati si correggono nel fork (ADR-004 D6) |
+| Comportamenti di archyne incorporato non previsti (rete, gestione dei file) | Tappa 7 | Prova rapida dell'iframe con il pacchetto, prima del resto della tappa; i difetti trovati si propongono al progetto originale, e nel frattempo si correggono nel fork del PO (ADR-004 D6) |
 | Documenti reali che il formato non prevede | Tappa 1 | Prova con gli ADR di SAFE; le differenze si discutono e finiscono in format-archcentric.md |
 | Dipendenze in rapida evoluzione (Angular, Spartan UI, Tailwind, TypeScript 7) | Sempre | Versioni fissate nel `package-lock.json`, aggiornamenti pianificati (ADR-005) |
 

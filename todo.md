@@ -23,11 +23,10 @@ almost all archyne) is accepted as it is (ADR-009).
 
 ## 1b. Theme of the diagram editor (Requirement 19)
 
-archyne already follows VisualSpec's theme when its own theme is "system": inside the iframe `prefers-color-scheme`
+Done. archyne follows VisualSpec's theme when its own theme is "system": inside the iframe `prefers-color-scheme`
 reflects VisualSpec's `color-scheme` (set for each theme in `styles.css`), not the system's, and changes with it even
-with the editor open. But archyne's choice is the `graph:theme` key of `localStorage` (shared with VisualSpec, same
-origin), and without a saved choice archyne starts **dark**: a new user with VisualSpec in the light theme sees a dark
-editor.
+with the editor open. Its choice is the `graph:theme` key of `localStorage` (shared with VisualSpec, same origin);
+without a saved choice, embedded archyne starts from "system", so a new user sees the editor in VisualSpec's theme.
 
 - [x] In the fork (`../archyne`, branch `custom/embed-follow-host-theme`, commit c8b6d5f, PR
   https://github.com/intellitrust-ai/archyne/pull/7): embedded in an iframe, archyne starts from "system" when there

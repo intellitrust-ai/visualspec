@@ -60,8 +60,8 @@ Archyne mostra un diagramma per volta: le sue schede e il suo elenco dei documen
   di sessione (ADR-002 D3).
 - Il client la carica in un iframe con `?embed=1` e indica come unica origine ammessa la propria.
 - Il client chiede con `pan=drag` che il trascinamento sullo sfondo sposti la vista, come nelle viste grafiche dei
-  requisiti e degli ADR; il rettangolo di selezione diventa Maiusc + trascinamento. L'opzione c'è dalla versione
-  1.8.0-alpha.1 (D6).
+  requisiti e degli ADR; il rettangolo di selezione diventa Maiusc + trascinamento. L'opzione è di archyne, per
+  l'uso incorporato (D6).
 - Il client invia il contenuto del diagramma selezionato con `load` e riceve le modifiche dell'utente con
   `change`. Prima di passare a un altro file, il client chiede il testo corrente con `getCode` e salva le modifiche
   non ancora inviate.
@@ -112,18 +112,16 @@ L'editor e `archyne-render` sono i pacchetti `archyne` e `archyne-render` del pr
 - VisualSpec usa una versione esatta, la stessa per i due pacchetti, e il `package-lock.json` ne fissa il contenuto.
   Si aggiornano insieme, cambiando la versione.
 - Il progetto originale modifica e disegna anche i diagrammi SysML, come i diagrammi dei requisiti
-  (`requirementDiagram`). Dalla versione 1.8.0-alpha.1 ha anche le modifiche che servono a incorporarlo in
-  VisualSpec, proposte dal PO:
-  - il caricamento corretto nel modo incorporato (1.6.0-alpha.1): archyne non apre un diagramma suo, ma aspetta
-    quello inviato con `load`; prima del primo `load` risponde a `getCode` senza testo, e invia `change` solo per le
-    modifiche dell'utente fatte dopo di esso;
-  - il tema della pagina che lo ospita (1.7.0-alpha.1): senza una scelta salvata, nell'iframe archyne parte dal tema
-    di sistema, che lì è il `color-scheme` di VisualSpec, e lo segue quando cambia;
-  - l'opzione `pan=drag` (1.8.0-alpha.1; D2).
-- Fino alla versione 1.8.0-alpha.1 queste modifiche venivano dal fork del PO
-  ([`intellitrust-ai/archyne`](https://github.com/intellitrust-ai/archyne)), installato dai file allegati alle sue
-  release. Se servirà di nuovo una modifica che il progetto originale non ha ancora, si potrà tornare a quel fork
-  cambiando solo le dipendenze.
+  (`requirementDiagram`), e ha ciò che serve a incorporarlo in VisualSpec:
+  - il caricamento corretto nel modo incorporato: archyne non apre un diagramma suo, ma aspetta quello inviato con
+    `load`; prima del primo `load` risponde a `getCode` senza testo, e invia `change` solo per le modifiche
+    dell'utente fatte dopo di esso;
+  - il tema della pagina che lo ospita: senza una scelta salvata, nell'iframe archyne parte dal tema di sistema, che
+    lì è il `color-scheme` di VisualSpec, e lo segue quando cambia;
+  - l'opzione `pan=drag` (D2).
+- Una modifica che serve a VisualSpec e che il progetto originale non ha ancora si propone al progetto originale; nel
+  frattempo si usa il fork del PO ([`intellitrust-ai/archyne`](https://github.com/intellitrust-ai/archyne)),
+  installato dai file allegati alle sue release, cambiando solo le dipendenze.
 
 ## Conseguenze
 
