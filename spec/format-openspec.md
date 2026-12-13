@@ -81,9 +81,12 @@ sta per cambiare. Negli stessi colori degli altri formati, in vigore e archiviat
 Le decisioni sono quelle della sezione `## Decisions` di `design.md`, in una di queste forme:
 
 - **titoli con il numero**, `### D1 — Motore embedded` (con uno dei separatori `-`, `–`, `—`, `.`, `:`): il numero è
-  quello scritto, l'intestazione del nodo è `D1` e il titolo è `Motore embedded`, come per le decisioni di un ADR;
+  quello scritto, l'intestazione del nodo è `D1` e il titolo è `Motore embedded`, come per le decisioni di un ADR. Il
+  numero può avere una lettera, `### D5b — Ordinamento`, per una decisione aggiunta tra D5 e D6 senza rinumerare
+  (format-archcentric.md, sezione 4.4);
 - **titoli senza numero**, `### Motore embedded`: le decisioni si numerano nell'ordine del documento e l'intestazione
-  è il titolo. Basta un titolo senza numero perché tutta la sezione si legga in questa forma;
+  è il titolo, che nel nodo si legge su più righe. Basta un titolo senza numero perché tutta la sezione si legga in
+  questa forma;
 - **elenco numerato**: ogni voce di primo livello è una decisione, con il numero con cui la voce si mostra: le voci
   si contano dal numero della prima, come fa markdown, così `1.` scritto su ogni voce dà le decisioni 1, 2 e 3; un elenco che
   dopo un'interruzione non riprende la numerazione non contiene decisioni;

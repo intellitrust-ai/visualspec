@@ -94,7 +94,8 @@ OpenSpec non si cercano dentro la cartella delle specifiche.
 - Le decisioni di `design.md` sono quelle della sezione `## Decisions`, nelle forme delle decisioni del kit comune
   (format-archcentric.md, sezione 4.4), che il formato architecture-centric usa per le decisioni di un ADR:
   - titoli `### Dn - <titolo>` (con i separatori di format-archcentric.md, sezione 2.3): il numero è quello dell'autore,
-    l'intestazione è `Dn` e il titolo è quello senza il prefisso, come per la decisione di un ADR;
+    l'intestazione è `Dn` e il titolo è quello senza il prefisso, come per la decisione di un ADR; vale anche un numero
+    con una lettera, `### D5b - <titolo>`, per una decisione aggiunta tra due senza rinumerare;
   - titoli `### <titolo>` senza `Dn`, la forma più comune in OpenSpec: numerati nell'ordine del documento, con il
     titolo come intestazione. Basta un titolo senza `Dn` perché la sezione si legga tutta in questa forma: mescolare
     i numeri dell'autore e quelli della posizione darebbe due decisioni con lo stesso identificatore;
