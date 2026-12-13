@@ -119,6 +119,20 @@ describe('node notation from the format description (Requirement 3.1; ADR-012 D3
     expect(rejected.body.fill).toBe(LIGHT_COLORS.retired.fill);
   });
 
+  it('a long header goes on more lines beside the status, without reaching it', () => {
+    const name = 'Modalità locale raggiungibile solo dalla UI dell applicazione';
+    const shape = nodeShape({ ...recipe, header: name, title: '' }, measure, format);
+    const chip = shape.prims.find((p) => p.t === 'chip')!;
+    const lines = shape.prims.filter((p) => p.t === 'text' && p.weight === 'bold');
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines.map((l) => (l.t === 'text' ? l.text : '')).join(' ')).toBe(name);
+    for (const l of lines)
+      if (l.t === 'text') expect(l.x + measure(l.text, 12)).toBeLessThan(chip.x);
+    expect(shape.height).toBeGreaterThan(
+      nodeShape({ ...recipe, title: '' }, measure, format).height,
+    );
+  });
+
   it('the height grows with the title lines', () => {
     const short = nodeShape({ ...recipe, title: 'Breve' }, measure, format).height;
     const long = {
