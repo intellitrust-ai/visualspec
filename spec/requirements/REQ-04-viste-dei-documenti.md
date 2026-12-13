@@ -21,8 +21,9 @@ Un progetto può avere molti documenti, anche lunghi: per questo la navigazione 
   4.2), e la vista documento (Requisito 4.3) è a un clic. Per un ADR di `decisions.md` la vista documento mostra
   `decisions.md` nel punto in cui inizia l'ADR. Quando l'elemento è una cartella (una change di OpenSpec), la vista
   grafica si apre dalla cartella, e i documenti dentro di essa che non hanno una vista propria, come la proposta e i
-  compiti, si aprono come documenti, con il selettore che porta al grafo dell'elemento. Gli altri documenti markdown
-  hanno solo la vista documento; i file di diagramma si aprono nell'editor dei diagrammi (Requisito 15).
+  compiti, si aprono come documenti, con il selettore che porta al grafo dell'elemento. Gli altri documenti markdown,
+  e i documenti del formato di cui il formato non legge il contenuto (le delta di una change archiviata), hanno solo
+  la vista documento; i file di diagramma si aprono nell'editor dei diagrammi (Requisito 15).
 - La vista grafica di una cartella, di un documento o di un elemento mostra i suoi elementi e, come **nodi esterni**
   di aspetto attenuato (es. grigio), gli elementi in relazione con essi, sia in uscita sia in ingresso
   (Requisito 4.4).

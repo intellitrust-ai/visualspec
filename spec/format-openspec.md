@@ -149,9 +149,9 @@ una per ogni documento che dichiara relazioni (Requisito 4). In OpenSpec sono:
 
 La vista di una change mostra l'impatto di una modifica prima di archiviarla. Nelle viste in cui una change è interna
 un requisito toccato è rappresentato dalla sua capability; i requisiti si vedono nella vista di ciascuna delta, che si
-apre anche dal nodo della capability nella vista della change. `proposal.md`, `tasks.md` e le delta di una change
-archiviata, che non hanno relazioni, si aprono come documenti, e il selettore Grafo / Documento porta alla vista della
-change. Le viste delle capability e di `specs/` si dispongono dall'alto in basso, quelle delle change, di `changes/`,
+apre anche dal nodo della capability nella vista della change. `proposal.md` e `tasks.md` si aprono come documenti, e
+il selettore Grafo / Documento porta alla vista della change. Le delta di una change archiviata, che non si leggono, si
+aprono solo come documenti, senza selettore: la vista della change non mostrerebbe niente di loro. Le viste delle capability e di `specs/` si dispongono dall'alto in basso, quelle delle change, di `changes/`,
 del design e delle delta da sinistra a destra.
 
 ## 8. Avvisi

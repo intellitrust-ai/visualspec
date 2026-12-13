@@ -307,6 +307,8 @@ Le viste sono le stesse in ogni formato, e le costruisce la pipeline dalla strut
 - Un documento senza una vista propria che non definisce elementi, oppure solo l'elemento della cartella in cui sta (la
   proposta di una change), si apre nella vista documento: il grafo dell'elemento si apre dalla sua cartella. La sua
   vista grafica, per il selettore Grafo / Documento, è quella della cartella più vicina che è un elemento, se c'è.
+- Un documento di cui il formato non legge il contenuto (la delta di una change archiviata) non porta niente al grafo:
+  si apre solo nella vista documento, senza vista grafica né selettore, anche se sta nella cartella di un elemento.
 - Nella vista di un documento con le sole parti di un elemento di un altro documento (il design di una change) il
   contenitore dà il contesto: si vede con le sue parti, ma le sue relazioni sono quelle della sua vista. Così il design
   mostra le decisioni, e le loro relazioni, senza le capability che la change tocca.
