@@ -308,7 +308,6 @@ describe('the OpenSpec format', () => {
       'doc:changes/add-2fa/design.md',
       'doc:changes/add-2fa/specs/auth/user-auth/spec.md',
       'doc:changes/add-2fa/specs/notifications/spec.md',
-      'doc:changes/archive/2026-09-15-add-billing/design.md',
       'doc:changes/drop-legacy-tokens/design.md',
       'doc:changes/drop-legacy-tokens/specs/auth/user-auth/spec.md',
     ]);
@@ -541,6 +540,12 @@ describe('the OpenSpec format', () => {
     // The spec of a capability, which also defines the requirements, opens the capability's graph.
     expect(opens(USER_AUTH)).toEqual(['cap:auth/user-auth', undefined]);
     expect(opens('openspec/changes/add-2fa/design.md')[1]).toBeUndefined();
+    // The design of an archived change would have the change's view, which has no capabilities: it is a text, with
+    // the change's graph for the switch, like the proposal.
+    expect(opens('openspec/changes/archive/2026-09-15-add-billing/design.md')).toEqual([
+      'change:add-billing',
+      true,
+    ]);
     // The design does not take the title of its first decision.
     expect(list.files.find((f) => f.path === 'openspec/changes/add-2fa/design.md')!.title).toBe(
       undefined,

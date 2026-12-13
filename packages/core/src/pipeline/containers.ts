@@ -152,6 +152,22 @@ function build(project: ResolvedProject): Containers {
     }
   }
   const read = new Map(project.content.documents.map((d) => [d.path, d]));
+  const relationsOf = new Map<string, Relation[]>();
+  for (const r of project.relations) {
+    for (const id of new Set([r.from, r.to])) {
+      const list = relationsOf.get(id) ?? [];
+      list.push(r);
+      relationsOf.set(id, list);
+    }
+  }
+  /**
+   * The view of a document with only parts of container `c` would be the container's own: `c` has no relations but
+   * the containment of these parts (`ids`), which are all its parts (the design of an archived OpenSpec change).
+   */
+  const sameAsContainer = (c: Element, ids: Set<string>) =>
+    (relationsOf.get(c.id) ?? []).every(
+      (r) => r.kind === 'containment' && r.from === c.id && ids.has(r.to),
+    );
   const documents = new Map<string, DocumentInfo>();
   for (const f of project.content.files) {
     if (!f.format) continue;
@@ -176,15 +192,23 @@ function build(project: ResolvedProject): Containers {
     const info: DocumentInfo = { defined, main, written, context };
     const folder = enclosing(f.path);
     if (folder) info.folder = folder;
-    if (written.length || main.length > 1 || context.length) info.ownView = DOC + relative(f.path);
+    // A view equal to the container's is not a view of its own: the document is a text, with the container's graph.
+    const container =
+      context.length === 1 && !written.length && sameAsContainer(context[0]!, ids)
+        ? context[0]
+        : undefined;
+    if (!container && (written.length || main.length > 1 || context.length)) {
+      info.ownView = DOC + relative(f.path);
+    }
     // A document whose content the format does not read is only a text, without a graph view.
     const view = read.get(f.path)?.textOnly
       ? undefined
-      : (info.ownView ?? main[0]?.id ?? folder?.id);
+      : (info.ownView ?? container?.id ?? main[0]?.id ?? folder?.id);
     if (view !== undefined) info.view = view;
-    // Without a view of its own, a document without elements, or with only its folder's element, is a text.
+    // Without a view of its own, a document without elements, with only its folder's element, or with only the parts
+    // of a container that its view already shows, is a text.
     const onlyFolder = defined.length === 1 && main[0] !== undefined && main[0] === folder;
-    if (!info.ownView && (!defined.length || onlyFolder)) info.document = true;
+    if (!info.ownView && (!defined.length || onlyFolder || container)) info.document = true;
     documents.set(f.path, info);
   }
 
