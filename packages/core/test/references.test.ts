@@ -37,6 +37,17 @@ describe('identifiers in the text (format-archcentric.md, section 6.2)', () => {
     expect(refs('vedi D3', { fileKind: 'requirements' })).toEqual([]);
   });
 
+  it('a decision number can have a letter, only if no other letter follows', () => {
+    expect(refs('ADR-0034/D5b, ADR-2 D5B, vedi D5b.')).toEqual([
+      'ADR-034/D5b',
+      'ADR-002/D5b',
+      'ADR-034/D5b',
+    ]);
+    expect(refs('vedi D5bis')).toEqual(['ADR-034/D5']);
+    expect(linkTarget('#d5b', inAdr)).toBe('ADR-034/D5b');
+    expect(linkTarget('decisions.md#adr-034-d5b', inAdr)).toBe('ADR-034/D5b');
+  });
+
   it('does not recognise the plural or inline code', () => {
     expect(refs('Requisiti 1.1 e 1.2')).toEqual([]);
     expect(refs('`D11` del piano e `0016`, ma Req-5')).toEqual(['Req-5']);

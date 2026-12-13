@@ -214,6 +214,22 @@ describe('ADR file (format-archcentric.md, sections 4.1-4.4)', () => {
     ]);
   });
 
+  it('a number with a letter is a decision added without renumbering (format-archcentric.md, section 4.4)', () => {
+    const d = adr(
+      '# T\n\n## Decisioni\n\n### D5 - Uno\n\n### D5B - Due\n\n### D6 - Tre\n\n### D5b - Di nuovo\n',
+    );
+    expect(decisions(d)).toEqual([
+      ['ADR-005/D5', 'Uno'],
+      ['ADR-005/D5b', 'Due'],
+      ['ADR-005/D6', 'Tre'],
+    ]);
+    expect(d.warnings.map((w) => [w.kind, w.params])).toEqual([
+      ['duplicate-decision', { id: 'ADR-005/D5b' }],
+    ]);
+    // More than one letter is not a number: the heading is not a decision.
+    expect(decisions(adr('# T\n\n## Decisioni\n\n### D5bis - Uno\n'))).toEqual([]);
+  });
+
   it('the decisions of an addendum continue the numbering, also after a list', () => {
     const d = adr(
       '# T\n\n## Decisioni\n1. Uno.\n2. Due.\n\n## Addendum 2026-11\n\n### D3 - Tre\nVedi D1.\n',

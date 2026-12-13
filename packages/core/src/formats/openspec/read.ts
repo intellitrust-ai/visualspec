@@ -1,6 +1,7 @@
 import { citations } from '../../kit/attributes';
 import {
   bodyDecisions,
+  decisionLabel,
   decisionTitle,
   headingDecision,
   type DecisionPart,
@@ -223,7 +224,7 @@ function readDesign(file: OsClaim, p: Parsed, warnings: Warning[]): OsElement[] 
   let parts: DecisionPart[];
   if (authored) {
     parts = headings.map((h, i) =>
-      headingDecision(h, +numbered[i]!.number, numbered[i]!.title, endIn(h)),
+      headingDecision(h, numbered[i]!.number, numbered[i]!.title, endIn(h), numbered[i]!.suffix),
     );
   } else if (headings.length) {
     parts = headings.map((h, i) =>
@@ -250,26 +251,27 @@ function readDesign(file: OsClaim, p: Parsed, warnings: Warning[]): OsElement[] 
   }
 
   const out: OsElement[] = [];
-  const seen = new Set<number>();
+  const seen = new Set<string>();
   for (const d of parts) {
-    const id = decisionId(change.name, d.number);
-    if (seen.has(d.number)) {
+    const label = decisionLabel(d);
+    const id = decisionId(change.name, label);
+    if (seen.has(label)) {
       warnings.push({
         kind: 'duplicate-decision',
-        params: { id: `${change.name}/D${d.number}` },
+        params: { id: `${change.name}/${label}` },
         path: file.path,
         line: d.line,
         element: id,
       });
       continue;
     }
-    seen.add(d.number);
+    seen.add(label);
     out.push({
       id,
       type: 'design-decision',
       // The author's number, as for an ADR's decision; otherwise the title, or the start of the text
       // (Requirement 22.1).
-      header: authored ? `D${d.number}` : d.title || d.summary || `D${d.number}`,
+      header: authored ? label : d.title || d.summary || label,
       title: authored ? d.title : '',
       ...(d.summary ? { summary: d.summary } : {}),
       path: file.path,

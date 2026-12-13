@@ -1,4 +1,4 @@
-import { adrId, decisionId } from './ids';
+import { adrId } from './ids';
 import { readBody } from './elements';
 import { presentation } from './roles';
 import type { RefContext } from './references';
@@ -6,6 +6,7 @@ import { levelOneExtrasAsTwo } from './requirements';
 import { endOf, linesText, type Heading, type Parsed } from '../../kit/parse';
 import {
   bodyDecisions,
+  decisionLabel,
   decisionTitle,
   headingDecision,
   type DecisionPart,
@@ -109,7 +110,7 @@ function readAdr(
       if (d) {
         current = undefined;
         headingDecisions.push({
-          ...headingDecision(h, +d.number, d.title, hEnd),
+          ...headingDecision(h, d.number, d.title, hEnd, d.suffix),
           inAddendum: false,
         });
         return;
@@ -126,7 +127,7 @@ function readAdr(
       const d = decisionTitle(h.text);
       if (d) {
         headingDecisions.push({
-          ...headingDecision(h, +d.number, d.title, hEnd),
+          ...headingDecision(h, d.number, d.title, hEnd, d.suffix),
           inAddendum: current?.type === 'addendum',
         });
       }
@@ -158,10 +159,11 @@ function readAdr(
   }
 
   const decisions: DecisionElement[] = [];
-  const seen = new Set<number>();
+  const seen = new Set<string>();
   for (const d of parts) {
-    const did = decisionId(number, d.number);
-    if (seen.has(d.number)) {
+    const label = decisionLabel(d);
+    const did = `${id}/${label}`;
+    if (seen.has(label)) {
       warnings.push({
         kind: 'duplicate-decision',
         params: { id: did },
@@ -171,7 +173,7 @@ function readAdr(
       });
       continue;
     }
-    seen.add(d.number);
+    seen.add(label);
     const h: Heading = d.heading ?? { level: 0, line: d.lineStart, index: -1, text: '' };
     const body = readBody(p, h, d.lineEnd, ctx, path, did, warnings);
     decisions.push({

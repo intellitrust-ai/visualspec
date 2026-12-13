@@ -275,7 +275,32 @@ export function nodeShape(
   const prims: Primitive[] = [];
   let y = PAD + 12;
 
-  if (n.part) {
+  const inner = width - PAD * 2;
+  if (n.part && chipWidth(n.header, measure) > inner / 3) {
+    // A long header (a design decision without a number, whose header is its title) is a text, not a chip: in bold,
+    // on more lines, with the title below if it has one.
+    const header = wrap(n.header, inner, 12, measure, 3, 'bold');
+    header.forEach((l, i) =>
+      prims.push({
+        t: 'text',
+        x: PAD,
+        y: y + i * LINE,
+        text: l,
+        size: 12,
+        weight: 'bold',
+        fill: ink,
+      }),
+    );
+    y += Math.max(0, header.length - 1) * LINE;
+    if (n.title) {
+      y += 16;
+      const lines = wrap(n.title, inner, 12, measure, 3);
+      lines.forEach((l, i) =>
+        prims.push({ t: 'text', x: PAD, y: y + i * LINE, text: l, size: 12, fill: ink }),
+      );
+      y += Math.max(0, lines.length - 1) * LINE;
+    }
+  } else if (n.part) {
     // Header of the part (`D2`) and title, or the start of the text if it has no title.
     const label = n.header;
     const w = chipWidth(label, measure);

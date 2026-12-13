@@ -658,6 +658,11 @@ describe('the OpenSpec format', () => {
     expect(
       design('## Decisions\n\n### D3 - Third\nx\n\n### Unnumbered\ny\n#### Detail\nz\n').decisions,
     ).toEqual(['D1 D3 - Third|', 'D2 Unnumbered|']);
+    // A number with a letter is the author's number: a decision added between two without renumbering.
+    expect(
+      design('## Decisions\n\n### D5 — Five\nx\n\n### D5b — Between\ny\n\n### D6 — Six\nz\n')
+        .decisions,
+    ).toEqual(['D5 D5|Five', 'D5b D5b|Between', 'D6 D6|Six']);
     // Two decisions with the same number: the first counts (Req. 22.6).
     expect(design('## Decisions\n\n### D1 - One\nx\n\n### D1 - Again\ny\n')).toEqual({
       decisions: ['D1 D1|One'],

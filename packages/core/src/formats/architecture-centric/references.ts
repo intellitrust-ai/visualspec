@@ -18,7 +18,7 @@ export interface RefContext {
 
 // Forms of the identifiers in the text (format-archcentric.md, section 6.2), in one expression read from the left.
 const ID_RE =
-  /\b(?:ADR[-\s](\d+)(?:\s*\/\s*|\s+)D(\d+)(?!\d)|ADR[-\s](\d+)(?!\d)|(?:Req-|Requisito\s+|Requirement\s+)(\d+(?:\.\d+)*)(\.\*)?|(?:PLAN-|Piano\s+|Plan\s+)(\d+)(?!\d)|D(\d+)(?!\d))/giu;
+  /\b(?:ADR[-\s](\d+)(?:\s*\/\s*|\s+)D(\d+(?:[a-z](?![\p{L}\d]))?)(?!\d)|ADR[-\s](\d+)(?!\d)|(?:Req-|Requisito\s+|Requirement\s+)(\d+(?:\.\d+)*)(\.\*)?|(?:PLAN-|Piano\s+|Plan\s+)(\d+)(?!\d)|D(\d+(?:[a-z](?![\p{L}\d]))?)(?!\d))/giu;
 
 /** References in the identifiers of a plain text. `lineOf` gives the line of a position in the text. */
 // An address written out in the text (`https://...`), without a link: it holds no references.
@@ -41,18 +41,18 @@ export function identifierMatches(text: string, ctx: RefContext): IdentifierMatc
   for (const m of scanned.matchAll(ID_RE)) {
     const push = (target: string, subtree = false) =>
       out.push({ index: m.index, length: m[0].length, target, subtree });
-    if (m[1] && m[2]) push(decisionId(+m[1], +m[2]));
+    if (m[1] && m[2]) push(decisionId(+m[1], m[2]));
     else if (m[3]) push(adrId(+m[3]));
     else if (m[4]) push(reqId(parseNumber(m[4])), m[5] !== undefined);
     else if (m[6]) push(planId(+m[6]));
-    else if (m[7] && ctx.adr !== undefined) push(decisionId(ctx.adr, +m[7])); // `Dn` counts only inside an ADR
+    else if (m[7] && ctx.adr !== undefined) push(decisionId(ctx.adr, m[7])); // `Dn` counts only inside an ADR
   }
   return out;
 }
 
 const REQ_ANCHOR = /^req-(\d+(?:\.\d+)*)$/;
-const ADR_ANCHOR = /^adr-(\d+)(?:-d(\d+))?$/;
-const D_ANCHOR = /^d(\d+)$/;
+const ADR_ANCHOR = /^adr-(\d+)(?:-d(\d+[a-z]?))?$/;
+const D_ANCHOR = /^d(\d+[a-z]?)$/;
 
 /** Target of a link (format-archcentric.md, section 6.1); `undefined` if it does not point to an element. */
 export function linkTarget(href: string, ctx: RefContext): string | undefined {
@@ -80,7 +80,7 @@ export function linkTarget(href: string, ctx: RefContext): string | undefined {
   }
   if (lower === 'decisions.md') {
     if (!(m = ADR_ANCHOR.exec(anchor))) return undefined;
-    return m[2] ? decisionId(+m[1]!, +m[2]) : adrId(+m[1]!);
+    return m[2] ? decisionId(+m[1]!, m[2]) : adrId(+m[1]!);
   }
   if ((m = /^plan-(\d+)(?=[-.])/i.exec(lower)) && lower.endsWith('.md')) return planId(+m[1]!);
   // `ADR-NNN-...md` anywhere; `NNNN-...md` only in an ADR folder (`decisions/` or another of its names), which
@@ -90,7 +90,7 @@ export function linkTarget(href: string, ctx: RefContext): string | undefined {
     (isIn(ADR_FOLDERS, topFolder(pathPart, ctx)) ? /^(\d+)(?=[-.])/.exec(lower) : null);
   if ((m = adrFile) && lower.endsWith('.md')) {
     const d = D_ANCHOR.exec(anchor);
-    return d ? decisionId(+m[1]!, +d[1]!) : adrId(+m[1]!);
+    return d ? decisionId(+m[1]!, d[1]!) : adrId(+m[1]!);
   }
   return undefined;
 }
@@ -127,8 +127,8 @@ function targetFolders(pathPart: string, ctx: RefContext): string[] {
 function anchorInSameFile(anchor: string, ctx: RefContext): string | undefined {
   let m: RegExpExecArray | null;
   if ((m = REQ_ANCHOR.exec(anchor))) return reqId(parseNumber(m[1]!));
-  if ((m = ADR_ANCHOR.exec(anchor))) return m[2] ? decisionId(+m[1]!, +m[2]) : adrId(+m[1]!);
-  if ((m = D_ANCHOR.exec(anchor)) && ctx.adr !== undefined) return decisionId(ctx.adr, +m[1]!);
+  if ((m = ADR_ANCHOR.exec(anchor))) return m[2] ? decisionId(+m[1]!, m[2]) : adrId(+m[1]!);
+  if ((m = D_ANCHOR.exec(anchor)) && ctx.adr !== undefined) return decisionId(ctx.adr, m[1]!);
   return undefined;
 }
 

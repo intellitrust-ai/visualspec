@@ -14,7 +14,8 @@ export const capabilityId = (path: string) => `cap:${path}`;
 export const requirementId = (capability: string, name: string) =>
   `cap:${capability}#${normalizeName(name)}`;
 export const changeId = (name: string) => `change:${name}`;
-export const decisionId = (change: string, n: number) => `change:${change}/D${n}`;
+/** A design decision: `label` is its identifier in the change (`D1`, `D5b`). */
+export const decisionId = (change: string, label: string) => `change:${change}/${label}`;
 /**
  * A synthetic identifier as it is shown, without the prefix (`auth/user-auth#user-login`): for the target of an
  * unresolved reference, which has no header (ADR-015 D4).

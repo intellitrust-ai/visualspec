@@ -3,13 +3,15 @@
 
 import type { Token } from 'markdown-it';
 import type { Heading, Parsed } from './parse';
-import { numberedTitle, plainText } from './text';
+import { plainText, titleAfterNumber } from './text';
 
 /** A decision found in a document, before it becomes an element of its format. */
 export interface DecisionPart {
   /** Heading that opens the decision, for decisions written as a heading: an attribute block may follow. */
   heading?: Heading;
   number: number;
+  /** The letter after the number, in lower case (`D5b`: a decision added between D5 and D6 without renumbering). */
+  suffix?: string;
   title: string;
   summary?: string;
   /** First line of the decision's text (from 0): after the heading, if the decision has one. */
@@ -26,10 +28,29 @@ export interface SectionLines {
   lineEnd: number;
 }
 
-const DECISION_TITLE = /^D(\d+)(?!\d)(.*)$/iu;
+const DECISION_TITLE = /^D(\d+)([a-z]?)(?![\p{L}\d])(.*)$/iu;
 
-/** The number and title of a decision heading `Dn - Title` (format-archcentric.md, section 4.4). */
-export const decisionTitle = (t: string) => numberedTitle(DECISION_TITLE, t);
+/**
+ * The number, the letter if any and the title of a decision heading `Dn - Title` or `Dnx - Title`
+ * (format-archcentric.md, section 4.4).
+ */
+export function decisionTitle(
+  text: string,
+): { number: number; suffix?: string; title: string } | undefined {
+  const m = DECISION_TITLE.exec(text.trim());
+  if (!m) return undefined;
+  const rest = m[3] ?? '';
+  if (rest && !/^[\s\p{P}\p{S}]/u.test(rest)) return undefined;
+  return {
+    number: Number.parseInt(m[1]!, 10),
+    ...(m[2] ? { suffix: m[2].toLowerCase() } : {}),
+    title: titleAfterNumber(rest),
+  };
+}
+
+/** The identifier of a decision in its container: `D5`, `D5b`. */
+export const decisionLabel = (d: { number: number; suffix?: string }) =>
+  `D${d.number}${d.suffix ?? ''}`;
 
 /** The decision opened by a heading, up to line `end`. */
 export const headingDecision = (
@@ -37,9 +58,11 @@ export const headingDecision = (
   number: number,
   title: string,
   end: number,
+  suffix?: string,
 ): DecisionPart => ({
   heading: h,
   number,
+  ...(suffix ? { suffix } : {}),
   title,
   textStart: h.line + 1,
   line: h.line + 1,

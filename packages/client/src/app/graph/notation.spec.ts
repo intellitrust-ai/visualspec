@@ -89,6 +89,18 @@ describe('node notation from the format description (Requirement 3.1; ADR-012 D3
     expect(chips.map((c) => c.fill)).toEqual([TONE_COLOR.proposed, CHIP_COLOR.steel]);
   });
 
+  it('a long part header is a text on more lines, not a chip that leaves the node', () => {
+    const title = 'Pannello «elenco» al posto del pannello vuoto, con le righe dal modello';
+    const shape = nodeShape({ ...step, header: title, summary: 'Testo' }, measure, format);
+    expect(shape.prims.some((p) => p.t === 'chip')).toBe(false);
+    const lines = shape.prims.filter((p) => p.t === 'text');
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines.map((l) => (l.t === 'text' ? l.text : '')).join(' ')).toBe(title);
+    for (const l of lines) {
+      if (l.t === 'text') expect(l.x + measure(l.text, 12)).toBeLessThanOrEqual(shape.width);
+    }
+  });
+
   it('a part is a narrower node, with its header and the start of the text', () => {
     expect(texts(step)).toEqual(['2', 'Impastare a lungo']);
     expect(nodeShape(step, measure, format).width).toBeLessThan(
