@@ -17,7 +17,11 @@ const REQUIREMENT = /^Requirement:\s*(.+)$/i;
 const SCENARIO = /^Scenario:\s*(.*)$/i;
 const OPERATION = /^(ADDED|MODIFIED|REMOVED|RENAMED)\s+Requirements$/i;
 const RENAME = /^(FROM|TO):\s*(?:#+\s*)?(?:Requirement:\s*)?(.+?)\s*$/i;
-/** The level-1 headings of OpenSpec's templates, which are not titles of the document (ADR-014 D2). */
+/**
+ * The level-1 headings of OpenSpec's templates, which are not titles of the document (ADR-014 D2). The level-1
+ * heading of a capability's `spec.md` is never a title either: `openspec archive` writes it as
+ * `# <capability> Specification`, and the capability is named by its folder.
+ */
 const TEMPLATE_TITLE = /^(?:proposal|change|design|tasks|spec delta)$/i;
 /** The prefix of a proposal's title. */
 const PROPOSAL_PREFIX = /^(?:proposal|change)\s*:\s*/i;
@@ -33,7 +37,7 @@ export function read(
   warnings: Warning[],
 ): Omit<DocumentContent, 'warnings'> {
   const h1 = p.headings.find((h) => h.level === 1);
-  const own = h1 && !TEMPLATE_TITLE.test(h1.text) ? h1 : undefined;
+  const own = h1 && file.type !== 'capability' && !TEMPLATE_TITLE.test(h1.text) ? h1 : undefined;
   const doc: Omit<OsDocument, 'warnings'> = {
     path: file.path,
     kind: file.kind,
@@ -45,7 +49,7 @@ export function read(
   };
   switch (file.type) {
     case 'capability':
-      doc.elements = readCapability(file, p, h1, own);
+      doc.elements = readCapability(file, p, h1);
       scenarios(file, p, warnings);
       break;
     case 'proposal':
@@ -77,12 +81,7 @@ export function read(
 const cited = (references: RawReference[]) => ({ references, citations: references });
 
 /** A capability, with the purpose as text, and its requirements. */
-function readCapability(
-  file: OsClaim,
-  p: Parsed,
-  h1: Heading | undefined,
-  own: Heading | undefined,
-): OsElement[] {
+function readCapability(file: OsClaim, p: Parsed, h1: Heading | undefined): OsElement[] {
   const capability = file.capability!;
   const scan = scannerOf(file);
   const requirements = requirementsIn(file, p, 0, p.lineCount, 'current');
@@ -94,7 +93,7 @@ function readCapability(
     id: capabilityId(capability),
     type: 'capability',
     header: capability,
-    title: own?.text ?? '',
+    title: '',
     path: file.path,
     line: start + 1,
     lineStart: start,

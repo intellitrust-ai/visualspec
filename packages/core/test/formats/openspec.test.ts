@@ -56,12 +56,7 @@ describe('the OpenSpec format', () => {
       const e = el(id);
       return [e.type, e.header, e.title, e.parent];
     };
-    expect(row('cap:auth/user-auth')).toEqual([
-      'capability',
-      'auth/user-auth',
-      'User Authentication Specification',
-      undefined,
-    ]);
+    expect(row('cap:auth/user-auth')).toEqual(['capability', 'auth/user-auth', '', undefined]);
     expect(row('cap:auth/user-auth#user-login')).toEqual([
       'requirement',
       'User login',
@@ -613,13 +608,14 @@ describe('the OpenSpec format', () => {
   });
 
   it('does not take the titles of OpenSpec templates as titles (ADR-014 D2)', () => {
-    // `# Proposal` is not a title; `# Proposal: <title>` is, without the prefix.
+    // `# Proposal` is not a title; `# Proposal: <title>` is, without the prefix. A spec's level-1 heading never is.
     expect(el('change:add-billing').title).toBe('');
     expect(el('change:drop-legacy-tokens').title).toBe('Drop legacy API tokens');
     const titles = Object.fromEntries(project.content.documents.map((d) => [d.path, d.title]));
     expect(titles['openspec/changes/add-2fa/tasks.md']).toBeUndefined();
     expect(titles['openspec/changes/add-2fa/specs/notifications/spec.md']).toBeUndefined();
-    expect(titles[USER_AUTH]).toBe('User Authentication Specification');
+    expect(titles[USER_AUTH]).toBeUndefined();
+    expect(el('cap:auth/user-auth').title).toBe('');
   });
 
   it('gives a new capability the purpose written in the delta (Req. 22.1)', () => {
