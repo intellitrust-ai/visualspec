@@ -62,7 +62,11 @@ export function read(
       doc.progress = checkboxes(p);
       break;
     case 'delta': {
-      if (file.change!.archived) break;
+      // Already applied to the specs (ADR-014 D4): only a text.
+      if (file.change!.archived) {
+        doc.textOnly = true;
+        break;
+      }
       const r = readDelta(file, p, warnings);
       doc.deltas = r.deltas;
       doc.elements = r.elements;

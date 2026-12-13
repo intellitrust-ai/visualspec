@@ -513,7 +513,7 @@ describe('the OpenSpec format', () => {
       undefined,
       'change:add-2fa',
     ]);
-    // The delta of a change in progress opens its view; that of an archived change, not read, the change.
+    // The delta of a change in progress opens its view; that of an archived change, not read, has none.
     // A delta and the design are files of the change, even if they hold requirements or decisions.
     expect(row('openspec/changes/add-2fa/specs/notifications/spec.md')).toEqual([
       'change',
@@ -533,8 +533,9 @@ describe('the OpenSpec format', () => {
     };
     expect(opens('openspec/changes/add-2fa/proposal.md')).toEqual(['change:add-2fa', true]);
     expect(opens('openspec/changes/add-2fa/tasks.md')).toEqual(['change:add-2fa', true]);
+    // The delta of an archived change, not read (ADR-014 D4), is only a text: no Graph / Document switch.
     expect(opens('openspec/changes/archive/2026-09-15-add-billing/specs/billing/spec.md')).toEqual([
-      'change:add-billing',
+      undefined,
       true,
     ]);
     // The spec of a capability, which also defines the requirements, opens the capability's graph.
@@ -545,7 +546,7 @@ describe('the OpenSpec format', () => {
       undefined,
     );
     expect(row('openspec/changes/archive/2026-09-15-add-billing/specs/billing/spec.md')[2]).toBe(
-      'change:add-billing',
+      undefined,
     );
     // An undated archive with the name of a change in progress is a discarded duplicate: its files do not open the
     // change in progress.

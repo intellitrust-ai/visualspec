@@ -224,6 +224,38 @@ describe('the pipeline with a fake adapter (ADR-015 D6)', () => {
     ]);
   });
 
+  it('gives no graph view to a document whose content the format does not read (ADR-012 D5)', () => {
+    // A group that is a folder: its files open its view, except the one the format leaves as text.
+    const folders: FormatAdapter = {
+      ...notes,
+      claim: (relative) =>
+        /^note\/borsa\/[a-z]+\.md$/.test(relative) ? { kind: 'requirement-file' } : undefined,
+      read(file, p, warnings) {
+        if (file.path.endsWith('/vecchio.md'))
+          return { path: file.path, kind: file.kind, elements: [], textOnly: true };
+        const d = notes.read(file, p, warnings);
+        if (!file.path.endsWith('/indice.md')) return { ...d, elements: [] };
+        return { ...d, elements: d.elements.map((e) => ({ ...e, folder: 'spec/note/borsa' })) };
+      },
+    };
+    const p = resolveProject(
+      readProject(
+        [
+          { path: 'spec/note/borsa/indice.md', text: '# Borsa\n' },
+          { path: 'spec/note/borsa/compiti.md', text: '- [ ] Fare\n' },
+          { path: 'spec/note/borsa/vecchio.md', text: '# Vecchio\n' },
+        ],
+        folders,
+      ),
+    );
+    const opens = (path: string) => {
+      const f = fileList(p).files.find((x) => x.path === path)!;
+      return [f.view, f.document];
+    };
+    expect(opens('spec/note/borsa/compiti.md')).toEqual(['g:indice', true]);
+    expect(opens('spec/note/borsa/vecchio.md')).toEqual([undefined, true]);
+  });
+
   it("searches with the adapter's identifiers and gives the detail with the container", () => {
     expect(search(project, 'n:arrivo').map((r) => [r.id, r.field])).toEqual([['n:arrivo', 'id']]);
     const d = elementDetail(project, 'n:partenza', files[0]!.text)!;

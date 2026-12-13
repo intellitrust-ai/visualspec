@@ -177,7 +177,10 @@ function build(project: ResolvedProject): Containers {
     const folder = enclosing(f.path);
     if (folder) info.folder = folder;
     if (written.length || main.length > 1 || context.length) info.ownView = DOC + relative(f.path);
-    const view = info.ownView ?? main[0]?.id ?? folder?.id;
+    // A document whose content the format does not read is only a text, without a graph view.
+    const view = read.get(f.path)?.textOnly
+      ? undefined
+      : (info.ownView ?? main[0]?.id ?? folder?.id);
     if (view !== undefined) info.view = view;
     // Without a view of its own, a document without elements, or with only its folder's element, is a text.
     const onlyFolder = defined.length === 1 && main[0] !== undefined && main[0] === folder;

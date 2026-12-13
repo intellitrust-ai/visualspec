@@ -142,6 +142,11 @@ export interface DocumentContent {
   title?: string;
   elements: Element[];
   warnings: Warning[];
+  /**
+   * The format does not read the document's content (the delta of an archived OpenSpec change): it adds nothing to
+   * the graph and opens only as text, without a graph view for the Graph / Document switch (ADR-012 D5).
+   */
+  textOnly?: true;
 }
 
 /** The content of the project: the documents and their elements, without duplicates. */
