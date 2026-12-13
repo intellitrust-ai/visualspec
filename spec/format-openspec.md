@@ -144,7 +144,7 @@ una per ogni documento che dichiara relazioni (Requisito 4). In OpenSpec sono:
 | `changes/` | la cartella | ogni change con le sue decisioni; le archiviate si escludono con il filtro per stato |
 | `changes/archive/` | la cartella | le change archiviate con le loro decisioni |
 | una change | la sua cartella | la change, le sue decisioni e, come nodi esterni, le capability che tocca, con l'operazione e il numero dei requisiti sul collegamento |
-| il design di una change | `design.md` | la change e le sue decisioni, con le relazioni delle decisioni, senza le capability che la change tocca |
+| il design di una change | `design.md` | la change e le sue decisioni, con le relazioni delle decisioni, senza le capability che la change tocca; il design di una change archiviata, uguale alla vista della change, si apre come documento |
 | una delta | il file della delta (`changes/<change>/specs/<capability>/spec.md`) | i requisiti che la delta tocca e, come nodo esterno, la change, con l'operazione sul collegamento |
 
 La vista di una change mostra l'impatto di una modifica prima di archiviarla. Nelle viste in cui una change è interna

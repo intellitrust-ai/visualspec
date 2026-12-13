@@ -311,7 +311,10 @@ Le viste sono le stesse in ogni formato, e le costruisce la pipeline dalla strut
   si apre solo nella vista documento, senza vista grafica né selettore, anche se sta nella cartella di un elemento.
 - Nella vista di un documento con le sole parti di un elemento di un altro documento (il design di una change) il
   contenitore dà il contesto: si vede con le sue parti, ma le sue relazioni sono quelle della sua vista. Così il design
-  mostra le decisioni, e le loro relazioni, senza le capability che la change tocca.
+  mostra le decisioni, e le loro relazioni, senza le capability che la change tocca. Se quella vista è la stessa del
+  contenitore, perché il documento ne definisce tutte le parti e il contenitore non ha altre relazioni (il design di
+  una change archiviata), il documento non ha una vista propria: si apre nella vista documento, e il selettore Grafo /
+  Documento porta alla vista del contenitore.
 - Un elemento che è una cartella può non essere definito da nessun documento (una change senza proposta): ha comunque
   un documento della cartella da aprire, che per le viste non lo definisce.
 - Un elemento sta nella cartella del suo contenitore più esterno: un requisito di OpenSpec con la sua capability, anche

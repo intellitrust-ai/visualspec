@@ -1734,7 +1734,7 @@ exports[`the documents of spec/ > the reading result does not change unintention
       "ADR-012/D3",
     ],
     "id": "ADR-012/D6",
-    "line": 337,
+    "line": 340,
     "parent": "ADR-012",
     "title": "Cosa resta fuori",
   },
@@ -1930,6 +1930,7 @@ exports[`the documents of spec/ > the reading result does not change unintention
       "ADR-012/D5",
       "ADR-012/D5",
       "ADR-014/D4",
+      "ADR-014/D4",
       "ADR-007/D1",
     ],
     "id": "ADR-014/D7",
@@ -1941,7 +1942,7 @@ exports[`the documents of spec/ > the reading result does not change unintention
     "attributes": [],
     "citations": [],
     "id": "ADR-014/D8",
-    "line": 227,
+    "line": 229,
     "parent": "ADR-014",
     "title": "Cosa resta fuori",
   },
@@ -5961,7 +5962,7 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
         "kind": "citation",
         "sources": [
           {
-            "line": 340,
+            "line": 343,
             "path": "spec/decisions/ADR-012-formati-di-documentazione.md",
           },
         ],
@@ -8608,7 +8609,7 @@ disegnano e cambiano l'altezza della pagina.</li>
         "kind": "citation",
         "sources": [
           {
-            "line": 333,
+            "line": 336,
             "path": "spec/decisions/ADR-012-formati-di-documentazione.md",
           },
         ],
