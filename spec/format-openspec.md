@@ -30,7 +30,7 @@ predefinito di OpenSpec (proposta, specifiche, design, compiti).
 
 | Elemento | Da dove | Intestazione del nodo | Titolo | Testo |
 |---|---|---|---|---|
-| capability | `specs/<capability>/spec.md` | il percorso (`auth/user-auth`) | il titolo di livello 1 della spec | lo scopo, `## Purpose` |
+| capability | `specs/<capability>/spec.md` | il percorso (`auth/user-auth`) | nessuno | lo scopo, `## Purpose` |
 | requisito | `### Requirement: <nome>` | il nome | nessuno | il testo e gli scenari |
 | change | la cartella della change | il nome della cartella, senza la data dell'archivio | il titolo della proposta | la proposta |
 | decisione di design | `## Decisions` di `design.md` | vedi la sezione 4 | | il testo della decisione |
@@ -41,6 +41,9 @@ predefinito di OpenSpec (proposta, specifiche, design, compiti).
   `# Spec Delta`, non sono titoli: una change ha un titolo solo se la proposta ne ha uno proprio. Il prefisso
   `Proposal:` o `Change:` si toglie: `# Proposal: Autenticazione a due fattori` dà il titolo
   `Autenticazione a due fattori`.
+- Nemmeno il titolo di livello 1 di `spec.md` è un titolo: `openspec archive` lo scrive come
+  `# <capability> Specification`, e la capability si chiama come la sua cartella. Il nodo mostra solo il percorso;
+  il titolo resta nella vista documento.
 - Una change senza `proposal.md` è comunque un elemento, senza titolo né testo, con un avviso; le sue delta, il suo
   design e i suoi compiti si vedono come nelle altre change (sezione 7).
 - Una capability che esiste solo nelle delta di una change in corso (una capability nuova) è un elemento, con i

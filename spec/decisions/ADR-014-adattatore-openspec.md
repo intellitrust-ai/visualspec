@@ -89,7 +89,8 @@ OpenSpec non si cercano dentro la cartella delle specifiche.
   (`## Purpose`) scritto nella delta della change che la crea o, se quella non lo ha, nella prima delta che lo ha.
 - I titoli di livello 1 dei modelli di OpenSpec (`# Proposal`, `# Design`, `# Tasks`, `# Spec Delta`) non sono
   titoli del documento. Il titolo di una change è quello della sua proposta senza il prefisso `Proposal:` o
-  `Change:`, se ne resta uno.
+  `Change:`, se ne resta uno. Non è un titolo nemmeno il titolo di livello 1 di `spec.md`, che `openspec archive`
+  scrive come `# <capability> Specification`: una capability si chiama come la sua cartella e non ha titolo.
 - Le decisioni di `design.md` sono quelle della sezione `## Decisions`, nelle forme delle decisioni del kit comune
   (format-archcentric.md, sezione 4.4), che il formato architecture-centric usa per le decisioni di un ADR:
   - titoli `### Dn - <titolo>` (con i separatori di format-archcentric.md, sezione 2.3): il numero è quello dell'autore,

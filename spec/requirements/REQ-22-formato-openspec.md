@@ -34,12 +34,13 @@ numero. Un cambiamento mostra il suo avanzamento come numero di compiti completa
 
 I titoli che i modelli di OpenSpec scrivono in cima ai documenti (`# Proposal`, `# Design`, `# Tasks`,
 `# Spec Delta`) non sono titoli: un cambiamento ha come titolo quello della sua proposta solo se ne ha uno proprio
-(`# Proposal: Autenticazione a due fattori`). Una capability che esiste solo nelle delta di un cambiamento in corso
+(`# Proposal: Autenticazione a due fattori`). Non è un titolo nemmeno quello di livello 1 della spec di una
+capability (`# backend-service Specification`), che ripete il nome della cartella. Una capability che esiste solo nelle delta di un cambiamento in corso
 ha come testo lo scopo scritto nella delta.
 
 OpenSpec non ha identificatori da citare, quindi nei nodi (Requisito 3.1) l'intestazione è un nome breve e il titolo
 non si ripete:
-- per una capability, il percorso della capability (`auth/user-auth`);
+- per una capability, il percorso della capability (`auth/user-auth`), senza titolo;
 - per un requisito, il suo nome (`User login`), che è anche il modo in cui OpenSpec lo identifica;
 - per un cambiamento, il nome della sua cartella (`add-2fa`), seguito dal titolo della proposta se ne ha uno;
 - per una decisione di design, il numero che le dà l'autore, se il titolo lo scrive (`### D1 — Motore embedded` ha
