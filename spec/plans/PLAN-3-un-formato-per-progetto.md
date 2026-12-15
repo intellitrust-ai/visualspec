@@ -10,7 +10,7 @@ Questo piano porta l'applicazione da un formato per categoria, costruito con PLA
 presentazione che conosce solo la struttura comune e la descrizione del formato (ADR-012 D2–D5): le viste sono quelle
 dei contenitori (cartelle, documenti, elementi), uguali in ogni formato. Si lavora sullo stesso ramo, prima
 dell'unione in `main`: la composizione per categoria e la sua forma di `visualspec.settings` non arrivano in una
-versione pubblicata. Il codice della composizione resta nel tag `formati-composti`.
+versione pubblicata. Il codice della composizione resta nella storia di git.
 
 L'ordine segue la regola di PLAN-2: **prima i documenti, poi si toglie ciò che non serve senza cambiare il
 comportamento dei progetti con un solo formato, poi si cambia la presentazione, poi le viste.** Le dimensioni sono

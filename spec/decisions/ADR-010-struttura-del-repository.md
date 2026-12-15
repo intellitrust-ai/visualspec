@@ -88,7 +88,8 @@ versione esatta, installata da npm (ADR-004 D6), e il `package-lock.json` ne fis
 ### D6. Integrazione continua e pubblicazione
 
 - A ogni pull request: installazione, controllo di stile, test, build.
-- A ogni tag `vX.Y.Z`: gli stessi passi e la pubblicazione su npm con provenienza (ADR-009 D3 e D4).
+- A ogni tag `vX.Y.Z`: gli stessi passi e la pubblicazione su npm come editore fidato, con provenienza (ADR-009 D3 e
+  D4).
 
 ## Conseguenze
 

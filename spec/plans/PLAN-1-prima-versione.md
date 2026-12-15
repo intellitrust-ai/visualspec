@@ -1,5 +1,5 @@
 # PLAN 1 - Prima versione pubblicabile
-- **Stato:** 🔵 in corso
+- **Stato:** 🟢 implementato
 - **Data:** 2026-11-07
 - **Realizza:** Req-1.\*, Req-2.\*, Req-3.\*, Req-4.\*, Req-5.\*, Req-6.\*, Req-7.\*, Req-8.\*, Req-9.\*, Req-10.\*, Req-11.\*, Req-12.\*, Req-13.\*, Req-14.\*, Req-15.\*, Req-16.\*, Req-17.\*, Req-18.\*, Req-19.\*,
   Req-21.1, Req-21.2, Req-21.3, Req-21.4, Req-21.5, Req-21.6, Req-21.7, Req-21.8, Req-21.9,
@@ -25,7 +25,7 @@ Alcuni passi dipendono da azioni che solo il PO può fare. Nessuna blocca le pri
 |---|---|---|
 | ~~Portare a ✅ accettato gli ADR già approvati~~ fatto: ADR-001…010 accettati | Sapere su quali decisioni si costruisce | subito |
 | ~~Creare un tag del fork di archyne e la release con i pacchetti compilati~~ fatto: `intellitrust-1.5.0-alpha.1.1`, con SysML, la correzione del caricamento incorporato e `pan=drag` (ADR-004 D6) | Editor dei diagrammi e `archyne-render` | 7 |
-| Rendere pubblico il repository, creare l'organizzazione npm `intellitrust-ai` (il pacchetto è `@intellitrust-ai/visualspec`, ADR-009 D4), configurare il segreto `NPM_TOKEN` | Pubblicazione | 8 |
+| ~~Rendere pubblico il repository, creare l'organizzazione npm `intellitrust-ai`, configurare la pubblicazione~~ fatto: il pacchetto è `@intellitrust-ai/visualspec`, con il workflow di rilascio come editore fidato (ADR-009 D4) | Pubblicazione | 8 |
 
 ## Tappa 0 - Scheletro ✅
 
@@ -212,18 +212,18 @@ Diagrammi (ADR-004; Requisito 15), con i pacchetti `archyne` e `archyne-render` 
 Verifica: end-to-end con modifiche ai file durante l'uso, con più schede aperte, e con conflitti su un blocco; test
 che una scrittura di blocco lascia il resto del file identico byte per byte.
 
-## Tappa 8 - Prima versione pubblicata · S
+## Tappa 8 - Prima versione pubblicata · S ✅
 
-Fatto in parte. Il file delle licenze, `THIRD-PARTY-NOTICES.md`, è scritto dalla build in
+Fatto. Il file delle licenze, `THIRD-PARTY-NOTICES.md`, è scritto dalla build in
 `packages/server/scripts/notices.mjs`; i testi delle licenze di Spartan UI e di Lucide, che nessun pacchetto installato
 contiene, sono in `packages/server/scripts/licenses/`. Il README per npm è `packages/server/README.md` e la versione è
 `0.1.0`. Il pacchetto si è provato installandolo da `npm pack` in una cartella vuota: comando, API, client e archyne
 funzionano senza altre dipendenze. Misura del 2026-11-19: sul grafo sintetico circa 60 fotogrammi al secondo durante
 il trascinamento, primo disegno in circa 1,4 s; sugli ADR di SAFE (52 ADR, 271 decisioni) circa 59 fotogrammi al
 secondo sia nella vista d'insieme sia in quella di tutte le decisioni (323 nodi, 423 collegamenti), primo disegno
-sotto il secondo. La misura su SAFE si ripete con `SAFE_DOCS=… npm run test:e2e`. Resta la pubblicazione, dopo le
-azioni del PO. La `0.1.0` non è stata pubblicata: la prima versione pubblicata è la `0.2.0`, che comprende anche
-PLAN-2, e il tag `v0.2.0` avvia la pipeline.
+sotto il secondo. La misura su SAFE si ripete con `SAFE_DOCS=… npm run test:e2e`. La `0.1.0` non è stata
+pubblicata: la prima versione pubblicata è la `0.2.0`, che comprende anche PLAN-2 e PLAN-3, uscita dal tag `v0.2.0`
+con la provenienza di npm.
 
 Aggiunto prima della pubblicazione: il tema scuro (Requisito 19). Il servizio è `packages/client/src/app/theme.ts`
 (classe `dark` sulla radice, scelta ricordata nel browser, tema del sistema seguito anche mentre la pagina è aperta),
