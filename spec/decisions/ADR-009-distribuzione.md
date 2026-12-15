@@ -75,10 +75,11 @@ scope `visualspec` perché troppo simile al pacchetto esistente `visual-spec`. I
 
 La pubblicazione da GitHub Actions (D3) non usa segreti: il pacchetto ha come editore fidato (*trusted publisher*) il
 workflow `release.yml` di questo repository, e npm verifica l'identità del workflow che pubblica. All'editore fidato
-è permesso solo di pubblicare, non di spostare le etichette delle versioni (`dist-tag`). Una versione pubblicata dal
-workflow resta in attesa (*staged publishing*) finché un maintainer del pacchetto non la approva su npm con
-l'autenticazione a due fattori: un account o un workflow compromesso non basta a pubblicare. Ogni versione porta la
-provenienza di npm (`--provenance`), che la lega alla build da cui viene.
+è permesso solo di mettere in attesa una versione (*staged publishing*, `npm stage publish`), non di pubblicarla
+direttamente né di spostare le etichette delle versioni (`dist-tag`): la versione diventa pubblica quando un
+maintainer del pacchetto la approva su npm con l'autenticazione a due fattori, e un account o un workflow compromesso
+non basta a pubblicare. Il pacchetto non accetta pubblicazioni con token. Ogni versione porta la provenienza di npm,
+che la lega alla build da cui viene.
 
 ## Conseguenze
 
@@ -86,7 +87,8 @@ provenienza di npm (`--provenance`), che la lega alla build da cui viene.
 - Prima della prima pubblicazione il repository va reso pubblico e deve contenere il file `LICENSE` con la licenza
   MIT; lo scope `@intellitrust-ai` appartiene all'organizzazione npm, quindi il nome non va riservato.
 - L'editore fidato si configura sulla pagina di un pacchetto che esiste già: la prima versione, la `0.2.0`, è stata
-  pubblicata dal workflow con un token di breve durata, poi cancellato.
+  pubblicata dal workflow con un token di breve durata, poi cancellato. Un editore fidato nuovo va convalidato da una
+  pubblicazione entro due giorni, altrimenti scade e va ricreato.
 - Ogni rilascio richiede un passo a mano: dopo il tag, un maintainer approva la versione su npm. L'organizzazione npm
   ha almeno due owner, perché il pacchetto non dipenda da un solo account.
 - Le licenze delle parti incluse sono compatibili con la distribuzione MIT. JointJS (MPL-2.0) ed ELK (EPL-2.0) sono

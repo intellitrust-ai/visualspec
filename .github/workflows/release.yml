@@ -20,8 +20,8 @@ jobs:
           node-version-file: .nvmrc
           registry-url: https://registry.npmjs.org
           package-manager-cache: false # no cache when publishing: cache poisoning
-      - name: npm with trusted publishing
-        run: npm install -g npm@^11.5.1
+      - name: npm with trusted and staged publishing
+        run: npm install -g npm@^11.15.0
       - name: The package version matches the tag
         run: test "v$(node -p "require('./packages/server/package.json').version")" = "$GITHUB_REF_NAME"
       - run: npm ci
@@ -32,6 +32,6 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      # No token: npm checks this workflow's identity (trusted publisher) and keeps the version staged until a
-      # maintainer approves it with 2FA (ADR-009 D4).
-      - run: npm publish -w @intellitrust-ai/visualspec --provenance --access public
+      # No token: npm checks this workflow's identity (trusted publisher), which may only stage a version; a
+      # maintainer approves it with 2FA (ADR-009 D4). Provenance is automatic with trusted publishing.
+      - run: npm stage publish -w @intellitrust-ai/visualspec --access public
