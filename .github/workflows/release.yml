@@ -6,18 +6,22 @@ on:
 
 permissions:
   contents: read
-  id-token: write # npm provenance (ADR-009 D4)
+  id-token: write # npm trusted publishing and provenance (ADR-009 D4)
 
 jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false # no cache when publishing: cache poisoning
+      - name: npm with trusted publishing
+        run: npm install -g npm@^11.5.1
       - name: The package version matches the tag
         run: test "v$(node -p "require('./packages/server/package.json').version")" = "$GITHUB_REF_NAME"
       - run: npm ci
@@ -28,6 +32,6 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      # No token: npm checks this workflow's identity (trusted publisher) and keeps the version staged until a
+      # maintainer approves it with 2FA (ADR-009 D4).
       - run: npm publish -w @intellitrust-ai/visualspec --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

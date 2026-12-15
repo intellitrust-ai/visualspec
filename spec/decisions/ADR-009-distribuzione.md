@@ -72,14 +72,23 @@ Il codice di VisualSpec è distribuito con licenza MIT, e il pacchetto si pubbli
 nome `@intellitrust-ai/visualspec`, nello scope dell'organizzazione npm `intellitrust-ai`: npm rifiuta il nome senza
 scope `visualspec` perché troppo simile al pacchetto esistente `visual-spec`. Il comando installato resta `visualspec`
 (D1); senza installazione si avvia con `npx @intellitrust-ai/visualspec`. L'installazione non richiede credenziali.
-La pubblicazione da GitHub Actions (D3) usa la provenienza di npm (`--provenance`), che lega ogni versione pubblicata
-alla build da cui viene.
+
+La pubblicazione da GitHub Actions (D3) non usa segreti: il pacchetto ha come editore fidato (*trusted publisher*) il
+workflow `release.yml` di questo repository, e npm verifica l'identità del workflow che pubblica. All'editore fidato
+è permesso solo di pubblicare, non di spostare le etichette delle versioni (`dist-tag`). Una versione pubblicata dal
+workflow resta in attesa (*staged publishing*) finché un maintainer del pacchetto non la approva su npm con
+l'autenticazione a due fattori: un account o un workflow compromesso non basta a pubblicare. Ogni versione porta la
+provenienza di npm (`--provenance`), che la lega alla build da cui viene.
 
 ## Conseguenze
 
 - Per usare VisualSpec serve Node 22 o successivo.
 - Prima della prima pubblicazione il repository va reso pubblico e deve contenere il file `LICENSE` con la licenza
   MIT; lo scope `@intellitrust-ai` appartiene all'organizzazione npm, quindi il nome non va riservato.
+- L'editore fidato si configura sulla pagina di un pacchetto che esiste già: la prima versione, la `0.2.0`, è stata
+  pubblicata dal workflow con un token di breve durata, poi cancellato.
+- Ogni rilascio richiede un passo a mano: dopo il tag, un maintainer approva la versione su npm. L'organizzazione npm
+  ha almeno due owner, perché il pacchetto non dipenda da un solo account.
 - Le licenze delle parti incluse sono compatibili con la distribuzione MIT. JointJS (MPL-2.0) ed ELK (EPL-2.0) sono
   copyleft a livello di file: si possono includere senza vincoli sul nostro codice, purché se ne indichi la licenza e
   dove trovarne il codice sorgente, e purché eventuali modifiche ai loro file siano pubblicate. Non si prevede di

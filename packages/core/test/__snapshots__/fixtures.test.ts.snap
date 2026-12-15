@@ -2094,6 +2094,7 @@ exports[`the documents of spec/ > the reading result does not change unintention
       "ADR-006/D4",
       "ADR-004/D5",
       "PLAN-2",
+      "PLAN-3",
       "Req-19",
       "ADR-004/D6",
       "ADR-009/D2",
@@ -2108,7 +2109,7 @@ exports[`the documents of spec/ > the reading result does not change unintention
     ],
     "id": "PLAN-1",
     "line": 1,
-    "status": "in-progress",
+    "status": "implemented",
     "title": "Prima versione pubblicabile",
   },
   {
@@ -2202,7 +2203,7 @@ exports[`the documents of spec/ > the reading result does not change unintention
     ],
     "id": "PLAN-2",
     "line": 1,
-    "status": "in-progress",
+    "status": "implemented",
     "title": "Più formati di documentazione",
   },
   {
@@ -4251,6 +4252,7 @@ exports[`the responses on spec/ (PLAN-2 safety net) > every view does not change
       "PLAN-1>implements>ADR-010",
       "PLAN-1>implements>ADR-011",
       "PLAN-1>citation>Req-20",
+      "PLAN-1>citation>PLAN-3",
       "PLAN-2>implements>Req-1",
       "PLAN-2>implements>Req-1.1",
       "PLAN-2>implements>Req-1.2",
@@ -6078,9 +6080,9 @@ offre altre scritture: niente scritture di un documento markdown intero, niente 
   "PLAN-1": {
     "attributes": [
       {
-        "html": "🔵 in corso",
+        "html": "🟢 implementato",
         "name": "Stato",
-        "value": "🔵 in corso",
+        "value": "🟢 implementato",
       },
       {
         "html": "2026-11-07",
@@ -6129,7 +6131,7 @@ supporto di più formati non fa parte di questo piano.</p>
 <td>7</td>
 </tr>
 <tr>
-<td>Rendere pubblico il repository, creare l'organizzazione npm <code>intellitrust-ai</code> (il pacchetto è <code>@intellitrust-ai/visualspec</code>, <a href="#" class="vs-ref" data-ref="ADR-009/D4">ADR-009 D4</a>), configurare il segreto <code>NPM_TOKEN</code></td>
+<td><s>Rendere pubblico il repository, creare l'organizzazione npm <code>intellitrust-ai</code>, configurare la pubblicazione</s> fatto: il pacchetto è <code>@intellitrust-ai/visualspec</code>, con il workflow di rilascio come editore fidato (<a href="#" class="vs-ref" data-ref="ADR-009/D4">ADR-009 D4</a>)</td>
 <td>Pubblicazione</td>
 <td>8</td>
 </tr>
@@ -6301,17 +6303,17 @@ end-to-end sono in <code>e2e/refresh.spec.ts</code> e <code>e2e/diagrams.spec.ts
 </ul>
 <p>Verifica: end-to-end con modifiche ai file durante l'uso, con più schede aperte, e con conflitti su un blocco; test
 che una scrittura di blocco lascia il resto del file identico byte per byte.</p>
-<h2>Tappa 8 - Prima versione pubblicata · S</h2>
-<p>Fatto in parte. Il file delle licenze, <code>THIRD-PARTY-NOTICES.md</code>, è scritto dalla build in
+<h2>Tappa 8 - Prima versione pubblicata · S ✅</h2>
+<p>Fatto. Il file delle licenze, <code>THIRD-PARTY-NOTICES.md</code>, è scritto dalla build in
 <code>packages/server/scripts/notices.mjs</code>; i testi delle licenze di Spartan UI e di Lucide, che nessun pacchetto installato
 contiene, sono in <code>packages/server/scripts/licenses/</code>. Il README per npm è <code>packages/server/README.md</code> e la versione è
 <code>0.1.0</code>. Il pacchetto si è provato installandolo da <code>npm pack</code> in una cartella vuota: comando, API, client e archyne
 funzionano senza altre dipendenze. Misura del 2026-11-19: sul grafo sintetico circa 60 fotogrammi al secondo durante
 il trascinamento, primo disegno in circa 1,4 s; sugli ADR di SAFE (52 ADR, 271 decisioni) circa 59 fotogrammi al
 secondo sia nella vista d'insieme sia in quella di tutte le decisioni (323 nodi, 423 collegamenti), primo disegno
-sotto il secondo. La misura su SAFE si ripete con <code>SAFE_DOCS=… npm run test:e2e</code>. Resta la pubblicazione, dopo le
-azioni del PO. La <code>0.1.0</code> non è stata pubblicata: la prima versione pubblicata è la <code>0.2.0</code>, che comprende anche
-<a href="#" class="vs-ref" data-ref="PLAN-2">PLAN-2</a>, e il tag <code>v0.2.0</code> avvia la pipeline.</p>
+sotto il secondo. La misura su SAFE si ripete con <code>SAFE_DOCS=… npm run test:e2e</code>. La <code>0.1.0</code> non è stata
+pubblicata: la prima versione pubblicata è la <code>0.2.0</code>, che comprende anche <a href="#" class="vs-ref" data-ref="PLAN-2">PLAN-2</a> e <a href="#" class="vs-ref" data-ref="PLAN-3">PLAN-3</a>, uscita dal tag <code>v0.2.0</code>
+con la provenienza di npm.</p>
 <p>Aggiunto prima della pubblicazione: il tema scuro (<a href="#" class="vs-ref" data-ref="Req-19">Requisito 19</a>). Il servizio è <code>packages/client/src/app/theme.ts</code>
 (classe <code>dark</code> sulla radice, scelta ricordata nel browser, tema del sistema seguito anche mentre la pagina è aperta),
 con il selettore accanto a quello della lingua; i colori dei nostri componenti sono variabili <code>--vs-*</code> di
@@ -8235,11 +8237,28 @@ prova costruite con i tipi di <code>protocol</code>.</li>
         "kind": "citation",
         "sources": [
           {
-            "line": 226,
+            "line": 225,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
           {
             "line": 242,
+            "path": "spec/plans/PLAN-1-prima-versione.md",
+          },
+        ],
+        "type": "citation",
+      },
+      {
+        "element": {
+          "header": "PLAN-3",
+          "id": "PLAN-3",
+          "title": "Un formato per progetto, viste dei contenitori",
+          "type": "plan",
+          "view": "PLAN-3",
+        },
+        "kind": "citation",
+        "sources": [
+          {
+            "line": 225,
             "path": "spec/plans/PLAN-1-prima-versione.md",
           },
         ],
@@ -8298,7 +8317,7 @@ prova costruite con i tipi di <code>protocol</code>.</li>
       },
     ],
     "path": "spec/plans/PLAN-1-prima-versione.md",
-    "status": "in-progress",
+    "status": "implemented",
     "title": "Prima versione pubblicabile",
     "type": "plan",
     "unresolved": [],
@@ -9595,7 +9614,7 @@ exports[`the responses on spec/ (PLAN-2 safety net) > the file list does not cha
         "header": "PLAN-1",
         "id": "PLAN-1",
         "line": 1,
-        "status": "in-progress",
+        "status": "implemented",
         "title": "Prima versione pubblicabile",
         "type": "plan",
         "view": "PLAN-1",
@@ -9612,7 +9631,7 @@ exports[`the responses on spec/ (PLAN-2 safety net) > the file list does not cha
         "header": "PLAN-2",
         "id": "PLAN-2",
         "line": 1,
-        "status": "in-progress",
+        "status": "implemented",
         "title": "Più formati di documentazione",
         "type": "plan",
         "view": "PLAN-2",
@@ -11180,6 +11199,7 @@ exports[`the views of spec/ > do not change unintentionally (regression test) 1`
       "PLAN-1>citation>Req-9.2",
       "PLAN-1>citation>Req-4.3",
       "PLAN-1>citation>Req-5.1",
+      "PLAN-1>citation>PLAN-3",
       "PLAN-2>depends-on>PLAN-1",
     ],
     "nodes": [
@@ -11230,6 +11250,7 @@ exports[`the views of spec/ > do not change unintentionally (regression test) 1`
       "(ADR-010)",
       "(ADR-011)",
       "(PLAN-2)",
+      "(PLAN-3)",
     ],
   },
 }

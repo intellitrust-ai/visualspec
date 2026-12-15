@@ -1,5 +1,5 @@
 # PLAN 2 - Più formati di documentazione
-- **Stato:** 🔵 in corso
+- **Stato:** 🟢 implementato
 - **Data:** 2026-11-21
 - **Branch:** spec-format-generalisation
 - **Realizza:** Req-1.\*, Req-2.\*, Req-3.\*, Req-4.\*, Req-8.\*, Req-9.\*, Req-11.\*, Req-12.\*, Req-17.\*, Req-20.\*, Req-21, Req-22.\*,
@@ -271,13 +271,12 @@ scopo, 50 requisiti). Misure sulla macchina di sviluppo, da confrontare con la t
 - CLAUDE.md e README aggiornati (formati supportati, riconoscimento e `visualspec.settings`).
 - Nuova versione del pacchetto, pubblicata come in PLAN-1 (ADR-009).
 
-Fatto in parte. I Requisiti 20 e 22 sono 🟢 implementati, come già i Requisiti 1–4, 8, 9, 11, 12, 17 e 21; ADR-012,
+Fatto. I Requisiti 20 e 22 sono 🟢 implementati, come già i Requisiti 1–4, 8, 9, 11, 12, 17 e 21; ADR-012,
 ADR-013, ADR-014 e ADR-015 sono accettati. Le due questioni aperte di ADR-014 (gli scenari come nodi, una vista delle
 differenze di un `MODIFIED`) sono rimandate a una versione successiva; in model.md la nota "proposto" sui formati non
 c'era più dalla tappa 5. CLAUDE.md e i due README descrivono i formati supportati, il riconoscimento e
 `visualspec.settings`. La versione del pacchetto è `0.2.0`: la `0.1.0` di PLAN-1 non è mai stata pubblicata, e la
-prima versione pubblicata sarà questa. Resta la pubblicazione, che segue la tappa 8 di PLAN-1: dopo l'unione del ramo
-in `main` e le azioni del PO, il tag `v0.2.0` avvia la pipeline.
+prima versione pubblicata è questa, uscita dal tag `v0.2.0` come la tappa 8 di PLAN-1.
 
 ## Cosa si può fare in parallelo
 
