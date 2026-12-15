@@ -161,13 +161,12 @@ function build(project: ResolvedProject): Containers {
     }
   }
   /**
-   * The view of a document with only parts of container `c` would be the container's own: `c` has no relations but
-   * the containment of these parts (`ids`), which are all its parts (the design of an archived OpenSpec change).
+   * The view of a document with only parts of container `c` would be the container's own: `c` has no relations, and
+   * the document defines (`ids`) all the elements it contains (the design of an archived OpenSpec change).
+   * Containment is not a relation: it is in `children`.
    */
   const sameAsContainer = (c: Element, ids: Set<string>) =>
-    (relationsOf.get(c.id) ?? []).every(
-      (r) => r.kind === 'containment' && r.from === c.id && ids.has(r.to),
-    );
+    !relationsOf.get(c.id)?.length && (project.children.get(c.id) ?? []).every((id) => ids.has(id));
   const documents = new Map<string, DocumentInfo>();
   for (const f of project.content.files) {
     if (!f.format) continue;

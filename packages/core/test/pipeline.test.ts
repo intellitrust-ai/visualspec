@@ -256,6 +256,48 @@ describe('the pipeline with a fake adapter (ADR-015 D6)', () => {
     expect(opens('spec/note/borsa/vecchio.md')).toEqual([undefined, true]);
   });
 
+  it('gives a document with only parts of a container its own view unless it holds all of them (ADR-012 D5)', () => {
+    // Notes are parts of their group; `note/<group>.<x>.md` holds only parts of `<group>`.
+    const parts: FormatAdapter = {
+      ...notes,
+      describe: (language) => {
+        const d = notes.describe(language);
+        return {
+          ...d,
+          types: d.types.map((t) =>
+            t.id === 'gruppo' ? { ...t, contains: [{ type: 'nota', bond: 'part' }] } : t,
+          ),
+        };
+      },
+      claim: (relative) =>
+        /^note\/[a-z.]+\.md$/.test(relative) ? { kind: 'requirement-file' } : undefined,
+      read(file, p, warnings) {
+        const d = notes.read(file, p, warnings);
+        const name = file.path.split('/').pop()!.slice(0, -3);
+        if (!name.includes('.')) return d;
+        const parent = `g:${name.split('.')[0]}`;
+        return { ...d, elements: d.elements.map((e) => ({ ...e, parent })) };
+      },
+    };
+    const opens = (texts: { path: string; text: string }[], path: string) => {
+      const f = fileList(resolveProject(readProject(texts, parts))).files.find(
+        (x) => x.path === path,
+      )!;
+      return [f.view, f.document];
+    };
+    const group = { path: 'spec/note/viaggio.md', text: '# Viaggio\n' };
+    const first = { path: 'spec/note/viaggio.a.md', text: '## Partenza\n' };
+    const second = { path: 'spec/note/viaggio.b.md', text: '## Arrivo\n' };
+    // All the parts of a group without relations: its view would be the group's, so it is a text.
+    expect(opens([group, first], first.path)).toEqual(['g:viaggio', true]);
+    // The parts split across two documents: each keeps its own view.
+    expect(opens([group, first, second], first.path)).toEqual(['doc:note/viaggio.a.md', undefined]);
+    expect(opens([group, first, second], second.path)).toEqual([
+      'doc:note/viaggio.b.md',
+      undefined,
+    ]);
+  });
+
   it("searches with the adapter's identifiers and gives the detail with the container", () => {
     expect(search(project, 'n:arrivo').map((r) => [r.id, r.field])).toEqual([['n:arrivo', 'id']]);
     const d = elementDetail(project, 'n:partenza', files[0]!.text)!;
