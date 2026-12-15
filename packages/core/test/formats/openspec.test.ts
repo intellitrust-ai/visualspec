@@ -56,12 +56,7 @@ describe('the OpenSpec format', () => {
       const e = el(id);
       return [e.type, e.header, e.title, e.parent];
     };
-    expect(row('cap:auth/user-auth')).toEqual([
-      'capability',
-      'auth/user-auth',
-      'User Authentication Specification',
-      undefined,
-    ]);
+    expect(row('cap:auth/user-auth')).toEqual(['capability', 'auth/user-auth', '', undefined]);
     expect(row('cap:auth/user-auth#user-login')).toEqual([
       'requirement',
       'User login',
@@ -313,7 +308,6 @@ describe('the OpenSpec format', () => {
       'doc:changes/add-2fa/design.md',
       'doc:changes/add-2fa/specs/auth/user-auth/spec.md',
       'doc:changes/add-2fa/specs/notifications/spec.md',
-      'doc:changes/archive/2026-09-15-add-billing/design.md',
       'doc:changes/drop-legacy-tokens/design.md',
       'doc:changes/drop-legacy-tokens/specs/auth/user-auth/spec.md',
     ]);
@@ -518,7 +512,7 @@ describe('the OpenSpec format', () => {
       undefined,
       'change:add-2fa',
     ]);
-    // The delta of a change in progress opens its view; that of an archived change, not read, the change.
+    // The delta of a change in progress opens its view; that of an archived change, not read, has none.
     // A delta and the design are files of the change, even if they hold requirements or decisions.
     expect(row('openspec/changes/add-2fa/specs/notifications/spec.md')).toEqual([
       'change',
@@ -538,19 +532,26 @@ describe('the OpenSpec format', () => {
     };
     expect(opens('openspec/changes/add-2fa/proposal.md')).toEqual(['change:add-2fa', true]);
     expect(opens('openspec/changes/add-2fa/tasks.md')).toEqual(['change:add-2fa', true]);
+    // The delta of an archived change, not read (ADR-014 D4), is only a text: no Graph / Document switch.
     expect(opens('openspec/changes/archive/2026-09-15-add-billing/specs/billing/spec.md')).toEqual([
-      'change:add-billing',
+      undefined,
       true,
     ]);
     // The spec of a capability, which also defines the requirements, opens the capability's graph.
     expect(opens(USER_AUTH)).toEqual(['cap:auth/user-auth', undefined]);
     expect(opens('openspec/changes/add-2fa/design.md')[1]).toBeUndefined();
+    // The design of an archived change would have the change's view, which has no capabilities: it is a text, with
+    // the change's graph for the switch, like the proposal.
+    expect(opens('openspec/changes/archive/2026-09-15-add-billing/design.md')).toEqual([
+      'change:add-billing',
+      true,
+    ]);
     // The design does not take the title of its first decision.
     expect(list.files.find((f) => f.path === 'openspec/changes/add-2fa/design.md')!.title).toBe(
       undefined,
     );
     expect(row('openspec/changes/archive/2026-09-15-add-billing/specs/billing/spec.md')[2]).toBe(
-      'change:add-billing',
+      undefined,
     );
     // An undated archive with the name of a change in progress is a discarded duplicate: its files do not open the
     // change in progress.
@@ -613,13 +614,14 @@ describe('the OpenSpec format', () => {
   });
 
   it('does not take the titles of OpenSpec templates as titles (ADR-014 D2)', () => {
-    // `# Proposal` is not a title; `# Proposal: <title>` is, without the prefix.
+    // `# Proposal` is not a title; `# Proposal: <title>` is, without the prefix. A spec's level-1 heading never is.
     expect(el('change:add-billing').title).toBe('');
     expect(el('change:drop-legacy-tokens').title).toBe('Drop legacy API tokens');
     const titles = Object.fromEntries(project.content.documents.map((d) => [d.path, d.title]));
     expect(titles['openspec/changes/add-2fa/tasks.md']).toBeUndefined();
     expect(titles['openspec/changes/add-2fa/specs/notifications/spec.md']).toBeUndefined();
-    expect(titles[USER_AUTH]).toBe('User Authentication Specification');
+    expect(titles[USER_AUTH]).toBeUndefined();
+    expect(el('cap:auth/user-auth').title).toBe('');
   });
 
   it('gives a new capability the purpose written in the delta (Req. 22.1)', () => {
@@ -656,6 +658,11 @@ describe('the OpenSpec format', () => {
     expect(
       design('## Decisions\n\n### D3 - Third\nx\n\n### Unnumbered\ny\n#### Detail\nz\n').decisions,
     ).toEqual(['D1 D3 - Third|', 'D2 Unnumbered|']);
+    // A number with a letter is the author's number: a decision added between two without renumbering.
+    expect(
+      design('## Decisions\n\n### D5 — Five\nx\n\n### D5b — Between\ny\n\n### D6 — Six\nz\n')
+        .decisions,
+    ).toEqual(['D5 D5|Five', 'D5b D5b|Between', 'D6 D6|Six']);
     // Two decisions with the same number: the first counts (Req. 22.6).
     expect(design('## Decisions\n\n### D1 - One\nx\n\n### D1 - Again\ny\n')).toEqual({
       decisions: ['D1 D1|One'],

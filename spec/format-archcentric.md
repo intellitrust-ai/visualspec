@@ -384,6 +384,9 @@ Regole comuni:
   numerato o il testo libero della sezione delle decisioni, più le decisioni degli addendum;
 - un ADR senza decisioni riconoscibili è comunque un ADR, ma non ha un elenco di decisioni;
 - gli identificatori delle decisioni sono unici nell'intero ADR, addendum compresi;
+- in un titolo il numero può avere una lettera, `### D5b - Titolo`, per aggiungere una decisione tra D5 e D6 senza
+  rinumerare le altre: l'identificatore è `D5b`, con la lettera in minuscolo (`D5B` è `D5b`). Una sola lettera:
+  `D5bis` non è il titolo di una decisione;
 - una decisione scritta come titolo (sottosezione o sezione) può avere, subito dopo il titolo, un blocco di attributi
   (sezione 2.2), ad esempio con le relazioni della decisione (`- **Soddisfa:** [Req-1](...)`); le decisioni scritte
   come voce di elenco o come testo libero non hanno attributi;
@@ -434,7 +437,7 @@ Si aggiunge un secondo fattore dopo la verifica delle credenziali (ADR-001 D1).
 |---|---|---|
 | Requisito | `Req-N` | `Req-1.2` |
 | ADR | `ADR-NNN` | `ADR-001` |
-| Decisione | `ADR-NNN/Dn` | `ADR-002/D1` |
+| Decisione | `ADR-NNN/Dn` | `ADR-002/D1`, `ADR-002/D5b` |
 | Piano | `PLAN-N` | `PLAN-1` |
 
 Gli identificatori derivano solo dai numeri: rinumerare un elemento ne cambia l'identificatore, cambiarne il titolo no.
@@ -483,6 +486,9 @@ Senza distinzione tra maiuscole e minuscole:
 | `ADR-NNN`, `ADR NNN` | l'ADR |
 | `ADR-NNN/Dn`, `ADR-NNN Dn` | la decisione `Dn` di quell'ADR |
 | `Dn` | la decisione `Dn` dello stesso ADR (solo all'interno di un ADR) |
+
+Il numero di una decisione può avere una lettera (sezione 4.4): `ADR-0034/D5b`, `D5b`, e nei link le ancore `#d5b`
+e `#adr-NNN-d5b`. La lettera conta solo se non è seguita da un'altra lettera: `D5bis` indica D5.
 | `PLAN-N`, `Piano N`, `Plan N` | il piano `PLAN-N` |
 
 `Dn` da solo indica **sempre** una decisione dello stesso ADR. Per una decisione di un altro ADR va scritto

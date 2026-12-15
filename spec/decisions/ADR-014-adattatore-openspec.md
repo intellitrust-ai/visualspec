@@ -89,11 +89,13 @@ OpenSpec non si cercano dentro la cartella delle specifiche.
   (`## Purpose`) scritto nella delta della change che la crea o, se quella non lo ha, nella prima delta che lo ha.
 - I titoli di livello 1 dei modelli di OpenSpec (`# Proposal`, `# Design`, `# Tasks`, `# Spec Delta`) non sono
   titoli del documento. Il titolo di una change è quello della sua proposta senza il prefisso `Proposal:` o
-  `Change:`, se ne resta uno.
+  `Change:`, se ne resta uno. Non è un titolo nemmeno il titolo di livello 1 di `spec.md`, che `openspec archive`
+  scrive come `# <capability> Specification`: una capability si chiama come la sua cartella e non ha titolo.
 - Le decisioni di `design.md` sono quelle della sezione `## Decisions`, nelle forme delle decisioni del kit comune
   (format-archcentric.md, sezione 4.4), che il formato architecture-centric usa per le decisioni di un ADR:
   - titoli `### Dn - <titolo>` (con i separatori di format-archcentric.md, sezione 2.3): il numero è quello dell'autore,
-    l'intestazione è `Dn` e il titolo è quello senza il prefisso, come per la decisione di un ADR;
+    l'intestazione è `Dn` e il titolo è quello senza il prefisso, come per la decisione di un ADR; vale anche un numero
+    con una lettera, `### D5b - <titolo>`, per una decisione aggiunta tra due senza rinumerare;
   - titoli `### <titolo>` senza `Dn`, la forma più comune in OpenSpec: numerati nell'ordine del documento, con il
     titolo come intestazione. Basta un titolo senza `Dn` perché la sezione si legga tutta in questa forma: mescolare
     i numeri dell'autore e quelli della posizione darebbe due decisioni con lo stesso identificatore;
@@ -211,9 +213,13 @@ change apre la delta di quella change, quella toccata da più change la sua vist
 
 I file di una change si aprono come dice ADR-012 D5. La cartella della change apre la vista della change, e nell'elenco
 dei file ne mostra intestazione, titolo e stato. `design.md` ha la sua vista: la change e le sue decisioni, con le
-relazioni delle decisioni ma senza quelle della change, cioè senza le capability che tocca. `proposal.md`, che
-definisce solo la change, `tasks.md` e le delta delle change archiviate, che non creano relazioni (D4), si aprono come
-documenti; il selettore Grafo / Documento porta alla vista della change. La `spec.md` di una capability, che definisce
+relazioni delle decisioni ma senza quelle della change, cioè senza le capability che tocca. Il design di una change
+archiviata, che non tocca capability (D4), avrebbe la stessa vista della change: si apre come documento, come la
+proposta. `proposal.md`, che
+definisce solo la change, e `tasks.md` si aprono come documenti; il selettore Grafo / Documento porta alla vista della
+change. Le delta delle change archiviate, che non si leggono (D4), si aprono solo come documenti, senza vista grafica:
+la vista della change archiviata mostra la change e le sue decisioni, quasi la stessa del design, e niente della delta.
+La `spec.md` di una capability, che definisce
 anche i requisiti, apre la vista della capability.
 
 La direzione del layout segue la struttura (ADR-007 D1): le viste delle capability e di `specs/` dall'alto in basso,

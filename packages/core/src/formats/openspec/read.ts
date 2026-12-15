@@ -1,6 +1,7 @@
 import { citations } from '../../kit/attributes';
 import {
   bodyDecisions,
+  decisionLabel,
   decisionTitle,
   headingDecision,
   type DecisionPart,
@@ -17,7 +18,11 @@ const REQUIREMENT = /^Requirement:\s*(.+)$/i;
 const SCENARIO = /^Scenario:\s*(.*)$/i;
 const OPERATION = /^(ADDED|MODIFIED|REMOVED|RENAMED)\s+Requirements$/i;
 const RENAME = /^(FROM|TO):\s*(?:#+\s*)?(?:Requirement:\s*)?(.+?)\s*$/i;
-/** The level-1 headings of OpenSpec's templates, which are not titles of the document (ADR-014 D2). */
+/**
+ * The level-1 headings of OpenSpec's templates, which are not titles of the document (ADR-014 D2). The level-1
+ * heading of a capability's `spec.md` is never a title either: `openspec archive` writes it as
+ * `# <capability> Specification`, and the capability is named by its folder.
+ */
 const TEMPLATE_TITLE = /^(?:proposal|change|design|tasks|spec delta)$/i;
 /** The prefix of a proposal's title. */
 const PROPOSAL_PREFIX = /^(?:proposal|change)\s*:\s*/i;
@@ -33,7 +38,7 @@ export function read(
   warnings: Warning[],
 ): Omit<DocumentContent, 'warnings'> {
   const h1 = p.headings.find((h) => h.level === 1);
-  const own = h1 && !TEMPLATE_TITLE.test(h1.text) ? h1 : undefined;
+  const own = h1 && file.type !== 'capability' && !TEMPLATE_TITLE.test(h1.text) ? h1 : undefined;
   const doc: Omit<OsDocument, 'warnings'> = {
     path: file.path,
     kind: file.kind,
@@ -45,7 +50,7 @@ export function read(
   };
   switch (file.type) {
     case 'capability':
-      doc.elements = readCapability(file, p, h1, own);
+      doc.elements = readCapability(file, p, h1);
       scenarios(file, p, warnings);
       break;
     case 'proposal':
@@ -58,7 +63,11 @@ export function read(
       doc.progress = checkboxes(p);
       break;
     case 'delta': {
-      if (file.change!.archived) break;
+      // Already applied to the specs (ADR-014 D4): only a text.
+      if (file.change!.archived) {
+        doc.textOnly = true;
+        break;
+      }
       const r = readDelta(file, p, warnings);
       doc.deltas = r.deltas;
       doc.elements = r.elements;
@@ -77,12 +86,7 @@ export function read(
 const cited = (references: RawReference[]) => ({ references, citations: references });
 
 /** A capability, with the purpose as text, and its requirements. */
-function readCapability(
-  file: OsClaim,
-  p: Parsed,
-  h1: Heading | undefined,
-  own: Heading | undefined,
-): OsElement[] {
+function readCapability(file: OsClaim, p: Parsed, h1: Heading | undefined): OsElement[] {
   const capability = file.capability!;
   const scan = scannerOf(file);
   const requirements = requirementsIn(file, p, 0, p.lineCount, 'current');
@@ -94,7 +98,7 @@ function readCapability(
     id: capabilityId(capability),
     type: 'capability',
     header: capability,
-    title: own?.text ?? '',
+    title: '',
     path: file.path,
     line: start + 1,
     lineStart: start,
@@ -220,7 +224,7 @@ function readDesign(file: OsClaim, p: Parsed, warnings: Warning[]): OsElement[] 
   let parts: DecisionPart[];
   if (authored) {
     parts = headings.map((h, i) =>
-      headingDecision(h, +numbered[i]!.number, numbered[i]!.title, endIn(h)),
+      headingDecision(h, numbered[i]!.number, numbered[i]!.title, endIn(h), numbered[i]!.suffix),
     );
   } else if (headings.length) {
     parts = headings.map((h, i) =>
@@ -247,26 +251,27 @@ function readDesign(file: OsClaim, p: Parsed, warnings: Warning[]): OsElement[] 
   }
 
   const out: OsElement[] = [];
-  const seen = new Set<number>();
+  const seen = new Set<string>();
   for (const d of parts) {
-    const id = decisionId(change.name, d.number);
-    if (seen.has(d.number)) {
+    const label = decisionLabel(d);
+    const id = decisionId(change.name, label);
+    if (seen.has(label)) {
       warnings.push({
         kind: 'duplicate-decision',
-        params: { id: `${change.name}/D${d.number}` },
+        params: { id: `${change.name}/${label}` },
         path: file.path,
         line: d.line,
         element: id,
       });
       continue;
     }
-    seen.add(d.number);
+    seen.add(label);
     out.push({
       id,
       type: 'design-decision',
       // The author's number, as for an ADR's decision; otherwise the title, or the start of the text
       // (Requirement 22.1).
-      header: authored ? `D${d.number}` : d.title || d.summary || `D${d.number}`,
+      header: authored ? label : d.title || d.summary || label,
       title: authored ? d.title : '',
       ...(d.summary ? { summary: d.summary } : {}),
       path: file.path,

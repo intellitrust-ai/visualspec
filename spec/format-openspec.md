@@ -30,7 +30,7 @@ predefinito di OpenSpec (proposta, specifiche, design, compiti).
 
 | Elemento | Da dove | Intestazione del nodo | Titolo | Testo |
 |---|---|---|---|---|
-| capability | `specs/<capability>/spec.md` | il percorso (`auth/user-auth`) | il titolo di livello 1 della spec | lo scopo, `## Purpose` |
+| capability | `specs/<capability>/spec.md` | il percorso (`auth/user-auth`) | nessuno | lo scopo, `## Purpose` |
 | requisito | `### Requirement: <nome>` | il nome | nessuno | il testo e gli scenari |
 | change | la cartella della change | il nome della cartella, senza la data dell'archivio | il titolo della proposta | la proposta |
 | decisione di design | `## Decisions` di `design.md` | vedi la sezione 4 | | il testo della decisione |
@@ -41,6 +41,9 @@ predefinito di OpenSpec (proposta, specifiche, design, compiti).
   `# Spec Delta`, non sono titoli: una change ha un titolo solo se la proposta ne ha uno proprio. Il prefisso
   `Proposal:` o `Change:` si toglie: `# Proposal: Autenticazione a due fattori` dà il titolo
   `Autenticazione a due fattori`.
+- Nemmeno il titolo di livello 1 di `spec.md` è un titolo: `openspec archive` lo scrive come
+  `# <capability> Specification`, e la capability si chiama come la sua cartella. Il nodo mostra solo il percorso;
+  il titolo resta nella vista documento.
 - Una change senza `proposal.md` è comunque un elemento, senza titolo né testo, con un avviso; le sue delta, il suo
   design e i suoi compiti si vedono come nelle altre change (sezione 7).
 - Una capability che esiste solo nelle delta di una change in corso (una capability nuova) è un elemento, con i
@@ -78,9 +81,12 @@ sta per cambiare. Negli stessi colori degli altri formati, in vigore e archiviat
 Le decisioni sono quelle della sezione `## Decisions` di `design.md`, in una di queste forme:
 
 - **titoli con il numero**, `### D1 — Motore embedded` (con uno dei separatori `-`, `–`, `—`, `.`, `:`): il numero è
-  quello scritto, l'intestazione del nodo è `D1` e il titolo è `Motore embedded`, come per le decisioni di un ADR;
+  quello scritto, l'intestazione del nodo è `D1` e il titolo è `Motore embedded`, come per le decisioni di un ADR. Il
+  numero può avere una lettera, `### D5b — Ordinamento`, per una decisione aggiunta tra D5 e D6 senza rinumerare
+  (format-archcentric.md, sezione 4.4);
 - **titoli senza numero**, `### Motore embedded`: le decisioni si numerano nell'ordine del documento e l'intestazione
-  è il titolo. Basta un titolo senza numero perché tutta la sezione si legga in questa forma;
+  è il titolo, che nel nodo si legge su più righe. Basta un titolo senza numero perché tutta la sezione si legga in
+  questa forma;
 - **elenco numerato**: ogni voce di primo livello è una decisione, con il numero con cui la voce si mostra: le voci
   si contano dal numero della prima, come fa markdown, così `1.` scritto su ogni voce dà le decisioni 1, 2 e 3; un elenco che
   dopo un'interruzione non riprende la numerazione non contiene decisioni;
@@ -141,14 +147,14 @@ una per ogni documento che dichiara relazioni (Requisito 4). In OpenSpec sono:
 | `changes/` | la cartella | ogni change con le sue decisioni; le archiviate si escludono con il filtro per stato |
 | `changes/archive/` | la cartella | le change archiviate con le loro decisioni |
 | una change | la sua cartella | la change, le sue decisioni e, come nodi esterni, le capability che tocca, con l'operazione e il numero dei requisiti sul collegamento |
-| il design di una change | `design.md` | la change e le sue decisioni, con le relazioni delle decisioni, senza le capability che la change tocca |
+| il design di una change | `design.md` | la change e le sue decisioni, con le relazioni delle decisioni, senza le capability che la change tocca; il design di una change archiviata, uguale alla vista della change, si apre come documento |
 | una delta | il file della delta (`changes/<change>/specs/<capability>/spec.md`) | i requisiti che la delta tocca e, come nodo esterno, la change, con l'operazione sul collegamento |
 
 La vista di una change mostra l'impatto di una modifica prima di archiviarla. Nelle viste in cui una change è interna
 un requisito toccato è rappresentato dalla sua capability; i requisiti si vedono nella vista di ciascuna delta, che si
-apre anche dal nodo della capability nella vista della change. `proposal.md`, `tasks.md` e le delta di una change
-archiviata, che non hanno relazioni, si aprono come documenti, e il selettore Grafo / Documento porta alla vista della
-change. Le viste delle capability e di `specs/` si dispongono dall'alto in basso, quelle delle change, di `changes/`,
+apre anche dal nodo della capability nella vista della change. `proposal.md` e `tasks.md` si aprono come documenti, e
+il selettore Grafo / Documento porta alla vista della change. Le delta di una change archiviata, che non si leggono, si
+aprono solo come documenti, senza selettore: la vista della change non mostrerebbe niente di loro. Le viste delle capability e di `specs/` si dispongono dall'alto in basso, quelle delle change, di `changes/`,
 del design e delle delta da sinistra a destra.
 
 ## 8. Avvisi

@@ -226,13 +226,15 @@ export function wrap(
   size: number,
   measure: Measure,
   maxLines: number,
+  weight: 'normal' | 'bold' = 'normal',
 ): string[] {
+  const m: Measure = (t, s) => measure(t, s, weight);
   const words = text.split(/\s+/).filter(Boolean);
   const lines: string[] = [];
   let current = '';
   for (const word of words) {
     const next = current ? `${current} ${word}` : word;
-    if (!current || measure(next, size) <= width) current = next;
+    if (!current || m(next, size) <= width) current = next;
     else {
       lines.push(current);
       current = word;
@@ -242,11 +244,11 @@ export function wrap(
   if (lines.length > maxLines) {
     lines.length = maxLines;
     const words = lines[maxLines - 1]!.split(' ');
-    while (words.length > 1 && measure(`${words.join(' ')} …`, size) > width) words.pop();
+    while (words.length > 1 && m(`${words.join(' ')} …`, size) > width) words.pop();
     lines[maxLines - 1] = `${words.join(' ')} …`;
   }
   // A word longer than the line stays whole: it is shortened so as not to leave the node.
-  return lines.map((l) => (measure(l, size) > width ? shorten(l, width, size, measure) : l));
+  return lines.map((l) => (m(l, size) > width ? shorten(l, width, size, m) : l));
 }
 
 function shorten(text: string, width: number, size: number, measure: Measure): string {
@@ -273,7 +275,32 @@ export function nodeShape(
   const prims: Primitive[] = [];
   let y = PAD + 12;
 
-  if (n.part) {
+  const inner = width - PAD * 2;
+  if (n.part && chipWidth(n.header, measure) > inner / 3) {
+    // A long header (a design decision without a number, whose header is its title) is a text, not a chip: in bold,
+    // on more lines, with the title below if it has one.
+    const header = wrap(n.header, inner, 12, measure, 3, 'bold');
+    header.forEach((l, i) =>
+      prims.push({
+        t: 'text',
+        x: PAD,
+        y: y + i * LINE,
+        text: l,
+        size: 12,
+        weight: 'bold',
+        fill: ink,
+      }),
+    );
+    y += Math.max(0, header.length - 1) * LINE;
+    if (n.title) {
+      y += 16;
+      const lines = wrap(n.title, inner, 12, measure, 3);
+      lines.forEach((l, i) =>
+        prims.push({ t: 'text', x: PAD, y: y + i * LINE, text: l, size: 12, fill: ink }),
+      );
+      y += Math.max(0, lines.length - 1) * LINE;
+    }
+  } else if (n.part) {
     // Header of the part (`D2`) and title, or the start of the text if it has no title.
     const label = n.header;
     const w = chipWidth(label, measure);
@@ -292,29 +319,33 @@ export function nodeShape(
     );
     y += Math.max(0, lines.length - 1) * LINE;
   } else {
-    prims.push({
-      t: 'text',
-      x: PAD,
-      y,
-      text: n.header,
-      size: 12,
-      weight: 'bold',
-      fill: ink,
-      strike: retired,
-    });
-    const status = format.status(n.status);
-    if (!ext && status) {
-      const w = chipWidth(status.label, measure);
+    // The header beside the status chip: a long one (an OpenSpec requirement's name) goes on more lines.
+    const status = ext ? undefined : format.status(n.status);
+    const chip = status ? chipWidth(status.label, measure) : 0;
+    const header = wrap(n.header, width - PAD * 2 - (chip ? chip + 6 : 0), 12, measure, 3, 'bold');
+    header.forEach((l, i) =>
+      prims.push({
+        t: 'text',
+        x: PAD,
+        y: y + i * LINE,
+        text: l,
+        size: 12,
+        weight: 'bold',
+        fill: ink,
+        strike: retired,
+      }),
+    );
+    if (status) {
       prims.push({
         t: 'chip',
-        x: width - PAD - w,
+        x: width - PAD - chip,
         y: y - 11,
-        w,
+        w: chip,
         text: status.label,
         fill: TONE_COLOR[status.tone],
       });
     }
-    y += 16;
+    y += Math.max(0, header.length - 1) * LINE + 16;
     const lines = wrap(n.title, width - PAD * 2, 12, measure, ext ? 2 : 3);
     lines.forEach((l, i) =>
       prims.push({ t: 'text', x: PAD, y: y + i * LINE, text: l, size: 12, fill: ink }),
